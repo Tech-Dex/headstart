@@ -326,3 +326,17 @@ These numbers are the proportions this guide draws, a simplified convention.
 ## Zoom and move
 
 Zoom with the slider at the top right. To move around while zoomed, press **✋** and drag, or hold **Space** while dragging, or drag with the middle mouse button.
+
+## Ears, step by step
+
+Open the ear guide (or press **Build the ears** on the head page) and press **Play from the placement**.
+
+1. **Placement:** between the brow line and the nose line, on the side of the head.
+2. **Tilt and width:** a long axis, usually leaning back; width about half the height.
+3. **Outer edge.**
+4. **Rim**, 5. **inner ridge** (a Y shape), 6. **front flap**, 7. **bowl**.
+8. **Shadow:** the bowl is darkest.
+
+The sliders (size, sticks out, leans back, lobe, pointed tip, rim width) also change the ears on the head and torso.
+
+**Ear styles:** realistic, simplified anime (rim, Y ridge, small flap), two strokes, chibi (round, one curve) and elf (pointed). Simple styles skip lesson steps they do not need.

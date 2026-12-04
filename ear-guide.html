@@ -1,0 +1,185 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Ear guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<div>
+  <label>Ear style <select id="earStyle"><option value="real">Realistic</option><option value="anime">Anime: simplified</option><option value="minimal">Anime: two strokes</option><option value="chibi">Chibi: round, one curve</option><option value="elf">Elf: pointed</option></select></label>
+  <label>Ear size <input id="earSize" type="range" min="70" max="140" value="100"> <output></output></label>
+  <label>Ear sticks out <input id="earOut" type="range" min="20" max="220" value="100"> <output></output></label>
+  <label>Ear leans back <input id="earTilt" type="range" min="-10" max="30" value="0"> <output></output></label>
+  <label>Lobe length <input id="earLobe" type="range" min="0" max="200" value="100"> <output></output></label>
+  <label>Pointed tip <input id="earTip" type="range" min="0" max="100" value="0"> <output></output></label>
+  <label>Rim width <input id="earRim" type="range" min="50" max="160" value="100"> <output></output></label>
+  <label>Turn <input id="viewTurn" type="range" min="-180" max="180" value="70"> <output></output></label>
+  <label>Look up / down <input id="viewUp" type="range" min="-80" max="80" value="0"> <output></output></label>
+  <label>Tilt <input id="viewTilt" type="range" min="-90" max="90" value="0"> <output></output></label>
+  <label>Light from left / right <input id="lightAround" type="range" min="-180" max="180" value="-40"> <output></output></label>
+  <label>Light height <input id="lightUp" type="range" min="-80" max="85" value="45"> <output></output></label>
+  <label>Values <select id="values"><option value="2">2: light and shadow</option><option value="3">3: light, half-tone, shadow</option><option value="12">Soft</option></select></label>
+  <button id="reset">Reset</button>
+  <button id="save">Save PNG</button>
+</div>
+<div id="parts"></div>
+<div><button id="start">▶ Play from the placement</button> <button id="back" hidden>◀ Back</button> <button id="next" hidden>Next ▶</button> <button id="stop" hidden>✕ Close lesson</button> <span id="say" role="status">Build an ear one step at a time, at the angle you have set.</span></div>
+<p><b>Order:</b> placement, tilt and width, outer edge, rim, inner ridge, front flap, bowl, shadow. The ear usually sits between the brow line and the nose line. Shapes are simplified drawing conventions.</p>
+<canvas id="c" width="1200" height="1000"></canvas>
+<script src="eyes.js"></script>
+<script src="ears.js"></script>
+<script src="shade.js"></script>
+<script>
+const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
+const rad = d => d * Math.PI / 180;
+const range = n => [...Array(n + 1).keys()].map(i => i / n);
+const ring = f => range(72).map(t => f(t * 2 * Math.PI));
+const shape = p => p;
+const widthAt = y => 0.74 - 0.05 * Math.max(0, -y - 0.5);          // the side of the head under the ear, almost flat
+function rot([x, y, z], yaw, up, roll) {
+  const a = rad(yaw), b = rad(up), c = rad(roll);
+  [x, z] = [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
+  [y, z] = [y * Math.cos(b) + z * Math.sin(b), -y * Math.sin(b) + z * Math.cos(b)];
+  [x, y] = [x * Math.cos(c) - y * Math.sin(c), x * Math.sin(c) + y * Math.cos(c)];
+  return [x, y, z];
+}
+console.assert(Math.abs(earPoint(1, Math.PI / 2, 1)[1]) < 0.01 && Math.abs(earPoint(1, -Math.PI / 2, 1)[1] + 0.7) < 0.01, 'default ear: brow line to nose line');
+
+const PARTS = { guides: ['Brow and nose lines', '#1c7ed6'], edge: ['Outer edge', '#212529'], rim: ['Rim', '#c92a2a'], ridge: ['Inner ridge', '#e8590c'],
+  tragus: ['Front flap', '#5f3dc4'], bowl: ['Bowl', '#087f5b'], shade: ['Light and shadow', '#495057'] };
+for (const [id, [label, colour]] of Object.entries(PARTS))
+  $('parts').insertAdjacentHTML('beforeend', `<label style="color:${colour}"><input type="checkbox" id="show-${id}" ${id === 'shade' ? '' : 'checked'}> ${label}</label>`);
+
+// [part drawn at this step, what to do]
+const ALL_STEPS = [
+  ['guides', 'Placement. Carry the brow line and the nose line round to the side of the head. The ear fits between them, behind the middle of the side.'],
+  ['axis', 'Tilt and width. Draw the long axis, leaning the way the ear leans. The width is about half the height.'],
+  ['edge', 'Outer edge. Round and wide at the top, narrower down to the lobe.'],
+  ['rim', 'Rim. A second line inside the edge: it starts above the opening, goes over the top and fades into the lobe.'],
+  ['ridge', 'Inner ridge. A Y shape inside the rim: one stem from below, two branches at the top.'],
+  ['tragus', 'Front flap. A small bump in front, covering the opening.'],
+  ['bowl', 'Bowl. The deep hollow between the ridge and the flap. This is the darkest part.'],
+  ['shade', 'Shadow. The rim and ridge catch light; the bowl and the groove under the rim fall into shadow. Move the light to see.'],
+];
+let STEPS = ALL_STEPS, lessonOn = null, step = 0, grow = 1, timer = 0, auto = false;
+
+function draw() {
+  for (const id of ['viewTurn', 'viewUp', 'viewTilt']) $(id).nextElementSibling.value = $(id).value + '°';
+  for (const id of EAR_IDS) $(id).nextElementSibling.value = $(id).value + (id === 'earTilt' ? '°' : '%');
+  for (const id of ['lightAround', 'lightUp']) $(id).nextElementSibling.value = $(id).value + '°';
+  const ang = [+$('viewTurn').value, +$('viewUp').value, +$('viewTilt').value];
+  const side = rot([1, 0, 0], ...ang)[2] > rot([-1, 0, 0], ...ang)[2] ? 1 : -1;      // the ear turned toward you
+  const R = 900, middle = rot([side * 0.8, -0.35, -0.18], ...ang);
+  const flat = ([x, y]) => [cv.width / 2 + R * (x - middle[0]), cv.height / 2 - R * (y - middle[1])];
+  const at = ([t, k]) => earPoint(side, t, k);
+  g.clearRect(0, 0, cv.width, cv.height);
+  g.lineJoin = g.lineCap = 'round';
+  const shown = part => lessonOn ? STEPS.slice(0, step + 1).some(s => s[0] === part) : $('show-' + part).checked;
+  const current = part => lessonOn && STEPS[step][0] === part;
+  const path = (pts, colour, width, dash = [], part) => {
+    const n = current(part) ? Math.max(2, Math.round(pts.length * grow)) : pts.length;
+    g.save();
+    g.strokeStyle = lessonOn && !current(part) ? '#8d8d8d' : colour; g.lineWidth = width; g.setLineDash(dash);
+    g.beginPath(); pts.slice(0, n).forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...flat(rot(p, ...ang)))); g.stroke();
+    g.restore();
+  };
+  const note = (p, text, dx, dy, part) => {
+    if (!current(part) || grow < 1) return;
+    const [x, y] = flat(rot(p, ...ang));
+    g.save();
+    g.fillStyle = g.strokeStyle = '#c92a2a'; g.lineWidth = 2; g.font = '30px system-ui'; g.textAlign = dx < 0 ? 'right' : 'left';
+    g.beginPath(); g.arc(x, y, 8, 0, 2 * Math.PI); g.fill();
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + dx, y + dy); g.stroke();
+    g.fillText(text, x + dx + (dx < 0 ? -8 : 8), y + dy + 10);
+    g.restore();
+  };
+  if (lessonOn ? shown('shade') : $('show-shade').checked) {
+    // the flat side of the head behind the ear, then the ear
+    const wall = ring(a => [side * 0.7, -0.35 + 0.55 * Math.sin(a), -0.18 + 0.45 * Math.cos(a)]).map(p => ({ at: rot(p, ...ang), n: rot([side, 0, 0], ...ang) }));
+    const centre = { at: rot([side * 0.7, -0.35, -0.18], ...ang), n: wall[0].n };
+    const own = earTriangles(ang).filter(t => (t[0].at[0] > 0) === (rot([side * 0.8, -0.35, -0.18], ...ang)[0] > 0));
+    paintShade(wall.slice(1).map((p, i) => [centre, wall[i], p]).concat(own), flat);
+  }
+  const back = -0.18, flatSide = (y, z) => [side * widthAt(y), y, z];
+  if (shown('guides')) {
+    for (const [y, name] of [[0, 'brow line'], [-0.7, 'nose line']]) {
+      path(range(30).map(t => flatSide(y, back - 0.4 + 0.85 * t)), PARTS.guides[1], 3, [14, 12], 'guides');
+      note(flatSide(y, back + 0.4), name, side > 0 ? -60 : 60, y ? 70 : -70, 'guides');
+    }
+  }
+  const lines = EAR_LINES();
+  if (lessonOn && shown('axis') && step < 3) {
+    const top = at([Math.PI / 2, 1]), low = at([-Math.PI / 2, 1]);
+    path(range(20).map(t => top.map((v, i) => v + (low[i] - v) * t)), '#c92a2a', 4, [12, 10], 'axis');
+    path(range(20).map(t => at([0, 1]).map((v, i) => v + (at([Math.PI, 1])[i] - v) * t)), '#c92a2a', 3, [8, 8], 'axis');
+    note(top, 'top', 90, -50, 'axis'); note(low, 'lobe', 90, 50, 'axis');
+  }
+  if (shown('edge')) path(range(72).map(t => at([Math.PI * (0.1 + 2 * t), 1])), PARTS.edge[1], 7, [], 'edge');
+  if (shown('rim') && lines.rim.length) { path(lines.rim.map(at), PARTS.rim[1], 5, [], 'rim'); note(at([2.4, 0.82]), 'rim', -150 * side, -90, 'rim'); }
+  if (shown('ridge')) {
+    path(lines.ridge.map(at), PARTS.ridge[1], 5, [], 'ridge'); if (lines.fork.length) path(lines.fork.map(at), PARTS.ridge[1], 5, [], 'ridge');
+    note(at([3.3, 0.44]), 'inner ridge', -210 * side, 40, 'ridge');
+  }
+  if (shown('tragus') && lines.tragus.length) { path(lines.tragus.map(at), PARTS.tragus[1], 5, [], 'tragus'); note(at([-0.35, 0.5]), 'front flap', 170 * side, 40, 'tragus'); }
+  if (shown('bowl') && lines.bowl.length) { path(lines.bowl.map(at), PARTS.bowl[1], 4, [], 'bowl'); note(at([3.1, 0.22]), 'bowl', -220 * side, 120, 'bowl'); }
+}
+
+function tick() {
+  if (!lessonOn) return;
+  grow = Math.min(1, grow + 0.05);
+  draw();
+  if (grow < 1) timer = setTimeout(tick, 40);
+  else if (auto && step < STEPS.length - 1) timer = setTimeout(() => go(step + 1, true), 2600);
+}
+function go(n, playing = false) {
+  clearTimeout(timer);
+  const lines = EAR_LINES();                     // skip the parts a simple style leaves out
+  STEPS = ALL_STEPS.filter(([part]) => !(part in lines) || lines[part].length);
+  lessonOn = true;                          // lesson running
+  step = Math.max(0, Math.min(STEPS.length - 1, n)); auto = playing; grow = 0;
+  $('say').textContent = `${step + 1} / ${STEPS.length}. ${STEPS[step][1]}`;
+  $('start').hidden = true;
+  $('back').hidden = $('next').hidden = $('stop').hidden = false;
+  tick();
+}
+function stopBuilding() {
+  if (!lessonOn) return;
+  clearTimeout(timer);
+  lessonOn = null;
+  $('say').textContent = 'Build an ear one step at a time, at the angle you have set.';
+  $('start').hidden = false;
+  $('back').hidden = $('next').hidden = $('stop').hidden = true;
+  draw();
+}
+for (const el of document.querySelectorAll('input, select')) el.oninput = () => {
+  if (el.id === 'earStyle') return;
+  if (/^(lightAround|lightUp|values)$/.test(el.id)) $('show-shade').checked = true;
+  draw();
+};
+$('earStyle').onchange = () => { $('earTip').value = EAR_STYLES[$('earStyle').value].tip || 0; stopBuilding(); draw(); };
+$('start').onclick = () => go(0, true);
+$('next').onclick = () => go(step + 1);
+$('back').onclick = () => go(step - 1);
+$('stop').onclick = stopBuilding;
+$('reset').onclick = () => {
+  stopBuilding();
+  $('earStyle').value = 'real'; for (const id of EAR_IDS) $(id).value = id === 'earTilt' || id === 'earTip' ? 0 : 100; 
+  $('viewTurn').value = 70; $('viewUp').value = $('viewTilt').value = 0;
+  $('lightAround').value = -40; $('lightUp').value = 45; $('values').value = '3';
+  draw();
+};
+cv.onpointerdown = e => cv.setPointerCapture(e.pointerId);
+cv.onpointermove = e => {
+  if (!cv.hasPointerCapture(e.pointerId)) return;
+  $('viewTurn').value = +$('viewTurn').value + e.movementX / 2;
+  $('viewUp').value = +$('viewUp').value + e.movementY / 2;
+  draw();
+};
+$('save').onclick = () => {
+  const a = document.createElement('a');
+  a.download = 'ear.png';
+  a.href = cv.toDataURL('image/png');
+  a.click();
+};
+draw();
+</script>
+<script src="ui.js"></script>
+<script src="store.js"></script>

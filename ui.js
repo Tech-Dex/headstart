@@ -1,13 +1,69 @@
 // Shared page layout for the guides. It only MOVES the existing controls, so their ids and events keep working.
 (() => {
-  const PAGES = [['head', 'Head'], ['eye', 'Eyes'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['light', 'Light']];
+  const PAGES = [['head', 'Head'], ['eye', 'Eyes'], ['ear', 'Ears'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['light', 'Light']];
   const FACE = ['type', 'hair', 'eyeStyle', 'eyeAct', 'stance', 'gazeX', 'gazeY', 'open', 'mouthStyle', 'expr'];
   const EYE_SHAPE = ['eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl'];
+  const EAR = ['earStyle', 'earSize', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim'];
+  // further reading shown at the bottom of each guide: links found while building it
+  const SOURCES = {
+    head: [
+      ['Proko: draw the head from any angle', 'https://proko.com/course-lesson/how-to-draw-the-head-from-any-angle'],
+      ['Fine Art Tutorials: Loomis method', 'https://finearttutorials.com/guide/loomis-method/'],
+      ['Proko: planes and forms of the head', 'https://www.proko.com/course-lesson/planes-and-forms-of-the-head/'],
+      ['Tuts+: anime heads and faces', 'https://design.tutsplus.com/tutorials/how-to-draw-anime-heads-and-faces--cms-31884'],
+      ['AnimeOutline: anime heads in different styles', 'https://animeoutline.com/how-to-draw-different-styles-of-anime-heads-faces'],
+      ['Domestika: anime face proportions', 'https://www.domestika.org/en/blog/8861-anime-tutorial-face-proportions-for-beginners'],
+      ['Easy Drawing Guides: anime head, front view', 'https://easydrawingguides.com/how-to-draw-an-anime-head-and-face-in-front-view/'],
+      ['Art in Context: anime faces and heads', 'https://artincontext.org/how-to-draw-anime-faces-and-heads/'],
+    ],
+    eye: [
+      ['Proko: eye anatomy and structure', 'https://www.proko.com/course-lesson/how-to-draw-eyes-anatomy-and-structure/'],
+      ['Wacom: how to draw eyes', 'https://www.wacom.com/discover/draw/how-to-draw-eyes'],
+      ['Tuts+: a realistic eye', 'https://design.tutsplus.com/tutorials/how-to-draw-a-realistic-eye--cms-27913'],
+      ['The Drawing Source: eyelashes', 'https://thedrawingsource.com/how-to-draw-eyelashes.html'],
+      ['RapidFireArt: eyelashes', 'https://rapidfireart.com/2016/11/30/how-to-draw-eyelashes/'],
+      ['AnimeOutline: anime eyes', 'https://www.animeoutline.com/how-to-draw-anime-eyes/'],
+      ['Easy Drawing Guides: anime and manga eyes', 'https://easydrawingguides.com/how-to-draw-anime-and-manga-eyes/'],
+      ['Artlex: anime eyes', 'https://www.artlex.com/art-tutorials/how-to-draw-anime-eyes/'],
+      ['Udemy: anime eyes in 9 steps', 'https://blog.udemy.com/learn-how-to-draw-anime-eyes-in-9-simple-steps/'],
+    ],
+    ear: [
+      ['Proko: ear anatomy and structure', 'https://proko.com/course-lesson/how-to-draw-ears-anatomy-and-structure/notes'],
+      ['Clip Studio: guide to drawing ears', 'https://clipstudio.net/how-to-draw/archives/160418'],
+      ['Adobe: how to draw ears', 'https://www.adobe.com/creativecloud/illustration/discover/how-to-draw-ears.html'],
+      ['AnimeOutline: anime and manga ears', 'https://www.animeoutline.com/how-to-draw-anime-and-manga-ears/'],
+      ['Easy Drawing Guides: anime ears', 'https://easydrawingguides.com/how-to-draw-anime-ears/'],
+      ['DragoArt: anime and manga ears', 'https://dragoart.com/tut/how-to-draw-anime-ears-draw-manga-ears-13532'],
+    ],
+    torso: [
+      ['Skillshare: construction of the body parts', 'https://www.skillshare.com/en/classes/beginner-figure-drawing-fundamentals-construction-of-the-body-parts/1017363198'],
+    ],
+    body: [
+      ['Proko: how to draw gesture', 'https://www.proko.com/course-lesson/how-to-draw-gesture'],
+      ['Creative Bloq: gesture drawing', 'https://www.creativebloq.com/art/traditional-art/gesture-drawing'],
+      ['Udemy: beginner figure drawing', 'https://www.udemy.com/course/beginner-figure-drawing-course/'],
+      ['PoseMy.Art: 3D pose reference', 'https://posemy.art/'],
+    ],
+    hand: [
+      ['Tuts+: human anatomy, hands', 'https://design.tutsplus.com/tutorials/human-anatomy-fundamentals-how-to-draw-hands--cms-21440'],
+      ['Proko: hand construction', 'https://www.proko.com/course-lesson/hand-construction-2'],
+      ['RapidFireArt: hand construction', 'https://rapidfireart.com/2015/08/'],
+    ],
+    foot: [
+      ['Tuts+: human anatomy, feet', 'https://design.tutsplus.com/tutorials/human-anatomy-fundamentals-how-to-draw-feet--cms-21733'],
+      ['Proko: how to draw feet', 'https://www.proko.com/course-lesson/how-to-draw-feet/notes'],
+      ['Creative Bloq: how to draw feet', 'https://www.creativebloq.com/illustration/how-draw-feet-61620980'],
+    ],
+    light: [
+      ['Udemy: shading course', 'https://www.udemy.com/course/asfd-shading/'],
+    ],
+  };
   // per page: hint, then control groups as [title, ids]
   const CONFIG = {
-    head: ['Drag the head, or use the sliders.', [['Angle', ['yaw', 'up', 'roll', 'body']], ['Light', ['lightAround', 'lightUp', 'values']], ['Face and hair', FACE], ['Eye shape', EYE_SHAPE], ['View', ['reset', 'save']]]],
+    head: ['Drag the head, or use the sliders.', [['Angle', ['yaw', 'up', 'roll', 'body']], ['Light', ['lightAround', 'lightUp', 'values']], ['Face and hair', FACE], ['Eye shape', EYE_SHAPE], ['Ear shape', EAR], ['View', ['reset', 'save']]]],
+    ear: ['Drag to turn the view. Your head uses these ear settings.', [['Ear shape', EAR], ['Angle', ['viewTurn', 'viewUp', 'viewTilt']], ['Light', ['lightAround', 'lightUp', 'values']], ['View', ['reset', 'save']]]],
     eye: ['Drag the iris to change where the eye looks; drag anywhere else to turn the view. Your head uses these eye settings.', [['Eye', ['type', 'eyeStyle', 'eyeAct', 'open', 'gazeX', 'gazeY', 'stance']], ['Eye shape', EYE_SHAPE], ['Angle', ['viewTurn', 'viewUp', 'viewTilt']], ['View', ['both', 'reset', 'save']]]],
-    torso: ['Drag to turn the torso; drag up or down to move eye height.', [['Torso', ['body', 'bend', 'lean', 'eye', 'lens']], ['Head angle', ['lock', 'yaw', 'up', 'roll']], ['Face and hair', FACE], ['Eye shape', EYE_SHAPE], ['Light', ['lightAround', 'lightUp', 'values']], ['View', ['reset', 'save']]]],
+    torso: ['Drag to turn the torso; drag up or down to move eye height.', [['Torso', ['body', 'bend', 'lean', 'eye', 'lens']], ['Head angle', ['lock', 'yaw', 'up', 'roll']], ['Face and hair', FACE], ['Eye shape', EYE_SHAPE], ['Ear shape', EAR], ['Light', ['lightAround', 'lightUp', 'values']], ['View', ['reset', 'save']]]],
     body: ['Drag a dot to pose; drag empty space to turn the view.', [['View', ['yaw', 'pitch', 'lens', 'reset', 'save']], ['Pose', ['[data-pose]', 'chestTwist', 'hipTwist', 'chestTilt', 'hipTilt']]]],
     hand: ['Drag to turn the hand.', [['View', ['yaw', 'pitch', 'roll', 'lens', 'left', 'reset', 'save']], ['Pose', ['[data-pose]', 'f0', 'f1', 'f2', 'f3', 'f4', 'spread']]]],
     foot: ['Drag to turn the foot.', [['View', ['yaw', 'pitch', 'roll', 'bend', 'lens', 'left', 'reset', 'save']]]],
@@ -119,7 +175,7 @@
   const bar = n => n.querySelector('#build, #start');
   for (const n of rest.filter(bar)) { n.removeAttribute('style'); n.className = 'card'; main.append(n); }
   // settings come along on these buttons: see store.js
-  const go = { head: [['eye', 'Build the eyes →'], ['torso', 'Continue on the torso with this head →']], eye: [['head', '← Back to the head with these eyes']] }[page];
+  const go = { head: [['eye', 'Build the eyes →'], ['ear', 'Build the ears →'], ['torso', 'Continue on the torso with this head →']], eye: [['head', '← Back to the head with these eyes']], ear: [['head', '← Back to the head with these ears']] }[page];
   if (go) main.append(el('div', { className: 'go' }, ...go.map(([to, text]) => el('a', { className: 'button', href: to + '-guide.html', textContent: text }))));
   main.append(el('div', { className: 'stage' }, cv));
   const text = rest.filter(n => !bar(n) && n.tagName !== 'DIV');
@@ -133,6 +189,8 @@
   if (page === 'head' || page === 'torso') document.body.classList.add('zoomable');
   document.body.prepend(header, el('div', { className: 'layout' }, aside, main));
   document.body.append(zoomBox);
+  main.append(el('div', { className: 'card' }, el('b', { textContent: 'Learn more' }),
+    el('ul', {}, ...SOURCES[page].map(([name, href]) => el('li', {}, el('a', { href, textContent: name, target: '_blank', rel: 'noopener' }))))));
   wirePan(cv.parentElement);
   // after the page's own handlers (and after a stored value is restored)
   for (const type of ['input', 'click']) addEventListener(type, () => setTimeout(() => applyZoom()), true);

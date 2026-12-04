@@ -93,10 +93,46 @@ function shadeMesh() {
   return faces;
 }
 // Normals for the head surface, in view space: one per corner, so the light changes smoothly; nose planes stay flat.
+// Ears: rings from the outer edge to the middle. [size of ring, how far it stands out]: edge, rim, groove,
+// inner ridge (antihelix), then down into the bowl (concha). The edge matches the drawn ear outline.
+const EAR_RINGS = [[1, 0.004], [0.88, 0.065], [0.74, 0.008], [0.6, 0.06], [0.46, 0.05], [0.32, -0.012], [0.16, -0.016], [0.02, 0]];
+function earTriangles(ang) {
+  const around = rough ? 20 : 48, tris = [];
+  for (const side of [-1, 1]) {
+    const lit = [];
+    const grid = EAR_RINGS.map(([k, stand], i) => range(around).map(u => {
+      const t = u * 2 * Math.PI, p = earPoint(side, t, k);
+      // the inner ridge fades out toward the face, where the ear opens
+      const open = i === 3 || i === 4 ? Math.min(1, 0.25 + Math.max(0, 0.6 - Math.cos(t))) : 1;
+      // the flap in front of the opening (tragus) stands up too
+      const flap = 0.07 * Math.exp(-(((Math.atan2(Math.sin(t + 0.3), Math.cos(t + 0.3))) / 0.4) ** 2) - ((k - 0.6) / 0.18) ** 2);
+      const relief = ((i === 1 ? stand * earSet('earRim', 100) / 100 : stand * open) + flap) * EAR_STYLES[earStyle()].depth;
+      lit[i] = lit[i] || [];                       // ridges tilt the light only, so the contour never changes
+      lit[i].push(rot(shape([p[0] + side * relief, p[1], p[2]], true), ...ang));
+      return rot(shape(p, true), ...ang);
+    }));
+    const normals = grid.map(ring => ring.map(() => [0, 0, 0])), faces = [];
+    for (let i = 1; i < grid.length; i++) for (let j = 0; j < around; j++)
+      faces.push([[i - 1, j], [i - 1, j + 1], [i, j + 1]], [[i - 1, j], [i, j + 1], [i, j]]);
+    const out = rot([side, 0, 0], ...ang);
+    for (const face of faces) {
+      const [a, b, c] = face.map(([i, j]) => lit[i][j]);
+      const u = b.map((v, m) => v - a[m]), v = c.map((w, m) => w - a[m]);
+      let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = n.map(x => -x);
+      for (const [i, j] of face) normals[i][j % around] = normals[i][j % around].map((x, m) => x + n[m]);
+    }
+    for (const face of faces) tris.push(face.map(([i, j]) => {
+      const n = normals[i][j % around], len = Math.hypot(...n) * (n[2] < 0 ? -1 : 1) || 1;     // seen from behind: face us
+      return { at: grid[i][j], n: n.map(x => x / len) };
+    }));
+  }
+  return tris;
+}
 let headKept = {};
 function headTriangles(ang) {
-  const key = [rough, $('type').value, ...ang].join();
-  if (headKept.key !== key) headKept = { key, tris: buildHead(ang) };
+  const key = [rough, $('type').value, ...ang, earStyle(), ...EAR_IDS.map(id => earSet(id, ''))].join();
+  if (headKept.key !== key) headKept = { key, tris: buildHead(ang).concat(earTriangles(ang)) };
   return headKept.tris;
 }
 function buildHead(ang) {

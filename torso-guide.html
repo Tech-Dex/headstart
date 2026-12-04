@@ -27,6 +27,13 @@
   <label>Iris size <input id="irisSize" type="range" min="70" max="130" value="100"> <output></output></label>
   <label>Lash length <input id="lashLen" type="range" min="0" max="200" value="100"> <output></output></label>
   <label>Lash curl <input id="lashCurl" type="range" min="0" max="200" value="100"> <output></output></label>
+  <label>Ear style <select id="earStyle"><option value="real">Realistic</option><option value="anime">Anime: simplified</option><option value="minimal">Anime: two strokes</option><option value="chibi">Chibi: round, one curve</option><option value="elf">Elf: pointed</option></select></label>
+  <label>Ear size <input id="earSize" type="range" min="70" max="140" value="100"> <output></output></label>
+  <label>Ear sticks out <input id="earOut" type="range" min="20" max="220" value="100"> <output></output></label>
+  <label>Ear leans back <input id="earTilt" type="range" min="-10" max="30" value="0"> <output></output></label>
+  <label>Lobe length <input id="earLobe" type="range" min="0" max="200" value="100"> <output></output></label>
+  <label>Pointed tip <input id="earTip" type="range" min="0" max="100" value="0"> <output></output></label>
+  <label>Rim width <input id="earRim" type="range" min="50" max="160" value="100"> <output></output></label>
   <label>Zoom <input id="zoom" type="range" min="60" max="300" value="100"> <output></output></label>
   <button id="zoomReset" style="margin-right:16px">Reset zoom</button>
   <label>Torso bend (forward / back) <input id="bend" type="range" min="-45" max="45" value="0"> <output></output></label>
@@ -42,6 +49,7 @@
 <b>Solid</b> = facing you; faint dotted = turned away. <b>Body turn</b> turns the torso, <b>Turn</b> turns the head. <b>Eye height</b> moves the horizon.</p>
 <canvas id="c" width="1200" height="1800"></canvas>
 <script src="eyes.js"></script>
+<script src="ears.js"></script>
 <script src="shade.js"></script>
 <script>
 const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
@@ -144,11 +152,6 @@ function widthAt(y) {
 }
 // point on an ear (t goes round it, k shrinks it for the inner fold). The front half lies on the head;
 // only the back half stands out, a little more at the top.
-function earPoint(side, t, k) {
-  const c = Math.cos(t), y = -0.35 + 0.35 * k * Math.sin(t);
-  const out = 0.15 * k * Math.max(0, -c) ** 0.7 * (1 + 0.25 * Math.sin(t));
-  return [side * (widthAt(y) + out), y, -0.18 + 0.17 * k * c * (1 - 0.3 * Math.max(0, -Math.sin(t)))];
-}
 console.assert(Math.abs(earPoint(1, 0, 1)[0] - widthAt(-0.35)) < 1e-9, 'front of the ear touches the head');
 
 // the nose sticks out of the face; both noses use these points
@@ -393,6 +396,7 @@ function draw() {
     return +$(id).value;
   });
   $('open').nextElementSibling.value = $('open').value + '%';
+  for (const id of EAR_IDS) $(id).nextElementSibling.value = $(id).value + (id === 'earTilt' ? '°' : '%');
   for (const id of ['eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl']) $(id).nextElementSibling.value = $(id).value + '%';
   for (const id of ['gazeX', 'gazeY']) $(id).nextElementSibling.value = $(id).value + '°';
   const ang = [yaw, up, roll], torso = [body, 0, 0, +$('bend').value, +$('lean').value];
@@ -681,7 +685,9 @@ function draw() {
       if (rot([side, 0, 0], ...ang)[2] < -0.1) continue;
       const ear = (t, k) => earPoint(side, t, k);
       g.lineWidth = 7; line(ring(t => ear(t, 1)));
-      g.lineWidth = 4; line(range(24).map(t => ear(-0.5 + 3.6 * t, 0.62)));
+      g.lineWidth = 4;
+      const inner = EAR_LINES();
+      for (const part of ['rim', 'ridge', 'fork', 'tragus']) if (inner[part].length) line(inner[part].map(([t, k]) => ear(t, k)));
     }
     if (rot([0, 0, 1], ...ang)[2] > -0.1) {  // anime nose: a short line and a small shadow beside it
       const near = rot([1, 0, 0], ...ang)[2] > 0 ? 1 : -1;
@@ -845,9 +851,10 @@ $('type').oninput = () => {
 };
 for (const id of ['lightAround', 'lightUp', 'values'])          // moving the light switches the shading on
   $(id).oninput = () => { $('show-shade').checked = true; draw(); };
+$('earStyle').onchange = () => { $('earTip').value = EAR_STYLES[$('earStyle').value].tip || 0; draw(); };
 $('zoomReset').onclick = () => { $('zoom').value = 100; draw(); };
 // head settings stay as they are while locked
-const HEAD = ['yaw', 'up', 'roll', 'open', 'gazeX', 'gazeY', 'expr', 'type', 'stance', 'hair', 'eyeStyle', 'eyeAct', 'mouthStyle', 'eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl'];
+const HEAD = ['yaw', 'up', 'roll', 'open', 'gazeX', 'gazeY', 'expr', 'type', 'stance', 'hair', 'eyeStyle', 'eyeAct', 'mouthStyle', 'eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl', 'earSize', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim', 'earStyle'];
 let locked = true;
 function applyLock() {
   for (const id of HEAD) $(id).disabled = locked;
@@ -862,6 +869,7 @@ $('reset').onclick = () => {
   $('open').value = 100; $('gazeX').value = $('gazeY').value = 0;
   $('expr').value = 'neutral'; $('type').value = 'neutral'; $('stance').value = 'relaxed'; $('hair').value = 'none'; $('eyeStyle').value = 'real'; $('eyeAct').value = 'normal'; $('mouthStyle').value = 'real';
   for (const id of ['eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl']) $(id).value = 100;
+  $('earStyle').value = 'real'; for (const id of EAR_IDS) $(id).value = id === 'earTilt' || id === 'earTip' ? 0 : 100;
   if (locked) HEAD.forEach((id, i) => $(id).value = kept[i]);
   $('zoom').value = 100; $('body').value = 25; $('bend').value = $('lean').value = 0; $('eye').value = 0; $('lens').value = 40;
   $('lightAround').value = -40; $('lightUp').value = 45; $('values').value = '2';
