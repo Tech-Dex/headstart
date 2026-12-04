@@ -1,9 +1,10 @@
 // Shared page layout for the guides. It only MOVES the existing controls, so their ids and events keep working.
 (() => {
-  const PAGES = [['head', 'Head'], ['eye', 'Eyes'], ['ear', 'Ears'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['light', 'Light']];
+  const PAGES = [['head', 'Head'], ['eye', 'Eyes'], ['ear', 'Ears'], ['mouth', 'Mouth'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['light', 'Light']];
   const FACE = ['type', 'hair', 'eyeStyle', 'eyeAct', 'stance', 'gazeX', 'gazeY', 'open', 'mouthStyle', 'expr'];
   const EYE_SHAPE = ['eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl'];
   const EAR = ['earStyle', 'earSize', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim'];
+  const MOUTH = ['mouthWide', 'lipUpper', 'lipLower', 'mouthBow', 'mouthCorner', 'mouthOpen'];
   // further reading shown at the bottom of each guide: links found while building it
   const SOURCES = {
     head: [
@@ -35,6 +36,15 @@
       ['Easy Drawing Guides: anime ears', 'https://easydrawingguides.com/how-to-draw-anime-ears/'],
       ['DragoArt: anime and manga ears', 'https://dragoart.com/tut/how-to-draw-anime-ears-draw-manga-ears-13532'],
     ],
+    mouth: [
+      ['Proko: lip anatomy and structure', 'https://www.proko.com/course-lesson/how-to-draw-lips-anatomy-and-structure'],
+      ['Proko: lips step by step', 'https://www.proko.com/course-lesson/how-to-draw-lips-step-by-step'],
+      ['The Drawing Source: lips step by step', 'https://thedrawingsource.com/draw-lips-step-by-step.html'],
+      ['Easy Drawing Guides: teeth and lips', 'https://easydrawingguides.com/how-to-draw-teeth-and-lips/'],
+      ['AnimeOutline: anime mouths', 'https://www.animeoutline.com/how-to-draw-anime-mouths-tutorial/'],
+      ['Clip Studio: mouth and lips', 'https://clipstudio.net/how-to-draw/archives/161618'],
+      ['Easy Drawing Guides: anime mouth expressions', 'https://easydrawingguides.com/how-to-draw-anime-mouth-expressions-and-lips/'],
+    ],
     torso: [
       ['Skillshare: construction of the body parts', 'https://www.skillshare.com/en/classes/beginner-figure-drawing-fundamentals-construction-of-the-body-parts/1017363198'],
     ],
@@ -60,10 +70,11 @@
   };
   // per page: hint, then control groups as [title, ids]
   const CONFIG = {
-    head: ['Drag the head, or use the sliders.', [['Angle', ['yaw', 'up', 'roll', 'body']], ['Light', ['lightAround', 'lightUp', 'values']], ['Face and hair', FACE], ['Eye shape', EYE_SHAPE], ['Ear shape', EAR], ['View', ['reset', 'save']]]],
+    head: ['Drag the head, or use the sliders.', [['Angle', ['yaw', 'up', 'roll', 'body']], ['Light', ['lightAround', 'lightUp', 'values']], ['Face and hair', FACE], ['Eye shape', EYE_SHAPE], ['Ear shape', EAR], ['Mouth shape', MOUTH], ['View', ['reset', 'save']]]],
     ear: ['Drag to turn the view. Your head uses these ear settings.', [['Ear shape', EAR], ['Angle', ['viewTurn', 'viewUp', 'viewTilt']], ['Light', ['lightAround', 'lightUp', 'values']], ['View', ['reset', 'save']]]],
+    mouth: ['Drag to turn the view. Your head uses these mouth settings.', [['Mouth', ['type', 'expr', 'mouthStyle']], ['Mouth shape', MOUTH], ['Angle', ['viewTurn', 'viewUp', 'viewTilt']], ['View', ['reset', 'save']]]],
     eye: ['Drag the iris to change where the eye looks; drag anywhere else to turn the view. Your head uses these eye settings.', [['Eye', ['type', 'eyeStyle', 'eyeAct', 'open', 'gazeX', 'gazeY', 'stance']], ['Eye shape', EYE_SHAPE], ['Angle', ['viewTurn', 'viewUp', 'viewTilt']], ['View', ['both', 'reset', 'save']]]],
-    torso: ['Drag to turn the torso; drag up or down to move eye height.', [['Torso', ['body', 'bend', 'lean', 'eye', 'lens']], ['Head angle', ['lock', 'yaw', 'up', 'roll']], ['Face and hair', FACE], ['Eye shape', EYE_SHAPE], ['Ear shape', EAR], ['Light', ['lightAround', 'lightUp', 'values']], ['View', ['reset', 'save']]]],
+    torso: ['Drag to turn the torso; drag up or down to move eye height.', [['Torso', ['body', 'bend', 'lean', 'eye', 'lens']], ['Head angle', ['lock', 'yaw', 'up', 'roll']], ['Face and hair', FACE], ['Eye shape', EYE_SHAPE], ['Ear shape', EAR], ['Mouth shape', MOUTH], ['Light', ['lightAround', 'lightUp', 'values']], ['View', ['reset', 'save']]]],
     body: ['Drag a dot to pose; drag empty space to turn the view.', [['View', ['yaw', 'pitch', 'lens', 'reset', 'save']], ['Pose', ['[data-pose]', 'chestTwist', 'hipTwist', 'chestTilt', 'hipTilt']]]],
     hand: ['Drag to turn the hand.', [['View', ['yaw', 'pitch', 'roll', 'lens', 'left', 'reset', 'save']], ['Pose', ['[data-pose]', 'f0', 'f1', 'f2', 'f3', 'f4', 'spread']]]],
     foot: ['Drag to turn the foot.', [['View', ['yaw', 'pitch', 'roll', 'bend', 'lens', 'left', 'reset', 'save']]]],
@@ -175,7 +186,7 @@
   const bar = n => n.querySelector('#build, #start');
   for (const n of rest.filter(bar)) { n.removeAttribute('style'); n.className = 'card'; main.append(n); }
   // settings come along on these buttons: see store.js
-  const go = { head: [['eye', 'Build the eyes →'], ['ear', 'Build the ears →'], ['torso', 'Continue on the torso with this head →']], eye: [['head', '← Back to the head with these eyes']], ear: [['head', '← Back to the head with these ears']] }[page];
+  const go = { head: [['eye', 'Build the eyes →'], ['ear', 'Build the ears →'], ['mouth', 'Build the mouth →'], ['torso', 'Continue on the torso with this head →']], eye: [['head', '← Back to the head with these eyes']], ear: [['head', '← Back to the head with these ears']], mouth: [['head', '← Back to the head with this mouth']] }[page];
   if (go) main.append(el('div', { className: 'go' }, ...go.map(([to, text]) => el('a', { className: 'button', href: to + '-guide.html', textContent: text }))));
   main.append(el('div', { className: 'stage' }, cv));
   const text = rest.filter(n => !bar(n) && n.tagName !== 'DIV');

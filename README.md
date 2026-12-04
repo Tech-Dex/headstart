@@ -8,7 +8,7 @@ Learn to draw heads, hands and more with interactive guides you can turn, tilt a
 - [Written notes](HOW-TO-DRAW.md)
 - [PhotoCraft templates and brushes](templates/)
 
-Plain HTML, CSS and JavaScript with no dependencies and no build step. `style.css` and `ui.js` hold the shared look and page layout; `eyes.js` and `ears.js` draw the eyes and ears on every page; `shade.js` draws the light and shadow; `store.js` remembers settings in your browser (`localStorage`). To run locally, open `index.html`.
+Plain HTML, CSS and JavaScript with no dependencies and no build step. `style.css` and `ui.js` hold the shared look and page layout; `eyes.js`, `ears.js` and `mouth.js` draw the eyes, ears and mouth on every page; `shade.js` draws the light and shadow; `store.js` remembers settings in your browser (`localStorage`). To run locally, open `index.html`.
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/).
 

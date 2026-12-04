@@ -1,0 +1,256 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Mouth guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<div>
+  <label>Head type <select id="type"><option value="neutral">Neutral</option><option value="woman">Woman</option><option value="man">Man</option><option value="animeWoman">Anime woman</option><option value="animeMan">Anime man</option></select></label>
+  <label>Mouth <select id="expr"><option value="neutral">Neutral</option><option value="smile">Smile</option><option value="grin">Open smile</option><option value="laugh">Laugh</option><option value="shout">Shout</option><option value="pout">Pout</option><option value="surprised">Surprised</option><option value="frown">Frown</option><option value="smirk">Smirk</option><option value="cat">Cat mouth (anime)</option></select></label>
+  <label>Mouth style <select id="mouthStyle"><option value="real">Realistic</option><option value="soft">Semi-anime: soft lips</option><option value="gap">Anime: broken line</option><option value="line">Anime: simple line</option><option value="cute">Anime: tiny, cute</option><option value="big">Anime: wide, lively</option><option value="fang">Anime: with fang</option></select></label>
+  <label>Mouth width <input id="mouthWide" type="range" min="60" max="150" value="100"> <output></output></label>
+  <label>Upper lip <input id="lipUpper" type="range" min="30" max="200" value="100"> <output></output></label>
+  <label>Lower lip <input id="lipLower" type="range" min="30" max="200" value="100"> <output></output></label>
+  <label>Cupid's bow <input id="mouthBow" type="range" min="0" max="200" value="100"> <output></output></label>
+  <label>Mouth corners down / up <input id="mouthCorner" type="range" min="-100" max="100" value="0"> <output></output></label>
+  <label>Opening <input id="mouthOpen" type="range" min="40" max="150" value="100"> <output></output></label>
+  <label>Turn <input id="viewTurn" type="range" min="-180" max="180" value="30"> <output></output></label>
+  <label>Look up / down <input id="viewUp" type="range" min="-80" max="80" value="0"> <output></output></label>
+  <label>Tilt <input id="viewTilt" type="range" min="-90" max="90" value="0"> <output></output></label>
+  <button id="reset">Reset</button>
+  <button id="save">Save PNG</button>
+</div>
+<div id="parts"></div>
+<div><button id="start">▶ Play from the placement</button> <button id="back" hidden>◀ Back</button> <button id="next" hidden>Next ▶</button> <button id="stop" hidden>✕ Close lesson</button> <span id="say" role="status">Build a mouth one step at a time, with the shape and angle you have set.</span></div>
+<p><b>How big?</b> The tooth cylinder is a little wider than the mouth and runs from just under the nose to the crease above the chin. Its strips are equal on the face but not on your paper: where it turns away from you they get narrower. Tick <b>Tooth cylinder</b> to see each width and the view from above.</p>
+<p><b>Rough guess for the far half of a closed mouth</b> (near half = 100%): front 100%, turned 15° about 85%, 30° about 70%, 45° about 50%, 60° about 30%.</p>
+<p><b>Order:</b> placement, tooth cylinder, corners, parting line, upper lip, lower lip, inside (open mouths), shadow. The lips wrap round the teeth, so the far half gets shorter as the head turns. Shapes are simplified drawing conventions.</p>
+<canvas id="c" width="1200" height="1000"></canvas>
+<script src="eyes.js"></script>
+<script src="mouth.js"></script>
+<script>
+const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
+const rad = d => d * Math.PI / 180;
+const range = n => [...Array(n + 1).keys()].map(i => i / n);
+let type = TYPES.neutral;
+function rot([x, y, z], yaw, up, roll) {
+  const a = rad(yaw), b = rad(up), c = rad(roll);
+  [x, z] = [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
+  [y, z] = [y * Math.cos(b) + z * Math.sin(b), -y * Math.sin(b) + z * Math.cos(b)];
+  [x, y] = [x * Math.cos(c) - y * Math.sin(c), x * Math.sin(c) + y * Math.cos(c)];
+  return [x, y, z];
+}
+
+const PARTS = { guides: ['Nose, mouth and chin lines', '#1c7ed6'], cylinder: ['Tooth cylinder', '#868e96'], corners: ['Corners', '#5f3dc4'], parting: ['Parting line', '#d6336c'],
+  upper: ['Upper lip', '#c92a2a'], lower: ['Lower lip', '#e8590c'], inside: ['Inside, teeth, tongue', '#862e3c'], shade: ['Shadow and shine', '#495057'] };
+const OFF = ['cylinder'];
+for (const [id, [text, colour]] of Object.entries(PARTS))
+  $('parts').insertAdjacentHTML('beforeend', `<label style="color:${colour}"><input type="checkbox" id="show-${id}" ${OFF.includes(id) ? '' : 'checked'}> ${text}</label>`);
+
+const ALL_STEPS = [
+  ['guides', 'Placement. Draw the nose line and the chin line. The mouth sits about one third of the way down.'],
+  ['cylinder', 'Tooth cylinder. The face curves round the teeth here, like part of a can. Everything on the mouth follows this curve.'],
+  ['corners', 'Corners. Mark them first, roughly under the pupils, plus the middle.'],
+  ['parting', 'Parting line. The line where the lips meet, or the upper edge of an open mouth. It matters most, so draw it with care.'],
+  ['upper', 'Upper lip. Two peaks with a small dip between them. It faces down, so it is usually darker.'],
+  ['lower', 'Lower lip. A fuller, rounder curve, often lighter. Do not outline it hard all the way to the corners.'],
+  ['inside', 'Inside. Dark first, then the teeth as one shape, then the tongue. Avoid drawing every tooth.'],
+  ['shade', 'Shadow and shine. A soft shadow under the lower lip and one small highlight on it.'],
+];
+let STEPS = ALL_STEPS, lessonOn = false, step = 0, grow = 1, timer = 0, auto = false;
+
+// does this expression and style draw anything for the part?
+function has(part) {
+  const probe = { lines: 0 };
+  drawMouth({ g: {}, line: () => probe.lines++, fill: () => probe.lines++, colour: '', show: p => p === part });
+  return probe.lines > 0;
+}
+
+// How wide things look after the turn. The same width on the face shrinks where the surface turns away.
+const CYL = [-0.36, -0.18, 0, 0.18, 0.36];            // equal strips of the tooth cylinder
+const onCylinder = (x, y = -0.76) => [x, y, 0.94 - 1.3 * x * x];
+function widths(ang) {
+  const m = mouthShape(), across = (a, b) => { const p = rot(a, ...ang), q = rot(b, ...ang); return Math.hypot(p[0] - q[0], p[1] - q[1]); };
+  const strips = CYL.slice(1).map((x, i) => across(onCylinder(CYL[i]), onCylinder(x)));
+  const halves = [-1, 1].map(u => across(m.at(u, -0.94), m.at(0, -0.94)));
+  // past the edge of the curve a strip folds out of sight
+  CYL.slice(1).forEach((x, i) => { if (rot(onCylinder(x), ang[0], 0, 0)[0] <= rot(onCylinder(CYL[i]), ang[0], 0, 0)[0]) strips[i] = 0; });
+  const percent = list => list.map(w => Math.round(100 * w / Math.max(...list)));
+  return { strips: percent(strips), halves: percent(halves) };
+}
+console.assert(widths([0, 0, 0]).halves.join() === '100,100' && widths([30, 0, 0]).halves[1] < 80, 'turning shortens the far half');
+
+// the can seen from above: equal steps round it, dropped straight down onto your paper
+function topView(turn) {
+  const S = 220, middle = rot(onCylinder(0), turn, 0, 0);
+  const at = x => { const q = rot(onCylinder(x), turn, 0, 0); return [190 + S * (q[0] - middle[0]), 125 + S * (q[2] - middle[2])]; };
+  g.save();
+  g.setLineDash([]); g.lineWidth = 2; g.font = '22px system-ui'; g.fillStyle = '#495057';
+  g.fillText('Tooth cylinder from above', 20, 28);
+  g.strokeStyle = '#868e96';
+  g.beginPath(); range(40).forEach(t => g[t ? 'lineTo' : 'moveTo'](...at(-0.36 + 0.72 * t))); g.stroke();
+  g.beginPath(); g.moveTo(40, 215); g.lineTo(340, 215); g.stroke();
+  g.fillText('what you draw', 350, 222);
+  for (const x of CYL) {
+    const [px, py] = at(x);
+    g.beginPath(); g.arc(px, py, 5, 0, 2 * Math.PI); g.fill();
+    g.setLineDash([5, 6]); g.beginPath(); g.moveTo(px, py); g.lineTo(px, 215); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.moveTo(px, 207); g.lineTo(px, 223); g.stroke();
+  }
+  g.restore();
+}
+
+// what to say about sizes at the angle you have now
+function sizeNote(part) {
+  const ang = [+$('viewTurn').value, +$('viewUp').value, +$('viewTilt').value], w = widths(ang);
+  if (part === 'cylinder') return ` Size: a little wider than the mouth, from just under the nose to the crease above the chin. The strips are equal on the face; at this angle draw them ${w.strips.map(n => n ? n + '%' : 'hidden').join(', ')} (100% is the widest).`;
+  if (part !== 'corners') return '';
+  const far = Math.min(...w.halves);
+  return far > 96 ? ' Seen from the front, both halves are equal.' : ` Put the middle first. At this angle the far half is about ${far} % of the near half.`;
+}
+
+// measuring lines: what "far half 58%" means
+function halfRulers(m, flat, share) {
+  const point = u => flat(m.at(u, -0.94)), middle = point(0), ends = [point(-1), point(1)];
+  const length = ends.map(e => Math.hypot(e[0] - middle[0], e[1] - middle[1]));
+  const near = share[0] >= share[1] ? 0 : 1, far = 1 - near;
+  const segment = (a, b, dash = []) => { g.setLineDash(dash); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); };
+  const tick = ([x, y]) => segment([x, y - 12], [x, y + 12]);
+  const up = ([x, y]) => [x, y - 110];
+  g.save();
+  g.lineWidth = 3; g.font = 'bold 28px system-ui'; g.textAlign = 'center';
+  // on the mouth: a ruler over each half, tied to the corners and the middle
+  for (const p of [ends[0], middle, ends[1]]) segment(p, up(p), [4, 8]);
+  ends.forEach((end, i) => {
+    segment(up(middle), up(end)); tick(up(end));
+    g.fillText(`${i === near ? 'near' : 'far'} ${share[i]}%`, (middle[0] + end[0]) / 2, (middle[1] + end[1]) / 2 - 128);
+  });
+  tick(up(middle));
+  // underneath: the same two lengths from one starting point, so they can be compared
+  const left = 120, y = cv.height - 110;
+  g.textAlign = 'left';
+  [[near, 'near half'], [far, 'far half']].forEach(([i, name], row) => {
+    const at = y + 55 * row;
+    segment([left, at], [left + length[i], at]); tick([left, at]); tick([left + length[i], at]);
+    g.fillText(`${name} ${share[i]}%`, left + length[near] + 25, at + 10);
+  });
+  if (share[far] < 97) {
+    g.strokeStyle = '#adb5bd'; segment([left + length[far], y + 55], [left + length[near], y + 55], [8, 8]);
+  }
+  g.restore();
+}
+
+function draw() {
+  type = TYPES[$('type').value];
+  for (const id of ['viewTurn', 'viewUp', 'viewTilt']) $(id).nextElementSibling.value = $(id).value + '°';
+  for (const id of MOUTH_IDS) $(id).nextElementSibling.value = $(id).value + '%';
+  const ang = [+$('viewTurn').value, +$('viewUp').value, +$('viewTilt').value];
+  const R = 1000, middle = rot([0, -0.97, 0.9], ...ang);
+  const flat = p => { const q = rot(p, ...ang); return [cv.width / 2 + R * (q[0] - middle[0]), cv.height / 2 - R * (q[1] - middle[1])]; };
+  g.clearRect(0, 0, cv.width, cv.height);
+  g.lineJoin = g.lineCap = 'round';
+  const shown = part => lessonOn ? STEPS.slice(0, step + 1).some(s => s[0] === part) : $('show-' + part).checked;
+  let now = '';                                       // the part being drawn, so the lesson can animate it
+  const growing = () => lessonOn && STEPS[step][0] === now;
+  const path = pts => { g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...flat(p))); };
+  const line = (pts, open) => {
+    const all = open ? pts : pts.concat([pts[0]]);
+    g.save(); path(all.slice(0, growing() ? Math.max(2, Math.round(all.length * grow)) : all.length)); g.stroke(); g.restore();
+  };
+  const fill = (pts, alpha, tone) => {
+    g.save(); g.globalAlpha = alpha * (growing() ? grow : 1); g.fillStyle = tone || '#a61e4d'; path(pts); g.fill(); g.restore();
+  };
+  const pen = (part, width = 4, dash = []) => { now = part; g.strokeStyle = g.fillStyle = PARTS[part][1]; g.lineWidth = width; g.setLineDash(dash); };
+  const wrap = (y, wide) => range(40).map(t => { const x = wide * (2 * t - 1); return [x, y, 0.94 - 1.3 * x * x]; });
+
+  const m = mouthShape();
+  if (shown('guides')) for (const [y, name] of [[-0.7, 'nose line'], [-0.93, 'mouth line'], [-1.4, 'chin line']]) {
+    pen('guides', 3, [14, 12]); line(wrap(y, 0.42), true);
+    const [x, py] = flat(wrap(y, 0.42)[40]);
+    g.setLineDash([]); g.font = '28px system-ui'; g.fillText(name, Math.min(x + 12, cv.width - 150), py + 9);
+  }
+  if (shown('cylinder')) {
+    pen('cylinder', 3);
+    line(wrap(-0.76, 0.36), true); line(wrap(-1.16, 0.36), true);
+    for (const x of CYL) line(range(10).map(t => onCylinder(x, -0.76 - 0.4 * t)), true);
+    g.font = '28px system-ui'; g.textAlign = 'center';
+    widths(ang).strips.forEach((w, i) => { const [x, y] = flat(onCylinder((CYL[i] + CYL[i + 1]) / 2, -1.16)); g.fillText(w ? w + '%' : 'hidden', x, y + (i % 2 ? 66 : 36)); });
+    g.textAlign = 'left';
+    topView(ang[0]);
+  }
+  if (shown('corners')) {
+    pen('corners');
+    for (const u of [-1, 0, 1]) { const [x, y] = flat(m.at(u, m.top(u))); g.beginPath(); g.arc(x, y, growing() ? 11 * grow : 7, 0, 2 * Math.PI); g.fill(); }
+    if (growing() || shown('cylinder')) halfRulers(m, flat, widths(ang).halves);
+  }
+  g.setLineDash([]);
+  drawMouth({ g, line, fill, colour: '#a61e4d', show: part => {
+    if (!shown(part)) return false;
+    now = part; g.strokeStyle = lessonOn && STEPS[step][0] !== part ? '#6b6b6b' : '#a61e4d';
+    return true;
+  } });
+}
+
+function tick() {
+  if (!lessonOn) return;
+  grow = Math.min(1, grow + 0.05);
+  draw();
+  if (grow < 1) timer = setTimeout(tick, 40);
+  else if (auto && step < STEPS.length - 1) timer = setTimeout(() => go(step + 1, true), 2600);
+}
+function go(n, playing = false) {
+  clearTimeout(timer);
+  type = TYPES[$('type').value];
+  STEPS = ALL_STEPS.filter(([part]) => !['upper', 'lower', 'inside', 'shade'].includes(part) || has(part));
+  lessonOn = true;
+  step = Math.max(0, Math.min(STEPS.length - 1, n)); auto = playing; grow = 0;
+  say();
+  $('start').hidden = true;
+  $('back').hidden = $('next').hidden = $('stop').hidden = false;
+  tick();
+}
+function say() { $('say').textContent = `${step + 1} / ${STEPS.length}. ${STEPS[step][1]}${sizeNote(STEPS[step][0])}`; }
+function stopBuilding() {
+  if (!lessonOn) return;
+  clearTimeout(timer);
+  lessonOn = false;
+  $('say').textContent = 'Build a mouth one step at a time, with the shape and angle you have set.';
+  $('start').hidden = false;
+  $('back').hidden = $('next').hidden = $('stop').hidden = true;
+  draw();
+}
+for (const el of document.querySelectorAll('input, select')) el.oninput = () => {
+  if (el.id === 'expr' || el.id === 'mouthStyle' || el.id === 'type') stopBuilding();       // other steps
+  draw();
+  if (lessonOn) say();                                  // the numbers follow the angle
+};
+$('type').onchange = () => { $('mouthStyle').value = $('type').value.startsWith('anime') ? 'line' : 'real'; draw(); };
+$('start').onclick = () => go(0, true);
+$('next').onclick = () => go(step + 1);
+$('back').onclick = () => go(step - 1);
+$('stop').onclick = stopBuilding;
+$('reset').onclick = () => {
+  stopBuilding();
+  for (const id of MOUTH_IDS) $(id).value = mouthDefault(id); 
+  $('type').value = $('expr').value = 'neutral'; $('mouthStyle').value = 'real';
+  $('viewTurn').value = 30; $('viewUp').value = $('viewTilt').value = 0;
+  draw();
+};
+cv.onpointerdown = e => cv.setPointerCapture(e.pointerId);
+cv.onpointermove = e => {
+  if (!cv.hasPointerCapture(e.pointerId)) return;
+  $('viewTurn').value = +$('viewTurn').value + e.movementX / 2;
+  $('viewUp').value = +$('viewUp').value + e.movementY / 2;
+  draw();
+  if (lessonOn) say();
+};
+$('save').onclick = () => {
+  const a = document.createElement('a');
+  a.download = 'mouth.png';
+  a.href = cv.toDataURL('image/png');
+  a.click();
+};
+draw();
+console.assert(Math.abs(mouthShape().half - 0.25) < 1e-9 || $('expr').value !== 'neutral' || $('mouthStyle').value !== 'real' || $('mouthWide').value !== '100', 'default mouth keeps its width');
+</script>
+<script src="ui.js"></script>
+<script src="store.js"></script>

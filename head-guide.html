@@ -12,8 +12,8 @@
   <label>Eyes open <input id="open" type="range" min="0" max="100" value="100"> <output></output></label>
   <label>Eyes look left / right <input id="gazeX" type="range" min="-35" max="35" value="0"> <output></output></label>
   <label>Eyes look up / down <input id="gazeY" type="range" min="-25" max="25" value="0"> <output></output></label>
-  <label>Mouth <select id="expr"><option value="neutral">Neutral</option><option value="smile">Smile</option><option value="grin">Open smile</option><option value="surprised">Surprised</option><option value="frown">Frown</option><option value="smirk">Smirk</option><option value="cat">Cat mouth (anime)</option></select></label>
-  <label>Mouth style <select id="mouthStyle"><option value="real">Realistic</option><option value="line">Anime: simple line</option><option value="cute">Anime: tiny, cute</option><option value="big">Anime: wide, lively</option><option value="fang">Anime: with fang</option></select></label>
+  <label>Mouth <select id="expr"><option value="neutral">Neutral</option><option value="smile">Smile</option><option value="grin">Open smile</option><option value="laugh">Laugh</option><option value="shout">Shout</option><option value="pout">Pout</option><option value="surprised">Surprised</option><option value="frown">Frown</option><option value="smirk">Smirk</option><option value="cat">Cat mouth (anime)</option></select></label>
+  <label>Mouth style <select id="mouthStyle"><option value="real">Realistic</option><option value="soft">Semi-anime: soft lips</option><option value="gap">Anime: broken line</option><option value="line">Anime: simple line</option><option value="cute">Anime: tiny, cute</option><option value="big">Anime: wide, lively</option><option value="fang">Anime: with fang</option></select></label>
   <label>Head type <select id="type"><option value="neutral">Neutral</option><option value="woman">Woman</option><option value="man">Man</option><option value="animeWoman">Anime woman</option><option value="animeMan">Anime man</option></select></label>
   <label>Eyebrows <select id="stance"><option value="relaxed">Relaxed</option><option value="raised">Raised</option><option value="angry">Angry</option><option value="worried">Worried / sad</option><option value="surprised">Surprised</option><option value="flat">Flat, serious</option><option value="doubt">One raised (doubt)</option></select></label>
   <label>Eye style <select id="eyeStyle"><option value="real">Realistic</option><option value="calm">Anime: calm half-lid (Frieren-like)</option><option value="cat">Anime: cat-like (Maomao-like)</option><option value="star">Anime: big star eyes (Oshi no Ko-like)</option></select></label>
@@ -27,6 +27,12 @@
   <label>Iris size <input id="irisSize" type="range" min="70" max="130" value="100"> <output></output></label>
   <label>Lash length <input id="lashLen" type="range" min="0" max="200" value="100"> <output></output></label>
   <label>Lash curl <input id="lashCurl" type="range" min="0" max="200" value="100"> <output></output></label>
+  <label>Mouth width <input id="mouthWide" type="range" min="60" max="150" value="100"> <output></output></label>
+  <label>Upper lip <input id="lipUpper" type="range" min="30" max="200" value="100"> <output></output></label>
+  <label>Lower lip <input id="lipLower" type="range" min="30" max="200" value="100"> <output></output></label>
+  <label>Cupid's bow <input id="mouthBow" type="range" min="0" max="200" value="100"> <output></output></label>
+  <label>Mouth corners down / up <input id="mouthCorner" type="range" min="-100" max="100" value="0"> <output></output></label>
+  <label>Opening <input id="mouthOpen" type="range" min="40" max="150" value="100"> <output></output></label>
   <label>Ear style <select id="earStyle"><option value="real">Realistic</option><option value="anime">Anime: simplified</option><option value="minimal">Anime: two strokes</option><option value="chibi">Chibi: round, one curve</option><option value="elf">Elf: pointed</option></select></label>
   <label>Ear size <input id="earSize" type="range" min="70" max="140" value="100"> <output></output></label>
   <label>Ear sticks out <input id="earOut" type="range" min="20" max="220" value="100"> <output></output></label>
@@ -73,6 +79,7 @@
 <canvas id="c" width="1200" height="1800"></canvas>
 <script src="eyes.js"></script>
 <script src="ears.js"></script>
+<script src="mouth.js"></script>
 <script src="shade.js"></script>
 <script>
 const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
@@ -376,6 +383,7 @@ function draw() {
     return +$(id).value;
   });
   $('open').nextElementSibling.value = $('open').value + '%';
+  for (const id of MOUTH_IDS) $(id).nextElementSibling.value = $(id).value + '%';
   for (const id of EAR_IDS) $(id).nextElementSibling.value = $(id).value + (id === 'earTilt' ? '°' : '%');
   for (const id of ['eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl']) $(id).nextElementSibling.value = $(id).value + '%';
   for (const id of ['gazeX', 'gazeY']) $(id).nextElementSibling.value = $(id).value + '°';
@@ -867,69 +875,7 @@ function draw() {
     line([NOSE.tip, NOSE.under], true);
     for (const side of [-1, 1]) line([[side * NOSE.wing, -0.72, 0.94], NOSE.under], true);   // underside
   }
-  if (on('mouth')) mouth: {
-    // each shape: half width, then height of the upper and lower edge across the mouth (u from -1 to 1)
-    const M = {
-      neutral: [0.25, u => -0.94 - 0.016 * Math.exp(-((u / 0.18) ** 2)) + 0.008 * Math.exp(-(((Math.abs(u) - 0.35) / 0.2) ** 2))],
-      smile: [0.28, u => -0.91 - 0.06 * (1 - u * u)],
-      grin: [0.28, u => -0.9 - 0.025 * (1 - u * u), u => -0.9 - 0.18 * (1 - u * u)],
-      surprised: [0.12, u => -0.93 + 0.07 * Math.sqrt(1 - u * u), u => -0.93 - 0.1 * Math.sqrt(1 - u * u)],
-      frown: [0.24, u => -0.97 + 0.05 * (1 - u * u)],
-      smirk: [0.25, u => -0.95 + 0.045 * u ** 3 + 0.015 * u * u],
-      cat: [0.2, u => -0.93 - 0.05 * Math.sin(Math.PI * Math.abs(u))],
-    };
-    const style = $('mouthStyle').value;
-    const [wide, top, bottom] = M[$('expr').value];
-    const half = wide * ({ line: 0.85, cute: 0.55, big: 1.25, fang: 0.95 }[style] || 1);
-    const at = (u, y) => [half * u, y, 0.94 - 1.3 * (half * u) ** 2];
-    const edge = (f, from = -1, to = 1) => line(range(32).map(t => from + (to - from) * t).map(u => at(u, f(u))), true);
-    const u = range(32).map(t => 2 * t - 1);
-    const curve = f => u.map(v => at(v, f(v)));
-    const band = (a, b, alpha, colour) => fill(curve(a).concat(curve(b).reverse()), alpha, colour);
-    if (style !== 'real') {                  // anime: no lip colour, a thin line; open mouths are one flat shape
-      const open = bottom && (style === 'big' ? v => top(v) + (bottom(v) - top(v)) * 1.35 : bottom);
-      g.strokeStyle = '#212529';
-      if (open) {
-        band(top, open, 0.9, '#862e3c');
-        if ($('expr').value !== 'surprised') band(top, v => Math.max(open(v), top(v) - 0.035 * (1 - v * v)), 1, '#ffffff');   // teeth
-        band(v => Math.min(top(v), open(v) + 0.055 * Math.max(0, 1 - (v / 0.6) ** 2)), open, 1, '#f783ac');                   // tongue
-        g.lineWidth = 4; edge(open);
-      }
-      g.lineWidth = 5; edge(top);
-      if (style === 'big') for (const side of [-1, 1])                 // little ticks at the corners
-        line([at(side * 1.0, top(side) + 0.022), at(side * 1.08, top(side) - 0.012)], true);
-      if (style === 'fang')
-        fill([at(0.34, top(0.34)), at(0.46, top(0.46) - 0.062), at(0.6, top(0.6))], 1, '#ffffff'),
-        g.lineWidth = 3, line([at(0.34, top(0.34)), at(0.46, top(0.46) - 0.062), at(0.6, top(0.6))], true);
-      if (!open) { g.lineWidth = 3; edge(v => top(0) - 0.07, -0.22, 0.22); }    // hint of the lower lip
-      g.lineWidth = 5;
-      break mouth;
-    }
-    const under = bottom || top, lips = $('expr').value !== 'cat';
-    const lipTop = v => top(v) + type.lipUp * (1 - v * v) * (1 - 0.35 * Math.exp(-((v / 0.2) ** 2)));   // cupid's bow
-    const lipEnd = v => under(v) - type.lipLow * Math.max(0, 1 - v * v) ** 0.8;
-    if (lips) {
-      band(lipTop, top, type.tint + 0.15);                  // upper lip is darker: it faces down
-      band(under, lipEnd, type.tint * 0.65);
-      g.lineWidth = 3; edge(lipTop); edge(lipEnd, -0.8, 0.8);
-    }
-    if (bottom) {
-      band(top, bottom, 0.85, '#5c1a2e');                                                    // inside of the mouth
-      if ($('expr').value !== 'surprised') band(top, v => Math.max(bottom(v), top(v) - 0.045 * (1 - v * v)), 1, '#ffffff');   // teeth
-      if ($('expr').value !== 'surprised') { g.lineWidth = 3; edge(v => Math.max(bottom(v), top(v) - 0.045 * (1 - v * v)), -0.85, 0.85); }
-      band(v => Math.min(top(v), bottom(v) + 0.06 * Math.max(0, 1 - (v / 0.65) ** 2)), bottom, 1, '#f06595');   // tongue
-      g.lineWidth = 5; edge(bottom);
-    }
-    g.lineWidth = 7; edge(top);
-    g.lineWidth = 4;
-    for (const side of [-1, 1]) line([at(side * 1.05, top(side) + 0.018), at(side * 0.96, top(side) - 0.012)], true);   // corners
-    if (lips) {                                             // shadow under the lower lip, small shine on it
-      edge(v => lipEnd(0) - 0.045 - 0.012 * (1 - (v / 0.45) ** 2), -0.45, 0.45);
-      g.strokeStyle = '#ffffff'; g.lineWidth = 5; edge(v => under(v) - type.lipLow * 0.45, -0.28, -0.02);
-      g.strokeStyle = PARTS.mouth[1];
-    }
-    g.lineWidth = 5;
-  }
+  if (on('mouth')) drawMouth({ g, line, fill, colour: PARTS.mouth[1] });
   if (before && STEPS[step][3] && STEPS[step][3] !== 'compare') {   // where each head's lines go, against the neutral ones
     const real = [-0.23, -0.7, -0.94, -1.4], mine = type.eyeY ? [type.eyeY, type.noseY, type.mouthY, type.chinY] : [-0.23, -0.7, -0.94, -0.9 - 0.5 * type.chin];
     ['eyes', 'nose', 'mouth', 'chin'].forEach((name, i) => {
@@ -961,7 +907,7 @@ for (const id of ['lightAround', 'lightUp', 'values'])          // moving the li
   $(id).oninput = () => { $('show-shade').checked = true; draw(); };
 $('earStyle').onchange = () => { $('earTip').value = EAR_STYLES[$('earStyle').value].tip || 0; draw(); };
 $('zoomReset').onclick = () => { $('zoom').value = 100; draw(); };
-$('reset').onclick = () => { $('earStyle').value = 'real'; for (const id of EAR_IDS) $(id).value = id === 'earTilt' || id === 'earTip' ? 0 : 100; for (const id of ['eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl']) $(id).value = 100; for (const id of IDS) $(id).value = 0; $('open').value = 100; $('zoom').value = 100; $('gazeX').value = $('gazeY').value = 0; $('expr').value = 'neutral'; $('type').value = 'neutral'; $('stance').value = 'relaxed'; $('hair').value = 'none'; $('eyeStyle').value = 'real'; $('eyeAct').value = 'normal'; $('lightAround').value = -40; $('lightUp').value = 45; $('values').value = '2'; $('mouthStyle').value = 'real'; draw(); };
+$('reset').onclick = () => { for (const id of MOUTH_IDS) $(id).value = mouthDefault(id); $('earStyle').value = 'real'; for (const id of EAR_IDS) $(id).value = id === 'earTilt' || id === 'earTip' ? 0 : 100; for (const id of ['eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl']) $(id).value = 100; for (const id of IDS) $(id).value = 0; $('open').value = 100; $('zoom').value = 100; $('gazeX').value = $('gazeY').value = 0; $('expr').value = 'neutral'; $('type').value = 'neutral'; $('stance').value = 'relaxed'; $('hair').value = 'none'; $('eyeStyle').value = 'real'; $('eyeAct').value = 'normal'; $('lightAround').value = -40; $('lightUp').value = 45; $('values').value = '2'; $('mouthStyle').value = 'real'; draw(); };
 cv.onpointerdown = e => cv.setPointerCapture(e.pointerId);
 cv.onpointermove = e => {
   if (!cv.hasPointerCapture(e.pointerId)) return;

@@ -4,10 +4,11 @@
   // the head is the same head on the head and torso pages, so these settings are shared between them
   const HEAD = ['yaw', 'up', 'roll', 'body', 'open', 'gazeX', 'gazeY', 'expr', 'mouthStyle', 'type', 'stance', 'hair', 'eyeStyle', 'eyeAct', 'lightAround', 'lightUp', 'values',
     'eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl',
-    'earSize', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim', 'earStyle'];
+    'earSize', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim', 'earStyle',
+    'mouthWide', 'lipUpper', 'lipLower', 'mouthBow', 'mouthCorner', 'mouthOpen'];
   const page = (location.pathname.match(/(\w+)-guide/) || [])[1];
   if (!page) return;
-  const headPage = ['head', 'torso', 'eye', 'ear'].includes(page);
+  const headPage = ['head', 'torso', 'eye', 'ear', 'mouth'].includes(page);
   const bucket = id => headPage && HEAD.includes(id) ? 'shared' : page;
   const controls = () => [...document.querySelectorAll('input[id], select[id]')];
   const get = el => el.type === 'checkbox' ? el.checked : el.value;
@@ -26,7 +27,7 @@
     }
     write(state);
   }
-  let headAngle;                                                    // eye and ear pages: the head angle last copied
+  let headAngle;                                                    // eye, ear and mouth pages: the head angle last copied
   function restore() {
     if (lesson()) return;
     const state = read();
@@ -40,7 +41,7 @@
     }
     // the eye page starts at the head's angle; turning the eye there never moves the head
     const shared = state.shared || {}, angle = [shared.yaw, shared.up, shared.roll].join();
-    if ((page === 'eye' || page === 'ear') && shared.yaw !== undefined && angle !== headAngle) {
+    if (['eye', 'ear', 'mouth'].includes(page) && shared.yaw !== undefined && angle !== headAngle) {
       headAngle = angle;
       for (const [view, head] of [['viewTurn', 'yaw'], ['viewUp', 'up'], ['viewTilt', 'roll']])
         document.getElementById(view).value = shared[head];
@@ -62,7 +63,7 @@
   for (const type of ['input', 'change', 'click', 'pointerup', 'keyup', 'wheel'])
     addEventListener(type, e => { if (e.isTrusted || type === 'click') save(); });
   if (headPage) addEventListener('click', e => {
-    const link = e.target.closest?.('a[href*="head-guide"], a[href*="torso-guide"], a[href*="eye-guide"], a[href*="ear-guide"]');
+    const link = e.target.closest?.('a[href*="head-guide"], a[href*="torso-guide"], a[href*="eye-guide"], a[href*="ear-guide"], a[href*="mouth-guide"]');
     if (!link) return;
     if (lesson()) stopBuilding();
     save(true);                                                       // "this head": send all of it

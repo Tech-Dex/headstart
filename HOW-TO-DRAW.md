@@ -340,3 +340,19 @@ Open the ear guide (or press **Build the ears** on the head page) and press **Pl
 The sliders (size, sticks out, leans back, lobe, pointed tip, rim width) also change the ears on the head and torso.
 
 **Ear styles:** realistic, simplified anime (rim, Y ridge, small flap), two strokes, chibi (round, one curve) and elf (pointed). Simple styles skip lesson steps they do not need.
+
+## Mouth, step by step
+
+Open the mouth guide (or press **Build the mouth** on the head page) and press **Play from the placement**.
+
+1. **Placement:** about one third of the way from the nose line to the chin line.
+2. **Tooth cylinder:** the lips curve round the teeth.
+3. **Corners** and middle.
+4. **Parting line**, the most important line.
+5. **Upper lip**, 6. **lower lip**.
+7. **Inside** (open mouths): dark, teeth as one shape, tongue.
+8. **Shadow and shine** (realistic lips).
+
+Pick an expression and a style (realistic, soft semi-anime or anime). The sliders also change the mouth on the head and torso.
+
+**How wide is each half?** Place the middle first. With the near half of a closed mouth as 100%, the far half is roughly: front 100%, turned 15° 85%, 30° 70%, 45° 50%, 60° 30%. The mouth guide shows the exact figure for your angle.
