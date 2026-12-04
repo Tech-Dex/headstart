@@ -60,6 +60,19 @@
     try { const state = read(); state.shared = { ...state.shared, ...JSON.parse(carried) }; write(state); } catch { /* bad link */ }
     history.replaceState(null, '', location.pathname);
   }
+  // a learning path link (#fresh&id=value): forget what this page remembered and start from the lesson's settings
+  const lessonLink = new URLSearchParams(location.hash.slice(1));
+  if (lessonLink.has('fresh')) {
+    const state = read();
+    delete state[page];
+    if (headPage) delete state.shared;
+    for (const [id, value] of lessonLink) {
+      const el = document.getElementById(id);
+      if (el?.matches('input, select')) (state[bucket(id)] ||= {})[id] = el.type === 'checkbox' ? value === '1' : value;
+    }
+    write(state);
+    history.replaceState(null, '', location.pathname);
+  }
   restore();
 
   for (const type of ['input', 'change', 'click', 'pointerup', 'keyup', 'wheel'])

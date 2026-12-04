@@ -62,3 +62,9 @@ footer { text-align: center; color: #666; padding: 24px 16px }
   main { order: -1 }                       /* preview first on small screens */
   .zoomable:not(.zoomed) canvas { max-width: 100% }   /* fit the phone until zoomed */
 }
+
+/* learning path */
+.steps { list-style: none; padding: 0; }
+.steps li { display: flex; gap: 12px; margin: 14px 0; }
+.steps input { width: 20px; height: 20px; flex: none; }
+.steps p { margin: 4px 0; }

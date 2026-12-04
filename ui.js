@@ -89,7 +89,7 @@
   const old = [...document.body.children].filter(n => !['SCRIPT', 'STYLE', 'META', 'TITLE', 'LINK'].includes(n.tagName));
 
   // header
-  const nav = el('nav', {}, el('a', { href: 'index.html', textContent: 'Home' }));
+  const nav = el('nav', {}, el('a', { href: 'index.html', textContent: 'Home' }), el('a', { href: 'learn.html', textContent: 'Learn' }));
   for (const [id, name] of PAGES) {
     const link = el('a', { href: id + '-guide.html', textContent: name });
     if (id === page) link.setAttribute('aria-current', 'page');

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>headstart: learning path</title>
+<link rel="stylesheet" href="style.css">
+<header><a class="brand" href="index.html">headstart</a><nav><a href="index.html">Home</a><a href="learn.html" aria-current="page">Learn</a><a href="head-guide.html">Head</a><a href="eye-guide.html">Eyes</a><a href="ear-guide.html">Ears</a><a href="mouth-guide.html">Mouth</a><a href="torso-guide.html">Torso</a><a href="body-guide.html">Body</a><a href="hand-guide.html">Hand</a><a href="foot-guide.html">Foot</a><a href="light-guide.html">Light</a><a href="resources.html">Resources</a></nav></header>
+<div class="page">
+<h1>Learning path</h1>
+<p>Work from top to bottom, about 20 minutes a day, and warm up with a few 30-second gestures. Each link opens its guide with that lesson's settings, replacing what you had set there. Ticks are saved in this browser only. This order is a suggestion, not a rule.</p>
+<p id="progress" role="status"></p>
+<h2>Start here: loose lines</h2>
+<ul class="steps">
+  <li><input type="checkbox" id="gesture" aria-label="Done: Body: gesture"><div><a href="body-guide.html#fresh&amp;mode=sketch&amp;secs=30">Body: gesture</a><p>Set View mode to Gesture drawing and copy two poses. Then use Gesture practice: 10 poses at 30 seconds.</p><small>Move on when you start each pose with one long line of action, not an outline.</small></div></li>
+  <li><input type="checkbox" id="asymmetry" aria-label="Done: Body: asymmetry"><div><a href="body-guide.html#fresh&amp;mode=tilts&amp;yaw=90">Body: asymmetry</a><p>Draw the three Asymmetry views from the side: tilts, zig-zag, C curves.</p><small>Move on when you can draw a standing side view whose forms alternate, from memory.</small></div></li>
+</ul>
+<h2>Light on simple forms</h2>
+<ul class="steps">
+  <li><input type="checkbox" id="light" aria-label="Done: Light and shadow"><div><a href="light-guide.html#fresh">Light and shadow</a><p>Shade a sphere, a box and a cylinder with two values, then three. Move the light and repeat.</p><small>Move on when you can say where the shadow starts before you move the light.</small></div></li>
+</ul>
+<h2>The head</h2>
+<ul class="steps">
+  <li><input type="checkbox" id="head" aria-label="Done: Head construction"><div><a href="head-guide.html#fresh">Head construction</a><p>Press Show sphere building and follow it. Draw the head from front, side and three quarters.</p><small>Move on when your centre line and eye line stay right when the head turns.</small></div></li>
+  <li><input type="checkbox" id="eye" aria-label="Done: Eyes"><div><a href="eye-guide.html#fresh">Eyes</a><p>Press Play from the ball and draw each step.</p><small>Move on when both lids wrap around a ball.</small></div></li>
+  <li><input type="checkbox" id="ear" aria-label="Done: Ears"><div><a href="ear-guide.html#fresh">Ears</a><p>Press Play from the placement. Draw one ear realistic and one anime.</p><small>Move on when the ear sits at the right height from the side.</small></div></li>
+  <li><input type="checkbox" id="mouth" aria-label="Done: Mouth"><div><a href="mouth-guide.html#fresh">Mouth</a><p>Press Play from the placement. Draw three expressions.</p><small>Move on when the lips follow the curve of the teeth.</small></div></li>
+  <li><input type="checkbox" id="headlight" aria-label="Done: Head with light"><div><a href="head-guide.html#fresh&amp;show-shade=1">Head with light</a><p>Draw one head and add two values.</p><small>Move on when it still reads as a head when you squint.</small></div></li>
+</ul>
+<h2>The body</h2>
+<ul class="steps">
+  <li><input type="checkbox" id="torso" aria-label="Done: Torso"><div><a href="torso-guide.html#fresh">Torso</a><p>Draw neck, shoulders and rib cage at three angles.</p><small>Move on when the head, neck and shoulders connect without a gap.</small></div></li>
+  <li><input type="checkbox" id="figure" aria-label="Done: Body construction"><div><a href="body-guide.html#fresh">Body construction</a><p>Draw boxes for rib cage and hips, then cylinders for limbs, over five poses.</p><small>Move on when your figure stays about the same number of heads tall.</small></div></li>
+  <li><input type="checkbox" id="muscles" aria-label="Done: Muscles and shading"><div><a href="body-guide.html#fresh&amp;show-shade=1&amp;show-muscles=1&amp;show-final=1&amp;show-skeleton=0&amp;show-boxes=0&amp;show-cylinders=0">Muscles and shading</a><p>Turn on Light and shadow, then Muscles to study placement. Draw one back and one front.</p><small>Move on when you add muscles on top of the forms, not instead of them.</small></div></li>
+</ul>
+<h2>Hands and feet</h2>
+<ul class="steps">
+  <li><input type="checkbox" id="hand" aria-label="Done: Hands"><div><a href="hand-guide.html#fresh">Hands</a><p>Palm first, then fingers. Draw five poses, using Palm arches once.</p><small>Move on when a fist and an open hand have the same size palm.</small></div></li>
+  <li><input type="checkbox" id="foot" aria-label="Done: Feet"><div><a href="foot-guide.html#fresh">Feet</a><p>Draw the wedge, arch and toes from three angles.</p><small>Move on when the foot stands flat on the ground.</small></div></li>
+</ul>
+<h2>Put it together</h2>
+<ul class="steps">
+  <li><input type="checkbox" id="full" aria-label="Done: A whole figure"><div><a href="body-guide.html#fresh">A whole figure</a><p>Pick a pose, press Save PNG, open it in PhotoCraft and draw over it on a new layer. Then draw it again beside it without tracing.</p><small>Move on when you can compare the two and name one thing to fix next time.</small></div></li>
+</ul>
+</div>
+<footer><a href="https://github.com/Tech-Dex/headstart">Source on GitHub</a> · MIT License</footer>
+<script>
+const KEY = 'headstart-path', boxes = [...document.querySelectorAll('.steps input')];
+let done = [];
+try { done = JSON.parse(localStorage.getItem(KEY)) || []; } catch { /* storage blocked or bad value */ }
+function show() {
+  const next = boxes.find(b => !b.checked);
+  document.getElementById('progress').textContent = boxes.filter(b => b.checked).length + ' of ' + boxes.length + ' done' +
+    (next ? '. Next: ' + next.parentNode.querySelector('a').textContent + '.' : '. All done.');
+}
+for (const b of boxes) {
+  b.checked = Array.isArray(done) && done.includes(b.id);
+  b.onchange = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(boxes.filter(x => x.checked).map(x => x.id))); } catch { /* storage blocked */ }
+    show();
+  };
+}
+console.assert(new Set(boxes.map(b => b.id)).size === boxes.length, 'step ids must be unique');
+show();
+</script>
+</html>
