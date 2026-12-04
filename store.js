@@ -9,7 +9,9 @@
   const page = (location.pathname.match(/(\w+)-guide/) || [])[1];
   if (!page) return;
   const headPage = ['head', 'torso', 'eye', 'ear', 'mouth'].includes(page);
-  const bucket = id => headPage && HEAD.includes(id) ? 'shared' : page;
+  // head and torso also share what is shown or hidden (the other pages have their own parts with the same names)
+  const parts = id => (page === 'head' || page === 'torso') && id.startsWith('show-');
+  const bucket = id => (headPage && HEAD.includes(id)) || parts(id) ? 'shared' : page;
   const controls = () => [...document.querySelectorAll('input[id], select[id]')];
   const get = el => el.type === 'checkbox' ? el.checked : el.value;
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
@@ -32,7 +34,7 @@
     if (lesson()) return;
     const state = read();
     for (const el of controls()) {
-      const value = state[bucket(el.id)]?.[el.id];
+      const value = state[bucket(el.id)]?.[el.id] ?? state[page]?.[el.id];
       if (value !== undefined) {
         if (el.type === 'checkbox') el.checked = value === true;
         else if (el.tagName !== 'SELECT' || [...el.options].some(o => o.value === value)) el.value = value;
