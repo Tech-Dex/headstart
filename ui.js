@@ -53,6 +53,7 @@
       ['Creative Bloq: gesture drawing', 'https://www.creativebloq.com/art/traditional-art/gesture-drawing'],
       ['Udemy: beginner figure drawing', 'https://www.udemy.com/course/beginner-figure-drawing-course/'],
       ['PoseMy.Art: 3D pose reference', 'https://posemy.art/'],
+      ['CMU motion capture database (source of the action poses; funded by NSF EIA-0196217)', 'http://mocap.cs.cmu.edu/'],
     ],
     hand: [
       ['Tuts+: human anatomy, hands', 'https://design.tutsplus.com/tutorials/human-anatomy-fundamentals-how-to-draw-hands--cms-21440'],
@@ -75,7 +76,7 @@
     mouth: ['Drag to turn the view. Your head uses these mouth settings.', [['Mouth', ['type', 'expr', 'mouthStyle']], ['Mouth shape', MOUTH], ['Angle', ['viewTurn', 'viewUp', 'viewTilt']], ['View', ['reset', 'save']]]],
     eye: ['Drag the iris to change where the eye looks; drag anywhere else to turn the view. Your head uses these eye settings.', [['Eye', ['type', 'eyeStyle', 'eyeAct', 'open', 'gazeX', 'gazeY', 'stance']], ['Eye shape', EYE_SHAPE], ['Angle', ['viewTurn', 'viewUp', 'viewTilt']], ['View', ['both', 'reset', 'save']]]],
     torso: ['Drag to turn the torso; drag up or down to move eye height.', [['Torso', ['body', 'bend', 'lean', 'eye', 'lens']], ['Head angle', ['lock', 'yaw', 'up', 'roll']], ['Face and hair', FACE], ['Eye shape', EYE_SHAPE], ['Ear shape', EAR], ['Mouth shape', MOUTH], ['Light', ['lightAround', 'lightUp', 'values']], ['View', ['reset', 'save']]]],
-    body: ['Drag a dot to pose; drag empty space to turn the view.', [['View', ['yaw', 'pitch', 'lens', 'reset', 'save']], ['Pose', ['[data-pose]', 'chestTwist', 'hipTwist', 'chestTilt', 'hipTilt']]]],
+    body: ['Drag a dot to pose; drag empty space to turn the view.', [['View', ['mode', 'yaw', 'pitch', 'lens', 'reset', 'save']], ['Pose', ['[data-pose]', 'chestTwist', 'hipTwist', 'chestTilt', 'hipTilt']], ['Light', ['lightAround', 'lightUp', 'values']]]],
     hand: ['Drag to turn the hand.', [['View', ['yaw', 'pitch', 'roll', 'lens', 'left', 'reset', 'save']], ['Pose', ['[data-pose]', 'f0', 'f1', 'f2', 'f3', 'f4', 'spread']], ['Light', ['lightAround', 'lightUp', 'values']]]],
     foot: ['Drag to turn the foot.', [['View', ['yaw', 'pitch', 'roll', 'bend', 'lens', 'left', 'reset', 'save']], ['Light', ['lightAround', 'lightUp', 'values']]]],
     light: ['Light and shadow on simple forms.', [['Form', ['form', 'turn', 'tip', 'tilt', 'upright']], ['Light', ['around', 'height', 'steps']], ['View', ['eye', 'lens', 'lines', 'axes', 'arrow', 'save']]]],

@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="style.css">
 <h3><a href="index.html">Home</a> · <a href="resources.html">Resources</a> · Body guide: drag a dot to pose, drag empty space to turn the view. <a href="head-guide.html">Head guide</a> · <a href="torso-guide.html">Torso</a> · <a href="hand-guide.html">Hand guide</a> · <a href="foot-guide.html">Foot guide</a> · <a href="light-guide.html">Light guide</a></h3>
 <div>
+  <label>View mode <select id="mode"><option value="build">Construction</option><option value="sketch">Gesture drawing</option><option value="tilts">Asymmetry 1: tilts</option><option value="zigzag">Asymmetry 2: zig-zag</option><option value="curves">Asymmetry 3: C curves</option></select></label>
   <label>View turn <input id="yaw" type="range" min="-180" max="180" value="30"></label>
   <label>View from above / below <input id="pitch" type="range" min="-60" max="60" value="3"></label>
   <label>Lens (perspective) <input id="lens" type="range" min="0" max="100" value="45"></label>
@@ -14,9 +15,14 @@
   <label>Hip tilt <input id="hipTilt" type="range" min="-25" max="25" value="0"></label>
   <button id="reset">Reset body and view</button>
 </div>
+<div>
+  <label>Light from left / right <input id="lightAround" type="range" min="-180" max="180" value="-40"></label>
+  <label>Light height <input id="lightUp" type="range" min="-80" max="85" value="45"></label>
+  <label>Values <select id="values"><option value="2">2: light and shadow</option><option value="3">3: light, half-tone, shadow</option><option value="12">Soft</option></select></label>
+</div>
 <div id="parts"></div>
 <div>
-  Pose: <button data-pose="stand">Stand</button><button data-pose="tpose">T-pose</button><button data-pose="walk">Walk</button><button data-pose="sit">Sit</button><button data-pose="relaxed">Relaxed</button><button data-pose="reach">Reach</button><button data-pose="run">Run</button>
+  Pose: <button data-pose="stand">Stand</button><button data-pose="tpose">T-pose</button><button data-pose="walk">Walk</button><button data-pose="sit">Sit</button><button data-pose="relaxed">Relaxed</button><button data-pose="reach">Reach</button><button data-pose="run">Run</button><button data-pose="kick">Kick</button><button data-pose="punch">Punch</button><button data-pose="pickup">Pick up</button><button data-pose="jump">Jump</button><button data-pose="dance">Dance</button><button data-pose="pitch">Pitch</button><button data-pose="swing">Bat swing</button><button data-pose="jack">Jumping jack</button><button data-pose="squat">Squat</button><button data-pose="guard">Boxing</button><button data-pose="point">Wave</button><button data-pose="sword">Sword</button><button data-pose="leap">Leap</button><button data-pose="balance">Balance</button><button data-pose="arabesque">Dance step</button><button data-pose="shoot">Basket shot</button><button data-pose="layup">Lay-up</button><button data-pose="frisbee">Frisbee</button>
   <button id="save">Save PNG</button>
   <small>Shift+click a dot to point that limb toward you or away.</small>
 </div>
@@ -30,6 +36,11 @@
 <script>
 const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
 const rad = d => d * Math.PI / 180;
+const range = n => [...Array(n + 1).keys()].map(i => i / n);
+</script>
+<script src="shade.js"></script>
+<script src="gesture.js"></script>
+<script>
 const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]);
 const mul = (a, k) => a.map(v => v * k), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const len = a => Math.hypot(...a), norm = a => mul(a, 1 / (len(a) || 1)), mix = (a, b, t) => add(a, mul(sub(b, a), t));
@@ -65,6 +76,26 @@ const POSES = {
          elbowL: [0.12, -0.8, -0.6], wristL: [0, -0.3, 0.95], elbowR: [-0.12, -0.8, 0.6], wristR: [0.1, 0.65, 0.75] },
   sit: { kneeL: [0.12, -0.05, 1], ankleL: [0, -1, 0], kneeR: [-0.12, -0.05, 1], ankleR: [0, -1, 0],
          elbowL: [0.15, -1, 0.15], wristL: [-0.05, -0.35, 1], elbowR: [-0.15, -1, 0.15], wristR: [0.05, -0.35, 1] },
+  // Real movement, one frame each, from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu),
+  // reduced to bone directions. The database was created with funding from NSF EIA-0196217.
+  kick: { chest: [0.05,1.0,-0.0], head: [-0.22,0.93,0.29], elbowL: [0.93,-0.28,-0.24], wristL: [0.95,0.3,0.11], handL: [0.77,0.23,-0.6], kneeL: [0.14,-0.7,0.7], ankleL: [-0.28,-0.94,-0.18], toeL: [0.37,-0.36,0.86], elbowR: [-0.44,-0.88,0.2], wristR: [-0.46,0.15,0.87], handR: [-0.43,0.64,0.63], kneeR: [-0.52,-0.8,-0.29], ankleR: [-0.14,0.01,-0.99], toeR: [-0.56,-0.45,-0.7], hipTilt: -18, chestTilt: 6, chestTwist: 3 },   // CMU 10_01 frame 581
+  punch: { chest: [0.25,0.87,0.43], head: [0.28,0.94,0.2], elbowL: [-0.32,-0.82,-0.47], wristL: [0.18,-0.19,0.97], handL: [0.58,-0.24,0.78], kneeL: [-0.01,-0.89,0.46], ankleL: [0.0,-0.97,-0.23], toeL: [-0.01,-0.22,0.98], elbowR: [-0.07,-0.18,0.98], wristR: [0.25,0.03,0.97], handR: [0.5,0.43,0.75], kneeR: [0.04,-1.0,-0.03], ankleR: [0.23,-0.9,-0.37], toeR: [-0.78,-0.2,0.6], hipTilt: -6, chestTilt: -9, chestTwist: 22 },   // CMU 02_05 frame 861
+  pickup: { chest: [-0.15,0.04,0.99], head: [-0.12,0.39,0.91], elbowL: [0.19,-0.23,-0.96], wristL: [0.26,-0.96,-0.13], handL: [0.68,-0.68,-0.26], kneeL: [0.17,-0.42,0.89], ankleL: [-0.2,-0.59,-0.78], toeL: [0.35,-0.4,0.85], elbowR: [-0.22,-0.93,0.28], wristR: [-0.09,-0.82,0.57], handR: [-0.04,-0.07,1.0], kneeR: [-0.2,-0.22,0.96], ankleR: [0.16,-0.84,-0.52], toeR: [-0.26,-0.28,0.92], hipTilt: 2, chestTilt: 22, chestTwist: -14 },   // CMU 02_06 frame 141
+  jump: { chest: [-0.06,1.0,0.04], head: [-0.03,0.99,-0.11], elbowL: [0.33,-0.9,0.27], wristL: [0.38,-0.35,0.85], handL: [0.8,-0.37,0.48], kneeL: [0.05,-0.98,0.18], ankleL: [0.05,-0.95,-0.32], toeL: [0.08,-0.79,0.61], elbowR: [-0.44,-0.82,0.37], wristR: [-0.27,-0.29,0.92], handR: [-0.35,0.14,0.93], kneeR: [0.03,-0.98,0.21], ankleR: [-0.11,-0.93,-0.36], toeR: [-0.04,-0.83,0.55], hipTilt: 3, chestTilt: 1, chestTwist: 1 },   // CMU 13_11 frame 265
+  dance: { chest: [0.41,0.88,0.23], head: [0.1,0.97,-0.2], elbowL: [0.87,-0.36,-0.35], wristL: [0.98,-0.16,-0.12], handL: [0.77,0.06,-0.64], kneeL: [-0.08,-0.99,0.1], ankleL: [0.11,-0.96,-0.25], toeL: [-0.54,0.24,0.81], elbowR: [-0.73,0.65,0.18], wristR: [-0.68,0.73,0.02], handR: [-0.69,0.72,0.06], kneeR: [-0.35,0.13,-0.93], ankleR: [0.35,0.7,-0.62], toeR: [0.04,0.73,-0.68], hipTilt: -47, chestTilt: -23, chestTwist: -1 },   // CMU 05_09 frame 865
+  pitch: { chest: [-0.16,0.97,-0.19], head: [-0.07,0.99,-0.15], elbowL: [0.78,0.2,0.6], wristL: [0.49,0.31,0.81], handL: [0.25,0.67,0.7], kneeL: [0.43,0.48,0.76], ankleL: [0.51,0.09,0.85], toeL: [0.03,1.0,0.03], elbowR: [0.25,-0.84,0.47], wristR: [0.07,-0.73,0.68], handR: [-0.26,-0.86,0.45], kneeR: [0.01,-0.91,0.41], ankleR: [-0.13,-0.81,-0.58], toeR: [0.14,-0.24,0.96], hipTilt: 4, chestTilt: 9, chestTwist: 8 },   // CMU 124_01 frame 365
+  swing: { chest: [0.15,0.97,0.19], head: [0.04,0.94,0.35], elbowL: [0.26,-0.85,-0.45], wristL: [0.89,-0.29,-0.36], handL: [0.26,-0.19,-0.95], kneeL: [0.22,-0.86,0.46], ankleL: [0.27,-0.96,0.07], toeL: [-0.22,0.26,0.94], elbowR: [-0.64,-0.65,0.41], wristR: [-0.56,-0.17,0.81], handR: [-0.87,0.14,0.47], kneeR: [-0.22,-0.97,-0.08], ankleR: [-0.03,-0.79,-0.61], toeR: [-0.67,-0.23,0.7], hipTilt: -9, chestTilt: -4, chestTwist: 16 },   // CMU 124_07 frame 481
+  jack: { chest: [0.01,1.0,-0.03], head: [0.06,0.99,-0.1], elbowL: [0.85,0.44,0.28], wristL: [-0.2,0.97,0.14], handL: [0.35,0.92,-0.16], kneeL: [0.27,-0.93,0.25], ankleL: [0.38,-0.64,-0.67], toeL: [-0.2,-0.32,0.93], elbowR: [-0.84,0.51,0.19], wristR: [0.15,0.99,0.0], handR: [0.34,0.73,-0.59], kneeR: [-0.13,-0.93,0.35], ankleR: [-0.54,-0.65,-0.53], toeR: [0.32,-0.29,0.9], hipTilt: 3, chestTilt: -1, chestTwist: -2 },   // CMU 13_29 frame 329
+  squat: { chest: [-0.04,0.68,0.73], head: [0.01,0.94,0.35], elbowL: [0.72,-0.65,0.24], wristL: [-0.12,0.02,0.99], handL: [0.3,0.35,0.89], kneeL: [0.14,0.31,0.94], ankleL: [-0.14,-0.78,-0.61], toeL: [0.31,-0.18,0.93], elbowR: [-0.7,-0.68,0.2], wristR: [0.02,0.55,0.84], handR: [-0.05,0.79,0.61], kneeR: [-0.77,0.35,0.53], ankleR: [0.57,-0.77,-0.29], toeR: [-0.74,-0.32,0.59], hipTilt: 3, chestTilt: -1, chestTwist: -4 },   // CMU 13_29 frame 4357
+  guard: { chest: [-0.22,0.97,0.12], head: [-0.17,0.65,0.74], elbowL: [0.4,-0.42,0.82], wristL: [-0.45,0.89,0.09], handL: [-0.33,0.84,0.44], kneeL: [0.29,-0.78,0.55], ankleL: [0.34,-0.84,-0.43], toeL: [0.11,-0.44,0.89], elbowR: [0.59,-0.2,0.78], wristR: [-0.04,0.99,0.14], handR: [-0.2,0.96,0.17], kneeR: [-0.38,-0.84,0.38], ankleR: [-0.42,-0.72,-0.55], toeR: [-0.18,-0.44,0.88], hipTilt: 7, chestTilt: 16, chestTwist: 9 },   // CMU 13_17 frame 3197
+  point: { chest: [-0.0,0.98,-0.22], head: [-0.01,1.0,0.09], elbowL: [0.96,0.25,0.08], wristL: [0.63,0.75,0.2], handL: [0.69,0.61,-0.39], kneeL: [0.19,-0.98,0.1], ankleL: [0.14,-0.82,-0.56], toeL: [0.05,-0.62,0.78], elbowR: [-0.84,0.55,0.01], wristR: [-0.45,0.89,-0.09], handR: [-0.46,0.74,-0.49], kneeR: [0.08,-0.99,0.15], ankleR: [-0.08,-0.94,-0.33], toeR: [0.12,-0.25,0.96], hipTilt: 3, chestTilt: -2, chestTwist: 0 },   // CMU 13_27 frame 2453
+  sword: { chest: [-0.08,0.81,0.58], head: [-0.06,0.91,0.42], elbowL: [0.45,-0.88,0.16], wristL: [0.71,-0.23,0.66], handL: [0.48,-0.76,0.43], kneeL: [-0.07,-0.8,0.6], ankleL: [0.05,-0.97,-0.24], toeL: [-0.21,-0.19,0.96], elbowR: [0.67,-0.73,0.1], wristR: [0.95,-0.18,0.24], handR: [0.86,0.04,0.51], kneeR: [-0.06,-0.98,0.19], ankleR: [0.3,-0.71,-0.63], toeR: [-0.75,-0.19,0.64], hipTilt: 5, chestTilt: 13, chestTwist: 11 },   // CMU 02_07 frame 1933
+  leap: { chest: [-0.09,0.98,0.16], head: [0.0,1.0,-0.0], elbowL: [0.68,0.13,0.72], wristL: [0.16,0.22,0.96], handL: [-0.5,0.51,0.7], kneeL: [0.02,-0.79,-0.61], ankleL: [-0.06,-0.26,-0.96], toeL: [0.03,-0.92,-0.38], elbowR: [-1.0,-0.06,-0.01], wristR: [-0.81,0.22,0.55], handR: [-0.81,0.56,-0.18], kneeR: [-0.12,-0.13,0.98], ankleR: [-0.22,-0.74,0.63], toeR: [-0.29,0.1,0.95], hipTilt: 3, chestTilt: 6, chestTwist: -18 },   // CMU 49_04 frame 181
+  balance: { chest: [0.04,0.93,0.37], head: [0.04,0.87,0.48], elbowL: [0.79,-0.37,-0.48], wristL: [0.95,-0.31,-0.02], handL: [0.83,0.15,0.54], kneeL: [-0.14,-0.96,0.23], ankleL: [-0.15,-0.95,-0.27], toeL: [0.07,-0.29,0.95], elbowR: [-0.76,-0.35,-0.55], wristR: [-0.96,-0.27,0.04], handR: [-0.83,0.37,-0.41], kneeR: [0.02,0.17,0.99], ankleR: [0.03,-1.0,-0.05], toeR: [0.08,-0.89,0.45], hipTilt: -6, chestTilt: 0, chestTwist: 1 },   // CMU 49_18 frame 569
+  arabesque: { chest: [-0.13,0.99,0.01], head: [-0.24,0.93,-0.29], elbowL: [0.77,0.61,0.16], wristL: [0.32,0.91,0.28], handL: [0.22,0.97,-0.13], kneeL: [-0.15,-0.99,-0.01], ankleL: [-0.17,-0.94,-0.28], toeL: [0.09,-0.25,0.96], elbowR: [-0.85,0.12,-0.52], wristR: [0.29,0.82,0.5], handR: [-0.42,0.81,0.4], kneeR: [-0.42,-0.9,-0.08], ankleR: [-0.47,-0.83,-0.29], toeR: [-0.3,-0.4,0.86], hipTilt: 1, chestTilt: 6, chestTwist: -7 },   // CMU 49_09 frame 1821
+  shoot: { chest: [0.1,0.99,-0.04], head: [0.27,0.89,-0.37], elbowL: [-0.07,0.59,0.8], wristL: [-0.54,0.82,0.19], handL: [-0.07,0.97,0.24], kneeL: [-0.02,-0.99,0.13], ankleL: [-0.06,-0.91,-0.41], toeL: [0.02,-0.4,0.91], elbowR: [-0.26,0.75,0.61], wristR: [0.15,0.92,0.37], handR: [-0.12,0.79,0.6], kneeR: [-0.03,-0.98,0.18], ankleR: [-0.03,-0.91,-0.4], toeR: [-0.08,-0.43,0.9], hipTilt: -6, chestTilt: -3, chestTwist: -6 },   // CMU 124_03 frame 513
+  layup: { chest: [0.39,0.92,0.05], head: [0.66,0.68,-0.31], elbowL: [-0.23,-0.94,0.25], wristL: [-0.41,-0.58,0.71], handL: [0.11,-0.54,0.83], kneeL: [0.21,-0.98,-0.02], ankleL: [0.22,-0.77,-0.59], toeL: [0.34,-0.78,0.53], elbowR: [-0.09,0.98,0.16], wristR: [0.23,0.94,0.26], handR: [0.45,0.9,0.01], kneeR: [0.15,-0.92,0.37], ankleR: [0.18,-0.96,-0.23], toeR: [0.16,-0.67,0.73], hipTilt: -9, chestTilt: -27, chestTwist: -18 },   // CMU 124_06 frame 413
+  frisbee: { chest: [0.03,0.88,0.47], head: [0.08,0.97,0.24], elbowL: [0.15,-0.88,-0.45], wristL: [0.21,-0.75,0.62], handL: [0.57,-0.77,0.3], kneeL: [-0.09,-0.96,0.28], ankleL: [-0.02,-0.99,-0.17], toeL: [-0.49,-0.25,0.83], elbowR: [-0.38,-0.25,0.89], wristR: [-0.27,0.1,0.96], handR: [-0.75,0.06,0.66], kneeR: [-0.11,-0.99,-0.1], ankleR: [0.02,-0.9,-0.43], toeR: [-0.85,-0.18,0.5], hipTilt: -1, chestTilt: 4, chestTwist: 11 },   // CMU 124_09 frame 641
 };
 function setPose(name) {
   bones = {};
@@ -158,23 +189,76 @@ function box(a, b, f, wa, wb, depth) {
   line3(mix(low[0], low[1], 0.5), mix(high[0], high[1], 0.5));   // centre line
 }
 
+// turn v by the rotation that takes direction `from` to direction `to`
+function swing(v, from, to) {
+  const a = norm(from), b = norm(to), axis = cross(a, b), s = len(axis), c = dot(a, b);
+  if (s < 1e-6) return c > 0 ? v : mul(v, -1);
+  const k = mul(axis, 1 / s);
+  return add(add(mul(v, c), mul(cross(k, v), s)), mul(k, dot(k, v) * (1 - c)));
+}
+
+// A muscle must never leave the body: a point outside every piece is pulled back to the nearest surface.
+function keepInside(parts) {
+  const middle = ring => mul(ring.reduce(add), 1 / ring.length);
+  const segments = parts.flatMap(rings => rings.slice(1).map((r1, i) => {
+    const r0 = rings[i], c0 = middle(r0), c1 = middle(r1), axis = sub(c1, c0);
+    const widest = Math.max(...r0.map(q => len(sub(q, c0))), ...r1.map(q => len(sub(q, c1))));
+    return { r0, r1, c0, c1, axis, square: dot(axis, axis) || 1, widest };
+  }));
+  // how far a ring reaches in a direction (plain loop: this runs very often)
+  const reach = (ring, c, [x, y, z]) => {
+    let most = 0;
+    for (const q of ring) { const v = (q[0] - c[0]) * x + (q[1] - c[1]) * y + (q[2] - c[2]) * z; if (v > most) most = v; }
+    return most;
+  };
+  return p => {
+    let best = p, moved = Infinity;
+    for (const { r0, r1, c0, c1, axis, square, widest } of segments) {
+      let t = ((p[0] - c0[0]) * axis[0] + (p[1] - c0[1]) * axis[1] + (p[2] - c0[2]) * axis[2]) / square;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const cx = c0[0] + axis[0] * t, cy = c0[1] + axis[1] * t, cz = c0[2] + axis[2] * t;
+      const dx = p[0] - cx, dy = p[1] - cy, dz = p[2] - cz, far = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (far - widest >= moved) continue;                      // too far away to matter
+      const dir = [dx / (far || 1), dy / (far || 1), dz / (far || 1)];
+      const radius = (reach(r0, c0, dir) * (1 - t) + reach(r1, c1, dir) * t) * 0.96;
+      if (far <= radius) return p;
+      if (far - radius < moved) { moved = far - radius; best = [cx + dir[0] * radius, cy + dir[1] * radius, cz + dir[2] * radius]; }
+    }
+    return best;
+  };
+}
+console.assert(Math.abs(len(keepInside([[[[1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1]], [[1, 2, 0], [0, 2, 1], [-1, 2, 0], [0, 2, -1]]]])([5, 1, 0])) - Math.hypot(0.96, 1)) < 1e-9, 'point pulled to the surface');
+
+// a muscle is on your side of the body if it is nearer to you than the bone it lies on
+function facesViewer(P, name, side, p) {
+  const chain = ON_ARM.test(name) || name.includes('deltoid') ? ['shoulder', 'elbow', 'wrist'].map(j => P[j + side])
+    : ON_LEG.test(name) || BRIDGES_LEG.test(name) ? ['hip', 'knee', 'ankle'].map(j => P[j + side]) : [P.pelvis, P.chest, P.neck, P.head];
+  let axis, closest = Infinity;
+  for (let i = 1; i < chain.length; i++) {
+    const bone = sub(chain[i], chain[i - 1]), t = Math.max(0, Math.min(1, dot(sub(p, chain[i - 1]), bone) / (dot(bone, bone) || 1)));
+    const on = mix(chain[i - 1], chain[i], t), far = len(sub(p, on));
+    if (far < closest) { closest = far; axis = on; }
+  }
+  return view(p)[2] >= view(axis)[2] - 0.08;
+}
+
 // Muscles drawn as lines from where they start to where they attach, bowed through a middle point.
-function muscles(P, chest, hips) {
+function muscleStrands(P, chest, hips) {
   const at = (f, o, x, y, z) => add(o, add(mul(f.x, x), add(mul(f.y, y), mul(f.z, z))));
   const C = (x, y, z) => at(chest, P.chest, x, y, z), H = (x, y, z) => at(hips, P.pelvis, x, y, z);
-  const labels = [];
-  const strand = (name, a, via, b, width = 3, label = false) => {
-    const A = screen(a), V = screen(via), B = screen(b);
-    style(PARTS.muscles[1], width, view(via)[2] >= view(mix(a, b, 0.5))[2] - 0.05 ? 0.95 : 0.22);   // far side is faint
-    g.beginPath(); g.moveTo(...A);
-    g.quadraticCurveTo(2 * V[0] - (A[0] + B[0]) / 2, 2 * V[1] - (A[1] + B[1]) / 2, ...B);
-    g.stroke();
-    if (label && g.globalAlpha > 0.5) labels.push([name, V]);
-  };
+  const strands = [];
+  let side = '';
+  const strand = (name, a, via, b, width = 3, label = false) =>
+    strands.push({ name, a, via, b, width, label, side, near: facesViewer(P, name, side, via) });
   for (const [s, n] of [[1, 'L'], [-1, 'R']]) {
+    side = n;
     const j = k => P[k + n], L = s > 0;
     // a point along a limb bone, pushed sideways (out), forward (fwd)
-    const limb = (a, b, frame) => (t, out, fwd) => add(mix(a, b, t), add(mul(frame.x, s * out), mul(frame.z, fwd)));
+    // the sideways and forward directions swing with the bone, so a raised arm keeps its muscles on it
+    const limb = (a, b, frame) => {
+      const down = mul(frame.y, -1), x = swing(frame.x, down, sub(b, a)), z = swing(frame.z, down, sub(b, a));
+      return (t, out, fwd) => add(mix(a, b, t), add(mul(x, s * out), mul(z, fwd)));
+    };
     const arm = limb(j('shoulder'), j('elbow'), chest), fore = limb(j('elbow'), j('wrist'), chest);
     const thigh = limb(j('hip'), j('knee'), hips), shin = limb(j('knee'), j('ankle'), hips);
     strand('neck muscle', add(P.head, mul(chest.x, s * 0.33)), C(s * 0.2, 0.5, 0.2), C(s * 0.05, 0.25, 0.32), 4, L);
@@ -205,10 +289,48 @@ function muscles(P, chest, hips) {
     strand('Achilles tendon', shin(0.62, 0, -0.14), shin(0.82, 0, -0.1), shin(1, 0, -0.11), 2, !L);
     strand('shin', shin(0.05, 0.08, 0.14), shin(0.4, 0.09, 0.16), shin(1, -0.08, 0.07), 3);
   }
+  side = '';
   strand('', C(0, 0.18, 0.38), C(0, -0.7, 0.43), H(0, -0.2, 0.36), 2);                      // centre line
   for (const t of [0.25, 0.5, 0.75]) {
     const y = -0.5 - t;
     strand('', C(-0.2, y, 0.4), C(0, y + 0.03, 0.43), C(0.2, y, 0.4), 2);
+  }
+  return strands;
+}
+
+// muscles raise the surface where the light is drawn
+function muscleRidges(strands) {
+  return strands.filter(m => m.name).map(({ path, width, near }) =>
+    ({ pts: path.map(p => ({ at: view(p), seen: near })), width: width * 12, height: width > 3 ? 0.26 : 0.18, hide: 0.5 }));
+}
+
+// the curve of each muscle (through its middle point), held inside the body
+// which body parts a muscle lies on (anything not tagged arm or leg counts as the torso)
+const ON_ARM = /biceps|triceps|forearm/, ON_LEG = /quads|thigh front|hamstring|calf|Achilles|shin/;
+const BRIDGES_ARM = /chest|deltoid/, BRIDGES_LEG = /buttock|inner thigh|sartorius/;
+function fitMuscles(strands, parts) {
+  const held = {};
+  const holder = ({ name, side }) => {
+    const wanted = ON_ARM.test(name) ? ['arm' + side] : ON_LEG.test(name) ? ['leg' + side]
+      : BRIDGES_ARM.test(name) ? ['torso', 'arm' + side] : BRIDGES_LEG.test(name) ? ['torso', 'leg' + side] : ['torso'];
+    return held[wanted] ||= keepInside(parts.filter(rings => wanted.includes(rings.part || 'torso')));
+  };
+  for (const m of strands) {
+    const hold = holder(m);
+    const control = sub(mul(m.via, 2), mul(add(m.a, m.b), 0.5));
+    m.path = range(16).map(t => hold(mix(mix(m.a, control, t), mix(control, m.b, t), t)));
+    for (let pass = 0; pass < 4; pass++)
+      m.path = m.path.map((p, i, all) => i && i < all.length - 1 ? hold(mix(p, mix(all[i - 1], all[i + 1], 0.5), 0.7)) : p);
+  }
+  return strands;
+}
+
+function muscles(strands) {
+  const labels = [];
+  for (const { name, path: curve, width, label, near } of strands) {
+    style(PARTS.muscles[1], width, near ? 0.95 : 0.22);       // far side is faint
+    path(curve.map(screen));
+    if (label && near) labels.push([name, screen(curve[8])]);
   }
   g.globalAlpha = 1;
   if ($('show-labels').checked) {
@@ -226,10 +348,13 @@ function muscles(P, chest, hips) {
 
 // Realistic outline: every body part is a chain of cross-sections with its own thickness.
 // Parts are painted from far to near, each covering what is behind it.
-function outline(P, chest, hips) {
+function bodyParts(P, chest, hips) {
   const parts = [];
-  const circle = (c, u, w, ru, rw) => [...Array(16).keys()].map(i =>
-    add(c, add(mul(u, ru * Math.cos(i * Math.PI / 8)), mul(w, rw * Math.sin(i * Math.PI / 8)))));
+  const circle = (c, u, w, ru, rw) => [...Array(28).keys()].map(i =>
+    add(c, add(mul(u, ru * Math.cos(i * Math.PI / 14)), mul(w, rw * Math.sin(i * Math.PI / 14)))));
+  // a round joint, so that neighbouring pieces flow into each other without a gap
+  const ball = (c, r) => parts.push([-0.9, -0.5, 0, 0.5, 0.9].map(k =>
+    circle(add(c, mul(chest.y, k * r)), chest.x, chest.z, r * Math.sqrt(1 - k * k), r * Math.sqrt(1 - k * k))));
   const limb = (a, b, radii) => {
     const axis = norm(sub(b, a));
     const u = norm(cross(axis, Math.abs(axis[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), w = cross(axis, u);
@@ -261,37 +386,72 @@ function outline(P, chest, hips) {
   };
   const section = (f, o, y, w, d) => circle(add(o, mul(f.y, y)), f.x, f.z, w, d);
   parts.push([section(hips, P.pelvis, -0.4, 0.45, 0.3), section(hips, P.pelvis, -0.1, 0.68, 0.42),
-    section(hips, P.pelvis, 0.3, 0.55, 0.34), section(chest, P.chest, -0.95, 0.47, 0.3),
+    // one waist ring, halfway between hips and rib cage: two separate ones fold into a sharp notch when tilted
+    section(hips, P.pelvis, 0.3, 0.57, 0.35).map((p, i) => mix(p, section(chest, P.chest, -0.95, 0.53, 0.32)[i], 0.5)),
     section(chest, P.chest, -0.5, 0.62, 0.42), section(chest, P.chest, 0, 0.76, 0.43),
     section(chest, P.chest, 0.25, 0.72, 0.3), section(chest, P.chest, 0.45, 0.24, 0.2)]);
   limb(P.neck, mix(P.neck, P.head, 0.75), [0.24, 0.19, 0.2]);
+  for (const n of ['L', 'R'])                              // slope from the neck down to the shoulder (trapezius)
+    limb(mix(P.neck, P.head, 0.3), mix(P['shoulder' + n], P.chest, 0.08), [0.14, 0.18, 0.15]);
   for (const n of ['L', 'R']) {
     const j = k => P[k + n];
-    limb(j('shoulder'), j('elbow'), [0.2, 0.26, 0.2, 0.2, 0.14]);
+    const tagFrom = (from, tag) => parts.slice(from).forEach(rings => rings.part = tag);
+    let from = parts.length;
+    limb(j('shoulder'), j('elbow'), [0.17, 0.24, 0.2, 0.2, 0.14]);
     limb(j('elbow'), j('wrist'), [0.15, 0.2, 0.17, 0.12, 0.09]);
     hand(j('wrist'), j('hand'), n === 'L' ? 1 : -1);
-    limb(j('hip'), j('knee'), [0.34, 0.37, 0.31, 0.23, 0.18]);
+    ball(j('shoulder'), 0.19); ball(j('elbow'), 0.15); ball(j('wrist'), 0.095);
+    tagFrom(from, 'arm' + n);
+    from = parts.length;
+    // thigh as one piece that starts narrow inside the hips, so the waist flows into it with no ledge
+    const hipAt = t => mix(j('hip'), j('knee'), t), inward = mix(j('hip'), P.pelvis, 0.3);
+    limb(j('hip'), j('knee'), [0.3, 0.34, 0.31, 0.23, 0.18]);
+    limb(add(inward, mul(hips.y, 0.28)), hipAt(0.25), [0.1, 0.33]);
     limb(j('knee'), j('ankle'), [0.19, 0.25, 0.2, 0.12, 0.1]);
     foot(j('ankle'), j('toe'));
+    ball(j('knee'), 0.19); ball(j('ankle'), 0.11);
+    tagFrom(from, 'leg' + n);
   }
   const jawAt = (x, y, z) => add(P.head, add(mul(chest.x, x), add(mul(chest.y, y), mul(chest.z, z))));
-  parts.push([section(chest, P.head, 0.5, 0.04, 0.04), section(chest, P.head, 0.35, 0.32, 0.36),
-    section(chest, P.head, 0.05, 0.37, 0.43), section(chest, P.head, -0.2, 0.3, 0.36),
+  parts.push([section(chest, P.head, 0.5, 0.05, 0.06), section(chest, P.head, 0.47, 0.18, 0.21), section(chest, P.head, 0.39, 0.29, 0.33),
+    section(chest, P.head, 0.25, 0.36, 0.41), section(chest, P.head, 0.08, 0.38, 0.44), section(chest, P.head, -0.08, 0.35, 0.41),
+    section(chest, P.head, -0.22, 0.29, 0.36),
     [jawAt(0.1, -0.48, 0.35), jawAt(-0.1, -0.48, 0.35), jawAt(0, -0.4, 0.05)]]);
+  return parts;
+}
+
+// overlaps: far parts first, nearer ones cover them. edgeOnly: one line round the whole figure.
+function outline(parts, edgeOnly, seeThrough) {
   const depth = rings => { const all = rings.flat(); return all.reduce((sum, p) => sum + view(p)[2], 0) / all.length; };
-  parts.sort((a, b) => depth(a) - depth(b));
-  for (const rings of parts) {
-    const shapes = rings.slice(1).map((r, i) => {
-      const shape = new Path2D();
-      hull(r.concat(rings[i]).map(screen)).forEach((p, k) => shape[k ? 'lineTo' : 'moveTo'](...p));
-      shape.closePath();
-      return shape;
-    });
-    style(PARTS.outline[1], 7);
-    for (const shape of shapes) g.stroke(shape);
-    style('#fff', 1.5);
-    for (const shape of shapes) { g.fill(shape); g.stroke(shape); }
+  const shapesOf = rings => rings.slice(1).map((r, i) => {
+    const shape = new Path2D();
+    hull(r.concat(rings[i]).map(screen)).forEach((p, k) => shape[k ? 'lineTo' : 'moveTo'](...p));
+    shape.closePath();
+    return shape;
+  });
+  // drawn on its own layer, so that insides can be cut away and shading shows through
+  const layer = document.createElement('canvas');
+  layer.width = cv.width; layer.height = cv.height;
+  const o = layer.getContext('2d');
+  o.lineJoin = o.lineCap = 'round';
+  if (edgeOnly) {
+    const all = parts.flatMap(shapesOf);
+    o.strokeStyle = PARTS.final[1]; o.lineWidth = 10;
+    for (const shape of all) o.stroke(shape);
+    o.globalCompositeOperation = 'destination-out';
+    o.lineWidth = 1.5;
+    for (const shape of all) { o.fill(shape); o.stroke(shape); }
+  } else for (const rings of [...parts].sort((a, b) => depth(a) - depth(b))) {
+    const shapes = shapesOf(rings);
+    o.globalCompositeOperation = 'source-over';
+    o.strokeStyle = PARTS.outline[1]; o.lineWidth = 7;
+    for (const shape of shapes) o.stroke(shape);
+    if (seeThrough) o.globalCompositeOperation = 'destination-out';
+    o.strokeStyle = o.fillStyle = '#fff'; o.lineWidth = 1.5;
+    for (const shape of shapes) { o.fill(shape); o.stroke(shape); }
   }
+  g.globalAlpha = 1;
+  g.drawImage(layer, 0, 0);
 }
 
 function hull(pts) {                        // convex hull of 2D points
@@ -309,6 +469,15 @@ function hull(pts) {                        // convex hull of 2D points
   return half(pts).concat(half([...pts].reverse()));
 }
 
+// Which kind of line is it? I: nearly straight. C: bends one way. S: bends one way, then the other.
+function csi(points) {
+  const [a, b] = [points[0], points[points.length - 1]], dx = b[0] - a[0], dy = b[1] - a[1], chord = Math.hypot(dx, dy) || 1;
+  const off = points.map(([x, y]) => (dx * (y - a[1]) - dy * (x - a[0])) / chord / chord);     // sideways, as a share of the length
+  const left = Math.max(0, ...off), right = -Math.min(0, ...off);
+  return Math.max(left, right) < 0.05 ? 'I' : Math.min(left, right) > 0.035 ? 'S' : 'C';
+}
+console.assert(csi([[0, 0], [1, 50], [0, 100]]) === 'I' && csi([[0, 0], [30, 50], [0, 100]]) === 'C' && csi([[0, 0], [20, 30], [-20, 70], [0, 100]]) === 'S', 'C S I');
+
 // Gesture: the few flowing lines to put down first.
 function gesture(P) {
   // line of action runs from the head through the torso to the foot that carries the weight (the lower one)
@@ -322,6 +491,12 @@ function gesture(P) {
       g.quadraticCurveTo(...q[i], ...end);
     }
     g.stroke();
+    if ($('show-csi').checked) {                          // the letter sits beside the middle of the line
+      const [x, y] = q[Math.floor(q.length / 2)];
+      g.globalAlpha = 1; g.font = `bold ${width > 10 ? 52 : 36}px system-ui`;
+      g.lineWidth = 8; g.strokeStyle = '#fff';
+      g.strokeText(csi(q), x + 18, y); g.fillText(csi(q), x + 18, y);
+    }
   };
   smooth([add(P.head, [0, 0.5, 0]), P.neck, P.chest, P.pelvis, P['knee' + foot], P['ankle' + foot]], '#e8007d', 14);
   const other = foot === 'L' ? 'R' : 'L';
@@ -337,7 +512,8 @@ const PARTS = {   // name: [label, colour, on at start]
   ground: ['Ground and horizon (perspective)', '#1c7ed6', true], frame: ['Perspective box', '#1098ad', false],
   boxes: ['Rib cage and hip boxes', '#5f3dc4', true], cylinders: ['Cylinders', '#495057', true],
   muscles: ['Muscles', '#a61e4d', false], labels: ['Muscle names', '#222222', false],
-  outline: ['Body outline', '#212529', false], gesture: ['Gesture lines', '#e8007d', false], skeleton: ['Skeleton and dots', '#e8590c', true],
+  outline: ['Body outline', '#212529', false], final: ['Final outline (edge only)', '#1098ad', false], shade: ['Light and shadow', '#495057', false],
+  gesture: ['Gesture lines', '#e8007d', false], csi: ['C, S, I letters', '#e8007d', true], skeleton: ['Skeleton and dots', '#e8590c', true],
 };
 for (const [id, [label, colour, checked]] of Object.entries(PARTS))
   $('parts').insertAdjacentHTML('beforeend',
@@ -357,6 +533,19 @@ function draw() {
     g.font = '24px system-ui'; g.fillText('horizon', 12, y - 8);
     g.globalAlpha = 1;
   }
+  const mode = $('mode').value;
+  if (mode !== 'build') {                               // the gesture views replace the construction layers
+    const parts = bodyParts(P, chest, hips);
+    g.save(); g.globalAlpha = mode === 'sketch' ? 0.07 : 0.18; g.fillStyle = '#495057';    // a faint figure to compare with
+    const figure = new Path2D();
+    for (const rings of parts) rings.slice(1).forEach((r, i) => {
+      hull(r.concat(rings[i]).map(screen)).forEach((p, k) => figure[k ? 'lineTo' : 'moveTo'](...p));
+      figure.closePath();
+    });
+    g.fill(figure, 'nonzero'); g.restore();
+    if (mode === 'sketch') sketch(P, chest, hips, parts[0]); else rhythm(mode, P, chest, hips);
+    return;
+  }
   if (on('frame')) {
     style(PARTS.frame[1], 1.5, 0.7);
     const all = Object.values(P), lo = [0, 1, 2].map(i => Math.min(...all.map(p => p[i])) - 0.3);
@@ -365,7 +554,14 @@ function draw() {
     for (let n = 0; n < 8; n++) for (const bit of [1, 2, 4]) if (!(n & bit)) line3(c(n), c(n | bit));
     g.globalAlpha = 1;
   }
-  if (on('outline')) outline(P, chest, hips);
+  const shading = $('show-shade').checked, parts = bodyParts(P, chest, hips), strands = $('show-muscles').checked ? fitMuscles(muscleStrands(P, chest, hips), parts) : [];
+  if (shading) {
+    const flat = ([x, y, z]) => { const { d } = camera(), f = d / (d - z); return [CX + S * x * f, CY - S * y * f]; };
+    const surface = parts.flatMap(rings => rings.slice(1).flatMap((r, i) => hullTriangles(r.concat(rings[i]).map(view))));
+    paintShade([], flat, surface, $('show-muscles').checked ? muscleRidges(strands) : [], [0, 3.6]);
+    g.lineCap = g.lineJoin = 'round';
+  }
+  if (on('outline')) outline(parts, false, shading);
   if (on('boxes')) {
     box(add(P.chest, mul(norm(bones.chest), -0.8)), add(P.chest, mul(norm(bones.chest), 0.35)), chest, 1.0, 1.4, 0.75);
     box(add(P.pelvis, [0, -0.3, 0]), add(P.pelvis, [0, 0.35, 0]), hips, 1.05, 0.95, 0.65);
@@ -385,7 +581,8 @@ function draw() {
       cylinder(j('ankle'), j('toe'), 0.15, 0.09);
     }
   }
-  if (on('muscles')) muscles(P, chest, hips);
+  if (on('muscles')) muscles(strands);
+  if (on('final')) outline(parts, true);
   if (on('gesture')) gesture(P);
   if (on('skeleton')) {
     style(PARTS.skeleton[1], 3);
@@ -434,7 +631,10 @@ cv.onpointermove = e => {
 };
 cv.onpointerup = () => grabbed = null;
 
-for (const el of document.querySelectorAll('input')) el.oninput = draw;
+for (const el of document.querySelectorAll('input, #values, #mode')) el.oninput = draw;
+for (const id of ['lightAround', 'lightUp', 'values'])          // moving the light switches the shading on
+  $(id).oninput = () => { $('show-shade').checked = true; draw(); };
+$('mode').onchange = () => { if (['tilts', 'zigzag', 'curves'].includes($('mode').value)) $('yaw').value = 90; draw(); };   // these read best from the side
 for (const b of document.querySelectorAll('[data-pose]')) b.onclick = () => { setPose(b.dataset.pose); draw(); };
 $('save').onclick = () => {
   const a = document.createElement('a');
@@ -454,7 +654,7 @@ function randomPose() {
   $('chestTwist').value = Math.round(Math.random() * 40 - 20);
   draw();
 }
-const HINTS = ['1. One long line of action.', '2. Tilt of shoulders and hips, then head and rib cage.', '3. Arms and legs as flowing lines, then simple forms.'];
+const HINTS = ['1. One long line of action: is it a C, an S or an I?', '2. Tilt of shoulders and hips, then head and rib cage.', '3. Arms and legs as flowing lines, then simple forms.'];
 let ticking = null;
 function stop() { clearInterval(ticking); ticking = null; $('start').textContent = 'Start'; $('timer').textContent = 'Stopped.'; }
 $('start').onclick = () => {
@@ -472,6 +672,7 @@ $('start').onclick = () => {
 $('next').onclick = randomPose;
 $('reset').onclick = () => {
   for (const el of document.querySelectorAll('input[type=range]')) el.value = el.defaultValue;
+  $('values').value = '2'; $('mode').value = 'build';
   setPose('stand'); draw();
 };
 
@@ -482,6 +683,17 @@ setPose('stand');
   console.assert(Math.abs(len(bones.elbowL) - L) < 1e-6, 'bone length changed');
   console.assert(Math.abs(len(lean([1, 0, 0], [1, 1, 0])) - 1) < 1e-6, 'lean');
   setPose('stand');
+  for (const name in POSES) { setPose(name); console.assert(Object.values(solve().P).every(p => p.every(Number.isFinite)), 'broken pose ' + name); }
+  const buttons = [...document.querySelectorAll('[data-pose]')].map(b => b.dataset.pose);
+  console.assert(buttons.length === 25 && buttons.join() === Object.keys(POSES).sort((a, b) => buttons.indexOf(a) - buttons.indexOf(b)).join(), 'every pose has one button');
+  setPose('stand');
+  const abs = () => muscleStrands(solve().P, solve().chest, solve().hips).find(m => m.name === 'abs').near;
+  const front = abs(); $('yaw').value = 180;
+  console.assert(front && !abs(), 'abs are near from the front and far from behind');
+  $('yaw').value = $('yaw').defaultValue;
+  const parts = bodyParts(solve().P, solve().chest, solve().hips);
+  const fitted = fitMuscles(muscleStrands(solve().P, solve().chest, solve().hips), parts);
+  console.assert(fitted.every(m => m.path.every((p, i) => !i || len(sub(p, m.path[i - 1])) < 0.45)), 'a muscle line jumps between body parts');
 }
 draw();
 </script>

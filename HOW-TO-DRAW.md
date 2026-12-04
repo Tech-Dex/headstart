@@ -363,3 +363,15 @@ Tick **Light and shadow** and move the light. Tick **Creases and tendons**, **Bo
 
 **The palm is not flat.** Curl the little finger and its side of the palm folds forward; the ring finger does so less, index and middle hardly at all. So the knuckles sit on a curve. Tick **Palm arches** on the hand guide to see it.
 
+## Gesture, then light
+
+Each gesture line is a **C** (bends one way), an **S** (bends, then bends back) or an **I** (nearly straight). The body guide writes the letter beside each line. Afterwards tick **Light and shadow**, and **Muscles** to see them catch the light, then **Final outline** for the edge of the whole figure.
+
+## Gesture drawing and asymmetry
+
+On the body guide, change **View mode**:
+
+- **Gesture drawing:** long, flowing, tapered lines. The two sides of a limb differ: a full curve on one, a flatter one on the other.
+- **Asymmetry 1, tilts:** head, rib cage, pelvis, upper leg and lower leg each lean differently from the one above.
+- **Asymmetry 2, zig-zag:** joining their outer points gives a zig-zag.
+- **Asymmetry 3, C curves:** curves take turns front and back and lead the eye down the figure.
