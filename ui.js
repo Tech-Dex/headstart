@@ -76,8 +76,8 @@
     eye: ['Drag the iris to change where the eye looks; drag anywhere else to turn the view. Your head uses these eye settings.', [['Eye', ['type', 'eyeStyle', 'eyeAct', 'open', 'gazeX', 'gazeY', 'stance']], ['Eye shape', EYE_SHAPE], ['Angle', ['viewTurn', 'viewUp', 'viewTilt']], ['View', ['both', 'reset', 'save']]]],
     torso: ['Drag to turn the torso; drag up or down to move eye height.', [['Torso', ['body', 'bend', 'lean', 'eye', 'lens']], ['Head angle', ['lock', 'yaw', 'up', 'roll']], ['Face and hair', FACE], ['Eye shape', EYE_SHAPE], ['Ear shape', EAR], ['Mouth shape', MOUTH], ['Light', ['lightAround', 'lightUp', 'values']], ['View', ['reset', 'save']]]],
     body: ['Drag a dot to pose; drag empty space to turn the view.', [['View', ['yaw', 'pitch', 'lens', 'reset', 'save']], ['Pose', ['[data-pose]', 'chestTwist', 'hipTwist', 'chestTilt', 'hipTilt']]]],
-    hand: ['Drag to turn the hand.', [['View', ['yaw', 'pitch', 'roll', 'lens', 'left', 'reset', 'save']], ['Pose', ['[data-pose]', 'f0', 'f1', 'f2', 'f3', 'f4', 'spread']]]],
-    foot: ['Drag to turn the foot.', [['View', ['yaw', 'pitch', 'roll', 'bend', 'lens', 'left', 'reset', 'save']]]],
+    hand: ['Drag to turn the hand.', [['View', ['yaw', 'pitch', 'roll', 'lens', 'left', 'reset', 'save']], ['Pose', ['[data-pose]', 'f0', 'f1', 'f2', 'f3', 'f4', 'spread']], ['Light', ['lightAround', 'lightUp', 'values']]]],
+    foot: ['Drag to turn the foot.', [['View', ['yaw', 'pitch', 'roll', 'bend', 'lens', 'left', 'reset', 'save']], ['Light', ['lightAround', 'lightUp', 'values']]]],
     light: ['Light and shadow on simple forms.', [['Form', ['form', 'turn', 'tip', 'tilt', 'upright']], ['Light', ['around', 'height', 'steps']], ['View', ['eye', 'lens', 'lines', 'axes', 'arrow', 'save']]]],
   };
   const page = PAGES.map(p => p[0]).find(p => location.pathname.includes(p + '-guide'));

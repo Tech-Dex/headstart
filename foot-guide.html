@@ -13,11 +13,20 @@
   <label><input id="left" type="checkbox"> Left foot</label>
 </div>
 <div><button id="reset">Reset</button><button id="save">Save PNG</button></div>
+<div>
+  <label>Light from left / right <input id="lightAround" type="range" min="-180" max="180" value="-40"></label>
+  <label>Light height <input id="lightUp" type="range" min="-80" max="85" value="45"></label>
+  <label>Values <select id="values"><option value="2">2: light and shadow</option><option value="3">3: light, half-tone, shadow</option><option value="12">Soft</option></select></label>
+</div>
 <div id="parts"></div>
 <canvas id="c" width="1200" height="1200"></canvas>
 <script>
 const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
 const rad = d => d * Math.PI / 180;
+const range = n => [...Array(n + 1).keys()].map(i => i / n);
+</script>
+<script src="shade.js"></script>
+<script>
 const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]), mul = (a, k) => a.map(v => v * k);
 const len = a => Math.hypot(...a), norm = a => mul(a, 1 / (len(a) || 1)), mix = (a, b, t) => add(a, mul(sub(b, a), t));
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -39,10 +48,11 @@ function skeleton(bend) {
 console.assert(Math.abs(len(sub(skeleton(30)[0][1], TOES[0].base)) - 0.55 * 0.55) < 1e-9, 'toe length');
 
 const PARTS = {   // name: [label, colour, on at start]
+  shade: ['Light and shadow', '#495057', false],
   persp: ['Perspective box', '#1098ad', false], floor: ['Floor grid', '#74a9d8', true],
   outline: ['Outline with overlaps', '#212529', true], final: ['Final outline (edge only)', '#1098ad', false],
   wedge: ['Wedge', '#5f3dc4', true], heel: ['Heel ball and ankle bones', '#e8590c', true], arch: ['Arches', '#0ca678', true],
-  arcs: ['Toe arcs', '#1c7ed6', true], joints: ['Bones and tendon', '#c2255c', false],
+  arcs: ['Toe arcs', '#1c7ed6', true], joints: ['Bones and tendon', '#c2255c', false], creases: ['Creases and tendons', '#087f5b', false],
 };
 for (const [id, [label, colour, checked]] of Object.entries(PARTS))
   $('parts').insertAdjacentHTML('beforeend',
@@ -89,18 +99,33 @@ function hull(pts) {
   return half(pts).concat(half([...pts].reverse()));
 }
 
+// the ball of the foot slants back toward the little toe: how far forward it reaches at x
+function ballZ(x) {
+  const bases = TOES.map(t => t.base).reverse(), k = Math.max(1, bases.findIndex(b => b[0] >= x));
+  const a = bases[k - 1], b = x > bases[4][0] ? bases[4] : bases[k], t = Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0])));
+  return a[2] + (b[2] - a[2]) * t;
+}
+console.assert(Math.abs(ballZ(TOES[4].base[0]) - TOES[4].base[2]) < 1e-9 && Math.abs(ballZ(TOES[1].base[0]) - TOES[1].base[2]) < 1e-9, 'ball line passes the toe bases');
+
 // each part is a chain of cross-sections; far parts are painted first and nearer ones cover them
-function outline(toes, edgeOnly) {
+function pieces(toes) {
   const across = (x, y, z, w, h) => section([x, y, z], [0, 0, 1], w, h);   // w and h: half sizes
   const slab = across;
   const parts = [
     [slab(0, 0.3, -1.0, 0.13, 0.15), slab(0, 0.32, -0.82, 0.31, 0.31), slab(0, 0.34, -0.45, 0.34, 0.34),
-      slab(-0.03, 0.38, 0.1, 0.4, 0.31), slab(-0.07, 0.27, 0.65, 0.47, 0.22), slab(-0.1, 0.18, 1.0, 0.52, 0.15)],
+      slab(-0.03, 0.38, 0.1, 0.4, 0.31), slab(-0.07, 0.27, 0.65, 0.47, 0.22), slab(-0.1, 0.18, 1.0, 0.52, 0.15).map(([x, y]) => [x, y, ballZ(x)])],
     [section([0, 0.45, -0.5], [0, 1, 0], 0.27, 0.3), section([0, 0.9, -0.5], [0, 1, 0], 0.22, 0.24), section([0, 1.5, -0.52], [0, 1, 0], 0.26, 0.28)],
   ];
   const tube = (a, b, ra, rb) => [section(a, sub(b, a), ra, ra * 0.85), section(b, sub(b, a), rb, rb * 0.85),
-    section(add(b, mul(norm(sub(b, a)), rb * 0.55)), sub(b, a), rb * 0.55, rb * 0.5)];
+    section(add(b, mul(norm(sub(b, a)), rb * 0.45)), sub(b, a), rb * 0.8, rb * 0.7),            // rounded end
+    section(add(b, mul(norm(sub(b, a)), rb * 0.75)), sub(b, a), rb * 0.4, rb * 0.35)];
   toes.forEach((j, i) => parts.push(tube(j[0], j[1], TOES[i].r, TOES[i].r * 0.85), tube(j[1], j[2], TOES[i].r * 0.85, TOES[i].r * 0.9)));
+  return parts;
+}
+
+// overlaps: far parts first, nearer ones cover them
+function outline(toes, edgeOnly, seeThrough) {
+  const parts = pieces(toes);
   const depth = rings => { const all = rings.flat(); return all.reduce((s, p) => s + view(p)[2], 0) / all.length; };
   parts.sort((a, b) => depth(a) - depth(b));
   const shapesOf = rings => rings.slice(1).map((r, i) => {
@@ -121,13 +146,21 @@ function outline(toes, edgeOnly) {
     g.drawImage(layer, 0, 0);
     return;
   }
+  // over shading the insides must stay clear, so draw on a layer and cut them out instead of painting white
+  const layer = seeThrough && document.createElement('canvas');
+  if (layer) { layer.width = cv.width; layer.height = cv.height; }
+  const o = layer ? layer.getContext('2d') : g;
+  o.lineJoin = o.lineCap = 'round';
   for (const rings of parts) {
     const shapes = shapesOf(rings);
-    style(PARTS.outline[1], 7);
-    for (const s of shapes) g.stroke(s);
-    style('#fff', 1.5);
-    for (const s of shapes) { g.fill(s); g.stroke(s); }
+    o.globalCompositeOperation = 'source-over';
+    o.strokeStyle = PARTS.outline[1]; o.lineWidth = 7;
+    for (const s of shapes) o.stroke(s);
+    if (layer) o.globalCompositeOperation = 'destination-out';
+    o.strokeStyle = o.fillStyle = '#fff'; o.lineWidth = 1.5;
+    for (const s of shapes) { o.fill(s); o.stroke(s); }
   }
+  if (layer) g.drawImage(layer, 0, 0);
 }
 
 // box around the shape; each edge continues away from you (dashed) to show where lines converge
@@ -147,6 +180,36 @@ function perspectiveBox(points) {
   }
 }
 
+// a raised (height > 0) or sunk (< 0) line on the surface. normal: the side of the form it sits on
+const surfaceLine = (pts, normal, width, height) => ({ pts, normal, width, height });
+const facing = (p, normal) => view(add(p, normal))[2] - view(p)[2] > 0.1;
+// the same lines tilt the light when shading is on
+const asRidge = ({ pts, normal, width, height }) => ({ width, height, hide: 0.2, pts: [...Array(17).keys()].map(i => {
+  const t = i / 16 * (pts.length - 1), k = Math.min(pts.length - 2, Math.floor(t)), p = mix(pts[k], pts[k + 1], t - k);
+  return { at: view(p), seen: facing(p, normal) };
+}) });
+
+// creases and tendons; ankle bones and Achilles tendon come with their own ticks. Only what is ticked is returned.
+function surfaceLines(toes) {
+  const out = [], top = [0, 1, 0], sole = [0, -1, 0];
+  const add_ = (part, line) => { if ($('show-' + part).checked) out.push({ part, ...line }); };
+  toes.forEach((j, i) => {
+    const r = TOES[i].r, [x] = TOES[i].base;
+    // tendons fan from the front of the ankle to the toes
+    add_('creases', surfaceLine([[x * 0.25 + 0.03, 0.68, -0.15], [x * 0.7, 0.54, 0.45], add(j[0], [0, r * 0.85, 0])], top, i ? 24 : 36, i ? 0.35 : 0.5));
+    for (const p of [j[0], j[1]]) {
+      const at = (s, h) => add(p, [s * r, h * r, 0]);
+      add_('creases', surfaceLine([at(-0.7, 0.55), at(0, 0.82), at(0.7, 0.55)], top, 12, -0.4));
+      add_('creases', surfaceLine([at(-0.7, -0.55), at(0, -0.82), at(0.7, -0.55)], sole, 14, -0.5));
+    }
+  });
+  add_('creases', surfaceLine([[-0.5, 0.04, 0.68], [-0.15, 0.03, 0.88], [0.15, 0.03, 0.93], [0.4, 0.05, 0.86]], sole, 24, -0.5));   // under the ball
+  add_('joints', surfaceLine([[0, 1.5, -0.8], [0, 0.8, -0.74], [0, 0.4, -1.0]], [0, 0, -1], 40, 0.6));                              // Achilles tendon
+  for (const [side, y, z] of [[1, 0.66, -0.45], [-1, 0.52, -0.55]])                                                                  // ankle bones
+    add_('heel', surfaceLine([[side * 0.27, y, z - 0.09], [side * 0.3, y + 0.02, z], [side * 0.27, y, z + 0.09]], [side, 0, 0], 60, 0.6));
+  return out;
+}
+
 function draw() {
   const toes = skeleton(+$('bend').value);
   g.clearRect(0, 0, cv.width, cv.height);                       // transparent, so the PNG overlays a drawing
@@ -160,7 +223,15 @@ function draw() {
     for (let k = -4; k <= 4; k++) { line3([[k / 2, 0, -2], [k / 2, 0, 2]]); line3([[-2, 0, k / 2], [2, 0, k / 2]]); }
   }
   if ($('show-persp').checked) perspectiveBox(toes.flat().concat([[0.4, 1.5, -0.8], [-0.4, 0, -1.05], [-0.6, 0, 1]]));
-  if (on('outline')) outline(toes);
+  const shading = $('show-shade').checked;
+  const lines = surfaceLines(toes);
+  if (shading) {
+    const d = 24 - 0.19 * $('lens').value;
+    const flat = ([x, y, z]) => [600 + 330 * x * d / (d - z), 600 - 330 * y * d / (d - z)];
+    const body = pieces(toes).flatMap(rings => rings.slice(1).flatMap((r, i) => hullTriangles(r.concat(rings[i]).map(view))));
+    paintShade([], flat, body, lines.map(asRidge), [0, 1.3]);
+  }
+  if (on('outline')) outline(toes, false, shading);
   if (on('wedge')) {                                            // doorstop shape: tall at the ankle, low and wide at the ball
     const A = [-0.3, 0, -0.9], B = [0.3, 0, -0.9], C = [0.46, 0, 1.05], D = [-0.62, 0, 0.8];
     const E = [-0.25, 0.65, -0.55], F = [0.25, 0.65, -0.55], G = [0.46, 0.32, 1.05], H = [-0.62, 0.22, 0.8];
@@ -186,11 +257,14 @@ function draw() {
     }
     line3([[0, 1.5, -0.8], [0, 0.8, -0.78], [0, 0.35, -1.0]]);    // Achilles tendon
   }
+  if (on('creases')) for (const l of lines) if (l.part === 'creases' && facing(l.pts[1], l.normal)) line3(l.pts);
   if (on('final')) outline(toes, true);
 }
 
-for (const el of document.querySelectorAll('input')) el.oninput = draw;
-$('reset').onclick = () => { for (const el of document.querySelectorAll('input[type=range]')) el.value = el.defaultValue; $('left').checked = false; draw(); };
+for (const el of document.querySelectorAll('input, select')) el.oninput = draw;
+for (const id of ['lightAround', 'lightUp', 'values'])          // moving the light switches the shading on
+  $(id).oninput = () => { $('show-shade').checked = true; draw(); };
+$('reset').onclick = () => { for (const el of document.querySelectorAll('input[type=range]')) el.value = el.defaultValue; $('left').checked = false; $('values').value = '2'; draw(); };
 cv.onpointerdown = e => cv.setPointerCapture(e.pointerId);
 cv.onpointermove = e => {
   if (!cv.hasPointerCapture(e.pointerId)) return;

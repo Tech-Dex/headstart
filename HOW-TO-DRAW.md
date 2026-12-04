@@ -356,3 +356,10 @@ Open the mouth guide (or press **Build the mouth** on the head page) and press *
 Pick an expression and a style (realistic, soft semi-anime or anime). The sliders also change the mouth on the head and torso.
 
 **How wide is each half?** Place the middle first. With the near half of a closed mouth as 100%, the far half is roughly: front 100%, turned 15° 85%, 30° 70%, 45° 50%, 60° 30%. The mouth guide shows the exact figure for your angle.
+
+## Light on the hand and foot
+
+Tick **Light and shadow** and move the light. Tick **Creases and tendons**, **Bones and joints** or (foot) **Heel ball and ankle bones** to see how those catch light and cast tone. Grooves and bumps appear only on the side facing you.
+
+**The palm is not flat.** Curl the little finger and its side of the palm folds forward; the ring finger does so less, index and middle hardly at all. So the knuckles sit on a curve. Tick **Palm arches** on the hand guide to see it.
+

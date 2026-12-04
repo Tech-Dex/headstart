@@ -209,9 +209,9 @@ addEventListener('pointermove', e => { if (e.target.id === 'c' && e.buttons) rou
 for (const type of ['change', 'pointerup', 'pointercancel']) addEventListener(type, settle, true);
 
 // An orange dot where the light comes from, with an arrow toward the head. Hollow when the light is behind.
-function drawLight([x, y, z], flat) {
+function drawLight([x, y, z], flat, [middle, reach] = [-0.2, 2.2]) {       // what the light points at, and how far out the dot sits
   const clamp = (v, max) => Math.max(40, Math.min(max - 40, v));
-  const [hx, hy] = flat([0, -0.2, 0]), [ux, uy] = flat([x * 2.2, -0.2 + y * 2.2, 0]);
+  const [hx, hy] = flat([0, middle, 0]), [ux, uy] = flat([x * reach, middle + y * reach, 0]);
   const px = clamp(ux, cv.width), py = clamp(uy, cv.height), dx = hx - px, dy = hy - py, len = Math.hypot(dx, dy);
   g.save();
   g.setLineDash([]);
@@ -231,7 +231,7 @@ function drawLight([x, y, z], flat) {
 
 // Draw triangles with a depth buffer, add ridges (muscles, bones, veins) and paint the light values.
 // flat: view point -> canvas pixel. body: triangles whose facets are smoothed away (neck and torso). ridges: { pts: [{ at, seen }], width (canvas px), height }
-function paintShade(head, flat, body = [], ridges = []) {
+function paintShade(head, flat, body = [], ridges = [], mark) {
   const S = (body.length ? 0.38 : 0.5) * (rough ? 0.4 : 1), W = Math.round(cv.width * S), H = Math.round(cv.height * S);   // drawn small and scaled up: quick enough to drag
   const depth = new Float32Array(W * H).fill(-1e9), N = new Float32Array(W * H * 3);
   const raster = tris => { for (const t of tris) {
@@ -276,7 +276,7 @@ function paintShade(head, flat, body = [], ridges = []) {
   if (body.length) { raster(body); smooth(Math.round(18 * S)); smooth(Math.round(18 * S)); }
   raster(head);                                                   // after smoothing, so the face stays crisp
   // a ridge only tilts the surface that is already there, so it can never change the contour
-  for (const { pts, width, height } of ridges) {
+  for (const { pts, width, height, hide } of ridges) {      // hide: skip pixels this much nearer than the ridge
     const half = width * S / 2, done = new Map();                 // pixel -> nearest point on this ridge
     for (let s = 1; s < pts.length; s++) {
       if (!pts[s - 1].seen || !pts[s].seen) continue;
@@ -287,7 +287,8 @@ function paintShade(head, flat, body = [], ridges = []) {
           const t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / len2));
           const dx = x - a[0] - ex * t, dy = y - a[1] - ey * t, d = Math.hypot(dx, dy) / half, i = y * W + x;
           const taper = Math.min(1, 4 * Math.min(s - 1 + t, pts.length - 1 - (s - 1 + t)) / (pts.length - 1));
-          if (d < 1 && depth[i] > -1e9 && (!done.has(i) || d < done.get(i)[0])) done.set(i, [d, dx / half, dy / half, taper]);
+          const covered = hide && depth[i] > pts[s - 1].at[2] + (pts[s].at[2] - pts[s - 1].at[2]) * t + hide;
+          if (d < 1 && !covered && depth[i] > -1e9 && (!done.has(i) || d < done.get(i)[0])) done.set(i, [d, dx / half, dy / half, taper]);
         }
     }
     for (const [i, [d, dx, dy, taper]] of done) {                 // rounded cross-section: tilt grows to the sides
@@ -318,5 +319,5 @@ function paintShade(head, flat, body = [], ridges = []) {
   g.imageSmoothingEnabled = !rough;
   g.drawImage(sheet, 0, 0, cv.width, cv.height);
   g.restore();
-  drawLight(light, flat);
+  drawLight(light, flat, mark);
 }
