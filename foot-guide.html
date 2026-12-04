@@ -1,0 +1,213 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Foot guide</title>
+<style>
+  body { font: 15px system-ui, sans-serif; margin: 16px; background: #fff; color: #222 }
+  canvas { border: 1px solid #ccc; max-width: 100%; max-height: 72vh; touch-action: none; cursor: grab }
+  label { display: inline-block; margin: 0 16px 8px 0 }
+  input { vertical-align: middle }
+  button { margin-right: 4px }
+</style>
+<h3><a href="index.html">Home</a> · <a href="resources.html">Resources</a> · Foot guide: drag to turn the foot. <a href="head-guide.html">Head</a> · <a href="torso-guide.html">Torso</a> · <a href="body-guide.html">Body</a> · <a href="hand-guide.html">Hand</a> · <a href="light-guide.html">Light</a></h3>
+<div>
+  <label>Turn <input id="yaw" type="range" min="-180" max="180" value="60"></label>
+  <label>Look from above / below <input id="pitch" type="range" min="-90" max="90" value="20"></label>
+  <label>Rotate <input id="roll" type="range" min="-180" max="180" value="0"></label>
+  <label>Bend toes <input id="bend" type="range" min="-20" max="60" value="0"></label>
+  <label>Lens (perspective) <input id="lens" type="range" min="0" max="100" value="45"></label>
+  <label><input id="left" type="checkbox"> Left foot</label>
+</div>
+<div><button id="reset">Reset</button><button id="save">Save PNG</button></div>
+<div id="parts"></div>
+<canvas id="c" width="1200" height="1200"></canvas>
+<script>
+const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
+const rad = d => d * Math.PI / 180;
+const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]), mul = (a, k) => a.map(v => v * k);
+const len = a => Math.hypot(...a), norm = a => mul(a, 1 / (len(a) || 1)), mix = (a, b, t) => add(a, mul(sub(b, a), t));
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+// Right foot: x toward the big toe side, y up, z toward the toes. Foot length is about 2.6.
+const TOES = [   // ball of the foot, length, thickness
+  { base: [0.3, 0.2, 1.05], length: 0.55, r: 0.17 }, { base: [0.04, 0.18, 1.08], length: 0.46, r: 0.11 },
+  { base: [-0.17, 0.17, 0.99], length: 0.4, r: 0.1 }, { base: [-0.36, 0.16, 0.88], length: 0.33, r: 0.095 },
+  { base: [-0.53, 0.15, 0.75], length: 0.27, r: 0.09 },
+];
+// three joint positions per toe: base, middle, tip. Positive bend lifts the toes.
+function skeleton(bend) {
+  return TOES.map(t => {
+    const a = rad(bend), mid = add(t.base, mul([0, Math.sin(a), Math.cos(a)], t.length * 0.55));
+    const b = rad(bend * 0.4 - 8);
+    return [t.base, mid, add(mid, mul([0, Math.sin(b), Math.cos(b)], t.length * 0.45))];
+  });
+}
+console.assert(Math.abs(len(sub(skeleton(30)[0][1], TOES[0].base)) - 0.55 * 0.55) < 1e-9, 'toe length');
+
+const PARTS = {   // name: [label, colour, on at start]
+  persp: ['Perspective box', '#1098ad', false], floor: ['Floor grid', '#74a9d8', true],
+  outline: ['Outline with overlaps', '#212529', true], final: ['Final outline (edge only)', '#1098ad', false],
+  wedge: ['Wedge', '#5f3dc4', true], heel: ['Heel ball and ankle bones', '#e8590c', true], arch: ['Arches', '#0ca678', true],
+  arcs: ['Toe arcs', '#1c7ed6', true], joints: ['Bones and tendon', '#c2255c', false],
+};
+for (const [id, [label, colour, checked]] of Object.entries(PARTS))
+  $('parts').insertAdjacentHTML('beforeend',
+    `<label style="color:${colour}"><input type="checkbox" id="show-${id}" ${checked ? 'checked' : ''}> ${label}</label>`);
+
+// camera
+function view(p) {
+  let [x, y, z] = sub(p, [0, 0.5, 0.35]);
+  if ($('left').checked) x = -x;
+  const a = rad(+$('yaw').value), b = rad(+$('pitch').value), c = rad(+$('roll').value);
+  [x, z] = [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
+  [y, z] = [y * Math.cos(b) - z * Math.sin(b), y * Math.sin(b) + z * Math.cos(b)];
+  [x, y] = [x * Math.cos(c) - y * Math.sin(c), x * Math.sin(c) + y * Math.cos(c)];
+  return [x, y, z];
+}
+const screen = p => { const [x, y, z] = view(p), d = 24 - 0.19 * $('lens').value, f = d / (d - z); return [600 + 330 * x * f, 600 - 330 * y * f]; };
+
+function path(points, dash = []) {
+  g.beginPath();
+  points.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p));
+  g.setLineDash(dash); g.stroke(); g.setLineDash([]);
+}
+const line3 = (pts, dash) => path(pts.map(screen), dash);
+const style = (colour, width) => { g.strokeStyle = g.fillStyle = colour; g.lineWidth = width; };
+
+// oval cross-section around c, square to the axis
+function section(c, axis, wide, thick) {
+  const a = norm(axis), u = norm(cross(a, Math.abs(a[2]) < 0.9 ? [0, 0, 1] : [0, 1, 0])), w = cross(a, u);
+  return [...Array(20).keys()].map(i => add(c, add(mul(u, wide * Math.cos(i * Math.PI / 10)), mul(w, thick * Math.sin(i * Math.PI / 10)))));
+}
+
+function hull(pts) {
+  pts = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = list => {
+    const h = [];
+    for (const p of list) {
+      while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop();
+      h.push(p);
+    }
+    h.pop();
+    return h;
+  };
+  return half(pts).concat(half([...pts].reverse()));
+}
+
+// each part is a chain of cross-sections; far parts are painted first and nearer ones cover them
+function outline(toes, edgeOnly) {
+  const across = (x, y, z, w, h) => section([x, y, z], [0, 0, 1], w, h);   // w and h: half sizes
+  const slab = across;
+  const parts = [
+    [slab(0, 0.3, -1.0, 0.13, 0.15), slab(0, 0.32, -0.82, 0.31, 0.31), slab(0, 0.34, -0.45, 0.34, 0.34),
+      slab(-0.03, 0.38, 0.1, 0.4, 0.31), slab(-0.07, 0.27, 0.65, 0.47, 0.22), slab(-0.1, 0.18, 1.0, 0.52, 0.15)],
+    [section([0, 0.45, -0.5], [0, 1, 0], 0.27, 0.3), section([0, 0.9, -0.5], [0, 1, 0], 0.22, 0.24), section([0, 1.5, -0.52], [0, 1, 0], 0.26, 0.28)],
+  ];
+  const tube = (a, b, ra, rb) => [section(a, sub(b, a), ra, ra * 0.85), section(b, sub(b, a), rb, rb * 0.85),
+    section(add(b, mul(norm(sub(b, a)), rb * 0.55)), sub(b, a), rb * 0.55, rb * 0.5)];
+  toes.forEach((j, i) => parts.push(tube(j[0], j[1], TOES[i].r, TOES[i].r * 0.85), tube(j[1], j[2], TOES[i].r * 0.85, TOES[i].r * 0.9)));
+  const depth = rings => { const all = rings.flat(); return all.reduce((s, p) => s + view(p)[2], 0) / all.length; };
+  parts.sort((a, b) => depth(a) - depth(b));
+  const shapesOf = rings => rings.slice(1).map((r, i) => {
+    const shape = new Path2D();
+    hull(r.concat(rings[i]).map(screen)).forEach((p, k) => shape[k ? 'lineTo' : 'moveTo'](...p));
+    shape.closePath();
+    return shape;
+  });
+  if (edgeOnly) {                  // thick stroke around every piece, then cut the insides away
+    const layer = document.createElement('canvas');
+    layer.width = cv.width; layer.height = cv.height;
+    const o = layer.getContext('2d'), all = parts.flatMap(shapesOf);
+    o.strokeStyle = PARTS.final[1]; o.lineWidth = 14; o.lineJoin = 'round';
+    for (const shape of all) o.stroke(shape);
+    o.globalCompositeOperation = 'destination-out';
+    o.lineWidth = 1.5;
+    for (const shape of all) { o.fill(shape); o.stroke(shape); }
+    g.drawImage(layer, 0, 0);
+    return;
+  }
+  for (const rings of parts) {
+    const shapes = shapesOf(rings);
+    style(PARTS.outline[1], 7);
+    for (const s of shapes) g.stroke(s);
+    style('#fff', 1.5);
+    for (const s of shapes) { g.fill(s); g.stroke(s); }
+  }
+}
+
+// box around the shape; each edge continues away from you (dashed) to show where lines converge
+function perspectiveBox(points) {
+  const lo = [0, 1, 2].map(i => Math.min(...points.map(p => p[i])) - 0.12);
+  const hi = [0, 1, 2].map(i => Math.max(...points.map(p => p[i])) + 0.12);
+  for (let axis = 0; axis < 3; axis++) for (let k = 0; k < 4; k++) {
+    const a = [0, 0, 0], u = (axis + 1) % 3, v = (axis + 2) % 3;
+    a[u] = k & 1 ? hi[u] : lo[u]; a[v] = k & 2 ? hi[v] : lo[v];
+    const b = [...a];
+    a[axis] = lo[axis]; b[axis] = hi[axis];
+    const [near, far] = view(a)[2] > view(b)[2] ? [a, b] : [b, a];
+    style(PARTS.persp[1], 2);
+    line3([near, far]);
+    style(PARTS.persp[1], 1);
+    line3([far, add(far, mul(sub(far, near), 1.2))], [6, 10]);
+  }
+}
+
+function draw() {
+  const toes = skeleton(+$('bend').value);
+  g.clearRect(0, 0, cv.width, cv.height);                       // transparent, so the PNG overlays a drawing
+  g.lineJoin = g.lineCap = 'round';
+  const on = id => { style(PARTS[id][1], 3); return $('show-' + id).checked; };
+  const ring = (c, axis, rx, ry) => { const s = section(c, axis, rx, ry); line3([...s, s[0]]); };
+  const curve = pts => { const q = pts.map(screen); g.beginPath(); g.moveTo(...q[0]); g.bezierCurveTo(...q[1], ...q[2], ...q[3]); g.stroke(); };
+
+  if (on('floor')) {
+    style(PARTS.floor[1], 1.5);
+    for (let k = -4; k <= 4; k++) { line3([[k / 2, 0, -2], [k / 2, 0, 2]]); line3([[-2, 0, k / 2], [2, 0, k / 2]]); }
+  }
+  if ($('show-persp').checked) perspectiveBox(toes.flat().concat([[0.4, 1.5, -0.8], [-0.4, 0, -1.05], [-0.6, 0, 1]]));
+  if (on('outline')) outline(toes);
+  if (on('wedge')) {                                            // doorstop shape: tall at the ankle, low and wide at the ball
+    const A = [-0.3, 0, -0.9], B = [0.3, 0, -0.9], C = [0.46, 0, 1.05], D = [-0.62, 0, 0.8];
+    const E = [-0.25, 0.65, -0.55], F = [0.25, 0.65, -0.55], G = [0.46, 0.32, 1.05], H = [-0.62, 0.22, 0.8];
+    line3([A, B, C, D, A]); line3([E, F, G, H, E]);
+    for (const [p, q] of [[A, E], [B, F], [C, G], [D, H]]) line3([p, q]);
+  }
+  if (on('heel')) {
+    for (const axis of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) ring([0, 0.32, -0.7], axis, 0.32, 0.32);
+    ring([0.26, 0.66, -0.45], [1, 0, 0], 0.08, 0.08);           // inner ankle bone: higher
+    ring([-0.28, 0.52, -0.55], [1, 0, 0], 0.08, 0.08);          // outer ankle bone: lower
+  }
+  if (on('arch')) {
+    curve([[0.34, 0.02, -0.75], [0.36, 0.38, -0.25], [0.4, 0.34, 0.45], [0.4, 0.04, 1.0]]);       // tall inner arch
+    curve([[-0.34, 0.02, -0.75], [-0.45, 0.08, -0.3], [-0.55, 0.08, 0.3], [-0.58, 0.02, 0.75]]);  // flat outer arch
+    curve([[-0.62, 0.15, 0.8], [-0.4, 0.5, 0.8], [0.2, 0.62, 0.85], [0.46, 0.2, 1.0]]);           // across the top
+  }
+  if (on('arcs'))
+    for (let k = 0; k < 3; k++) line3(toes.map(j => add(j[k], [0, 0.17 - k * 0.03, 0])), [12, 8]);
+  if (on('joints')) {
+    for (const j of toes) {
+      line3([[0, 0.45, -0.45], ...j]);
+      for (const p of j) { g.beginPath(); g.arc(...screen(p), 7, 0, 2 * Math.PI); g.fill(); }
+    }
+    line3([[0, 1.5, -0.8], [0, 0.8, -0.78], [0, 0.35, -1.0]]);    // Achilles tendon
+  }
+  if (on('final')) outline(toes, true);
+}
+
+for (const el of document.querySelectorAll('input')) el.oninput = draw;
+$('reset').onclick = () => { for (const el of document.querySelectorAll('input[type=range]')) el.value = el.defaultValue; $('left').checked = false; draw(); };
+cv.onpointerdown = e => cv.setPointerCapture(e.pointerId);
+cv.onpointermove = e => {
+  if (!cv.hasPointerCapture(e.pointerId)) return;
+  $('yaw').value = +$('yaw').value + e.movementX / 2;
+  $('pitch').value = +$('pitch').value + e.movementY / 2;
+  draw();
+};
+$('save').onclick = () => {
+  const a = document.createElement('a');
+  a.download = 'foot-guide.png';
+  a.href = cv.toDataURL('image/png');
+  a.click();
+};
+draw();
+</script>

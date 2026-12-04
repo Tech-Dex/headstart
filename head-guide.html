@@ -1,0 +1,1129 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Head angle guide</title>
+<style>
+  body { font: 15px system-ui, sans-serif; margin: 16px; background: #fff; color: #222 }
+  canvas { border: 1px solid #ccc; cursor: grab; touch-action: none }
+  label { display: inline-block; margin: 0 16px 8px 0 }
+  input { vertical-align: middle }
+</style>
+<h3><a href="index.html">Home</a> · <a href="resources.html">Resources</a> · Head angle guide: drag the head, or use the sliders. <a id="toTorso" href="torso-guide.html">Torso guide (keeps this head)</a> · <a href="body-guide.html">Body guide</a> · <a href="hand-guide.html">Hand guide</a> · <a href="foot-guide.html">Foot guide</a> · <a href="light-guide.html">Light guide</a></h3>
+<div>
+  <label>Turn <input id="yaw" type="range" min="-180" max="180" value="30"> <output></output></label>
+  <label>Look up / down <input id="up" type="range" min="-80" max="80" value="0"> <output></output></label>
+  <label>Tilt <input id="roll" type="range" min="-90" max="90" value="0"> <output></output></label>
+  <label>Body turn <input id="body" type="range" min="-180" max="180" value="0"> <output></output></label>
+  <label>Eyes open <input id="open" type="range" min="0" max="100" value="100"> <output></output></label>
+  <label>Eyes look left / right <input id="gazeX" type="range" min="-35" max="35" value="0"> <output></output></label>
+  <label>Eyes look up / down <input id="gazeY" type="range" min="-25" max="25" value="0"> <output></output></label>
+  <label>Mouth <select id="expr"><option value="neutral">Neutral</option><option value="smile">Smile</option><option value="grin">Open smile</option><option value="surprised">Surprised</option><option value="frown">Frown</option><option value="smirk">Smirk</option><option value="cat">Cat mouth (anime)</option></select></label>
+  <label>Mouth style <select id="mouthStyle"><option value="real">Realistic</option><option value="line">Anime: simple line</option><option value="cute">Anime: tiny, cute</option><option value="big">Anime: wide, lively</option><option value="fang">Anime: with fang</option></select></label>
+  <label>Head type <select id="type"><option value="neutral">Neutral</option><option value="woman">Woman</option><option value="man">Man</option><option value="animeWoman">Anime woman</option><option value="animeMan">Anime man</option></select></label>
+  <label>Eyebrows <select id="stance"><option value="relaxed">Relaxed</option><option value="raised">Raised</option><option value="angry">Angry</option><option value="worried">Worried / sad</option><option value="surprised">Surprised</option><option value="flat">Flat, serious</option><option value="doubt">One raised (doubt)</option></select></label>
+  <label>Eye style <select id="eyeStyle"><option value="real">Realistic</option><option value="calm">Anime: calm half-lid (Frieren-like)</option><option value="cat">Anime: cat-like (Maomao-like)</option><option value="star">Anime: big star eyes (Oshi no Ko-like)</option></select></label>
+  <label>Eye action <select id="eyeAct"><option value="normal">Normal</option><option value="wide">Wide, surprised</option><option value="sleepy">Sleepy</option><option value="wink">Wink</option><option value="happy">Happy closed ^ ^</option><option value="closed">Closed</option><option value="glare">Glare</option></select></label>
+  <label>Hairstyle <select id="hair"><option value="none">None</option><option value="short">Short</option><option value="spiky">Spiky</option><option value="bob">Bob with fringe</option><option value="long">Long</option><option value="ponytail">Ponytail</option><option value="bun">Bun</option><optgroup label="Anime"><option value="hero">Hero spikes</option><option value="hime">Hime cut</option><option value="twintails">Twin tails</option><option value="side">Side ponytail</option><option value="ahoge">Bob with ahoge</option></optgroup></select></label>
+  <label>Zoom <input id="zoom" type="range" min="60" max="300" value="100"> <output></output></label>
+  <button id="zoomReset" style="margin-right:16px">Reset zoom</button>
+  <button id="reset">Reset</button>
+  <button id="save">Save PNG</button>
+</div>
+<div id="parts"></div>
+<p><b>Final outline:</b> solid line = visible (in front). Dashed line = far jaw, hidden behind the head: do not ink it. The final outline also shows an anime-style ear and nose (line plus small shadow).<br><b>Far cheek helper:</b> turn the head. Put dots A to F, then join them smoothly. The % is the gap from the centre line compared with the gap at A. The thick black bar at A is that unit; the thin black copies under each level and the corner ruler help you compare.<br><b>Neck muscles:</b> dots show where they attach. Solid = facing you; faint dotted = turned away. <b>Body turn</b> changes which parts of the body are hidden. For the upper body use the <b>Torso guide</b>. <b>Zoom</b> makes the drawing bigger or smaller.</p>
+<details style="margin:0 0 8px"><summary><b>Head proportions (cheat sheet)</b></summary>
+<ul>
+  <li>Skull = a ball with both sides sliced off. The side circle is about two thirds of the ball.</li>
+  <li><b>S and S′</b> (side circle centres): on the ear-to-ear line through the ball’s centre, 3/4 of the way to E and E′. Both are the same distance from the centre.</li>
+  <li><b>Side circle size:</b> long axis (square to the ear line) = 2/3 of the ball’s width. Half width = 2/3 of h, where h runs from E, square to the ear line, to the ball’s outline.</li>
+  <li><b>Three equal parts:</b> hairline to brow, brow to nose bottom, nose bottom to chin.</li>
+  <li><b>Eyes:</b> about halfway between the top of the head and the chin.</li>
+  <li>The face front is about five eye-widths wide, with one eye-width between the eyes.</li>
+  <li><b>Nose:</b> about as wide as the gap between the eyes.</li>
+  <li><b>Mouth:</b> one third of the way from nose to chin; corners roughly under the pupils.</li>
+  <li><b>Ears:</b> from the brow line to the nose line, just behind the middle of the side circle.</li>
+  <li><b>Neck:</b> starts behind the jaw and leans slightly forward.</li>
+  <li><b>Body (adult):</b> about 7 to 8 heads tall; shoulders about 2 to 3 head widths.</li>
+</ul>
+<p><b>Anime compared with realistic</b> (distance below the brow line; R = ball radius):</p>
+<table border="1" cellpadding="4" style="border-collapse:collapse">
+  <tr><th></th><th>Realistic</th><th>Anime woman</th><th>Anime man</th></tr>
+  <tr><td>Eyes</td><td>0.23 R</td><td>0.32 R, large</td><td>0.28 R, calm half-lid</td></tr>
+  <tr><td>Nose</td><td>0.70 R</td><td>0.77 R, tiny</td><td>0.78 R, small</td></tr>
+  <tr><td>Mouth</td><td>0.94 R</td><td>0.97 R, small</td><td>1.02 R, small</td></tr>
+  <tr><td>Chin</td><td>1.40 R</td><td>1.27 R, pointed</td><td>1.42 R, angular</td></tr>
+</table>
+<p>The anime numbers are this guide’s choice; published tutorials differ.</p>
+<p>These are common drawing conventions, not rules. Anime styles often use bigger eyes and a smaller nose, mouth and chin.</p>
+</details>
+<div style="margin:0 0 8px; padding:8px; background:#f1f3f5">
+  <button id="build">▶ Show sphere building</button> <button id="stepBack" hidden>◀ Step back</button> <button id="stepNext" hidden>Next step ▶</button>
+  <span id="caption" role="status">Watch how to build the head, one step at a time.</span>
+</div>
+<canvas id="c" width="1200" height="1800"></canvas>
+<script>
+const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
+const rad = d => d * Math.PI / 180;
+
+function rot([x, y, z], yaw, up, roll) {
+  const a = rad(yaw), b = rad(up), c = rad(roll);
+  [x, z] = [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
+  [y, z] = [y * Math.cos(b) + z * Math.sin(b), -y * Math.sin(b) + z * Math.cos(b)];
+  [x, y] = [x * Math.cos(c) - y * Math.sin(c), x * Math.sin(c) + y * Math.cos(c)];
+  return [x, y, z];
+}
+console.assert(rot([0, 0, 1], 0, 25, 0)[1] > 0 && rot([0, 0, 1], 45, 0, 0)[0] > 0, 'rotation signs');
+
+const PARTS = {   // name: [label, colour]
+  skull: ['Skull', '#777777'], aim: ['Face point (brow meets centre)', '#111111'], centre: ['Centre line', '#e0314b'], brow: ['Brow line', '#1c7ed6'],
+  side: ['Side plane', '#9c9c9c'], jaw: ['Jaw and chin', '#8855cc'], hair: ['Hairline', '#a0622d'],
+  eyes: ['Eyes', '#0ca678'], socket: ['Eye sockets (hollow)', '#087f5b'], eyeball: ['Eyeballs', '#1c7ed6'], brows: ['Eyebrows', '#5f3dc4'], lashes: ['Eyelashes', '#212529'], nose: ['Nose', '#f08c00'], mouth: ['Mouth', '#d6336c'],
+  ears: ['Ears', '#5c940d'], neck: ['Neck', '#e8590c'], body: ['Shoulders and chest', '#364fc7'],
+  link: ['Jaw helper (1-4)', '#111111'],
+  cheek: ['Far cheek helper (A-F)', '#e8590c'],
+  lids: ['Eyelids', '#c92a2a'],
+  outline: ['Final outline', '#1098ad'],
+  muscle: ['Neck muscles and bones', '#a61e4d'],  vein: ['Neck veins', '#1864ab'],
+  axes: ['Ellipse axes (long solid, short dashed)', '#7048e8'],
+};
+for (const [id, [label, colour]] of Object.entries(PARTS))
+  $('parts').insertAdjacentHTML('beforeend',
+    `<label style="color:${colour}"><input type="checkbox" id="show-${id}" ${id === 'link' || id === 'aim' || id === 'cheek' || id === 'socket' || id === 'eyeball' || id === 'axes' || id === 'lids' || id === 'outline' || id === 'muscle' || id === 'vein' ? '' : 'checked'}> ${label}</label>`);
+const IDS = ['yaw', 'up', 'roll', 'body'];
+$('open').nextElementSibling.value = '100%';
+
+const range = n => [...Array(n + 1).keys()].map(i => i / n);
+const ring = f => range(72).map(t => f(t * 2 * Math.PI));
+
+// Solid head used only for the outline: horizontal slices [height, half width, front, back].
+const SLICES = [[1, 0.02, 0.02, -0.02], [0.9, 0.44, 0.46, -0.45], [0.66, 0.68, 0.82, -0.74], [0.3, 0.76, 1.0, -0.95],
+  [0, 0.75, 1.08, -1], [-0.23, 0.71, 1.03, -0.97], [-0.45, 0.74, 1.07, -0.89], [-0.7, 0.66, 0.99, -0.6],
+  [-0.9, 0.58, 0.94, 0.05], [-1.15, 0.41, 0.9, 0.25], [-1.4, 0.22, 0.84, 0.55]];
+// extra slices along a smooth curve through the ones above, so the outline has no facets
+const SMOOTH = SLICES.slice(1).flatMap((c, i) => {
+  const a = SLICES[Math.max(i - 1, 0)], b = SLICES[i], d = SLICES[Math.min(i + 2, SLICES.length - 1)];
+  return [0, 1, 2, 3].map(k => b.map((v, j) => {
+    const t = k / 4;
+    return 0.5 * (2 * v + (c[j] - a[j]) * t + (2 * a[j] - 5 * v + 4 * c[j] - d[j]) * t * t + (3 * v - a[j] - 3 * c[j] + d[j]) * t ** 3);
+  }));
+}).concat([SLICES[SLICES.length - 1]]);
+const SOLID = SMOOTH.map(([y, w, front, back]) => ring(t => {
+  const c = Math.cos(t), d = (front - back) / 2;
+  return [w * Math.sign(Math.sin(t)) * Math.abs(Math.sin(t)) ** 0.7, y, (front + back) / 2 + d * Math.sign(c) * Math.abs(c) ** 0.7];
+}));
+// pieces of the head, each convex: neighbouring slices down to the jaw corners, the jaw, then the nose.
+// The jaw uses the same points as the drawn jaw line, so the outline can never cross it.
+const UPPER = SOLID.filter((r, i) => SMOOTH[i][0] >= -0.701);
+// two pieces so the edge runs back of skull, jaw corner, chin: neck block above the corners, then the jaw wedge
+const CORNERS = [[-0.68, -0.9, 0.15], [0.68, -0.9, 0.15], [0, -0.9, 0.94], [-0.4, -0.9, 0.88], [0.4, -0.9, 0.88]];
+const NECKBLOCK = UPPER[UPPER.length - 1].concat(CORNERS);
+const WEDGE = CORNERS.concat([-1, 1].flatMap(s => [[s * 0.22, -1.4, 0.82], [s * 0.41, -1.15, 0.9]]));
+const PIECES = UPPER.slice(1).map((r, i) => r.concat(UPPER[i])).concat([NECKBLOCK, WEDGE])
+  .concat([[[0, -0.2, 0.95], [0, -0.7, 1.14], [-0.13, -0.7, 0.92], [0.13, -0.7, 0.92], [0, -0.74, 0.9]]]);
+
+// jaw: width and chin length of the lower face; eye: upper / lower opening; brow thickness and arch; lips; neck width
+const TYPES = {
+  neutral: { jaw: 1, chin: 1, up: 0.1, low: 0.07, brow: 0.045, arch: 1, lift: 0, lipUp: 0.032, lipLow: 0.048, tint: 0.35, neck: 1, lash: 0.018 },
+  // anime: eyes, nose and mouth sit lower (eyeY/noseY/mouthY), smaller nose and mouth, pointed chin
+  animeWoman: { sex: 'woman', jaw: 0.74, chin: 1, point: 0.55, eyeY: -0.32, noseY: -0.77, mouthY: -0.97, chinY: -1.27, nose: 0.3, mouth: 0.68, up: 0.118, low: 0.08, brow: 0.026, arch: 1.2, lift: 0.015, lipUp: 0.018, lipLow: 0.028, tint: 0.3, neck: 0.7, lash: 0.03 },
+  animeMan: { sex: 'man', jaw: 0.95, chin: 1, point: 0.75, eyeY: -0.28, noseY: -0.78, mouthY: -1.02, chinY: -1.42, nose: 0.55, mouth: 0.82, up: 0.09, low: 0.062, brow: 0.055, arch: 0.55, lift: -0.01, lipUp: 0.014, lipLow: 0.022, tint: 0.15, neck: 0.95, lash: 0.012 },
+  woman: { sex: 'woman', jaw: 0.8, chin: 0.93, up: 0.118, low: 0.08, brow: 0.032, arch: 1.35, lift: 0.015, lipUp: 0.045, lipLow: 0.068, tint: 0.55, neck: 0.82, lash: 0.03 },
+  man: { sex: 'man', jaw: 1.12, chin: 1.05, up: 0.082, low: 0.058, brow: 0.068, arch: 0.55, lift: -0.02, lipUp: 0.022, lipLow: 0.036, tint: 0.2, neck: 1.2, lash: 0.01 },
+};
+// eye styles change the shape; eye actions change what the lids do
+const EYES = {   // w width, up/low lid height, tilt outer corner. Anime ones: flat: lid squareness, rx/ry iris, flick: lash tail
+  real: { w: 1, up: 1, low: 1, tilt: 0, iris: 0.4, anime: false },
+  calm: { w: 1.13, up: 0.6, low: 0.85, tilt: 0.004, anime: true, flat: 0.42, rx: 0.07, ry: 0.092, flick: 0.012, shine: 'small' },
+  cat:  { w: 1.2, up: 1.15, low: 0.95, tilt: 0.024, anime: true, flat: 0.68, rx: 0.074, ry: 0.105, flick: 0.045, shine: 'two' },
+  star: { w: 1.17, up: 1.45, low: 1.3, tilt: 0.008, anime: true, flat: 0.68, rx: 0.095, ry: 0.128, flick: 0.035, shine: 'star' },
+};
+const ACTIONS = {                 // open: how far open (per eye), lid: lid height, glare: inner corners pulled down
+  normal: {}, wide: { lid: 1.22, iris: 0.82 }, sleepy: { open: () => 0.45 }, wink: { open: s => s > 0 ? 0 : 1 },
+  happy: { open: () => 0, curve: -1.8 }, closed: { open: () => 0 }, glare: { open: () => 0.7, glare: 0.05 },
+};
+let type = TYPES.neutral;
+function shape([x, y, z]) {
+  const low = Math.max(0, Math.min(1, (-0.45 - y) / 0.6));
+  x *= 1 + (type.jaw - 1) * low;
+  if (!type.eyeY) return [x, y < -0.9 ? -0.9 + (y + 0.9) * type.chin : y, z];
+  if (z > 0.97 && y < -0.4 && y > -0.8 && Math.abs(x) < 0.2) z = 0.97 + (z - 0.97) * type.nose;   // small nose
+  if (z > 0.8 && y < -0.84 && y > -1.08 && Math.abs(x) < 0.36) x *= type.mouth;                    // small mouth
+  if (y < -1.1) x *= type.point;                                                                   // pointed chin
+  // slide heights: brow stays, the eye, nose, mouth and chin lines move to the anime places
+  const from = [0, -0.23, -0.7, -0.94, -1.4], to = [0, type.eyeY, type.noseY, type.mouthY, type.chinY];
+  if (y < 0) {
+    const i = Math.max(1, from.findIndex(v => v <= y) < 0 ? 4 : from.findIndex(v => v <= y));
+    y = to[i - 1] + (to[i] - to[i - 1]) * (y - from[i - 1]) / (from[i] - from[i - 1]);
+  }
+  return [x, y, z];
+}
+console.assert(shape([0.5, 0, 0])[0] === 0.5, 'upper head is the same for every type');
+
+// half width of the skull surface at a height, so the ears sit on it
+function widthAt(y) {
+  const i = Math.max(1, SMOOTH.findIndex(r => r[0] <= y)), [y0, w0] = SMOOTH[i - 1], [y1, w1] = SMOOTH[i];
+  return w0 + (w1 - w0) * (y - y0) / (y1 - y0);
+}
+// point on an ear (t goes round it, k shrinks it for the inner fold). The front half lies on the head;
+// only the back half stands out, a little more at the top.
+function earPoint(side, t, k) {
+  const c = Math.cos(t), y = -0.35 + 0.35 * k * Math.sin(t);
+  const out = 0.15 * k * Math.max(0, -c) ** 0.7 * (1 + 0.25 * Math.sin(t));
+  return [side * (widthAt(y) + out), y, -0.18 + 0.17 * k * c * (1 - 0.3 * Math.max(0, -Math.sin(t)))];
+}
+console.assert(Math.abs(earPoint(1, 0, 1)[0] - widthAt(-0.35)) < 1e-9, 'front of the ear touches the head');
+
+// the nose sticks out of the face; both noses use these points
+const NOSE = { tip: [0, -0.7, 1.12], under: [0, -0.74, 1.0], wing: 0.12 };
+
+function hull(pts) {                        // convex hull of 2D points
+  pts = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = list => {
+    const h = [];
+    for (const p of list) {
+      while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop();
+      h.push(p);
+    }
+    h.pop();
+    return h;
+  };
+  return half(pts).concat(half([...pts].reverse()));
+}
+console.assert(hull([[0, 0], [2, 0], [1, 1], [2, 2], [0, 2]]).length === 4, 'hull');
+
+// ---- hair: a shell a little bigger than the skull, cut along a hairline ----
+// low: hairline height by angle from the face (degrees). hang: falls straight instead of following the head.
+const HAIR = {
+  short:    { low: [[0, 0.68], [50, 0.55], [75, 0.12], [105, 0.08], [130, -0.35], [180, -0.55]] },
+  bob:      { low: [[0, 0.32], [40, 0.32], [55, -0.95], [180, -1.05]], hang: true },
+  long:     { low: [[0, 0.64], [35, 0.5], [60, -2.2], [180, -2.5]], hang: true },
+  spiky:    { low: [[0, 0.55], [50, 0.45], [75, 0.1], [105, 0.05], [130, -0.3], [180, -0.45]], spikes: true },
+  ponytail: { low: [[0, 0.68], [50, 0.55], [75, 0.12], [105, 0.05], [180, -0.4]], tail: [[0, 0.5, -0.85, 0.2], [0, 0.35, -1.25, 0.3], [0, -0.25, -1.4, 0.28], [0, -0.9, -1.25, 0.18], [0, -1.45, -1.15, 0.04]] },
+  bun:      { low: [[0, 0.68], [50, 0.55], [75, 0.12], [105, 0.05], [180, -0.4]], tail: [[0, 0.55, -0.9, 0.3], [0, 0.65, -1.05, 0.38]] },
+  hero:     { low: [[0, 0.42], [50, 0.3], [75, 0.1], [105, 0.05], [130, -0.4], [180, -0.65]], spikes: 2.1 },
+  hime:     { low: [[0, 0.22], [40, 0.22], [46, -1.05], [68, -1.05], [76, -2.2], [180, -2.45]], hang: true },
+  twintails: { low: [[0, 0.3], [50, 0.3], [65, -0.35], [100, 0.05], [180, -0.45]], jag: 0.2, tails: [-1, 1].map(s => [[s * 0.85, 0.45, -0.35, 0.16], [s * 1.35, 0.25, -0.45, 0.3], [s * 1.6, -0.55, -0.45, 0.27], [s * 1.55, -1.45, -0.35, 0.17], [s * 1.4, -2.05, -0.25, 0.03]]) },
+  side:     { low: [[0, 0.3], [50, 0.35], [75, 0.1], [105, 0.05], [180, -0.4]], jag: 0.2, tails: [[[0.8, 0.5, -0.35, 0.18], [1.3, 0.45, -0.4, 0.32], [1.5, -0.3, -0.35, 0.26], [1.35, -1.1, -0.25, 0.04]]] },
+  ahoge:    { low: [[0, 0.3], [45, 0.25], [60, -0.75], [180, -0.85]], hang: true, jag: 0.22, tails: [[[0, 1.1, 0, 0.07], [0.05, 1.45, 0.05, 0.05], [0.28, 1.62, 0.1, 0.035], [0.48, 1.48, 0.12, 0.008]]] },
+};
+function hairLow(style, deg) {
+  const i = Math.max(1, style.low.findIndex(r => r[0] >= deg)), [a0, y0] = style.low[i - 1], [a1, y1] = style.low[i];
+  return y0 + (y1 - y0) * (deg - a0) / (a1 - a0);
+}
+console.assert(hairLow(HAIR.short, 0) === 0.68 && hairLow(HAIR.long, 180) === -2.5, 'hairline ends');
+const hairLayer = document.createElement('canvas');
+function drawHair(ang, flat) {
+  const style = HAIR[$('hair').value];
+  if (!style) return;
+  const N = 48, M = 16;
+  const to = p => flat(rot(p, ...ang));
+  const point = (i, v) => {
+    const a = 2 * Math.PI * i / N, deg = Math.abs((((a * 180 / Math.PI) + 180) % 360) - 180);
+    // each lock is 4 strips wide and tapers to its tip, so no strip sticks out alone
+    const wave = [0, 0.5, 1, 0.5][i % 4], spike = style.spikes ? wave : 0, big = +style.spikes || 1;
+    const jag = style.jag && deg < 60 ? style.jag * wave : 0;     // pointed anime fringe
+    const y = 1.1 + spike * 0.12 * big * (1 - v) * Math.min(1, v * 4) - v * (1.1 - hairLow(style, deg) + spike * 0.09 * big + jag);
+    const h = Math.max(style.hang ? 0 : -0.7, Math.min(1, y > 0 ? y / 1.1 : y));
+    const k = Math.max(1, SMOOTH.findIndex(r => r[0] <= h)), r0 = SMOOTH[k - 1], r1 = SMOOTH[k], t = (h - r0[0]) / (r1[0] - r0[0]);
+    const row = n => r0[n] + (r1[n] - r0[n]) * t;
+    const puff = 0.11 + (v > 0 ? spike * 0.07 * big : 0) + (style.hang && y < 0 ? -y * 0.04 : 0);
+    const close = Math.min(1, v * M / 2);      // all strips meet at the crown, so no hole
+    return to([close * (row(1) + puff) * Math.sin(a), y, close * (Math.abs(row(Math.cos(a) > 0 ? 2 : 3)) + puff) * Math.cos(a)]);
+  };
+  const grid = range(N).map((_, i) => range(M).map(v => point(i, v)));
+  const head = PIECES.map(piece => hull(piece.map(p => to(shape(p)))));
+  const centre = rot([0, 0, 0], ...ang)[2];
+  for (const front of [false, true]) {
+    hairLayer.width = cv.width; hairLayer.height = cv.height;
+    const o = hairLayer.getContext('2d');
+    o.lineJoin = o.lineCap = 'round';
+    const trace = pts => { o.beginPath(); pts.forEach((p, i) => o[i ? 'lineTo' : 'moveTo'](...p)); };
+    const faces = [], strands = [];
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
+      const q = [grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]];
+      // winding on screen tells whether this patch faces you
+      const area = q.reduce((s, p, k) => s + p[0] * q[(k + 1) % 4][1] - q[(k + 1) % 4][0] * p[1], 0);
+      if ((area > 0) !== front) continue;
+      faces.push(q);
+      if (i % 3 === 0 && j > 0) strands.push([q[0], q[3]]);
+    }
+    // ponytail or bun: a chain of balls behind the head
+    const blobs = [], tails = style.tails || (style.tail ? [style.tail] : []);
+    const ball3 = ([x, y, z, r]) => [0, 1, 2].flatMap(axis => ring(t => {
+      const p = [x, y, z]; p[(axis + 1) % 3] += r * Math.cos(t); p[(axis + 2) % 3] += r * Math.sin(t); return to(p);
+    }));
+    for (const tail of tails) for (let k = 1; k < tail.length; k++)
+      if ((rot(tail[k].slice(0, 3), ...ang)[2] > centre + 0.2) === front) blobs.push(hull(ball3(tail[k - 1]).concat(ball3(tail[k]))));
+    const shapes = faces.concat(blobs);
+    o.strokeStyle = '#5f3b16'; o.lineWidth = 9;
+    for (const q of shapes) { trace(q); o.closePath(); o.stroke(); }
+    o.fillStyle = o.strokeStyle = front ? '#e3c9a4' : '#cfae83'; o.lineWidth = 1.5;
+    for (const q of shapes) { trace(q); o.closePath(); o.fill(); o.stroke(); }
+    o.strokeStyle = '#8a5a2b'; o.lineWidth = 2;
+    for (const s of strands) { trace(s); o.stroke(); }
+    if (!front) {                             // the head hides the hair behind it
+      o.globalCompositeOperation = 'destination-out';
+      o.lineWidth = 4;                      // overlap the pieces, or hair shows through the seams
+      for (const h of head) { trace(h); o.closePath(); o.fill(); o.stroke(); }
+    }
+    g.save();
+    g.setLineDash([]);
+    g.globalCompositeOperation = front ? 'source-over' : 'destination-over';
+    g.globalAlpha = 1;                      // solid: hair hides the lines under it
+    g.drawImage(hairLayer, 0, 0);
+    g.restore();
+  }
+}
+
+const layer = document.createElement('canvas');
+function drawOutline(ang, flat) {
+  layer.width = cv.width; layer.height = cv.height;
+  const o = layer.getContext('2d');
+  const shapes = PIECES.map(piece => {
+    const path = new Path2D();
+    hull(piece.map(p => flat(rot(shape(p), ...ang)))).forEach((p, i) => path[i ? 'lineTo' : 'moveTo'](...p));
+    path.closePath();
+    return path;
+  });
+  // thick stroke around every piece, then cut the insides away: only the outer edge is left
+  o.strokeStyle = PARTS.outline[1]; o.lineWidth = 18; o.lineJoin = 'round';
+  for (const path of shapes) o.stroke(path);
+  o.globalCompositeOperation = 'destination-out';
+  o.lineWidth = 1.5;
+  for (const path of shapes) { o.fill(path); o.stroke(path); }
+  for (const side of [-1, 1]) {           // an ear turned toward you covers the head edge behind it
+    if (rot([side, 0, 0], ...ang)[2] <= 0.15 || !$('show-outline').checked) continue;
+    o.globalCompositeOperation = 'destination-out';
+    o.beginPath();
+    ring(a => earPoint(side, a, 1)).forEach((p, k) => o[k ? 'lineTo' : 'moveTo'](...flat(rot(shape(p), ...ang))));
+    o.fill();
+    o.globalCompositeOperation = 'source-over';
+  }
+  g.drawImage(layer, 0, 0);
+}
+
+// sphere building: each step adds parts; the new ones grow from nothing
+const STEPS = [      // parts added, caption, ellipse axes to show
+  [['skull'], 'Draw a circle: the ball of the skull.'],
+  [['aim'], 'Decide where the face looks: mark ONE point on the ball. The brow line and the centre line will cross there.'],
+  [['brow'], 'Brow line: an ellipse through that point. Its minor axis (dashed) is the head’s up-down axis; the major axis (solid) is square to it.', ['brow']],
+  [[], 'Ear-to-ear axis: draw the line that just touches the brow ellipse at the face point (black). Copy it, parallel, through the ball’s centre (purple). It meets the brow ellipse at E and E′, the two ear directions.'],
+  [['centre'], 'Centre line: a second ellipse through the same point. Its minor axis lies on the purple ear-to-ear axis; its major axis is square to it and as long as the ball is wide.', ['centre']],
+  [['side'], 'Side slice: stay on the purple axis. Mark S three quarters of the way from the centre to E. LENGTH: the major axis (square to the purple line, through S) is two thirds of the ball’s width. Get it from the teal radius: split in 3, take 2, mark that up and down from S. WIDTH: from E go square to the purple line until you hit the ball (orange, h). Go two thirds of h EACH way from S: the full width is twice that, so it is wider than h. S′ mirrors S.', ['side']],
+  [['hair', 'nose'], 'Thirds: hairline, brow, nose bottom and chin are equally spaced.'],
+  [['jaw'], 'Jaw (R = ball radius, follow the teal guides). J: 1/10 R below S. Corner: 9/10 R below S, a little forward and inward. Chin: 4/5 of the way to the face point, then drop two equal steps of 0.7 R (nose level, then chin); 1/5 R each side. Hidden side: same from S′ (dashed).'],
+  [[], 'Hidden jaw: copy across, parallel to the purple line. J′ is the same drop below S′. Far corner: from the near corner, 9/10 of the S to S′ length. Join it to the far chin end, lightly: never ink it.'],
+  [['eyes'], 'Eyes: a third is the brow-to-nose gap. Go 1/3 of it below the brow and rule across. Pupils 1/3 R each side; each eye about 0.3 R wide, one eye apart. The far eye looks narrower.'],
+  [['nose'], 'Nose: bridge starts at eye level. The tip sticks forward on the nose line. Wings 1/8 R each side, a bit behind the tip.'],
+  [['mouth'], 'Mouth: 1/3 of the way from nose to chin. Corners 1/4 R each side, slightly inside the pupils.'],
+  [['ears'], 'Ears: top on the brow line, bottom on the nose line, just behind S.'],
+  [['outline'], 'Ink the final outline over the construction.'],
+  [[], 'Woman: eyes, nose and mouth stay on the realistic lines. Narrower jaw, slightly shorter chin (1.36 R), thinner brows arched higher, fuller lips, thinner neck.', null, 'woman'],
+  [[], 'Man: same feature lines. Wider, squarer jaw, slightly longer chin (1.43 R), thick low brows, thinner lips, thicker neck.', null, 'man'],
+  [[], 'Anime woman: same ball and brow. Move the lines: eyes lower (0.32 R) and large, nose 0.77 R, mouth 0.97 R, chin higher (1.27 R) and pointed. Grey dashes = realistic.', null, 'animeWoman'],
+  [[], 'Anime man: eyes 0.28 R, calm half-lid; nose 0.78 R; mouth 1.02 R; chin 1.42 R, angular. Grey dashes = realistic.', null, 'animeMan'],
+  [[], 'All four side by side. Compare eye height and size, jaw width and chin. Drag to turn them together.', null, 'compare'],
+];
+const GROW = { skull: 2140, side: 1500, brow: 1100, nose: 300, eyes: 200, mouth: 250, ears: 500 };
+let growing = { parts: [], t: 1 }, step = -1, frame = 0, wait = 0, before = null;
+
+function showStep(n) {
+  cancelAnimationFrame(frame); clearTimeout(wait);
+  step = Math.max(0, Math.min(STEPS.length - 1, n));
+  const shown = STEPS.slice(0, step + 1).flatMap(x => x[0]);
+  const as = STEPS[step][3];                    // anime steps change the head and show a clean drawing
+  $('type').value = as && as !== 'compare' ? as : 'neutral';
+  $('mouthStyle').value = $('type').value.startsWith('anime') ? 'line' : 'real';
+  $('eyeStyle').value = { animeWoman: 'cat', animeMan: 'calm' }[as] || 'real';
+  for (const id of Object.keys(PARTS))
+    $('show-' + id).checked = as ? ['skull', 'brow', 'outline', 'eyes', 'brows', 'mouth'].includes(id) : shown.includes(id);
+  $('caption').textContent = `Step ${step + 1} of ${STEPS.length}: ${STEPS[step][1]}`;
+  const start = performance.now();
+  const tick = now => {
+    growing = { parts: STEPS[step][0], t: Math.min(1, Math.max(0, (now - start) / 1400)) };
+    draw();
+    if (growing.t < 1) frame = requestAnimationFrame(tick);
+    else if (before.playing && step < STEPS.length - 1) wait = setTimeout(() => showStep(step + 1), 1500);
+  };
+  tick(start);
+}
+function stopBuilding() {                          // put the checkboxes and angle back as they were
+  cancelAnimationFrame(frame); clearTimeout(wait);
+  for (const [id, checked] of before.parts) $(id).checked = checked;
+  $('type').value = before.type; $('eyeStyle').value = before.eyeStyle; $('mouthStyle').value = before.mouthStyle; $('yaw').value = before.yaw; $('up').value = before.up;
+  before = null; step = -1; growing = { parts: [], t: 1 };
+  $('build').textContent = '▶ Show sphere building';
+  $('stepBack').hidden = $('stepNext').hidden = true;
+  $('caption').textContent = 'Watch how to build the head, one step at a time.';
+  draw();
+}
+
+let composing = false;
+function compare() {                       // draw each head type in turn, then lay the four out in a grid
+  composing = true;
+  const tiles = [['woman', 'real', 'Woman'], ['man', 'real', 'Man'], ['animeWoman', 'cat', 'Anime woman'], ['animeMan', 'calm', 'Anime man']].map(([kind, eyes, name]) => {
+    $('type').value = kind; $('eyeStyle').value = eyes; $('mouthStyle').value = kind.startsWith('anime') ? 'line' : 'real'; draw();
+    const tile = document.createElement('canvas'); tile.width = tile.height = 1000;
+    tile.getContext('2d').drawImage(cv, cv.width / 2 - 500, 60, 1000, 1000, 0, 0, 1000, 1000);
+    return [tile, name];
+  });
+  $('type').value = 'neutral'; $('eyeStyle').value = 'real'; $('mouthStyle').value = 'real';
+  const g = cv.getContext('2d');
+  g.clearRect(0, 0, cv.width, cv.height);
+  g.fillStyle = '#212529'; g.font = 'bold 36px system-ui';
+  tiles.forEach(([tile, name], i) => {
+    const x = (i % 2) * 600, y = Math.floor(i / 2) * 660;
+    g.drawImage(tile, x, y + 50, 600, 600);
+    g.fillText(name, x + 30, y + 40);
+  });
+  composing = false;
+}
+
+function draw() {
+  const [yaw, up, roll, body] = IDS.map(id => {
+    $(id).nextElementSibling.value = $(id).value + '°';
+    return +$(id).value;
+  });
+  $('open').nextElementSibling.value = $('open').value + '%';
+  for (const id of ['gazeX', 'gazeY']) $(id).nextElementSibling.value = $(id).value + '°';
+  const ang = [yaw, up, roll], torso = [body, 0, 0];
+  const wide = 1200;
+  cv.style.width = `${48 * wide / 1200 * $('zoom').value / 100}vh`;             // zoom only changes the size on screen
+  $('zoom').nextElementSibling.value = $('zoom').value + '%';
+  type = TYPES[$('type').value];
+  const R = 340, cx = cv.width / 2, cy = 480;
+  g.clearRect(0, 0, cv.width, cv.height);   // transparent, so the PNG overlays a drawing
+  g.lineWidth = 5; g.lineJoin = g.lineCap = 'round';
+  const on = part => {
+    g.strokeStyle = PARTS[part][1];
+    g.setLineDash(growing.parts.includes(part) && growing.t < 1 ? [Math.max(0.1, growing.t * (GROW[part] || 900)), 1e5] : []);
+    return $('show-' + part).checked;
+  };
+  const flat = ([x, y]) => [cx + R * x, cy - R * y];
+  const path = pts => {
+    g.beginPath();
+    pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...flat(p)));
+    g.stroke();
+  };
+  // hide: leave out the parts on the far side
+  const line = (pts, hide, a = ang) => {
+    g.beginPath();
+    let pen = false;
+    for (const p of pts) {
+      const q = rot(a === ang ? shape(p) : p, ...a);       // head points follow the head type
+      if (hide && q[2] < -0.02) { pen = false; continue; }
+      g[pen ? 'lineTo' : 'moveTo'](...flat(q));
+      pen = true;
+    }
+    g.stroke();
+  };
+  // filled shape on the head, in the current colour; points turned away are left out
+  const fill = (pts, alpha = 1, colour) => {
+    const q = pts.map(p => rot(shape(p), ...ang)).filter(p => p[2] > -0.02);
+    if (q.length < 3) return;
+    g.save();
+    g.globalAlpha = alpha;
+    g.fillStyle = colour || g.strokeStyle;
+    g.beginPath(); q.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...flat(p))); g.fill();
+    g.restore();
+  };
+  // the front of a face is flatter than a ball, which keeps the far eye readable when the head turns
+  const ball = (x, y) => [x, y, Math.sqrt(Math.max(0, 1 - 0.5 * x * x - y * y))];
+
+  // Body and neck go first, so the head lines sit on top.
+  if (on('body')) {
+    line([[-2, -2.55, -0.2], [-1.2, -2.25, -0.2], [-0.45, -2.05, -0.2]], false, torso);   // shoulders
+    line([[0.45, -2.05, -0.2], [1.2, -2.25, -0.2], [2, -2.55, -0.2]], false, torso);
+    line([[0, -2.1, 0.25], [0, -2.7, 0.4]], false, torso);                                // chest centre
+  }
+  if (on('neck')) {
+    const top = rot([0, -0.8, -0.2], ...ang), base = rot([0, -2.05, -0.2], ...torso);     // follows head / body
+    const dx = base[0] - top[0], dy = base[1] - top[1], len = Math.hypot(dx, dy) || 1;
+    for (const s of [-0.45 * type.neck, 0.45 * type.neck])
+    {
+      const side = (p, k) => [p[0] - k * dy / len, p[1] + k * dx / len];
+      const waist = side([(top[0] + base[0]) / 2, (top[1] + base[1]) / 2], s * 0.8);
+      g.beginPath(); g.moveTo(...flat(side(top, s))); g.quadraticCurveTo(...flat(waist), ...flat(side(base, s * 1.12))); g.stroke();
+    }
+    line(ring(t => [0.45 * Math.sin(t), -2.05, -0.2 + 0.45 * Math.cos(t)]), true, torso);
+    // front-of-neck line: from under the chin to the pit of the throat
+    const chin = rot([0, -1.15, 0.3], ...ang), pit = rot([0, -2.1, 0.25], ...torso);
+    if (pit[2] > -0.02) { g.setLineDash([14, 14]); path([chin, pit]); g.setLineDash([]); }
+  }
+
+  // neck anatomy: points marked H move with the head, T with the body.
+  // Every point carries an outward direction: turned toward you = solid, turned away = faint dotted.
+  const out = (frame, p) => { const n = frame([p[0], 0, p[2] + 0.2]), l = Math.hypot(...n) || 1; return n.map(v => v / l); };
+  const H = p => ({ at: rot(p, ...ang), n: out(q => rot(q, ...ang), p) });
+  const T = p => ({ at: rot(p, ...torso), n: out(q => rot(q, ...torso), p) });
+  const between = (a, b, t) => ({ at: a.at.map((v, i) => v + (b.at[i] - v) * t), n: a.n.map((v, i) => v + (b.n[i] - v) * t) });
+  const seen = p => p.n[2] > -0.3;
+  const trace = pts => {                                      // polyline split into visible and hidden stretches
+    g.save();
+    for (const visible of [false, true]) {
+      g.globalAlpha = visible ? 1 : 0.3;
+      g.setLineDash(visible ? [] : [6, 12]);
+      g.beginPath();
+      pts.slice(1).forEach((b, i) => {
+        if (seen(between(pts[i], b, 0.5)) !== visible) return;
+        g.moveTo(...flat(pts[i].at)); g.lineTo(...flat(b.at));
+      });
+      g.stroke();
+    }
+    g.restore();
+  };
+  const bend = (a, via, b) => trace(range(40).map(t => between(between(a, via, t), between(via, b, t), t)));
+  const label = (p, name, dy = -8) => {                        // dot and name where something attaches
+    if (!seen(p)) return;
+    g.fillStyle = g.strokeStyle; g.font = '28px system-ui';
+    const [x, y] = flat(p.at), w = g.measureText(name).width;
+    g.beginPath(); g.arc(x, y, 9, 0, 2 * Math.PI); g.fill();
+    g.fillText(name, Math.min(x + 12, cv.width - w - 4), y + dy);
+  };
+
+  for (const s of [-1, 1]) {
+    const mastoid = H([s * 0.66, -0.6, -0.2]), pit = T([s * 0.05, -2.1, 0.27]), collar = T([s * 0.42, -2.14, 0.28]);
+    if (on('muscle')) {
+      // sternocleidomastoid: behind the ear to the pit of the neck, with a second head on the collarbone
+      g.lineWidth = 7; bend(mastoid, between(mastoid, pit, 0.5), pit);
+      g.lineWidth = 4; bend(H([s * 0.7, -0.65, -0.35]), between(between(mastoid, pit, 0.5), collar, 0.35), collar);
+      const nape = T([s * 0.45, -1.35, -0.3]), skull = H([s * 0.22, -0.55, -0.85]), tip = T([s * 1.75, -2.38, -0.2]);
+      // trapezius: ONE curve from skull to shoulder tip, so it cannot kink when the head turns
+      const top = H([s * 0.4, -0.9, -0.6]), low = T([s * 0.5, -1.95, -0.3]);
+      trace(range(60).map(t => {
+        const a = between(skull, top, t), b = between(top, low, t), c = between(low, tip, t);
+        return between(between(a, b, t), between(b, c, t), t);
+      }));
+      bend(T([s * 0.07, -2.17, 0.3]), T([s * 0.8, -2.32, 0.42]), tip);               // collarbone
+      label(mastoid, 'behind ear'); label(skull, 'back of skull'); label(collar, 'collarbone', 40);
+      label(tip, 'shoulder tip');
+      if (s > 0) label(pit, 'pit of neck');
+    }
+    if (on('vein')) {
+      // external jugular: from the jaw corner, over the big muscle, to behind the collarbone
+      const from = H([s * 0.5, -1.0, 0.05]), to = T([s * 0.43, -2.14, 0.2]), via = between(from, to, 0.45);
+      g.lineWidth = 4; bend(from, via, to);
+      bend(between(from, to, 0.55), between(via, to, 0.6), T([s * 0.22, -2.1, 0.28]));          // small branch
+    }
+  }
+  if (on('muscle') && type !== TYPES.woman) {                   // voice box (Adam's apple)
+    const top = H([0, -1.12, 0.22]), low = T([0, -2.1, 0.27]);
+    const bump = between(top, low, 0.36);
+    bump.at[0] += rot([0, 0, 0.1], ...torso)[0];
+    g.lineWidth = 4;
+    trace([between(top, low, 0.25), bump, between(top, low, 0.5)]);
+  }
+  g.lineWidth = 5;
+
+  if (on('skull')) { g.beginPath(); g.arc(cx, cy, R, 0, 2 * Math.PI); g.stroke(); }
+  if (on('brow')) line(ring(t => [Math.sin(t), 0, Math.cos(t)]), true);
+  if (on('centre')) {
+    // one continuous line: round the ball down to eye level, then straight down the face to the chin
+    const eye = Math.asin(-0.25);
+    line(range(40).map(t => rad(120) + (eye - rad(120)) * t).map(a => [0, Math.sin(a), Math.cos(a)]), true);
+    line([[0, -0.25, Math.cos(eye)], [0, -0.94, 0.94], [0, -1.4, 0.82]], true);
+  }
+  if (on('hair')) line(range(72).map(u => (2 * u - 1) * Math.PI).map(t => [0.73 * Math.sin(t), 0.68, 0.73 * Math.cos(t)]).filter(p => p[2] > 0.2), true);
+  for (const s of [-1, 1]) {
+    const sideSeen = rot([s, 0, 0], ...ang)[2] > 0.05;
+    const r = 0.66, x = s * Math.sqrt(1 - r * r);
+    if (sideSeen && on('side')) {
+      line(ring(t => [x, r * Math.sin(t), r * Math.cos(t)]));
+      line([[x, r, 0], [x, -r, 0]]); line([[x, 0, r], [x, 0, -r]]);
+    }
+    // ear: between brow and nose lines, just behind the side centre; the far one is skipped
+    if (rot([s, 0, 0], ...ang)[2] > -0.35 && on('ears'))
+      line(ring(t => earPoint(s, t, 1)));
+    if (!before && on('jaw')) line([[s * 0.75, -0.1, 0], [s * 0.68, -0.9, 0.15], [s * 0.22, -1.4, 0.78], [0, -1.4, 0.82]]);
+    const eye = EYES[$('eyeStyle').value], act = ACTIONS[$('eyeAct').value];
+    const open = $('open').value / 100 * (act.open ? act.open(s) : 1);
+    const HALF = 0.15 * eye.w, lidUp = type.up * eye.up * (act.lid || 1), lidLow = type.low * eye.low * (act.lid || 1);
+    const bow = u => 1 - u * u;                                    // u: -1 inner/outer corner .. 1
+    const base = u => -0.23 - 0.04 * (act.curve || 1) * (1 - Math.min(1, open)) * bow(u)   // a shut eye curves down, a happy one up
+      + eye.tilt * u * s - (act.glare || 0) * Math.max(0, -u * s);
+    const upper = u => base(u) + lidUp * open * bow(u) ** (eye.flat || 1);      // anime lids are flatter on top
+    const lower = u => base(u) - lidLow * open * bow(u) ** (eye.flat ? 0.6 : 1);
+    // the eyeball sits behind the face; the lids wrap around it
+    const C = [s * 0.32, -0.23, ball(0.32, -0.23)[2] - 0.14], BALL = 0.16;
+    // bigger eyes stretch the same smooth dome, so tall lids do not kink
+    const tall = Math.max(1, lidUp / 0.12, lidLow / 0.1);
+    const onEye = (dx, y) => [C[0] + dx, y, C[2] + Math.sqrt(Math.max(0, 0.17 ** 2 - (dx / eye.w) ** 2 - ((y - C[1]) / tall) ** 2))];
+    const lid = f => range(24).map(t => 2 * t - 1).map(u => onEye(HALF * u, f(u)));
+    const gx = rad(+$('gazeX').value), gy = rad(+$('gazeY').value);
+    const gaze = [Math.sin(gx) * Math.cos(gy), Math.sin(gy), Math.cos(gx) * Math.cos(gy)];
+    const side1 = [Math.cos(gx), 0, -Math.sin(gx)];
+    const side2 = [-Math.sin(gx) * Math.sin(gy), Math.cos(gy), -Math.cos(gx) * Math.sin(gy)];
+    // circle on the eyeball around the gaze direction; angle is its size seen from the eye centre
+    const aim = (angle, t) => C.map((c, i) => c + BALL * (Math.cos(angle) * gaze[i] + Math.sin(angle) * (Math.cos(t) * side1[i] + Math.sin(t) * side2[i])));
+    // draw only the part of an eyeball line that faces us
+    const onBall = pts => {
+      g.beginPath();
+      let pen = false;
+      for (const p of pts) {
+        if (rot(p.map((v, i) => v - C[i]), ...ang)[2] < 0) { pen = false; continue; }
+        g[pen ? 'lineTo' : 'moveTo'](...flat(rot(shape(p), ...ang)));
+        pen = true;
+      }
+      g.stroke();
+    };
+    if (on('eyeball') && rot(C, ...ang)[2] > -0.1) {
+      const [x, y] = flat(rot(shape(C), ...ang));
+      g.beginPath(); g.arc(x, y, BALL * R, 0, 2 * Math.PI); g.stroke();
+      g.lineWidth = 3;
+      onBall(ring(t => aim(Math.PI / 2, t)));                                  // equator of the gaze
+      onBall(range(36).map(t => aim(Math.PI * t, Math.PI / 2)));               // lines through the pupil
+      onBall(range(36).map(t => aim(Math.PI * t, -Math.PI / 2)));
+      onBall(range(36).map(t => aim(Math.PI * t, 0)));
+      onBall(range(36).map(t => aim(Math.PI * t, Math.PI)));
+      g.lineWidth = 5; onBall(ring(t => aim(0.42, t)));
+      g.lineWidth = 5;
+    }
+    if (on('eyes') && eye.anime) {      // modern anime: heavy upper lid, short lower line, tall iris cut by the lid
+      const o = range(24).map(t => 2 * t - 1);                       // -1 inner corner, 1 outer corner
+      const along = (f, dy) => o.map(v => onEye(HALF * v * s, f(v * s) + dy(v)));
+      const thick = v => (0.002 + 0.028 * (v + 1) / 2) * (open > 0.05 ? 1 : 0.6);      // thin at the nose, heavy outside
+      const gx = Math.sin(rad(+$('gazeX').value)) * 0.07, gy = Math.sin(rad(+$('gazeY').value)) * 0.07;
+      const clip = (x, y) => {
+        const dx = Math.max(-0.96 * HALF, Math.min(0.96 * HALF, x)), u = dx / HALF;
+        return onEye(dx, Math.max(lower(u), Math.min(upper(u), y)));
+      };
+      const k = act.iris || 1, rx = eye.rx * k, ry = eye.ry * k, cy = -0.23 + gy;
+      const oval = (x, y, a, b, top) => ring(t => clip(x + a * Math.cos(t), Math.max(top === undefined ? -9 : top, y + b * Math.sin(t))));
+      if (open > 0.05 && rot(C, ...ang)[2] > 0) {
+        fill(oval(gx, cy, rx, ry), 0.35);
+        fill(oval(gx, cy, rx, ry, cy + ry * 0.2), 0.55);            // darker upper part, in the lid's shadow
+        g.lineWidth = 3; line(oval(gx, cy, rx, ry), true);
+        fill(oval(gx, cy, rx * 0.42, ry * 0.45), 0.95);             // pupil
+        if (eye.shine === 'star') {
+          fill(range(8).map(t => { const a = t * 2 * Math.PI, r = Math.round(t * 8) % 2 ? 0.014 : 0.052; return clip(gx + r * Math.sin(a), cy + r * 1.15 * Math.cos(a)); }), 1, '#ffffff');
+          fill(oval(gx + rx * 0.45, cy + ry * 0.35, 0.024, 0.028), 1, '#ffffff');
+          fill(oval(gx - rx * 0.45, cy - ry * 0.45, 0.014, 0.012), 1, '#ffffff');
+        } else {
+          fill(oval(gx + rx * 0.42, cy + ry * 0.2, eye.shine === 'two' ? 0.022 : 0.014, eye.shine === 'two' ? 0.027 : 0.016), 1, '#ffffff');
+          if (eye.shine === 'two') fill(oval(gx - rx * 0.4, cy - ry * 0.45, 0.012, 0.01), 1, '#ffffff');
+        }
+      }
+      fill(along(upper, () => 0).concat(along(upper, thick).reverse()), 1, '#212529');
+      const end = onEye(HALF * s, upper(s));                         // lash tail at the outer corner
+      fill([end, [end[0] + s * eye.flick, end[1] + eye.flick * 0.45, end[2] - 0.02], onEye(HALF * 0.6 * s, upper(0.6 * s) + thick(0.6))], 1, '#212529');
+      if (open > 0.05) {
+        g.lineWidth = 4; line(range(16).map(t => -0.35 + 1.25 * t).map(v => onEye(HALF * v * s, lower(v * s))), true);
+        g.lineWidth = 2.5; line(range(16).map(t => -0.6 + 1.2 * t).map(v => onEye(HALF * v * s, upper(v * s) + thick(v) + 0.028)), true);   // crease
+      }
+      g.lineWidth = 5;
+    }
+    if (on('eyes') && !eye.anime) {
+      if (eye.anime) g.lineWidth = 12;                // anime: heavy upper line
+      line(lid(upper), true); g.lineWidth = 5; line(lid(lower), true);
+      if (open > 0.05) {                      // iris and pupil follow the gaze, cut off where the lids cover them
+        const clip = p => {
+          const dx = Math.max(-0.93 * HALF, Math.min(0.93 * HALF, p[0] - C[0])), u = dx / HALF;
+          return onEye(dx, Math.max(lower(u), Math.min(upper(u), p[1])));
+        };
+        const size = eye.iris * (act.iris || 1);
+        const disc = (r, dx, dy) => ring(t => clip(aim(r, t).map((v, i) => v + [dx, dy, 0][i])));
+        if (eye.anime && rot(C, ...ang)[2] > 0) {      // filled iris, dark pupil, two shines
+          fill(disc(size, 0, 0), 0.4); fill(disc(size * 0.5, 0, -0.005), 0.9);
+          fill(disc(0.17, 0.04, 0.045), 1, '#ffffff'); fill(disc(0.08, -0.035, -0.045), 1, '#ffffff');
+        }
+        line(ring(t => clip(aim(size, t))), true);
+        g.lineWidth = 8; line(ring(t => clip(aim(0.13, t))), true);
+        g.lineWidth = 3; line(ring(t => clip(aim(0.07, t).map((v, i) => v + [0.035, 0.03, 0][i]))), true);     // highlight
+        g.lineWidth = 5;
+      }
+    }
+    if (on('socket')) {              // a hollow: rim on the face, a smaller floor set back, joined by short walls
+      const soft = v => Math.sign(v) * Math.abs(v) ** 0.7;
+      const rim = t => ball(s * 0.33 + 0.23 * soft(Math.cos(t)), -0.2 + 0.2 * soft(Math.sin(t)));
+      const floor = t => { const [x, y, z] = ball(s * 0.32 + 0.17 * soft(Math.cos(t)), -0.23 + 0.12 * soft(Math.sin(t))); return [x, y, z - 0.12]; };
+      line(ring(rim), true);
+      g.lineWidth = 3; line(ring(floor), true);
+      for (let k = 0; k < 8; k++) line([rim(k * Math.PI / 4), floor(k * Math.PI / 4)], true);
+      g.lineWidth = 5;
+    }
+    if (on('lashes') && !eye.anime) {
+      const out = o => o * s;                                      // o: -1 inner corner, 1 outer corner
+      const top = range(24).map(t => 2 * t - 1);
+      const thick = o => type.lash * (eye.anime ? 1.5 : 1) * (0.35 + 0.65 * (o + 1) / 2) * (open > 0.05 ? 1 : 0.7);
+      fill(top.map(o => onEye(HALF * out(o), upper(out(o)))).concat(top.reverse().map(o => onEye(HALF * out(o), upper(out(o)) + thick(o)))));
+      const spike = (o, f, dx, dy, w) => {                         // one pointed lash growing from the lid
+        const [x, y, z] = onEye(HALF * out(o), f(out(o)));
+        fill([[x - s * w, y, z], [x + s * dx, y + dy, z + 0.02], [x + s * w, y + 0.004, z]]);
+      };
+      if (type.sex !== 'man') {
+        const k = type.sex === 'woman' ? 1.4 : 1;
+        for (const [o, dx, dy] of [[0.15, 0.012, 0.04], [0.45, 0.025, 0.042], [0.7, 0.038, 0.038], [0.9, 0.048, 0.028]]) spike(o, upper, dx * k, dy * k, 0.016);
+        for (const o of [0.45, 0.75]) spike(o, lower, 0.018 * k, -0.022 * k, 0.008);
+      } else spike(0.9, upper, 0.03, 0.012, 0.014);
+    }
+    if (on('brows')) {                  // a tapered shape: thick near the nose, pointed at the outer end
+      const stance = $('stance').value, name = stance === 'doubt' ? (s > 0 ? 'raised' : 'flat') : stance;
+      const arch = u => 0.05 * type.arch * Math.sin(Math.PI * u * 0.8);
+      const height = {                                             // u: 0 at the nose, 1 at the outer end
+        relaxed: u => -0.075 + arch(u), raised: u => -0.025 + 1.2 * arch(u), angry: u => -0.15 + 0.12 * Math.min(1, u * 1.6) - 0.03 * u * u,
+        worried: u => -0.005 - 0.11 * u ** 0.8, surprised: u => -0.03 + 0.07 * Math.sin(Math.PI * u), flat: u => -0.095 + 0.008 * u,
+      }[name];
+      const u = range(24), width = t => type.brow * Math.min(1, 0.55 + 4 * t) * (1 - 0.85 * t * t);
+      const at = (t, dy) => ball(s * (0.12 + 0.42 * t), height(t) + type.lift + Math.max(0, lidUp - type.up) * 0.9 + (eye.anime ? 0.03 : 0) + dy);
+      fill(u.map(t => at(t, width(t) / 2)).concat([...u].reverse().map(t => at(t, -width(t) / 2))));
+      g.lineWidth = 3;
+      line(u.map(t => at(t, width(t) / 2)), true);
+      if (name === 'angry' || name === 'worried')                  // crease between the brows
+        line([ball(s * 0.05, -0.02), ball(s * 0.075, -0.13)], true);
+      g.lineWidth = 5;
+    }
+    if (on('lids')) {
+      g.lineWidth = 11; line(lid(upper), true);                    // upper lid, the heavy line
+      g.lineWidth = 5; line(lid(lower), true);
+      line(lid(u => -0.23 + (0.06 + 0.07 * bow(u))), true);        // crease above the eye
+    }
+  }
+  if (on('eyes') && !EYES[$('eyeStyle').value].anime) {         // gap between the eyes, ending at the inner corners
+    const corner = ball(0.32, -0.23)[2] - 0.06;
+    line(range(24).map(t => 2 * t - 1).map(u => [0.17 * u, -0.23, corner + 0.1 * (1 - u * u)]), true);
+  }
+  if (on('link')) {
+    // 1 below the side-plane cross, 2 jaw corner, 3 side of chin, 4 middle of chin
+    g.font = 'bold 36px system-ui'; g.fillStyle = PARTS.link[1];
+    for (const s of [-1, 1]) {
+      const near = rot([s, 0, 0], ...ang)[2] >= -0.05;       // the far side is dashed
+      const pts = [[s * 0.75, -0.1, 0], [s * 0.68, -0.9, 0.15], [s * 0.22, -1.4, 0.78], [0, -1.4, 0.82]];
+      g.setLineDash(near ? [] : [10, 16]); g.lineWidth = near ? 10 : 4;
+      line(pts);
+      g.lineWidth = 4; g.setLineDash([4, 12]);
+      line([[s * 0.72, -0.35, 0.6], pts[2]]);                // cheek: cheekbone to chin
+      g.setLineDash([]);
+      if (near) pts.forEach((p, i) => {
+        const [x, y] = flat(rot(shape(p), ...ang));
+        g.beginPath(); g.arc(x, y, 11, 0, 2 * Math.PI); g.fill();
+        g.fillText(i + 1, x + 14, y - 10);
+      });
+    }
+    g.lineWidth = 5;
+  }
+  if (before && step >= 3 && step < 13) {      // 13 = final outline          // reference lines that stay while building
+    const at = p => flat(rot(p, ...ang));
+    const seg = (a, b, colour, width, dash = []) => {
+      g.strokeStyle = colour; g.lineWidth = width; g.setLineDash(dash);
+      g.beginPath(); g.moveTo(...at(a)); g.lineTo(...at(b)); g.stroke(); g.setLineDash([]);
+    };
+    const dot = (p, name, colour, hidden, dx = 14, dy = -14) => {
+      const [x, y] = at(p);
+      g.beginPath(); g.arc(x, y, 11, 0, 2 * Math.PI);
+      g.fillStyle = hidden ? '#ffffff' : colour; g.fill();
+      g.strokeStyle = colour; g.lineWidth = 4; g.setLineDash([]); g.stroke();
+      g.fillStyle = colour; g.font = 'bold 30px system-ui'; g.fillText(name, x + dx, y + dy);
+    };
+    const near = rot([1, 0, 0], ...ang)[2] > 0 ? 1 : -1, purple = '#7048e8';
+    g.strokeStyle = PARTS.brow[1]; g.lineWidth = 2; g.setLineDash([3, 10]);
+    line(ring(t => [Math.sin(t), 0, Math.cos(t)]));                    // whole brow ellipse, hidden half too
+    g.setLineDash([]);
+    if (step === 3) {
+      seg([-0.8, 0, 1], [0.8, 0, 1], '#111111', 4);                    // touches the brow ellipse at the face point
+      seg([0, 0, 1], [0, 0, -1], '#868e96', 2, [8, 8]);
+    }
+    seg([-1.35, 0, 0], [1.35, 0, 0], purple, 4, [16, 8]);
+    const [lx, ly] = at([-near * 1.35, 0, 0]);
+    g.fillStyle = purple; g.font = 'bold 28px system-ui';
+    g.fillText('ear-to-ear axis', Math.max(4, Math.min(cv.width - 220, lx - 100)), ly - 16);
+    dot([near, 0, 0], 'E', purple, false); dot([-near, 0, 0], 'E′', purple, true);
+    if (step >= 5) {
+      const x = Math.sqrt(1 - 0.66 * 0.66);
+      dot([near * x, 0, 0], 'S', '#495057', false, 14, -18); dot([-near * x, 0, 0], 'S′', '#495057', true, 14, -18);
+    }
+    if (step === 5) {                              // how long and how wide the side slice is
+      const c = flat(rot([0, 0, 0], ...ang)), e = at([near, 0, 0]), sp = at([near * Math.sqrt(1 - 0.66 * 0.66), 0, 0]);
+      const R = Math.abs(flat([1, 0, 0])[0] - flat([0, 0, 0])[0]), d = Math.hypot(e[0] - c[0], e[1] - c[1]);
+      const u = [(e[0] - c[0]) / d, (e[1] - c[1]) / d], v = u[1] > 0 ? [u[1], -u[0]] : [-u[1], u[0]];   // v: square to the axis, downwards
+      v[0] *= -1; v[1] *= -1;                      // go upwards, clear of the jaw
+      const h = Math.sqrt(Math.max(0, R * R - d * d)), w = 0.66 * h;
+      const go = (from, dir, len) => [from[0] + dir[0] * len, from[1] + dir[1] * len];
+      const bar = (a, b, text, tx, ty) => {
+        g.strokeStyle = g.fillStyle = '#e8590c'; g.lineWidth = 7;
+        g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
+        for (const [x, y] of [a, b]) { g.beginPath(); g.arc(x, y, 8, 0, 2 * Math.PI); g.fill(); }
+        g.font = 'bold 28px system-ui'; g.fillText(text, tx, ty);
+      };
+      const top = go(e, v, h), end = go(sp, v, 0.66 * R), side = go(sp, u, w);
+      bar(e, top, 'h', top[0] - 8, top[1] - 16);
+      bar(sp, end, '2/3 of ball radius', end[0] - 130, end[1] - 18);
+      bar(sp, go(sp, v, -0.66 * R), 'same again', go(sp, v, -0.66 * R)[0] - 60, go(sp, v, -0.66 * R)[1] + 40);
+      bar(sp, side, '2/3 of h', side[0] - 60, side[1] + 40);
+      const other = go(sp, u, -w);
+      bar(sp, other, '2/3 of h again', other[0] - 20, other[1] + 40);
+      // where that length comes from: one ball radius in 3 parts, take 2, copy it to S
+      const part = k => [c[0], c[1] - R * k / 3], teal = '#0b7285';
+      g.strokeStyle = g.fillStyle = teal;
+      g.lineWidth = 4; g.beginPath(); g.moveTo(...c); g.lineTo(...part(3)); g.stroke();
+      g.lineWidth = 10; g.beginPath(); g.moveTo(...c); g.lineTo(...part(2)); g.stroke();
+      g.lineWidth = 4;
+      for (let k = 1; k <= 3; k++) {
+        const [x, y] = part(k);
+        g.beginPath(); g.moveTo(x - 16, y); g.lineTo(x + 16, y); g.stroke();
+        g.fillText(String(k), x - 40, y + 10);
+      }
+      g.fillText('radius in 3 parts,', c[0] + 24, part(2)[1] + 36);
+      g.fillText('take 2, copy to S', c[0] + 24, part(2)[1] + 70);
+      // self check: the width found with h must match the real projected slice
+      console.assert(Math.abs(w - 0.66 * R * Math.abs(rot([1, 0, 0], ...ang)[2])) < 2, 'slice width rule');
+    }
+    if (step === 7) {                              // how to find J, the corner and the chin
+      const teal = '#0b7285', x = Math.sqrt(1 - 0.66 * 0.66) * near;
+      const guide = (a, b, text, dx, dy) => {
+        seg(a, b, teal, 4, [10, 8]);
+        const [px, py] = at(b);
+        g.fillStyle = teal; g.beginPath(); g.arc(px, py, 7, 0, 2 * Math.PI); g.fill();
+        g.font = 'bold 26px system-ui'; if (text) g.fillText(text, px + dx, py + dy);
+      };
+      const out = rot([near, 0, 0], ...ang)[0] < 0 ? -230 : 20;          // labels go away from the face
+      const mid = [0, 0, 0.82], chin = shape([0, -1.4, 0.82]);
+      guide([0, 0, 0], mid, '4/5 to face point', out < 0 ? -250 : 16, 44);
+      guide(mid, chin, '', 0, 0);
+      // 1.4 R as two equal steps of 0.7 R: the same size as the other head thirds
+      [[0, 'start'], [-0.7, 'step 1: nose level'], [-1.4, 'step 2: chin']].forEach(([y, text]) => {
+        const [px, py] = at([0, y, 0.82]), side = out < 0 ? 26 : -26;
+        g.strokeStyle = g.fillStyle = teal; g.lineWidth = 6;
+        g.beginPath(); g.moveTo(px - 18, py); g.lineTo(px + 18, py); g.stroke();
+        g.font = 'bold 26px system-ui';
+        g.fillText(text, out < 0 ? px + side : px - g.measureText(text).width + side, py + (y ? 8 : -12));
+      });
+      guide([x, 0, 0], [x, -0.9, 0], '9/10 R down', out, -8);
+      guide([x, -0.9, 0], shape([near * 0.68, -0.9, 0.15]), '', 0, 0);   // then a little forward and inward
+      g.fillText('J: 1/10 R below S', at([x, 0, 0])[0] + out, at([x, -0.1, 0])[1] + 40);
+      for (const side of [-1, 1]) guide(chin, shape([side * 0.22, -1.4, 0.82]), side === near ? '1/5 R each side' : '', -90, 76);
+    }
+    if (step === 8) {                              // the hidden side is the near side copied across
+      const teal = '#0b7285', x = Math.sqrt(1 - 0.66 * 0.66);
+      const across = (y, z, wide, text, dy) => {
+        const a = shape([near * wide, y, z]), b = shape([-near * wide, y, z]);
+        seg(a, b, teal, 4, [14, 8]);
+        const [ax, ay] = at(a), [bx, by] = at(b);
+        g.fillStyle = teal;
+        for (const [px, py] of [[ax, ay], [bx, by]]) { g.beginPath(); g.arc(px, py, 9, 0, 2 * Math.PI); g.fill(); }
+        g.font = 'bold 26px system-ui';
+        g.fillText(text, (ax + bx) / 2 - g.measureText(text).width / 2, (ay + by) / 2 + dy);
+      };
+      across(-0.1, 0, x, 'J to J′ = S to S′', 34);
+      across(-0.9, 0.15, 0.68, 'corner to corner: 9/10 of S to S′', -16);
+      console.assert(Math.abs(0.68 / x - 0.9) < 0.02, 'far corner rule');
+    }
+    if (step >= 9 && step <= 12) {                 // where the face features go
+      const teal = '#0b7285';
+      const face = (x, y) => [x, y, ball(x, y)[2]];
+      const dot = (p, text, dx, dy) => {
+        const [px, py] = at(p);
+        g.fillStyle = teal; g.beginPath(); g.arc(px, py, 8, 0, 2 * Math.PI); g.fill();
+        g.font = 'bold 26px system-ui';
+        if (text) g.fillText(text, dx < 0 ? px + dx - g.measureText(text).width : px + dx, py + dy);
+      };
+      const across = (point, w) => {
+        for (let i = -8; i < 8; i++) seg(point(w * i / 8), point(w * (i + 1) / 8), teal, 3);
+      };
+      if (step === 9) {
+        across(x => face(x, -0.23), 0.65);
+        dot([0, 0, 1], 'brow', 14, -14);
+        dot(face(0, -0.23), '1/3 of a third down', 20, 44);
+        for (const side of [-1, 1]) {
+          dot(face(side * 0.32, -0.23), side === near ? 'pupil: 1/3 R' : '', -10, -44);
+          for (const x of [0.17, 0.47]) seg(face(side * x, -0.16), face(side * x, -0.31), teal, 5);
+        }
+      }
+      if (step === 10) {
+        dot([0, -0.25, 0.97], 'bridge: eye level', 20, -10);
+        dot(NOSE.tip, 'tip: forward, nose line', 20, 8);
+        seg([-NOSE.wing, -0.72, 0.94], [NOSE.wing, -0.72, 0.94], teal, 4);
+        for (const side of [-1, 1]) dot([side * NOSE.wing, -0.72, 0.94], side === near ? 'wings: 1/8 R' : '', -20, 40);
+      }
+      if (step === 11) {
+        across(x => [x, -0.94, 0.94 - 1.3 * x * x], 0.4);
+        dot([0, -0.7, 0.96], 'nose', 20, -6);
+        dot([0, -0.94, 0.94], '1/3 to chin', 90, 12);
+        dot(shape([0, -1.4, 0.82]), 'chin', 20, 30);
+        for (const side of [-1, 1]) dot([side * 0.25, -0.94, 0.94 - 1.3 * 0.0625], side === near ? 'corner: 1/4 R' : '', -16, 44);
+      }
+      if (step === 12) {
+        for (const [y, text] of [[0, 'ear top: brow line'], [-0.7, 'ear bottom: nose line']]) {
+          seg([near * 0.85, y, 0.35], [near * 0.85, y, -0.55], teal, 4, [10, 8]);
+          dot([near * 0.85, y, -0.55], text, 12, y ? 34 : -16);
+        }
+      }
+    }
+    if (step >= 7) {
+      g.strokeStyle = PARTS.jaw[1];
+      for (const side of [-near, near]) {
+        const pts = [[side * 0.75, -0.1, 0], [side * 0.68, -0.9, 0.15], [side * 0.22, -1.4, 0.82], [0, -1.4, 0.82]].map(shape);
+        const hidden = side !== near;
+        for (let i = 0; i < 3; i++) seg(pts[i], pts[i + 1], PARTS.jaw[1], hidden ? 4 : 7, hidden ? [12, 12] : []);
+        seg(shape([side * 0.75, 0, 0]), pts[0], '#495057', 3);          // J sits just below S
+        dot(pts[0], hidden ? 'J′' : 'J', PARTS.jaw[1], hidden, -46, 30);
+        if (!hidden) { dot(pts[1], 'corner', PARTS.jaw[1], false, -110, 36); dot(pts[2], 'chin', PARTS.jaw[1], false, 14, 40); }
+      }
+    }
+    g.lineWidth = 5;
+  }
+  if (on('aim')) {
+    const q = rot([0, 0, 1], ...ang);
+    if (q[2] > -0.02) {
+      const [x, y] = flat(q), [x0, y0] = flat([0, 0, 0]);
+      g.fillStyle = PARTS.aim[1]; g.font = 'bold 30px system-ui';
+      g.lineWidth = 3; g.setLineDash([6, 10]);
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke(); g.setLineDash([]);
+      for (const [px, py, r] of [[x0, y0, 6], [x, y, 12]]) { g.beginPath(); g.arc(px, py, r, 0, 2 * Math.PI); g.fill(); }
+      g.fillText('face point', x + 16, y - 16);
+      g.lineWidth = 5;
+    }
+  }
+  // while building, only the axes belonging to the current step are shown
+  const wanted = before ? STEPS[step][2] : $('show-axes').checked && ['brow', 'centre', 'side'];
+  if (wanted) {
+    // a circle seen at an angle: short axis points along its normal, long axis is square to it
+    const axes = (centre, normal, r, colour) => {
+      const [x, y] = rot(centre, ...ang), [nx, ny, nz] = rot(normal, ...ang);
+      const len = Math.hypot(nx, ny);
+      if (len < 0.01) return;                               // seen face-on: a circle has no long or short axis
+      const ux = nx / len, uy = ny / len, m = r * Math.abs(nz);
+      g.strokeStyle = colour; g.lineWidth = 4;
+      if (before) {                              // run the minor axis past the ball so its direction is clear
+        g.lineWidth = 2; g.setLineDash([4, 10]);
+        path([[x - 1.35 * ux, y - 1.35 * uy], [x + 1.35 * ux, y + 1.35 * uy]]);
+        g.setLineDash([]); g.lineWidth = 6;
+      }
+      path([[x - r * uy, y + r * ux], [x + r * uy, y - r * ux]]);
+      g.setLineDash([16, 12]); path([[x - m * ux, y - m * uy], [x + m * ux, y + m * uy]]); g.setLineDash([]);
+    };
+    if (wanted.includes('brow')) axes([0, 0, 0], [0, 1, 0], 1, PARTS.brow[1]);
+    if (wanted.includes('centre')) axes([0, 0, 0], [1, 0, 0], 1, PARTS.centre[1]);
+    for (const s of [-1, 1])
+      if (wanted.includes('side') && rot([s, 0, 0], ...ang)[2] > 0.05) axes([s * Math.sqrt(1 - 0.66 * 0.66), 0, 0], [1, 0, 0], 0.66, '#495057');
+    g.lineWidth = 5;
+  }
+  if (on('outline')) {
+    drawOutline(ang, flat);
+    for (const side of [-1, 1]) {           // near jaw line, which lies inside the outline on a turned head
+      const [, , sz] = rot([side, 0, 0], ...ang);
+      const jaw = [[side * 0.75, -0.1, 0], [side * 0.68, -0.9, 0.15], [side * 0.22, -1.4, 0.82]];
+      g.strokeStyle = PARTS.outline[1];
+      if (rot([0, 0, 1], ...ang)[2] > 0) {
+        if (sz > 0.15) { g.lineWidth = 9; line(jaw); }                       // solid: in front, visible
+        if (sz < -0.15) { g.lineWidth = 4; g.setLineDash([6, 16]); line(jaw); g.setLineDash([]); }   // dashed: hidden behind
+      }
+      g.lineWidth = 5;
+    }
+    g.strokeStyle = g.fillStyle = PARTS.outline[1];
+    for (const side of [-1, 1]) {            // ear: outer rim with a narrower lobe, and one inner fold
+      if (rot([side, 0, 0], ...ang)[2] < -0.1) continue;
+      const ear = (t, k) => earPoint(side, t, k);
+      g.lineWidth = 7; line(ring(t => ear(t, 1)));
+      g.lineWidth = 4; line(range(24).map(t => ear(-0.5 + 3.6 * t, 0.62)));
+    }
+    if (rot([0, 0, 1], ...ang)[2] > -0.1) {  // anime nose: a short line and a small shadow beside it
+      const near = rot([1, 0, 0], ...ang)[2] > 0 ? 1 : -1;
+      const top = [0, -0.48, 1.04], tip = NOSE.tip, under = NOSE.under, wing = [near * NOSE.wing, -0.72, 0.94];
+      g.globalAlpha = 0.3;
+      g.beginPath(); [top, tip, wing].forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...flat(rot(q, ...ang)))); g.fill();
+      g.globalAlpha = 1;
+      g.lineWidth = 7; line([top, tip, under]);
+    }
+    g.lineWidth = 5;
+  }
+  if (on('cheek')) {
+    // A-F: where the face edge sits at five levels, and how far it is from the centre line there
+    const level = [yaw, up, 0], dir = Math.sign(Math.sin(rad(yaw)));
+    const turned = Math.abs(Math.sin(rad(yaw))) > 0.2 && Math.cos(rad(yaw)) > -0.1;
+    const hulls = PIECES.slice(0, -1).map(piece => hull(piece.map(q => flat(rot(shape(q), ...level)))));   // without the nose
+    const edgeAt = row => {                       // outermost point of the head on one screen row
+      let best = null;
+      for (const h of hulls) h.forEach(([x1, y1], i) => {
+        const [x2, y2] = h[(i + 1) % h.length];
+        if ((y1 - row) * (y2 - row) > 0 || y1 === y2) return;
+        const x = x1 + (x2 - x1) * (row - y1) / (y2 - y1);
+        if (best === null || x * dir > best * dir) best = x;
+      });
+      return best;
+    };
+    const spin = ([x, y]) => {                    // apply the head tilt last, so rows stay level above
+      const t = -rad(roll), dx = x - cx, dy = y - cy;
+      return [cx + dx * Math.cos(t) - dy * Math.sin(t), cy + dx * Math.sin(t) + dy * Math.cos(t)];
+    };
+    const marks = !turned ? [] : [['A brow', 0, 1.04], ['B eye', -0.23, 1.0], ['C cheek', -0.55, 1.03], ['D mouth', -0.93, 0.94], ['E chin front', -1.15, 0.9], ['F chin bottom', -1.38, 0.83]]
+      .map(([name, y, z]) => {
+        const mid = flat(rot(shape([0, y, z]), ...level)), x = edgeAt(mid[1]);
+        return x === null ? null : { name, mid, edge: [x, mid[1]], gap: (x - mid[0]) * dir };
+      }).filter(Boolean);
+    g.fillStyle = PARTS.cheek[1]; g.font = 'bold 28px system-ui';
+    if (!turned) g.fillText('Turn the head to use the cheek helper', 30, 60);
+    else if (marks.length) {
+      g.lineWidth = 3; g.setLineDash([4, 10]);
+      for (const m of marks) { g.beginPath(); g.moveTo(...spin(m.mid)); g.lineTo(...spin(m.edge)); g.stroke(); }
+      g.setLineDash([14, 10]); g.lineWidth = 6;
+      const q = marks.map(m => spin(m.edge));                    // smooth line through the dots
+      g.beginPath(); g.moveTo(...q[0]);
+      for (let i = 0; i < q.length - 1; i++) {
+        const a = q[Math.max(i - 1, 0)], b = q[i], c = q[i + 1], d = q[Math.min(i + 2, q.length - 1)];
+        g.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, ...c);
+      }
+      g.stroke(); g.setLineDash([]);
+      const unit = marks[0].name.startsWith('A') ? marks[0].gap : 0;
+      if (unit > 5) {                  // the unit (gap at A), repeated under every level to compare lengths
+        const bar = (x, y, ticks, width) => {
+          const seg = (a, b) => { g.beginPath(); g.moveTo(...spin(a)); g.lineTo(...spin(b)); g.stroke(); };
+          g.lineWidth = width;
+          seg([x, y], [x + dir * unit, y]);
+          for (const t of ticks) seg([x + dir * unit * t, y - 9], [x + dir * unit * t, y + 9]);
+        };
+        g.strokeStyle = '#111111';
+        marks.forEach((m, i) => bar(m.mid[0], m.mid[1] + 14, [0, 1], i ? 3 : 8));
+        // ruler in the corner: always 400 wide and level, it only shows the fractions of one unit
+        const x = 60, y = 1740, W = 400;
+        g.lineWidth = 5;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + W, y);
+        for (const t of [0, 0.5, 2 / 3, 0.75, 1]) { g.moveTo(x + W * t, y - 12); g.lineTo(x + W * t, y + 12); }
+        g.stroke();
+        g.fillStyle = '#111111'; g.font = '24px system-ui'; g.textAlign = 'center';
+        for (const [t, name, dy] of [[0, '0', 44], [0.5, 'half', 44], [2 / 3, '2/3', -22], [0.75, '3/4', 44], [1, '100%', -22]])
+          g.fillText(name, x + W * t, y + dy);
+        g.textAlign = 'left';
+        g.fillText('1 unit = black bar at A', x, y - 60);
+        g.strokeStyle = g.fillStyle = PARTS.cheek[1]; g.font = 'bold 28px system-ui';
+      }
+      marks.forEach((m, i) => {
+        const [x, y] = spin(m.edge);
+        g.beginPath(); g.arc(x, y, 10, 0, 2 * Math.PI); g.fill();
+        const text = i && marks[0].gap > 5 ? `${m.name} ${Math.round(100 * m.gap / marks[0].gap)}%` : m.name;
+        const w = g.measureText(text).width;
+        g.fillText(text, Math.max(4, Math.min(cv.width - w - 4, dir > 0 ? x + 70 : x - 70 - w)), y + 9);
+      });
+    }
+    g.lineWidth = 5;
+  }
+  if (on('nose')) {
+    line([[0, -0.25, 0.97], NOSE.tip], true);                        // bridge
+    line([[-NOSE.wing, -0.72, 0.94], NOSE.tip, [NOSE.wing, -0.72, 0.94]]);
+    line([NOSE.tip, NOSE.under], true);
+    for (const side of [-1, 1]) line([[side * NOSE.wing, -0.72, 0.94], NOSE.under], true);   // underside
+  }
+  if (on('mouth')) mouth: {
+    // each shape: half width, then height of the upper and lower edge across the mouth (u from -1 to 1)
+    const M = {
+      neutral: [0.25, u => -0.94 - 0.016 * Math.exp(-((u / 0.18) ** 2)) + 0.008 * Math.exp(-(((Math.abs(u) - 0.35) / 0.2) ** 2))],
+      smile: [0.28, u => -0.91 - 0.06 * (1 - u * u)],
+      grin: [0.28, u => -0.9 - 0.025 * (1 - u * u), u => -0.9 - 0.18 * (1 - u * u)],
+      surprised: [0.12, u => -0.93 + 0.07 * Math.sqrt(1 - u * u), u => -0.93 - 0.1 * Math.sqrt(1 - u * u)],
+      frown: [0.24, u => -0.97 + 0.05 * (1 - u * u)],
+      smirk: [0.25, u => -0.95 + 0.045 * u ** 3 + 0.015 * u * u],
+      cat: [0.2, u => -0.93 - 0.05 * Math.sin(Math.PI * Math.abs(u))],
+    };
+    const style = $('mouthStyle').value;
+    const [wide, top, bottom] = M[$('expr').value];
+    const half = wide * ({ line: 0.85, cute: 0.55, big: 1.25, fang: 0.95 }[style] || 1);
+    const at = (u, y) => [half * u, y, 0.94 - 1.3 * (half * u) ** 2];
+    const edge = (f, from = -1, to = 1) => line(range(32).map(t => from + (to - from) * t).map(u => at(u, f(u))), true);
+    const u = range(32).map(t => 2 * t - 1);
+    const curve = f => u.map(v => at(v, f(v)));
+    const band = (a, b, alpha, colour) => fill(curve(a).concat(curve(b).reverse()), alpha, colour);
+    if (style !== 'real') {                  // anime: no lip colour, a thin line; open mouths are one flat shape
+      const open = bottom && (style === 'big' ? v => top(v) + (bottom(v) - top(v)) * 1.35 : bottom);
+      g.strokeStyle = '#212529';
+      if (open) {
+        band(top, open, 0.9, '#862e3c');
+        if ($('expr').value !== 'surprised') band(top, v => Math.max(open(v), top(v) - 0.035 * (1 - v * v)), 1, '#ffffff');   // teeth
+        band(v => Math.min(top(v), open(v) + 0.055 * Math.max(0, 1 - (v / 0.6) ** 2)), open, 1, '#f783ac');                   // tongue
+        g.lineWidth = 4; edge(open);
+      }
+      g.lineWidth = 5; edge(top);
+      if (style === 'big') for (const side of [-1, 1])                 // little ticks at the corners
+        line([at(side * 1.0, top(side) + 0.022), at(side * 1.08, top(side) - 0.012)], true);
+      if (style === 'fang')
+        fill([at(0.34, top(0.34)), at(0.46, top(0.46) - 0.062), at(0.6, top(0.6))], 1, '#ffffff'),
+        g.lineWidth = 3, line([at(0.34, top(0.34)), at(0.46, top(0.46) - 0.062), at(0.6, top(0.6))], true);
+      if (!open) { g.lineWidth = 3; edge(v => top(0) - 0.07, -0.22, 0.22); }    // hint of the lower lip
+      g.lineWidth = 5;
+      break mouth;
+    }
+    const under = bottom || top, lips = $('expr').value !== 'cat';
+    const lipTop = v => top(v) + type.lipUp * (1 - v * v) * (1 - 0.35 * Math.exp(-((v / 0.2) ** 2)));   // cupid's bow
+    const lipEnd = v => under(v) - type.lipLow * Math.max(0, 1 - v * v) ** 0.8;
+    if (lips) {
+      band(lipTop, top, type.tint + 0.15);                  // upper lip is darker: it faces down
+      band(under, lipEnd, type.tint * 0.65);
+      g.lineWidth = 3; edge(lipTop); edge(lipEnd, -0.8, 0.8);
+    }
+    if (bottom) {
+      band(top, bottom, 0.85, '#5c1a2e');                                                    // inside of the mouth
+      if ($('expr').value !== 'surprised') band(top, v => Math.max(bottom(v), top(v) - 0.045 * (1 - v * v)), 1, '#ffffff');   // teeth
+      if ($('expr').value !== 'surprised') { g.lineWidth = 3; edge(v => Math.max(bottom(v), top(v) - 0.045 * (1 - v * v)), -0.85, 0.85); }
+      band(v => Math.min(top(v), bottom(v) + 0.06 * Math.max(0, 1 - (v / 0.65) ** 2)), bottom, 1, '#f06595');   // tongue
+      g.lineWidth = 5; edge(bottom);
+    }
+    g.lineWidth = 7; edge(top);
+    g.lineWidth = 4;
+    for (const side of [-1, 1]) line([at(side * 1.05, top(side) + 0.018), at(side * 0.96, top(side) - 0.012)], true);   // corners
+    if (lips) {                                             // shadow under the lower lip, small shine on it
+      edge(v => lipEnd(0) - 0.045 - 0.012 * (1 - (v / 0.45) ** 2), -0.45, 0.45);
+      g.strokeStyle = '#ffffff'; g.lineWidth = 5; edge(v => under(v) - type.lipLow * 0.45, -0.28, -0.02);
+      g.strokeStyle = PARTS.mouth[1];
+    }
+    g.lineWidth = 5;
+  }
+  if (before && STEPS[step][3] && STEPS[step][3] !== 'compare') {   // where each head's lines go, against the neutral ones
+    const real = [-0.23, -0.7, -0.94, -1.4], mine = type.eyeY ? [type.eyeY, type.noseY, type.mouthY, type.chinY] : [-0.23, -0.7, -0.94, -0.9 - 0.5 * type.chin];
+    ['eyes', 'nose', 'mouth', 'chin'].forEach((name, i) => {
+      for (const [y, colour, dash] of [[real[i], '#868e96', [10, 10]], [mine[i], '#0b7285', []]]) {
+        const a = flat(rot([-0.55, y, 0.85], ...ang)), b = flat(rot([0.55, y, 0.85], ...ang));
+        g.strokeStyle = g.fillStyle = colour; g.lineWidth = 3; g.setLineDash(dash);
+        g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.setLineDash([]);
+        if (!dash.length) {
+          const end = a[0] > b[0] ? a : b;          // label past the right-hand end
+          g.font = 'bold 28px system-ui';
+          g.fillText(`${name} ${(-y).toFixed(2)} R`, end[0] + 24, end[1] + 10);
+        }
+      }
+    });
+  }
+  if (before && STEPS[step][3] === 'compare' && !composing) compare();
+  if (!before) drawHair(ang, flat);
+}
+
+for (const el of document.querySelectorAll('input, select')) el.oninput = draw;
+$('type').oninput = () => {
+  $('mouthStyle').value = $('type').value.startsWith('anime') ? 'line' : 'real';
+  const wanted = { animeWoman: 'cat', animeMan: 'calm' }[$('type').value];
+  if (wanted) $('eyeStyle').value = wanted;
+  else if (TYPES[$('type').value].sex || $('type').value === 'neutral') $('eyeStyle').value = 'real';
+  draw();
+};
+$('zoomReset').onclick = () => { $('zoom').value = 100; draw(); };
+$('reset').onclick = () => { for (const id of IDS) $(id).value = 0; $('open').value = 100; $('zoom').value = 100; $('gazeX').value = $('gazeY').value = 0; $('expr').value = 'neutral'; $('type').value = 'neutral'; $('stance').value = 'relaxed'; $('hair').value = 'none'; $('eyeStyle').value = 'real'; $('eyeAct').value = 'normal'; $('mouthStyle').value = 'real'; draw(); };
+cv.onpointerdown = e => cv.setPointerCapture(e.pointerId);
+cv.onpointermove = e => {
+  if (!cv.hasPointerCapture(e.pointerId)) return;
+  $('yaw').value = +$('yaw').value + e.movementX / 2;
+  $('up').value = +$('up').value - e.movementY / 2;
+  draw();
+};
+$('save').onclick = () => {
+  const a = document.createElement('a');
+  a.download = `head_turn${$('yaw').value}_up${$('up').value}_tilt${$('roll').value}_body${$('body').value}.png`;
+  a.href = cv.toDataURL('image/png');
+  a.click();
+};
+$('toTorso').onclick = () => {               // carry the current settings across
+  const settings = new URLSearchParams();
+  for (const el of document.querySelectorAll('input, select'))
+    settings.set(el.id, el.type === 'checkbox' ? +el.checked : el.value);
+  $('toTorso').href = 'torso-guide.html#' + settings;
+};
+$('build').onclick = () => {
+  if (before) return stopBuilding();
+  before = { mouthStyle: $('mouthStyle').value, eyeStyle: $('eyeStyle').value, type: $('type').value, yaw: $('yaw').value, up: $('up').value, playing: true, parts: Object.keys(PARTS).map(id => ['show-' + id, $('show-' + id).checked]) };
+  if (Math.abs(+$('yaw').value) < 15) $('yaw').value = 35;        // the side plane needs a turned head
+  if (Math.abs(+$('up').value) < 10) $('up').value = -15;          // and a little tip, or the brow line is just flat
+  $('type').value = 'neutral';                               // the lesson measurements are for the neutral head
+  $('build').textContent = '■ Stop and go back';
+  $('stepBack').hidden = $('stepNext').hidden = false;
+  showStep(0);
+};
+$('stepBack').onclick = () => { before.playing = false; showStep(step - 1); };
+$('stepNext').onclick = () => { before.playing = false; showStep(step + 1); };
+draw();
+</script>

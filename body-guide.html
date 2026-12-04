@@ -1,0 +1,492 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Body guide</title>
+<style>
+  body { font: 15px system-ui, sans-serif; margin: 16px; background: #fff; color: #222 }
+  canvas { border: 1px solid #ccc; max-width: 100%; max-height: 76vh; touch-action: none; cursor: grab }
+  label { display: inline-block; margin: 0 16px 8px 0 }
+  input { vertical-align: middle }
+  button { margin-right: 4px }
+</style>
+<h3><a href="index.html">Home</a> · <a href="resources.html">Resources</a> · Body guide: drag a dot to pose, drag empty space to turn the view. <a href="head-guide.html">Head guide</a> · <a href="torso-guide.html">Torso</a> · <a href="hand-guide.html">Hand guide</a> · <a href="foot-guide.html">Foot guide</a> · <a href="light-guide.html">Light guide</a></h3>
+<div>
+  <label>View turn <input id="yaw" type="range" min="-180" max="180" value="30"></label>
+  <label>View from above / below <input id="pitch" type="range" min="-60" max="60" value="3"></label>
+  <label>Lens (perspective) <input id="lens" type="range" min="0" max="100" value="45"></label>
+  <label>Chest twist <input id="chestTwist" type="range" min="-60" max="60" value="0"></label>
+  <label>Hip twist <input id="hipTwist" type="range" min="-60" max="60" value="0"></label>
+  <label>Shoulder tilt <input id="chestTilt" type="range" min="-30" max="30" value="0"></label>
+  <label>Hip tilt <input id="hipTilt" type="range" min="-25" max="25" value="0"></label>
+  <button id="reset">Reset body and view</button>
+</div>
+<div id="parts"></div>
+<div>
+  Pose: <button data-pose="stand">Stand</button><button data-pose="tpose">T-pose</button><button data-pose="walk">Walk</button><button data-pose="sit">Sit</button><button data-pose="relaxed">Relaxed</button><button data-pose="reach">Reach</button><button data-pose="run">Run</button>
+  <button id="save">Save PNG</button>
+  <small>Shift+click a dot to point that limb toward you or away.</small>
+</div>
+<div style="margin:8px 0; padding:8px; background:#f1f3f5">
+  <b>Gesture practice:</b>
+  <select id="secs"><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option></select>
+  <button id="start">Start</button> <button id="next">Random pose</button>
+  <span id="timer" role="status">Press Start, then draw each pose in PhotoCraft.</span>
+</div>
+<canvas id="c" width="1400" height="1400"></canvas>
+<script>
+const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
+const rad = d => d * Math.PI / 180;
+const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]);
+const mul = (a, k) => a.map(v => v * k), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const len = a => Math.hypot(...a), norm = a => mul(a, 1 / (len(a) || 1)), mix = (a, b, t) => add(a, mul(sub(b, a), t));
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const turnY = ([x, y, z], a) => [x * Math.cos(a) + z * Math.sin(a), y, -x * Math.sin(a) + z * Math.cos(a)];
+const tipX = ([x, y, z], a) => [x, y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)];
+
+// joint: [parent, offset from parent]. 1 unit = 1 head height; the figure stands about 7.5 tall.
+const BASE = {
+  pelvis: [null, [0, 3.95, 0]], chest: ['pelvis', [0, 1.55, 0]], neck: ['chest', [0, 0.5, 0]], head: ['neck', [0, 0.8, 0.05]],
+};
+for (const [s, n] of [[1, 'L'], [-1, 'R']]) Object.assign(BASE, {
+  ['shoulder' + n]: ['chest', [s * 0.82, 0.22, 0]], ['elbow' + n]: ['shoulder' + n, [s * 0.18, -1.35, 0]],
+  ['wrist' + n]: ['elbow' + n, [s * 0.08, -1.12, 0.05]], ['hand' + n]: ['wrist' + n, [0, -0.6, 0.05]],
+  ['hip' + n]: ['pelvis', [s * 0.45, -0.15, 0]], ['knee' + n]: ['hip' + n, [s * 0.03, -1.8, 0.03]],
+  ['ankle' + n]: ['knee' + n, [0, -1.75, -0.05]], ['toe' + n]: ['ankle' + n, [s * 0.05, -0.22, 0.65]],
+});
+const FIXED = ['neck', 'shoulderL', 'shoulderR', 'hipL', 'hipR'];   // move with the torso, not draggable
+let bones, root;
+
+// poses give a new direction [x, y, z] for a bone; its length stays the same
+const POSES = {
+  stand: {},
+  tpose: { elbowL: [1, 0, 0], wristL: [1, 0, 0], handL: [1, 0, 0], elbowR: [-1, 0, 0], wristR: [-1, 0, 0], handR: [-1, 0, 0] },
+  walk: { kneeL: [0, -1, 0.45], ankleL: [0, -1, 0.15], kneeR: [0, -1, -0.35], ankleR: [0, -1, -0.65],
+          elbowL: [0.12, -1, -0.45], wristL: [0.05, -1, -0.1], elbowR: [-0.12, -1, 0.45], wristR: [0, -0.7, 0.8] },
+  relaxed: { chest: [-0.12, 1, 0], head: [0.15, 1, 0.1], kneeL: [-0.04, -1, 0], ankleL: [-0.06, -1, 0],
+             kneeR: [-0.22, -1, 0.2], ankleR: [-0.12, -1, -0.15], elbowL: [0.45, -1, 0], wristL: [-0.75, -0.65, -0.05], handL: [-0.45, -0.9, 0.1],
+             chestTilt: 12, hipTilt: -10 },
+  reach: { chest: [0.25, 1, 0.1], head: [0.1, 1, 0], elbowL: [0.5, 1, 0.1], wristL: [0.25, 1, 0.1], handL: [0.1, 1, 0],
+           elbowR: [-0.6, -0.8, -0.2], wristR: [-0.4, -0.9, 0], kneeR: [-0.4, -1, 0], ankleR: [-0.3, -1, -0.1], chestTilt: 18, hipTilt: -8 },
+  run: { chest: [0, 1, 0.3], kneeL: [0, -0.6, 0.8], ankleL: [0, -1, 0.05], kneeR: [0, -0.9, -0.45], ankleR: [0, -0.4, -0.92],
+         elbowL: [0.12, -0.8, -0.6], wristL: [0, -0.3, 0.95], elbowR: [-0.12, -0.8, 0.6], wristR: [0.1, 0.65, 0.75] },
+  sit: { kneeL: [0.12, -0.05, 1], ankleL: [0, -1, 0], kneeR: [-0.12, -0.05, 1], ankleR: [0, -1, 0],
+         elbowL: [0.15, -1, 0.15], wristL: [-0.05, -0.35, 1], elbowR: [-0.15, -1, 0.15], wristR: [0.05, -0.35, 1] },
+};
+function setPose(name) {
+  bones = {};
+  for (const [j, [, v]] of Object.entries(BASE)) bones[j] = POSES[name][j] ? mul(norm(POSES[name][j]), len(v)) : [...v];
+  for (const n of ['L', 'R']) {
+    if (!POSES[name]['hand' + n]) bones['hand' + n] = mul(norm(bones['wrist' + n]), len(BASE['hand' + n][1]));
+    if (!POSES[name]['toe' + n] && name !== 'stand') bones['toe' + n] = lean(BASE['toe' + n][1], mul(bones['ankle' + n], -1));
+  }
+  for (const id of ['chestTilt', 'hipTilt']) $(id).value = POSES[name][id] || 0;
+  for (const id of ['chestTwist', 'hipTwist']) $(id).value = 0;
+  root = name === 'sit' ? [0, 2.25, 0] : [...BASE.pelvis[1]];
+  if (name !== 'sit') {                                  // drop or lift the figure so the lowest foot is on the floor
+    const { P } = solve();
+    root = add(root, [0, 0.14 - Math.min(P.ankleL[1] - 0.12, P.toeL[1], P.ankleR[1] - 0.12, P.toeR[1]), 0]);
+  }
+}
+
+// rotate v by the rotation that takes "straight up" to the direction d
+function lean(v, d) {
+  const u = norm(d), axis = cross([0, 1, 0], u), s = len(axis), c = u[1];
+  if (s < 1e-6) return c > 0 ? v : [v[0], -v[1], -v[2]];
+  const k = mul(axis, 1 / s);
+  return add(add(mul(v, c), mul(cross(k, v), s)), mul(k, dot(k, v) * (1 - c)));
+}
+
+// world position of every joint, plus the chest and hip frames
+function solve() {
+  const P = { pelvis: root };
+  const ct = rad(+$('chestTwist').value), ht = rad(+$('hipTwist').value);
+  const roll = ([x, y, z], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z];
+  const cr = rad(+$('chestTilt').value), hr = rad(+$('hipTilt').value);
+  const chestFrame = v => lean(turnY(roll(v, cr), ct), bones.chest), hipFrame = v => turnY(roll(v, hr), ht);
+  for (const [j, [parent]] of Object.entries(BASE)) {
+    if (!parent) continue;
+    let v = bones[j];
+    if (j === 'neck' || j.startsWith('shoulder')) v = chestFrame(v);
+    if (j.startsWith('hip')) v = hipFrame(v);
+    P[j] = add(P[parent], v);
+  }
+  const frame = f => ({ x: f([1, 0, 0]), y: f([0, 1, 0]), z: f([0, 0, 1]) });
+  return { P, chest: frame(chestFrame), hips: frame(hipFrame) };
+}
+
+// camera
+const CENTRE = [0, 3.7, 0], S = 150, CX = 700, CY = 720;
+const camera = () => ({ yaw: rad(+$('yaw').value), pitch: rad(+$('pitch').value), d: 60 - 0.52 * +$('lens').value });
+const view = p => { const c = camera(); return tipX(turnY(sub(p, CENTRE), c.yaw), c.pitch); };
+const unview = v => { const c = camera(); return add(turnY(tipX(v, -c.pitch), -c.yaw), CENTRE); };
+const project = ([x, y, z]) => { const { d } = camera(), f = d / (d - z); return [CX + S * x * f, CY - S * y * f]; };
+const screen = p => project(view(p));
+
+function path(points, dash = [], close = false) {   // points are screen positions
+  g.beginPath();
+  points.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p));
+  if (close) g.closePath();
+  g.setLineDash(dash); g.stroke(); g.setLineDash([]);
+}
+const line3 = (a, b, dash) => path([screen(a), screen(b)], dash);
+const style = (colour, width = 3, alpha = 1) => { g.strokeStyle = g.fillStyle = colour; g.lineWidth = width; g.globalAlpha = alpha; };
+
+// circle around point c, square to the axis; the half facing away is dashed
+function ring(c, axis, r) {
+  const a = norm(axis), u = norm(cross(a, Math.abs(a[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), w = cross(a, u);
+  const pts = [...Array(49).keys()].map(i => add(c, add(mul(u, r * Math.cos(i / 24 * Math.PI)), mul(w, r * Math.sin(i / 24 * Math.PI)))));
+  const depth = view(c)[2];
+  for (let i = 0; i < 48; i++) line3(pts[i], pts[i + 1], view(pts[i])[2] < depth - 1e-3 ? [5, 7] : []);
+  return pts.map(screen);
+}
+
+function cylinder(a, b, ra, rb) {
+  const axis = sub(b, a), A = screen(a), B = screen(b);
+  const rings = [ring(a, axis, ra), ring(mix(a, b, 0.5), axis, (ra + rb) / 2), ring(b, axis, rb)];
+  const dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy);
+  if (l < 1) return;                                    // seen end-on: the rings say it all
+  const side = p => -dy * p[0] + dx * p[1];             // how far a point lies to one side of the axis
+  for (const k of [1, -1]) {
+    const edge = r => r.reduce((best, p) => k * side(p) > k * side(best) ? p : best);
+    path([edge(rings[0]), edge(rings[2])]);
+  }
+}
+
+// box standing on the frame: width (x), depth (z), from point a to point b
+function box(a, b, f, wa, wb, depth) {
+  const corner = (p, w, sx, sz) => add(p, add(mul(f.x, sx * w / 2), mul(f.z, sz * depth / 2)));
+  const order = [[-1, 1], [1, 1], [1, -1], [-1, -1]];
+  const low = order.map(([x, z]) => corner(a, wa, x, z)), high = order.map(([x, z]) => corner(b, wb, x, z));
+  for (let i = 0; i < 4; i++) { line3(low[i], low[(i + 1) % 4]); line3(high[i], high[(i + 1) % 4]); line3(low[i], high[i]); }
+  g.globalAlpha = 0.12;                                 // shade the front face so you can tell it from the back
+  path([low[0], low[1], high[1], high[0]].map(screen), [], true); g.fill();
+  g.globalAlpha = 1;
+  line3(mix(low[0], low[1], 0.5), mix(high[0], high[1], 0.5));   // centre line
+}
+
+// Muscles drawn as lines from where they start to where they attach, bowed through a middle point.
+function muscles(P, chest, hips) {
+  const at = (f, o, x, y, z) => add(o, add(mul(f.x, x), add(mul(f.y, y), mul(f.z, z))));
+  const C = (x, y, z) => at(chest, P.chest, x, y, z), H = (x, y, z) => at(hips, P.pelvis, x, y, z);
+  const labels = [];
+  const strand = (name, a, via, b, width = 3, label = false) => {
+    const A = screen(a), V = screen(via), B = screen(b);
+    style(PARTS.muscles[1], width, view(via)[2] >= view(mix(a, b, 0.5))[2] - 0.05 ? 0.95 : 0.22);   // far side is faint
+    g.beginPath(); g.moveTo(...A);
+    g.quadraticCurveTo(2 * V[0] - (A[0] + B[0]) / 2, 2 * V[1] - (A[1] + B[1]) / 2, ...B);
+    g.stroke();
+    if (label && g.globalAlpha > 0.5) labels.push([name, V]);
+  };
+  for (const [s, n] of [[1, 'L'], [-1, 'R']]) {
+    const j = k => P[k + n], L = s > 0;
+    // a point along a limb bone, pushed sideways (out), forward (fwd)
+    const limb = (a, b, frame) => (t, out, fwd) => add(mix(a, b, t), add(mul(frame.x, s * out), mul(frame.z, fwd)));
+    const arm = limb(j('shoulder'), j('elbow'), chest), fore = limb(j('elbow'), j('wrist'), chest);
+    const thigh = limb(j('hip'), j('knee'), hips), shin = limb(j('knee'), j('ankle'), hips);
+    strand('neck muscle', add(P.head, mul(chest.x, s * 0.33)), C(s * 0.2, 0.5, 0.2), C(s * 0.05, 0.25, 0.32), 4, L);
+    strand('trapezius', add(P.neck, mul(chest.x, s * 0.18)), C(s * 0.36, 0.45, -0.12), j('shoulder'), 4, L);
+    strand('collarbone', C(s * 0.05, 0.24, 0.34), C(s * 0.42, 0.3, 0.32), j('shoulder'), 3, false);
+    strand('chest', C(s * 0.07, 0.15, 0.38), C(s * 0.42, 0.12, 0.45), arm(0.3, 0, 0.1), 4, L);
+    strand('chest', C(s * 0.07, -0.42, 0.4), C(s * 0.5, -0.42, 0.45), arm(0.3, 0, 0.1), 4);
+    strand('shoulder (deltoid)', C(s * 0.5, 0.3, 0.3), arm(0.12, 0.1, 0.2), arm(0.45, 0.14, 0), 4, L);
+    strand('deltoid', j('shoulder'), arm(0.12, 0.28, 0), arm(0.45, 0.14, 0), 4);
+    strand('deltoid', C(s * 0.62, 0.22, -0.2), arm(0.12, 0.1, -0.22), arm(0.45, 0.14, 0), 4);
+    strand('biceps', arm(0.2, 0, 0.12), arm(0.62, 0.02, 0.25), arm(0.98, 0, 0.08), 4, L);
+    strand('biceps', arm(0.3, -0.06, 0.08), arm(0.62, -0.13, 0.12), arm(0.98, 0, 0.08));
+    strand('triceps', arm(0.2, 0.08, -0.14), arm(0.55, 0.08, -0.27), arm(1, 0, -0.08), 4, !L);
+    strand('forearm', arm(0.88, 0.14, 0), fore(0.22, 0.2, 0.03), fore(0.95, 0.07, 0), 3, L);
+    strand('forearm', arm(0.92, -0.13, 0), fore(0.28, -0.16, 0.06), fore(0.95, -0.05, 0.02));
+    strand('lat (back)', C(s * 0.68, -0.05, -0.28), C(s * 0.55, -0.8, -0.42), H(s * 0.07, 0.35, -0.36), 4, L);
+    strand('side (oblique)', C(s * 0.52, -0.75, 0.2), C(s * 0.43, -1.15, 0.2), H(s * 0.46, 0.35, 0.18), 3, !L);
+    strand('abs', C(s * 0.2, -0.5, 0.4), C(s * 0.22, -1.1, 0.4), H(s * 0.08, -0.15, 0.35), 3, !L);
+    strand('buttock', H(s * 0.1, 0.25, -0.35), H(s * 0.55, -0.1, -0.52), thigh(0.2, 0.2, -0.15), 4, L);
+    strand('thigh front (quads)', thigh(0, 0.12, 0.25), thigh(0.5, 0.06, 0.38), thigh(0.97, 0, 0.18), 4, L);
+    strand('quads', thigh(0.08, 0.28, 0), thigh(0.55, 0.32, 0.1), thigh(0.97, 0.12, 0.1));
+    strand('quads', thigh(0.5, -0.12, 0.2), thigh(0.8, -0.25, 0.18), thigh(0.97, -0.08, 0.14));
+    strand('inner thigh', H(s * 0.1, -0.3, 0.15), thigh(0.35, -0.2, 0.05), thigh(0.9, -0.14, 0), 3, !L);
+    strand('long thigh (sartorius)', H(s * 0.55, 0.12, 0.3), thigh(0.45, -0.02, 0.36), thigh(1, -0.18, 0), 2);
+    strand('hamstring', thigh(0.12, 0.08, -0.25), thigh(0.55, 0.12, -0.31), shin(0.08, 0.14, -0.1), 4, !L);
+    strand('calf', shin(0.02, 0.1, -0.08), shin(0.3, 0.17, -0.2), shin(0.62, 0, -0.14), 4, L);
+    strand('calf', shin(0.02, -0.1, -0.08), shin(0.34, -0.18, -0.19), shin(0.62, 0, -0.14), 4);
+    strand('Achilles tendon', shin(0.62, 0, -0.14), shin(0.82, 0, -0.1), shin(1, 0, -0.11), 2, !L);
+    strand('shin', shin(0.05, 0.08, 0.14), shin(0.4, 0.09, 0.16), shin(1, -0.08, 0.07), 3);
+  }
+  strand('', C(0, 0.18, 0.38), C(0, -0.7, 0.43), H(0, -0.2, 0.36), 2);                      // centre line
+  for (const t of [0.25, 0.5, 0.75]) {
+    const y = -0.5 - t;
+    strand('', C(-0.2, y, 0.4), C(0, y + 0.03, 0.43), C(0.2, y, 0.4), 2);
+  }
+  g.globalAlpha = 1;
+  if ($('show-labels').checked) {
+    g.font = '22px system-ui'; g.fillStyle = '#222';
+    const placed = [];
+    for (let [name, [x, y]] of labels.sort((a, b) => a[1][1] - b[1][1])) {
+      const w = g.measureText(name).width;
+      const hits = () => placed.some(([px, py, pw]) => Math.abs(y - py) < 24 && x < px + pw && px < x + w);
+      while (hits()) y += 24;                           // push a name down until it stops overlapping
+      placed.push([x, y, w]);
+      g.fillText(name, x + 8, y);
+    }
+  }
+}
+
+// Realistic outline: every body part is a chain of cross-sections with its own thickness.
+// Parts are painted from far to near, each covering what is behind it.
+function outline(P, chest, hips) {
+  const parts = [];
+  const circle = (c, u, w, ru, rw) => [...Array(16).keys()].map(i =>
+    add(c, add(mul(u, ru * Math.cos(i * Math.PI / 8)), mul(w, rw * Math.sin(i * Math.PI / 8)))));
+  const limb = (a, b, radii) => {
+    const axis = norm(sub(b, a));
+    const u = norm(cross(axis, Math.abs(axis[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), w = cross(axis, u);
+    parts.push(radii.map((r, i) => circle(mix(a, b, i / (radii.length - 1)), u, w, r, r)));
+  };
+  const slice = (c, u, w, wide, thick) => circle(c, u, w, wide, thick);
+  // hand: narrow wrist, flat palm, closed fingers narrowing to the tips, thumb to the front
+  const hand = (a, b, s) => {
+    const dir = norm(sub(b, a)), L = len(sub(b, a)) * 1.2;
+    let wide = sub(chest.z, mul(dir, dot(chest.z, dir)));
+    if (len(wide) < 0.1) wide = sub(chest.y, mul(dir, dot(chest.y, dir)));
+    wide = norm(wide);
+    const thin = cross(dir, wide), at = (t, w = 0) => add(add(a, mul(dir, L * t)), mul(wide, w));
+    parts.push([slice(at(0), wide, thin, 0.1, 0.07), slice(at(0.3), wide, thin, 0.17, 0.08), slice(at(0.55), wide, thin, 0.17, 0.06),
+      slice(at(0.82, -0.02), wide, thin, 0.13, 0.045), slice(at(1, -0.04), wide, thin, 0.05, 0.025)]);
+    parts.push([slice(at(0.12, 0.08), wide, thin, 0.08, 0.06), slice(at(0.36, 0.22), wide, thin, 0.065, 0.05),
+      slice(at(0.6, 0.23), wide, thin, 0.035, 0.03)]);
+  };
+  // foot: a wedge with a round heel behind the ankle, flat sole, getting wider and lower toward the toes
+  const foot = (a, toe) => {
+    const sole = sub(toe, a);
+    let down = [0, -1, 0], fwd = norm([sole[0], 0, sole[2]]);
+    if (Math.abs(sole[1]) > 0.45) { fwd = norm(sole); down = norm(sub([0, -1, 0], mul(fwd, -fwd[1]))); }   // pointed or lifted foot
+    const side = norm(cross(down, fwd)), L = len(sole);
+    const at = (t, h) => add(add(a, mul(fwd, L * t)), mul(down, h));
+    parts.push([slice(at(-0.3, 0.14), side, down, 0.1, 0.1), slice(at(-0.12, 0.1), side, down, 0.14, 0.17),
+      slice(at(0.25, 0.14), side, down, 0.15, 0.13), slice(at(0.75, 0.19), side, down, 0.2, 0.08),
+      slice(at(1.12, 0.21), side, down, 0.14, 0.05)]);
+  };
+  const section = (f, o, y, w, d) => circle(add(o, mul(f.y, y)), f.x, f.z, w, d);
+  parts.push([section(hips, P.pelvis, -0.4, 0.45, 0.3), section(hips, P.pelvis, -0.1, 0.68, 0.42),
+    section(hips, P.pelvis, 0.3, 0.55, 0.34), section(chest, P.chest, -0.95, 0.47, 0.3),
+    section(chest, P.chest, -0.5, 0.62, 0.42), section(chest, P.chest, 0, 0.76, 0.43),
+    section(chest, P.chest, 0.25, 0.72, 0.3), section(chest, P.chest, 0.45, 0.24, 0.2)]);
+  limb(P.neck, mix(P.neck, P.head, 0.75), [0.24, 0.19, 0.2]);
+  for (const n of ['L', 'R']) {
+    const j = k => P[k + n];
+    limb(j('shoulder'), j('elbow'), [0.2, 0.26, 0.2, 0.2, 0.14]);
+    limb(j('elbow'), j('wrist'), [0.15, 0.2, 0.17, 0.12, 0.09]);
+    hand(j('wrist'), j('hand'), n === 'L' ? 1 : -1);
+    limb(j('hip'), j('knee'), [0.34, 0.37, 0.31, 0.23, 0.18]);
+    limb(j('knee'), j('ankle'), [0.19, 0.25, 0.2, 0.12, 0.1]);
+    foot(j('ankle'), j('toe'));
+  }
+  const jawAt = (x, y, z) => add(P.head, add(mul(chest.x, x), add(mul(chest.y, y), mul(chest.z, z))));
+  parts.push([section(chest, P.head, 0.5, 0.04, 0.04), section(chest, P.head, 0.35, 0.32, 0.36),
+    section(chest, P.head, 0.05, 0.37, 0.43), section(chest, P.head, -0.2, 0.3, 0.36),
+    [jawAt(0.1, -0.48, 0.35), jawAt(-0.1, -0.48, 0.35), jawAt(0, -0.4, 0.05)]]);
+  const depth = rings => { const all = rings.flat(); return all.reduce((sum, p) => sum + view(p)[2], 0) / all.length; };
+  parts.sort((a, b) => depth(a) - depth(b));
+  for (const rings of parts) {
+    const shapes = rings.slice(1).map((r, i) => {
+      const shape = new Path2D();
+      hull(r.concat(rings[i]).map(screen)).forEach((p, k) => shape[k ? 'lineTo' : 'moveTo'](...p));
+      shape.closePath();
+      return shape;
+    });
+    style(PARTS.outline[1], 7);
+    for (const shape of shapes) g.stroke(shape);
+    style('#fff', 1.5);
+    for (const shape of shapes) { g.fill(shape); g.stroke(shape); }
+  }
+}
+
+function hull(pts) {                        // convex hull of 2D points
+  pts = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = list => {
+    const h = [];
+    for (const p of list) {
+      while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop();
+      h.push(p);
+    }
+    h.pop();
+    return h;
+  };
+  return half(pts).concat(half([...pts].reverse()));
+}
+
+// Gesture: the few flowing lines to put down first.
+function gesture(P) {
+  // line of action runs from the head through the torso to the foot that carries the weight (the lower one)
+  const foot = P.ankleL[1] <= P.ankleR[1] + 0.05 && Math.abs(P.ankleL[0] - P.pelvis[0]) <= Math.abs(P.ankleR[0] - P.pelvis[0]) ? 'L' : 'R';
+  const smooth = (points, colour, width) => {
+    const q = points.map(screen);
+    style(colour, width, 0.85);
+    g.beginPath(); g.moveTo(...q[0]);
+    for (let i = 1; i < q.length - 1; i++) {
+      const end = i === q.length - 2 ? q[i + 1] : [(q[i][0] + q[i + 1][0]) / 2, (q[i][1] + q[i + 1][1]) / 2];
+      g.quadraticCurveTo(...q[i], ...end);
+    }
+    g.stroke();
+  };
+  smooth([add(P.head, [0, 0.5, 0]), P.neck, P.chest, P.pelvis, P['knee' + foot], P['ankle' + foot]], '#e8007d', 14);
+  const other = foot === 'L' ? 'R' : 'L';
+  smooth([P.pelvis, P['knee' + other], P['ankle' + other]], '#f783ac', 6);
+  for (const n of ['L', 'R']) smooth([P.chest, P['shoulder' + n], P['elbow' + n], P['wrist' + n], P['hand' + n]], '#f783ac', 6);
+  for (const [a, b] of [[P.shoulderL, P.shoulderR], [P.hipL, P.hipR]]) {          // tilt of shoulders and hips
+    style('#1098ad', 6); line3(mix(a, b, -0.35), mix(a, b, 1.35));
+  }
+  g.globalAlpha = 1;
+}
+
+const PARTS = {   // name: [label, colour, on at start]
+  ground: ['Ground and horizon (perspective)', '#1c7ed6', true], frame: ['Perspective box', '#1098ad', false],
+  boxes: ['Rib cage and hip boxes', '#5f3dc4', true], cylinders: ['Cylinders', '#495057', true],
+  muscles: ['Muscles', '#a61e4d', false], labels: ['Muscle names', '#222222', false],
+  outline: ['Body outline', '#212529', false], gesture: ['Gesture lines', '#e8007d', false], skeleton: ['Skeleton and dots', '#e8590c', true],
+};
+for (const [id, [label, colour, checked]] of Object.entries(PARTS))
+  $('parts').insertAdjacentHTML('beforeend',
+    `<label style="color:${colour}"><input type="checkbox" id="show-${id}" ${checked ? 'checked' : ''}> ${label}</label>`);
+const on = id => { style(PARTS[id][1]); return $('show-' + id).checked; };
+
+function draw() {
+  const { P, chest, hips } = solve();
+  g.clearRect(0, 0, cv.width, cv.height);               // transparent, so the PNG overlays a drawing
+  g.lineCap = g.lineJoin = 'round';
+
+  if (on('ground')) {
+    style('#1c7ed6', 1.5, 0.45);
+    for (let i = -4; i <= 4; i++) { line3([i, 0, -4], [i, 0, 4]); line3([-4, 0, i], [4, 0, i]); }
+    const { pitch, d } = camera(), y = CY - S * d * Math.tan(pitch);      // eye level
+    style('#000', 2, 0.7); path([[0, y], [cv.width, y]], [14, 10]);
+    g.font = '24px system-ui'; g.fillText('horizon', 12, y - 8);
+    g.globalAlpha = 1;
+  }
+  if (on('frame')) {
+    style(PARTS.frame[1], 1.5, 0.7);
+    const all = Object.values(P), lo = [0, 1, 2].map(i => Math.min(...all.map(p => p[i])) - 0.3);
+    const hi = [0, 1, 2].map(i => Math.max(...all.map(p => p[i])) + 0.3);
+    const c = n => [n & 1 ? hi[0] : lo[0], n & 2 ? hi[1] : lo[1], n & 4 ? hi[2] : lo[2]];
+    for (let n = 0; n < 8; n++) for (const bit of [1, 2, 4]) if (!(n & bit)) line3(c(n), c(n | bit));
+    g.globalAlpha = 1;
+  }
+  if (on('outline')) outline(P, chest, hips);
+  if (on('boxes')) {
+    box(add(P.chest, mul(norm(bones.chest), -0.8)), add(P.chest, mul(norm(bones.chest), 0.35)), chest, 1.0, 1.4, 0.75);
+    box(add(P.pelvis, [0, -0.3, 0]), add(P.pelvis, [0, 0.35, 0]), hips, 1.05, 0.95, 0.65);
+  }
+  if (on('cylinders')) {
+    cylinder(P.neck, mix(P.neck, P.head, 0.6), 0.22, 0.2);
+    ring(P.head, chest.y, 0.45); ring(P.head, chest.x, 0.45);
+    const H = screen(P.head), { d } = camera();
+    g.beginPath(); g.arc(...H, 0.45 * S * d / (d - view(P.head)[2]), 0, 2 * Math.PI); g.stroke();
+    line3(P.head, add(P.head, mul(chest.z, 0.7)));       // nose direction
+    cylinder(mix(P.pelvis, P.chest, 0.2), mix(P.pelvis, P.chest, 0.5), 0.38, 0.4);       // waist
+    for (const n of ['L', 'R']) {
+      const j = k => P[k + n];
+      cylinder(j('shoulder'), j('elbow'), 0.23, 0.17); cylinder(j('elbow'), j('wrist'), 0.18, 0.1);
+      cylinder(j('wrist'), j('hand'), 0.13, 0.08);
+      cylinder(j('hip'), j('knee'), 0.36, 0.22); cylinder(j('knee'), j('ankle'), 0.23, 0.12);
+      cylinder(j('ankle'), j('toe'), 0.15, 0.09);
+    }
+  }
+  if (on('muscles')) muscles(P, chest, hips);
+  if (on('gesture')) gesture(P);
+  if (on('skeleton')) {
+    style(PARTS.skeleton[1], 3);
+    for (const [j, [parent]] of Object.entries(BASE)) if (parent) line3(P[parent], P[j]);
+    for (const j of Object.keys(BASE)) if (!FIXED.includes(j)) {
+      g.beginPath(); g.arc(...screen(P[j]), j === 'pelvis' ? 14 : 10, 0, 2 * Math.PI); g.fill();
+    }
+  }
+}
+
+// point joint j at screen position s, keeping the bone length
+function aim(j, s, flip) {
+  const { P } = solve();
+  const from = view(P[BASE[j][0]]), old = sub(view(P[j]), from), L = len(bones[j]), { d } = camera();
+  const f = d / (d - view(P[j])[2]);
+  let x = (s[0] - CX) / (S * f) - from[0], y = (CY - s[1]) / (S * f) - from[1];
+  const h = Math.hypot(x, y);
+  if (h > L) { x *= L / h; y *= L / h; }
+  const z = Math.sqrt(Math.max(0, L * L - x * x - y * y)) * (old[2] < 0 ? -1 : 1) * (flip ? -1 : 1);
+  bones[j] = sub(unview(add(from, [x, y, z])), unview(from));
+}
+
+let grabbed = null;
+const pointer = e => {
+  const r = cv.getBoundingClientRect();
+  return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height];
+};
+cv.onpointerdown = e => {
+  const at = pointer(e), { P } = solve();
+  const near = Object.keys(BASE).filter(j => !FIXED.includes(j))
+    .map(j => [j, Math.hypot(...screen(P[j]).map((v, i) => v - at[i]))]).sort((a, b) => a[1] - b[1])[0];
+  grabbed = near[1] < 30 ? near[0] : 'view';
+  cv.setPointerCapture(e.pointerId);
+  if (e.shiftKey && grabbed !== 'view' && grabbed !== 'pelvis') { aim(grabbed, screen(P[grabbed]), true); grabbed = null; draw(); }
+};
+cv.onpointermove = e => {
+  if (!grabbed || !cv.hasPointerCapture(e.pointerId)) return;
+  if (grabbed === 'view') {
+    $('yaw').value = +$('yaw').value + e.movementX / 2;
+    $('pitch').value = +$('pitch').value + e.movementY / 3;
+  } else if (grabbed === 'pelvis') {                    // moves the whole figure
+    const v = view(root), s = pointer(e), { d } = camera(), f = d / (d - v[2]);
+    root = unview([(s[0] - CX) / (S * f), (CY - s[1]) / (S * f), v[2]]);
+  } else aim(grabbed, pointer(e));
+  draw();
+};
+cv.onpointerup = () => grabbed = null;
+
+for (const el of document.querySelectorAll('input')) el.oninput = draw;
+for (const b of document.querySelectorAll('[data-pose]')) b.onclick = () => { setPose(b.dataset.pose); draw(); };
+$('save').onclick = () => {
+  const a = document.createElement('a');
+  a.download = 'body-guide.png';
+  a.href = cv.toDataURL('image/png');
+  a.click();
+};
+
+// random pose: a preset, slightly shaken, seen from a random side
+function randomPose() {
+  const names = Object.keys(POSES).filter(n => n !== 'tpose');
+  setPose(names[Math.floor(Math.random() * names.length)]);
+  const shake = (v, k) => mul(norm(add(norm(v), [0, 1, 2].map(() => (Math.random() - 0.5) * k))), len(v));
+  for (const j of ['chest', 'head']) bones[j] = shake(bones[j], 0.25);
+  for (const j of ['elbowL', 'elbowR', 'wristL', 'wristR']) bones[j] = shake(bones[j], 0.6);
+  $('yaw').value = Math.round(Math.random() * 200 - 100);
+  $('chestTwist').value = Math.round(Math.random() * 40 - 20);
+  draw();
+}
+const HINTS = ['1. One long line of action.', '2. Tilt of shoulders and hips, then head and rib cage.', '3. Arms and legs as flowing lines, then simple forms.'];
+let ticking = null;
+function stop() { clearInterval(ticking); ticking = null; $('start').textContent = 'Start'; $('timer').textContent = 'Stopped.'; }
+$('start').onclick = () => {
+  if (ticking) return stop();
+  const total = +$('secs').value;
+  let left = total, count = 1;
+  const show = () => $('timer').textContent = `Pose ${count}: ${left} s left. ${HINTS[Math.min(2, Math.floor((total - left) * 3 / total))]}`;
+  $('show-gesture').checked = false;           // try it yourself first, tick it afterwards to compare
+  randomPose(); show(); $('start').textContent = 'Stop';
+  ticking = setInterval(() => {
+    if (--left <= 0) { left = total; count++; randomPose(); }
+    show();
+  }, 1000);
+};
+$('next').onclick = randomPose;
+$('reset').onclick = () => {
+  for (const el of document.querySelectorAll('input[type=range]')) el.value = el.defaultValue;
+  setPose('stand'); draw();
+};
+
+setPose('stand');
+{ // self-check: aiming a joint must keep the bone length
+  const L = len(bones.elbowL);
+  aim('elbowL', [900, 500]);
+  console.assert(Math.abs(len(bones.elbowL) - L) < 1e-6, 'bone length changed');
+  console.assert(Math.abs(len(lean([1, 0, 0], [1, 1, 0])) - 1) < 1e-6, 'lean');
+  setPose('stand');
+}
+draw();
+</script>

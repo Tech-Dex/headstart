@@ -1,0 +1,231 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Light and shadow guide</title>
+<style>
+  body { font: 15px system-ui, sans-serif; margin: 16px; background: #fff; color: #222 }
+  canvas { border: 1px solid #ccc; max-width: 100%; max-height: 70vh }
+  label { display: inline-block; margin: 0 16px 8px 0 }
+  input, select { vertical-align: middle }
+</style>
+<h3><a href="index.html">Home</a> · <a href="resources.html">Resources</a> · Light and shadow on simple forms. <a href="head-guide.html">Head</a> · <a href="torso-guide.html">Torso</a> · <a href="body-guide.html">Body</a> · <a href="hand-guide.html">Hand</a> · <a href="foot-guide.html">Foot</a></h3>
+<div>
+  <label>Form <select id="form"><option value="sphere">Sphere</option><option value="box">Box</option><option value="cylinder">Cylinder</option></select></label>
+  <label>Light around <input id="around" type="range" min="-180" max="180" value="-45"></label>
+  <label>Light height <input id="height" type="range" min="5" max="90" value="45"></label>
+  <label>Turn form <input id="turn" type="range" min="-180" max="180" value="30"></label>
+  <label>Tip forward / back <input id="tip" type="range" min="-180" max="180" value="0"></label>
+  <label>Tilt sideways <input id="tilt" type="range" min="-180" max="180" value="0"></label>
+  <button id="upright">Stand upright</button>
+  <label>Values <select id="steps"><option value="0">Smooth</option><option value="2">2 (light and shadow)</option><option value="3">3</option><option value="5">5</option></select></label>
+  <label>Eye height <input id="eye" type="range" min="12" max="40" value="26"></label>
+  <label>Lens (perspective) <input id="lens" type="range" min="0" max="100" value="45"></label>
+  <label><input id="lines" type="checkbox" checked> Perspective lines</label>
+  <label><input id="axes" type="checkbox" checked> Major / minor axis (cylinder)</label>
+  <label><input id="arrow" type="checkbox" checked> Light direction</label>
+  <button id="save">Save PNG</button>
+</div>
+<canvas id="c" width="800" height="600"></canvas>
+<p><b>Practice:</b> 1. Draw the form. 2. Mark the shadow shape and fill it with one flat value (choose "2"). 3. Add the cast shadow. 4. Only then add more values.</p>
+<ul>
+  <li><b>Highlight:</b> the small brightest spot.</li>
+  <li><b>Light and halftone:</b> surfaces facing the light, darker as they turn away.</li>
+  <li><b>Terminator:</b> the edge where light stops. The darkest band on the form is often next to it (core shadow).</li>
+  <li><b>Reflected light:</b> light bouncing from the floor into the shadow. Keep it darker than the lit side.</li>
+  <li><b>Cast shadow:</b> the shadow on the floor, darkest where the form touches it.</li>
+</ul>
+<p style="padding:8px; background:#ebfbee"><b>Most important for perspective: the <span style="color:#2b8a3e">minor axis</span>.</b> It goes right through the centre of the ellipse and runs along the cylinder's own centre line. It is your easiest reference: draw that line first, and every ellipse (a wheel, a cup, an arm section) sits square across it.</p>
+<p><b>Cylinder axes:</b> <span style="color:#d6336c">major axis</span> = the longest width of an end ellipse. <span style="color:#2b8a3e">Minor axis</span> = the shortest width; it lines up (closely) with the cylinder's <span style="color:#5f3dc4">centre line</span>. Draw the centre line first, then each ellipse across it.</p>
+<script>
+const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
+const rad = d => d * Math.PI / 180;
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const at = (o, d, t) => [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t];
+const norm = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
+// the form's own x, y, z directions after tipping (about x), tilting (about z) and turning (about y)
+function axesFor(turn, tip, tilt) {
+  return [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(([x, y, z]) => {
+    [y, z] = [y * Math.cos(tip) - z * Math.sin(tip), y * Math.sin(tip) + z * Math.cos(tip)];
+    [x, y] = [x * Math.cos(tilt) - y * Math.sin(tilt), x * Math.sin(tilt) + y * Math.cos(tilt)];
+    return [x * Math.cos(turn) + z * Math.sin(turn), y, -x * Math.sin(turn) + z * Math.cos(turn)];
+  });
+}
+// height of the centre when the form rests on the floor
+function restHeight(form, [x, y, z]) {
+  if (form === 'box') return 0.8 * (Math.abs(x[1]) + Math.abs(y[1]) + Math.abs(z[1]));
+  if (form === 'cylinder') return Math.abs(y[1]) + 0.75 * Math.sqrt(Math.max(0, 1 - y[1] * y[1]));
+  return 1;
+}
+
+// each form is centred on its own origin; returns [distance, normal] or null
+const FORMS = {
+  sphere(o, d) {
+    const b = dot(o, d), h = b * b - dot(o, o) + 1;
+    if (h < 0) return null;
+    const t = -b - Math.sqrt(h);
+    return t > 1e-4 ? [t, at(o, d, t)] : null;
+  },
+  box(o, d) {                                             // half size 0.8
+    let near = -1e9, far = 1e9, axis = 0;
+    for (let i = 0; i < 3; i++) {
+      let a = (-0.8 - o[i]) / d[i], b = (0.8 - o[i]) / d[i];
+      if (a > b) [a, b] = [b, a];
+      if (a > near) { near = a; axis = i; }
+      far = Math.min(far, b);
+    }
+    if (near > far || near < 1e-4) return null;
+    const n = [0, 0, 0];
+    n[axis] = -Math.sign(d[axis]);
+    return [near, n];
+  },
+  cylinder(o, d) {                                        // radius 0.75, from y = -1 to 1
+    const r = 0.75, a = d[0] * d[0] + d[2] * d[2], b = o[0] * d[0] + o[2] * d[2], c = o[0] * o[0] + o[2] * o[2] - r * r;
+    if (a > 1e-12) {
+      const h = b * b - a * c;
+      if (h < 0) return null;
+      const t = (-b - Math.sqrt(h)) / a, y = o[1] + d[1] * t;
+      if (t > 1e-4 && Math.abs(y) <= 1) return [t, norm([o[0] + d[0] * t, 0, o[2] + d[2] * t])];
+    }
+    const end = d[1] > 0 ? -1 : 1, t = (end - o[1]) / d[1], x = o[0] + d[0] * t, z = o[2] + d[2] * t;
+    return t > 1e-4 && x * x + z * z <= r * r ? [t, [0, end, 0]] : null;
+  },
+};
+console.assert(Math.abs(FORMS.sphere([0, 0, 5], [0, 0, -1])[0] - 4) < 1e-9, 'sphere hit');
+console.assert(Math.abs(FORMS.box([0.01, 0, 5], [1e-9, 1e-9, -1])[0] - 4.2) < 1e-6, 'box hit');
+console.assert(Math.abs(FORMS.cylinder([0, 0, 5], [0, 0, -1])[0] - 4.25) < 1e-9, 'cylinder side hit');
+console.assert(FORMS.cylinder([0, -5, 0], [0, 1, 0])[1][1] === -1, 'cylinder bottom hit');
+console.assert(Math.abs(restHeight('cylinder', axesFor(0, Math.PI / 2, 0)) - 0.75) < 1e-9, 'lying cylinder rests on its side');
+
+// Level camera, so vertical lines stay vertical. The form's base stays at the same place on screen.
+function camera() {
+  const E = $('eye').value / 10, D = 14 - 0.09 * $('lens').value, f = 150 * D, cx = cv.width / 2, hy = 430 - 150 * E;
+  return { E, D, f, cx, hy, screen: ([x, y, z]) => [cx + x * f / (D - z), hy + (E - y) * f / (D - z)] };
+}
+const clamp = v => Math.max(0, Math.min(1, v));
+const small = document.createElement('canvas');
+
+// quick: quarter of the pixels and a hard shadow, used while a slider is moving
+function draw(quick) {
+  const q = quick ? 2 : 1, W = cv.width / q, H = cv.height / q;
+  const form = $('form').value, shape = FORMS[form], round = form === 'sphere';
+  const axes = round ? axesFor(0, 0, 0) : axesFor(rad(+$('turn').value), rad(+$('tip').value), rad(+$('tilt').value));
+  const centre = [0, restHeight(form, axes), 0];
+  const toLocal = v => axes.map(a => dot(v, a));
+  const toWorld = v => [0, 1, 2].map(i => axes[0][i] * v[0] + axes[1][i] * v[1] + axes[2][i] * v[2]);
+  const a = rad(+$('around').value), h = rad(+$('height').value), steps = +$('steps').value;
+  for (const id of ['turn', 'tip', 'tilt', 'upright']) $(id).disabled = round;
+  const light = [Math.sin(a) * Math.cos(h), Math.sin(h), Math.cos(a) * Math.cos(h)];
+  const hit = (o, d) => {
+    const found = shape(toLocal([o[0], o[1] - centre[1], o[2]]), toLocal(d));
+    return found && [found[0], toWorld(found[1])];
+  };
+  // several slightly different light directions give the cast shadow a soft edge
+  const lamps = [[0, 0, 0]];
+  if (!steps && !quick) for (let k = 0; k < 28; k++) {              // evenly spread over a small disc
+    const r = 0.055 * Math.sqrt((k + 0.5) / 28), t = k * 2.39996;
+    lamps.push([r * Math.cos(t), r * Math.sin(t), r * Math.sin(t + 1.57)]);
+  }
+  const suns = lamps.map(o => norm([light[0] + o[0], light[1] + o[1], light[2] + o[2]]));
+  const { E, D, f, cx, hy, screen } = camera();
+  const img = g.createImageData(W, H), onForm = new Uint8Array(W * H), eye = [0, E, D];
+  const flat = v => steps ? (Math.min(steps - 1, Math.floor(v * steps)) + 0.5) / steps : v;
+  for (let row = 0; row < H; row++) for (let col = 0; col < W; col++) {
+    const i = col * q, j = row * q, k = row * W + col;
+    const d = norm([(i - cx) / f, (hy - j) / f, -1]), found = hit(eye, d);
+    let value = 0.97;                                                   // sky
+    if (found) {
+      onForm[k] = 1;
+      const [t, n] = found, facing = dot(n, light), p = at(eye, d, t);
+      const shine = Math.max(0, dot(n, norm([light[0] - d[0], light[1] - d[1], light[2] - d[2]]))) ** 60;
+      // light bounced up from the floor: only on surfaces facing down or sideways, stronger near the floor
+      const bounce = 0.17 * clamp(0.5 - n[1]) * clamp(1.4 - p[1] * 0.7) * clamp(-facing * 3);
+      value = facing > 0 ? 0.2 + 0.68 * facing ** 0.8 + 0.25 * shine : 0.2 + bounce - 0.04 * clamp(1 + facing * 4);
+      if (steps === 2) value = facing > 0 ? 0.75 : 0.25;
+      else if (steps) value = flat(facing > 0 ? value : 0.25);   // one flat tone for the whole shadow side
+    } else if (d[1] < -1e-6) {                                          // floor
+      const p = at(eye, d, -E / d[1]), start = [p[0], 0.001, p[2]];
+      // only test shadow rays that pass near the form (a ball of radius 1.45 around it, wider with distance)
+      const to = [start[0], start[1] - centre[1], start[2]], b = dot(to, light), reach = 1.45 + 0.07 * Math.max(0, -b);
+      const covered = dot(to, to) - b * b > reach * reach ? 0 : suns.filter(sun => hit(start, sun)).length / suns.length;
+      const lit = 0.62 + 0.2 * light[1], near = clamp((Math.hypot(p[0], p[2]) - 0.7) / 1.2);
+      const shade = steps ? 0.3 : 0.22 + 0.2 * near;
+      value = lit + (shade - lit) * covered;
+      if (steps === 2) value = covered ? 0.25 : 0.88;
+      else if (steps) value = covered ? flat(0.3) : flat(0.9);
+      value += (0.97 - value) * clamp(1 - (j - hy) / 220) ** 2;          // fades toward the horizon
+    }
+    img.data[4 * k] = img.data[4 * k + 1] = img.data[4 * k + 2] = clamp(value) * 255;
+    img.data[4 * k + 3] = 255;
+  }
+  for (let k = W; k < onForm.length - W; k++)             // thin line around the form
+    if (onForm[k] && !(onForm[k - 1] && onForm[k + 1] && onForm[k - W] && onForm[k + W]))
+      img.data.set([40, 40, 40], 4 * k);
+  small.width = W; small.height = H;
+  small.getContext('2d').putImageData(img, 0, 0);
+  g.drawImage(small, 0, 0, cv.width, cv.height);
+
+  const line = (a, b, colour, dash = []) => {
+    g.strokeStyle = colour; g.lineWidth = 1.5; g.setLineDash(dash);
+    g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.setLineDash([]);
+  };
+  if ($('lines').checked) {
+    line([0, hy], [cv.width, hy], '#c92a2a', [10, 8]);
+    g.font = '16px system-ui'; g.fillStyle = '#c92a2a';
+    g.fillText(hy > 0 ? 'horizon = eye level' : 'horizon is above the picture', 10, Math.max(18, hy - 6));
+    const place = v => toWorld(v).map((x, i) => x + centre[i]);        // form coordinates to the scene
+    const ring = y => [...Array(360).keys()].map(k => {
+      const r = round ? 1 : 0.75;
+      return screen(place([r * Math.cos(rad(k)), y, r * Math.sin(rad(k))]));
+    });
+    const loop = (pts, colour, dash) => pts.forEach((q, k) => line(q, pts[(k + 1) % pts.length], colour, dash));
+    if (round) loop(ring(0), '#1c7ed6');
+    else {                  // the box (or the box around the cylinder), edges continued to their vanishing points
+      const half = form === 'box' ? [0.8, 0.8, 0.8] : [0.75, 1, 0.75];
+      ['#1c7ed6', '#2b8a3e', '#e8590c'].forEach((colour, axis) => {
+        const v = axes[axis], u = (axis + 1) % 3, w = (axis + 2) % 3;
+        const vp = Math.abs(v[2]) > 0.02 ? [cx - f * v[0] / v[2], hy + f * v[1] / v[2]] : null;
+        for (const su of [-1, 1]) for (const sw of [-1, 1]) {
+          const ends = [-1, 1].map(sa => { const c = [0, 0, 0]; c[axis] = sa * half[axis]; c[u] = su * half[u]; c[w] = sw * half[w]; return place(c); });
+          if (ends[0][2] < ends[1][2]) ends.reverse();
+          const [near, far] = ends.map(screen);
+          if (form === 'cylinder') line(near, far, '#868e96');
+          line(far, vp || [far[0] + (far[0] - near[0]) * 3, far[1] + (far[1] - near[1]) * 3], colour, [4, 6]);
+        }
+      });
+    }
+    if (form === 'cylinder') for (const y of [-1, 0, 1]) loop(ring(y), '#1c7ed6');
+  }
+  if ($('axes').checked && form === 'cylinder') {
+    const place = v => screen(toWorld(v).map((x, i) => x + centre[i]));
+    line(place([0, -1.6, 0]), place([0, 1.6, 0]), '#5f3dc4', [12, 4, 2, 4]);
+    for (const y of [-1, 1]) {
+      const pts = [...Array(360).keys()].map(k => place([0.75 * Math.cos(rad(k)), y, 0.75 * Math.sin(rad(k))]));
+      const mid = [0, 1].map(i => (Math.min(...pts.map(p => p[i])) + Math.max(...pts.map(p => p[i]))) / 2);
+      const radius = p => Math.hypot(p[0] - mid[0], p[1] - mid[1]);
+      const far = pts.reduce((a, b) => radius(b) > radius(a) ? b : a), short = Math.min(...pts.map(radius));
+      const major = [far[0] - mid[0], far[1] - mid[1]], minor = [-major[1], major[0]].map(v => v * short / radius(far));
+      for (const [v, colour] of [[major, '#d6336c'], [minor, '#2b8a3e']])
+        line([mid[0] - v[0], mid[1] - v[1]], [mid[0] + v[0], mid[1] + v[1]], colour);
+    }
+  }
+  if ($('arrow').checked) {                     // arrow pointing from the light toward the form
+    const from = screen([light[0] * 1.7, centre[1] + light[1] * 1.7, light[2] * 1.7]), to = screen([light[0] * 1.35, centre[1] + light[1] * 1.35, light[2] * 1.35]);
+    line(from, to, '#f08c00');
+    const t = Math.atan2(to[1] - from[1], to[0] - from[0]);
+    for (const s of [-0.5, 0.5]) line(to, [to[0] - 12 * Math.cos(t + s), to[1] - 12 * Math.sin(t + s)], '#f08c00');
+    g.fillStyle = '#f08c00'; g.beginPath(); g.arc(...from, 9, 0, 2 * Math.PI); g.fill();
+  }
+}
+// at most one quick render per screen frame while moving; full quality when you let go
+let waiting = false;
+for (const el of document.querySelectorAll('input, select')) {
+  el.oninput = () => {
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(() => { if (waiting) { waiting = false; draw(true); } });
+  };
+  el.onchange = () => { waiting = false; draw(); };
+}
+$('upright').onclick = () => { for (const id of ['turn', 'tip', 'tilt']) $(id).value = $(id).defaultValue; draw(); };
+$('save').onclick = () => { const a = document.createElement('a'); a.download = 'light-guide.png'; a.href = cv.toDataURL(); a.click(); };
+draw();
+</script>

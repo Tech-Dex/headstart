@@ -1,0 +1,261 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Hand guide</title>
+<style>
+  body { font: 15px system-ui, sans-serif; margin: 16px; background: #fff; color: #222 }
+  canvas { border: 1px solid #ccc; max-width: 100%; max-height: 72vh; touch-action: none; cursor: grab }
+  label { display: inline-block; margin: 0 16px 8px 0 }
+  input { vertical-align: middle }
+  button { margin-right: 4px }
+</style>
+<h3><a href="index.html">Home</a> · <a href="resources.html">Resources</a> · Hand guide: drag to turn the hand. <a href="head-guide.html">Head guide</a> · <a href="torso-guide.html">Torso</a> · <a href="body-guide.html">Body guide</a> · <a href="foot-guide.html">Foot guide</a> · <a href="light-guide.html">Light guide</a></h3>
+<div>
+  <label>Turn <input id="yaw" type="range" min="-180" max="180" value="20"></label>
+  <label>Tip toward you / away <input id="pitch" type="range" min="-90" max="90" value="10"></label>
+  <label>Rotate <input id="roll" type="range" min="-180" max="180" value="0"></label>
+  <label>Lens (perspective) <input id="lens" type="range" min="0" max="100" value="45"></label>
+  <label><input id="left" type="checkbox"> Left hand</label>
+</div>
+<div>
+  <label>Thumb <input id="f0" type="range" min="0" max="100" value="10"></label>
+  <label>Index <input id="f1" type="range" min="0" max="100" value="10"></label>
+  <label>Middle <input id="f2" type="range" min="0" max="100" value="15"></label>
+  <label>Ring <input id="f3" type="range" min="0" max="100" value="20"></label>
+  <label>Little <input id="f4" type="range" min="0" max="100" value="25"></label>
+  <label>Spread <input id="spread" type="range" min="0" max="100" value="35"></label>
+</div>
+<div>
+  Pose: <button data-pose="relaxed">Relaxed</button><button data-pose="open">Open</button><button data-pose="fist">Fist</button><button data-pose="point">Point</button><button data-pose="peace">Peace</button><button data-pose="grip">Holding a cup</button><button data-pose="pinch">Pinch</button>
+  <button id="reset">Reset</button><button id="save">Save PNG</button>
+</div>
+<div id="parts"></div>
+<canvas id="c" width="1200" height="1200"></canvas>
+<script>
+const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
+const rad = d => d * Math.PI / 180;
+const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]), mul = (a, k) => a.map(v => v * k);
+const len = a => Math.hypot(...a), norm = a => mul(a, 1 / (len(a) || 1)), mix = (a, b, t) => add(a, mul(sub(b, a), t));
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+// Right hand seen from the palm side: x toward the thumb, y toward the finger tips, z out of the palm.
+// Palm length is about 1; the middle finger is about as long as the palm.
+const FINGERS = [   // knuckle position, total length, spread angle at full spread
+  { base: [0.31, 1.0, 0], length: 0.9, fan: 12 }, { base: [0.08, 1.06, 0], length: 0.98, fan: 3 },
+  { base: [-0.15, 1.01, 0], length: 0.91, fan: -7 }, { base: [-0.36, 0.9, 0], length: 0.74, fan: -19 },
+];
+const SEGMENTS = [0.45, 0.31, 0.24];   // share of a finger's length, knuckle to tip
+
+// four joint positions per finger, plus the thumb
+function skeleton(curl, spread) {
+  const fingers = FINGERS.map((f, i) => {
+    const c = curl[i + 1], fan = rad(f.fan * spread);
+    let angle = 0, p = f.base;
+    const joints = [p];
+    [85, 100, 70].forEach((bend, k) => {                        // each joint curls toward the palm
+      angle += rad(bend) * c;
+      const dir = [Math.sin(fan) * Math.cos(angle), Math.cos(fan) * Math.cos(angle), Math.sin(angle)];
+      p = add(p, mul(dir, f.length * SEGMENTS[k]));
+      joints.push(p);
+    });
+    return joints;
+  });
+  const t = curl[0], base = [0.27, 0.17, 0.06];
+  const swing = (open, shut) => norm(mix(open, shut, t));
+  const a = add(base, mul(swing([0.65 + 0.15 * spread, 0.72, 0.18], [0.2, 0.8, 0.56]), 0.55));
+  const b = add(a, mul(swing([0.45 + 0.2 * spread, 0.88, 0.12], [-0.55, 0.65, 0.5]), 0.37));
+  const c = add(b, mul(swing([0.3 + 0.2 * spread, 0.95, 0.1], [-0.95, 0.2, 0.25]), 0.28));
+  return { fingers, thumb: [base, a, b, c] };
+}
+console.assert(len(sub(skeleton([0, 0, 0, 0, 0], 0).fingers[1][3], [0.08, 2.04, 0])) < 1e-9, 'straight middle finger');
+
+const PARTS = {   // name: [label, colour, on at start]
+  persp: ['Perspective box', '#1098ad', false],
+  outline: ['Outline with overlaps', '#212529', true], final: ['Final outline (edge only)', '#1098ad', false], box: ['Palm box', '#5f3dc4', true], wedge: ['Thumb wedge', '#e8590c', true],
+  cylinders: ['Finger cylinders', '#495057', false], arcs: ['Knuckle arcs', '#1c7ed6', true],
+  joints: ['Bones and joints', '#c2255c', false], creases: ['Palm creases and tendons', '#0ca678', false],
+};
+for (const [id, [label, colour, checked]] of Object.entries(PARTS))
+  $('parts').insertAdjacentHTML('beforeend',
+    `<label style="color:${colour}"><input type="checkbox" id="show-${id}" ${checked ? 'checked' : ''}> ${label}</label>`);
+
+// camera
+function view(p) {
+  let [x, y, z] = sub(p, [0, 1, 0]);
+  if ($('left').checked) x = -x;
+  const a = rad(+$('yaw').value), b = rad(+$('pitch').value), c = rad(+$('roll').value);
+  [x, z] = [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
+  [y, z] = [y * Math.cos(b) - z * Math.sin(b), y * Math.sin(b) + z * Math.cos(b)];
+  [x, y] = [x * Math.cos(c) - y * Math.sin(c), x * Math.sin(c) + y * Math.cos(c)];
+  return [x, y, z];
+}
+const screen = p => { const [x, y, z] = view(p), d = 24 - 0.19 * $('lens').value, f = d / (d - z); return [600 + 390 * x * f, 600 - 390 * y * f]; };
+
+function path(points, dash = []) {
+  g.beginPath();
+  points.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p));
+  g.setLineDash(dash); g.stroke(); g.setLineDash([]);
+}
+const line3 = (pts, dash) => path(pts.map(screen), dash);
+const style = (colour, width) => { g.strokeStyle = g.fillStyle = colour; g.lineWidth = width; };
+
+// oval cross-section around c, square to the axis
+function section(c, axis, wide, thick) {
+  const a = norm(axis), u = norm(cross(a, Math.abs(a[2]) < 0.9 ? [0, 0, 1] : [0, 1, 0])), w = cross(a, u);
+  return [...Array(20).keys()].map(i => add(c, add(mul(u, wide * Math.cos(i * Math.PI / 10)), mul(w, thick * Math.sin(i * Math.PI / 10)))));
+}
+
+function hull(pts) {
+  pts = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = list => {
+    const h = [];
+    for (const p of list) {
+      while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop();
+      h.push(p);
+    }
+    h.pop();
+    return h;
+  };
+  return half(pts).concat(half([...pts].reverse()));
+}
+
+const palmSlab = (x, y, w, t) => section([x, y, 0], [0, 1, 0], w, t);
+
+// each part is a chain of cross-sections; far parts are painted first and nearer ones cover them
+function outline({ fingers, thumb }, edgeOnly) {
+  const parts = [[palmSlab(0, -0.25, 0.3, 0.13), palmSlab(0, 0.05, 0.34, 0.16), palmSlab(0, 0.5, 0.44, 0.13),
+    palmSlab(-0.02, 0.93, 0.46, 0.1), palmSlab(-0.02, 1.03, 0.42, 0.07)]];
+  const tube = (a, b, ra, rb) => [section(a, sub(b, a), ra, ra * 0.9), section(mix(a, b, 0.5), sub(b, a), (ra + rb) / 2 * 0.93, (ra + rb) / 2 * 0.85),
+    section(b, sub(b, a), rb, rb * 0.9), section(add(b, mul(norm(sub(b, a)), rb * 0.55)), sub(b, a), rb * 0.55, rb * 0.5)];
+  for (const j of fingers) for (let k = 0; k < 3; k++) parts.push(tube(j[k], j[k + 1], 0.115 - 0.014 * k, 0.104 - 0.014 * k));
+  parts.push(tube(thumb[0], thumb[1], 0.2, 0.14), tube(thumb[1], thumb[2], 0.14, 0.12), tube(thumb[2], thumb[3], 0.12, 0.095));
+  // soft pads between thumb and palm, and under the little finger
+  parts.push([section(thumb[0], [0, 1, 0], 0.16, 0.14), section(mix(thumb[1], fingers[0][0], 0.35), sub(thumb[1], thumb[0]), 0.09, 0.07),
+    section(thumb[1], sub(thumb[1], thumb[0]), 0.12, 0.11)]);
+  const depth = rings => { const all = rings.flat(); return all.reduce((s, p) => s + view(p)[2], 0) / all.length; };
+  parts.sort((a, b) => depth(a) - depth(b));
+  const shapesOf = rings => rings.slice(1).map((r, i) => {
+    const shape = new Path2D();
+    hull(r.concat(rings[i]).map(screen)).forEach((p, k) => shape[k ? 'lineTo' : 'moveTo'](...p));
+    shape.closePath();
+    return shape;
+  });
+  if (edgeOnly) {                  // thick stroke around every piece, then cut the insides away
+    const layer = document.createElement('canvas');
+    layer.width = cv.width; layer.height = cv.height;
+    const o = layer.getContext('2d'), all = parts.flatMap(shapesOf);
+    o.strokeStyle = PARTS.final[1]; o.lineWidth = 14; o.lineJoin = 'round';
+    for (const shape of all) o.stroke(shape);
+    o.globalCompositeOperation = 'destination-out';
+    o.lineWidth = 1.5;
+    for (const shape of all) { o.fill(shape); o.stroke(shape); }
+    g.drawImage(layer, 0, 0);
+    return;
+  }
+  for (const rings of parts) {
+    const shapes = shapesOf(rings);
+    style(PARTS.outline[1], 7);
+    for (const s of shapes) g.stroke(s);
+    style('#fff', 1.5);
+    for (const s of shapes) { g.fill(s); g.stroke(s); }
+  }
+}
+
+// box around the shape; each edge continues away from you (dashed) to show where lines converge
+function perspectiveBox(points) {
+  const lo = [0, 1, 2].map(i => Math.min(...points.map(p => p[i])) - 0.12);
+  const hi = [0, 1, 2].map(i => Math.max(...points.map(p => p[i])) + 0.12);
+  for (let axis = 0; axis < 3; axis++) for (let k = 0; k < 4; k++) {
+    const a = [0, 0, 0], u = (axis + 1) % 3, v = (axis + 2) % 3;
+    a[u] = k & 1 ? hi[u] : lo[u]; a[v] = k & 2 ? hi[v] : lo[v];
+    const b = [...a];
+    a[axis] = lo[axis]; b[axis] = hi[axis];
+    const [near, far] = view(a)[2] > view(b)[2] ? [a, b] : [b, a];
+    style(PARTS.persp[1], 2);
+    line3([near, far]);
+    style(PARTS.persp[1], 1);
+    line3([far, add(far, mul(sub(far, near), 1.2))], [6, 10]);
+  }
+}
+
+function draw() {
+  const curl = [0, 1, 2, 3, 4].map(i => $('f' + i).value / 100), spread = $('spread').value / 100;
+  const hand = skeleton(curl, spread), { fingers, thumb } = hand;
+  g.clearRect(0, 0, cv.width, cv.height);                       // transparent, so the PNG overlays a drawing
+  g.lineJoin = g.lineCap = 'round';
+  const on = id => { style(PARTS[id][1], 3); return $('show-' + id).checked; };
+
+  if ($('show-persp').checked) perspectiveBox(fingers.flat().concat(thumb, [[-0.4, -0.28, 0], [0.4, -0.28, 0]]));
+  if (on('outline')) outline(hand);
+  if (on('box')) {
+    const c = (x, y, z) => [x, y, z];
+    const low = z => [c(-0.32, 0, z), c(0.32, 0, z)], high = z => [c(-0.45, 0.9, z), c(0.42, 1.01, z)];
+    for (const z of [-0.11, 0.11]) line3([...low(z), ...high(z).reverse(), low(z)[0]], z < 0 ? [8, 8] : []);
+    for (const [x, y] of [[-0.32, 0], [0.32, 0], [-0.45, 0.9], [0.42, 1.01]]) line3([[x, y, -0.11], [x, y, 0.11]]);
+    line3([[-0.24, -0.28, 0], [-0.27, 0, 0]]); line3([[0.24, -0.28, 0], [0.27, 0, 0]]);      // wrist
+  }
+  if (on('wedge')) {
+    line3([thumb[0], thumb[1], fingers[0][0], thumb[0]]);
+    line3(thumb);
+  }
+  if (on('cylinders')) {
+    const ring = (c, axis, r) => { const s = section(c, axis, r, r); line3([...s, s[0]]); };
+    const chains = fingers.concat([thumb.slice(1)]);
+    for (const j of chains) for (let k = 0; k + 1 < j.length; k++) {
+      const a = j[k], b = j[k + 1], axis = sub(b, a), r = 0.11 - 0.012 * k;
+      ring(a, axis, r); ring(b, axis, r * 0.9);
+      const A = screen(a), B = screen(b), l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
+      const n = [-(B[1] - A[1]) / l * r * 390, (B[0] - A[0]) / l * r * 390];
+      for (const s of [1, -1]) path([[A[0] + s * n[0], A[1] + s * n[1]], [B[0] + s * n[0] * 0.9, B[1] + s * n[1] * 0.9]]);
+    }
+  }
+  if (on('arcs'))
+    for (let k = 0; k < 4; k++) {                              // knuckles, middle joints, end joints, tips
+      const pts = fingers.map(j => screen(j[k]));
+      g.beginPath(); g.moveTo(...pts[0]);
+      for (let i = 1; i < 3; i++) g.quadraticCurveTo(...pts[i], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+      g.lineTo(...pts[3]); g.setLineDash([12, 8]); g.stroke(); g.setLineDash([]);
+    }
+  if (on('final')) outline(hand, true);
+  if (on('joints'))
+    for (const j of fingers.concat([thumb])) {
+      line3([[0, -0.1, 0], j[0]]); line3(j);
+      for (const p of j) { g.beginPath(); g.arc(...screen(p), 8, 0, 2 * Math.PI); g.fill(); }
+    }
+  if (on('creases')) {
+    if (view([0, 1, 1])[2] > view([0, 1, 0])[2]) {             // palm faces you: creases
+      const z = 0.14;
+      line3([[-0.42, 0.7, z], [-0.15, 0.78, z], [0.14, 0.82, z], [0.3, 0.9, z]]);
+      line3([[-0.38, 0.55, z], [-0.05, 0.64, z], [0.2, 0.62, z], [0.36, 0.7, z]]);
+      line3([[0.34, 0.68, z], [0.1, 0.52, z], [0.01, 0.3, z], [-0.02, 0.04, z]]);       // around the thumb pad
+      line3([[-0.28, 0.0, z], [0, -0.03, z], [0.28, 0.0, z]]);
+    } else {                                                   // back of the hand: tendons
+      for (const j of fingers) line3([[j[0][0] * 0.25, 0, -0.14], add(j[0], [0, -0.05, -0.12])]);
+      line3([[0.12, 0, -0.14], add(thumb[1], [0, 0, -0.11])]);
+    }
+  }
+}
+
+const POSES = {   // thumb, index, middle, ring, little curl, then spread
+  relaxed: [10, 10, 15, 20, 25, 35], open: [0, 0, 0, 0, 0, 100], fist: [75, 100, 100, 100, 100, 0],
+  point: [70, 0, 95, 100, 100, 0], peace: [80, 0, 0, 100, 100, 70], grip: [30, 45, 48, 52, 55, 10], pinch: [45, 45, 20, 25, 30, 20],
+};
+const setPose = name => POSES[name].forEach((v, i) => $(i < 5 ? 'f' + i : 'spread').value = v);
+for (const b of document.querySelectorAll('[data-pose]')) b.onclick = () => { setPose(b.dataset.pose); draw(); };
+for (const el of document.querySelectorAll('input')) el.oninput = draw;
+$('reset').onclick = () => { for (const el of document.querySelectorAll('input[type=range]')) el.value = el.defaultValue; $('left').checked = false; draw(); };
+cv.onpointerdown = e => cv.setPointerCapture(e.pointerId);
+cv.onpointermove = e => {
+  if (!cv.hasPointerCapture(e.pointerId)) return;
+  $('yaw').value = +$('yaw').value + e.movementX / 2;
+  $('pitch').value = +$('pitch').value + e.movementY / 2;
+  draw();
+};
+$('save').onclick = () => {
+  const a = document.createElement('a');
+  a.download = 'hand-guide.png';
+  a.href = cv.toDataURL('image/png');
+  a.click();
+};
+draw();
+</script>
