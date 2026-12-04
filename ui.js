@@ -1,6 +1,6 @@
 // Shared page layout for the guides. It only MOVES the existing controls, so their ids and events keep working.
 (() => {
-  const PAGES = [['perspective', 'Perspective'], ['organic', 'Organic'], ['head', 'Head'], ['eye', 'Eyes'], ['nose', 'Nose'], ['ear', 'Ears'], ['mouth', 'Mouth'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['light', 'Light']];
+  const PAGES = [['perspective', 'Perspective'], ['organic', 'Organic'], ['cloth', 'Folds'], ['hair', 'Hair'], ['head', 'Head'], ['eye', 'Eyes'], ['nose', 'Nose'], ['ear', 'Ears'], ['mouth', 'Mouth'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['light', 'Light']];
   const FACE = ['type', 'hair', 'eyeStyle', 'eyeAct', 'browStyle', 'stance', 'gazeX', 'gazeY', 'open', 'mouthStyle', 'expr'];
   const EYE_SHAPE = ['eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl'];
   const EAR = ['earStyle', 'earSize', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim'];
@@ -8,6 +8,19 @@
   const MOUTH = ['mouthWide', 'lipUpper', 'lipLower', 'mouthBow', 'mouthCorner', 'mouthOpen'];
   // further reading shown at the bottom of each guide: links found while building it
   const SOURCES = {
+    cloth: [
+      ['Pluralsight: the 6 fold types for drawing clothing', 'https://www.pluralsight.com/blog/creative-professional/the-6-fold-types-every-illustrator-should-know-for-drawing-clothing'],
+      ['Proko: pipe folds and diaper folds', 'https://www.proko.com/course-lesson/intro-to-pipe-folds-and-diaper-folds'],
+      ['Proko: spiral folds', 'https://www.proko.com/lesson/spiral-folds'],
+      ['Proko: drawing the folds on figures', 'https://www.proko.com/course-lesson/drawing-the-folds-on-figures'],
+    ],
+    hair: [
+      ['Drawabox lesson 2: organic arrows', 'https://drawabox.com/lesson/2/organicarrows'],
+      ['Clip Studio: how to draw hair', 'https://www.clipstudio.net/how-to-draw/archives/159719'],
+      ['Tuts+: how to draw hair step by step', 'https://design.tutsplus.com/tutorials/how-to-draw-hair-step-by-step--cms-28970'],
+      ['Proko: how to draw hair', 'https://proko.com/course-lesson/how-to-draw-hair/notes'],
+      ['The Drawing Source: how to draw hair', 'https://thedrawingsource.com/how-to-draw-hair.html'],
+    ],
     nose: [
       ['Proko: how to draw a nose, anatomy and structure', 'https://www.proko.com/course-lesson/how-to-draw-a-nose-anatomy-and-structure'],
     ],
@@ -97,6 +110,8 @@
   };
   // per page: hint, then control groups as [title, ids]
   const CONFIG = {
+    cloth: ['Drag to turn the cloth. Press Play to be taught step by step.', [['Lesson', ['lesson', 'folds', 'depth', 'bend', 'reset']], ['View', ['turn', 'tilt', 'save']], ['Perspective', ['pbox', 'vps', 'lens', 'pull']], ['Show', ['helpers', 'contours', 'shade']], ['Light', ['lightAround', 'lightUp', 'values']]]],
+    hair: ['Drag to turn. Press Play to be taught step by step.', [['Lesson', ['lesson', 'length', 'wave', 'twist', 'count', 'reset']], ['View', ['turn', 'tilt', 'save']], ['Perspective', ['pbox', 'vps', 'lens', 'pull']], ['Show', ['helpers', 'contours', 'shade']], ['Light', ['lightAround', 'lightUp', 'values']]]],
     nose: ['Drag to turn and tip the head. Press Play to be taught step by step. Your head uses these nose settings.', [['Nose', [...NOSE_SHAPE, 'reset']], ['Angle', ['turn', 'tilt', 'save']], ['Perspective', ['pbox', 'vps', 'placing', 'lens', 'pull']], ['Show', ['block', 'spine', 'balls', 'contours', 'shade']], ['Light', ['lightAround', 'lightUp', 'values']]]],
     organic: ['Drag to turn the form. Press Play to be taught step by step.', [['Lesson', ['lesson', 'bend', 'wave', 'twist', 'fold', 'count', 'capTip', 'capSide', 'reset']], ['View', ['turn', 'tilt', 'save']], ['Perspective', ['pbox', 'vps', 'placing', 'lens', 'pull']], ['Show', ['spine', 'contours', 'through', 'shade']], ['Light', ['lightAround', 'lightUp', 'values']]]],
     perspective: ['Press Play to be taught step by step. Click a box to select it; drag boxes in your composition; drag to roll the round forms (12 to 14), Shift+drag to move the camera.', [['Lesson', ['lesson', 'turn', 'tilt', 'pair', 'slide', 'add', 'stack', 'remove', 'reset']], ['Light', ['shade', 'outline', 'lightAround', 'lightUp', 'values']], ['Camera', ['dragMode', 'orbit', 'pitch', 'eye', 'fov', 'out']], ['Show', ['axesShow', 'ellipses', 'planes', 'vps', 'deep', 'guides', 'hidden', 'grid', 'cone', 'save']]]],

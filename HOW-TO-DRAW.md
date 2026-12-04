@@ -403,3 +403,14 @@ On the body guide, change **View mode**:
 - Block first: top plane, two sides, bottom plane. Then ball and two wings.
 - Turned: the tip leaves the centre line and the far side thins.
 - Head up: more bottom plane, tip closer to the eyes.
+
+## Clothing folds
+
+- Find what holds the cloth first: every fold starts there or pulls toward it.
+- One point: drop. Several: pipe. Two: diaper.
+- On a limb: zigzag when pushed together, spiral when wound, half-lock inside a sharp bend.
+
+## Hair
+
+- Skull and hairline first. Flow from the crown.
+- Big shapes, then locks of unequal size, then very few strands.

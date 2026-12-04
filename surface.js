@@ -61,7 +61,7 @@ function paint(shapes, { shade, contours }) {
       if (!s.closed && !s.noRim) {                                 // the rim of a blade is part of its outline
         if (j === 0) edges.push([q[0], q[1]]);
         if (j === s.nv - 1) edges.push([q[3], q[2]]);
-        if (j === s.nv / 2) rings.push([q[0], q[1]]);              // midrib
+        if (j === s.nv / 2 && !s.noMid) rings.push([q[0], q[1]]);              // midrib
       }
       if (contours && ringRows.includes(i)) rings.push([q[0], q[3]]);
       if (contours && i === s.nu - 1 && ringRows.includes(s.nu)) rings.push([q[1], q[2]]);

@@ -1,0 +1,171 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Hair guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<div>
+  <label>Lesson <select id="lesson"><option value="arrow">1. Ribbon coming toward you</option><option value="ribbon">2. Ribbon twisting in space</option><option value="lock">3. A lock of hair</option><option value="scalp">4. Hairline and flow</option><option value="masses">5. Big shapes</option><option value="locks">6. Break into locks</option></select></label>
+  <label>Length <input id="length" type="range" min="50" max="140" value="100"></label>
+  <label>Wave <input id="wave" type="range" min="-100" max="100" value="30"></label>
+  <label>Twist the ribbon <input id="twist" type="range" min="-220" max="220" value="200"></label>
+  <label>Locks per shape <input id="count" type="range" min="2" max="5" value="3"></label>
+  <button id="reset">Reset lesson</button>
+  <label>Turn <input id="turn" type="range" min="-180" max="180" value="20"></label>
+  <label>Tip toward you <input id="tilt" type="range" min="-90" max="90" value="12"></label>
+  <label><input id="helpers" type="checkbox"> Show the building lines</label>
+  <label><input id="contours" type="checkbox" checked> Contour lines</label>
+  <label><input id="shade" type="checkbox" checked> Light and shadow</label>
+  <label>Light from left / right <input id="lightAround" type="range" min="-150" max="150" value="-45"></label>
+  <label>Light height <input id="lightUp" type="range" min="-20" max="85" value="45"></label>
+  <label>Values <select id="values"><option value="2">2: light and shadow</option><option value="3">3 values</option><option value="12">Smooth</option></select></label>
+  <label><input id="pbox" type="checkbox" checked> Perspective box</label>
+  <label><input id="vps" type="checkbox" checked> Lines to vanishing points</label>
+  <label>Lens (wider to the right) <input id="lens" type="range" min="0" max="100" value="55"></label>
+  <label>Zoom out to find the points <input id="pull" type="range" min="20" max="100" value="70"></label>
+  <button id="save">Save PNG</button>
+</div>
+<div><button id="start">▶ Play the steps</button> <button id="back" hidden>◀ Back</button> <button id="next" hidden>Next ▶</button> <button id="stop" hidden>✕ Close lesson</button> <span id="say" role="status"></span></div>
+<canvas id="c" width="1200" height="900"></canvas>
+<p id="explain" style="white-space:pre-line"></p>
+<script src="surface.js"></script>
+<script src="lessons.js"></script>
+<script>
+const HAIR = [176, 128, 88], SKIN = [232, 205, 188], R = 1.5;
+const len = () => value('length') / 100, wavy = () => value('wave') / 100;
+// a point on the skull: p degrees down from the top, a degrees round from the face
+const scalp = (p, a, out = 0) => mul([Math.sin(rad(p)) * Math.sin(rad(a)), Math.cos(rad(p)), Math.sin(rad(p)) * Math.cos(rad(a))], R + out);
+// hair from the crown: over the skull down to `stop` degrees (never past the widest part), then it hangs
+function fall(a, stop, drop, from = 8, lift = 0.12) {
+  const arc = R * rad(stop - from), total = arc + drop;
+  return t => {
+    const s = t * total;
+    if (s <= arc) return scalp(from + (stop - from) * s / arc, a, lift);
+    const k = (s - arc) / drop, swing = wavy() * 0.22 * Math.sin(k * 3 * Math.PI) * Math.min(1, k * 3);
+    return add(scalp(stop, a, lift), [swing * Math.cos(rad(a)), arc - s, -swing * Math.sin(rad(a))]);
+  };
+}
+// a ribbon of hair along a path: wide in the middle, a point at the end, bulging away from the head
+function lock(path, width, { name = 'lock', bulge = 0.1, tip = 1, out } = {}) {
+  const at = (u, v) => {
+    const p = path(u), { T, N } = frame(path, u);
+    let away = out || unit([p[0], Math.max(0, p[1]), p[2]]);
+    away = unit(sub(away, mul(T, dot(away, T))));
+    let side = unit(cross(T, away));
+    if (!(Math.hypot(...side) > 0.5)) side = N;
+    const s = v * 2 - 1, wide = width * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, u * 0.7 + 0.12))) * (1 - Math.pow(u, 4) * tip);
+    return along([p, 1], [side, s * wide / 2], [away, bulge * (1 - s * s)]);
+  };
+  return { name, at, path, nu: 34, nv: 8, closed: false, noMid: true, rings: [0.2, 0.45, 0.7], colour: HAIR };
+}
+// a lock lying on the head: its width is measured round the skull, so it wraps instead of floating off
+function headLock(name, a, stop, drop, width, { from = 8, lift = 0.1, tip = 0.75 } = {}) {
+  const at = (u, v) => {
+    const s = v * 2 - 1, wide = (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, u * 0.7 + 0.12))) * (1 - Math.pow(u, 4) * tip);
+    return fall(a + s * width * 17 * wide, stop, drop, from, lift + 0.12 * (1 - s * s))(u);
+  };
+  return { name, at, path: fall(a, stop, drop, from, lift + 0.12), nu: 34, nv: 12, closed: false, noMid: true, rings: [0.2, 0.45, 0.7], colour: HAIR };
+}
+const skull = () => ({ name: 'skull', nu: 28, nv: 40, closed: true, noMid: true, rings: [], colour: SKIN, at: (u, v) => scalp(u * 150, v * 360) });
+// a ribbon lying on the ground, swinging side to side as it comes toward you (u from far to near)
+const arrowEdge = (u, v) => [(0.4 + 1.6 * Math.abs(wavy())) * Math.sin(u * 3 * Math.PI), 0, (u - 0.5) * 6 * len() + v * 0.8];
+const lifted = u => add(arrowEdge(u, 0.5), [0, 0.9 * Math.sin(2 * Math.PI * u), 0]);
+const twistEdge = (u, v) => { const a = rad(value('twist')) * u; return add(lifted(u), mul([0, Math.sin(a), Math.cos(a)], (v - 0.5) * 0.8)); };
+function arrow(edge) {
+  const flat = (name, at, nu) => ({ name, at, nu, nv: 8, closed: false, noMid: true, rings: [], colour: HAIR });
+  const way = unit(sub(edge(1, 0.5), edge(0.98, 0.5)));          // the head's base lies along the ribbon's end
+  return [{ ...flat('ribbon', edge, 90), path: t => edge(t, 0.5) },
+    flat('head', (u, v) => along([edge(1, 0.5 + (v - 0.5) * 2.4 * (1 - u)), 1], [way, u * 1.1]), 8)];
+}
+// the big shapes: [name, direction round the head, how far down the skull, how long it hangs, width]
+const MASSES = [['fringe', 15, 70, 0, 2], ['near side', 82, 90, 1.8, 1.5], ['far side', -82, 90, 1.8, 1.5], ['back', 180, 90, 2.1, 2.8], ['back side', 130, 90, 2, 1.6], ['back side', -130, 90, 2, 1.6]];
+function SHAPES(lesson) {
+  if (lesson === 'arrow') return arrow(arrowEdge);
+  if (lesson === 'ribbon') return arrow(twistEdge);
+  if (lesson === 'lock') return [0, -1, 1].map(k => lock(t => [k * 0.42 * t + wavy() * 0.7 * Math.sin(2 * Math.PI * t) * t, 2.2 - t * 4.2 * len() * (1 - 0.14 * Math.abs(k) - 0.05 * (k > 0)), k * 0.12 * t], k ? 0.55 : 0.9, { out: [0, 0, 1], bulge: 0.18 }));
+  if (lesson === 'scalp') return [skull()];
+  if (lesson === 'masses') return [skull(), ...MASSES.map(([name, a, stop, drop, width]) => headLock(name, a, stop, drop * len(), width))];
+  const n = Math.round(value('count'));                          // each big shape broken into locks of unequal width and length
+  return [skull(), ...MASSES.flatMap(([name, a, stop, drop, width], i) => [...Array(n).keys()].map(j => {
+    const k = (j + 0.5) / n - 0.5, uneven = Math.sin((i * 7 + j * 13) * 1.7);
+    return headLock(name, a + k * width * 34, stop, drop * len() * (1 + 0.14 * uneven), width / n * (1.35 + 0.4 * uneven), { from: 8 + 3 * Math.abs(uneven), lift: 0.1 + 0.06 * (j % 2), tip: 1 });
+  }))];
+}
+const FLOW = [0, 35, 70, 110, 150, 180, -35, -70, -110, -150];
+function guides(lesson, shapes, show) {
+  const strands = shapes.filter(s => s.path);
+  if (lesson === 'arrow' || lesson === 'ribbon') {                 // edge by edge, not from the centre line
+    const edge = lesson === 'arrow' ? arrowEdge : twistEdge;
+    const reach = 3 * len() + 0.4, turns = [1 / 6, 1 / 2, 5 / 6];
+    if (show.depthLine) curve(t => [0, 0, (2 * t - 1) * reach], AXIS_COLOURS[2], 3, [16, 7]);
+    if (show.floor) curve(u => arrowEdge(u, 0.5), '#2b8a3e', 3, [14, 6, 3, 6], 160);
+    if (show.lift) {                                              // up or down from the middle plane, along the green VP direction
+      for (let k = 0; k <= 12; k++) line([arrowEdge(k / 12, 0.5), lifted(k / 12)].map(project), AXIS_COLOURS[1], 2.5);
+      curve(lifted, '#2b8a3e', 4, [], 160);
+    }
+    if (show.first) curve(u => edge(u, 0), '#d6336c', 4, [], 160);
+    if (show.gaps) for (let i = 0; i < 2; i++) {
+      const [a, b] = [turns[i], turns[i + 1]].map(u => [0, 0, arrowEdge(u, 0)[2]]);
+      curve(t => add(a, mul(sub(b, a), t)), i ? '#e8590c' : '#7048e8', 9);
+    }
+    if (show.second) curve(u => edge(u, 1), '#1971c2', 4, [], 160);
+    if (show.widths) for (const u of [0, 1 / 3, 2 / 3, 1]) curve(v => edge(u, v), '#e8590c', 5, [], 4);
+    if (show.tip) { const head = shapes[1].at; line([edge(1, 0), head(0, 0), head(1, 0.5), head(0, 1), edge(1, 1)].map(project), '#212529', 4); }
+    return;
+  }
+  if (show.flow) for (const s of strands) curve(s.path, '#2b8a3e', 3, [14, 6, 3, 6]);
+  if (show.edges) for (const s of strands) for (const v of [0, 1]) curve(t => s.at(t, v), v ? '#1971c2' : '#d6336c', 3);
+  if (show.widths) for (const s of strands) for (const u of s.rings) curve(v => s.at(u, v), '#e8590c', 2.5, [], 12);
+  if (show.ball) { curve(v => scalp(90, v * 360), '#868e96', 1.5); curve(v => scalp(Math.abs(v * 360 - 180), v < 0.5 ? 180 : 0), '#868e96', 1.5); }
+  // lines on the head: only the part facing you
+  const onHead = (at, colour, width, dash) => { const pts = [...Array(61).keys()].map(i => at(i / 60)); for (let i = 1; i < pts.length; i++) if (view(pts[i])[2] > -0.25) line([project(pts[i - 1]), project(pts[i])], colour, width, dash); };
+  if (show.hairline) onHead(v => { const a = v * 360 - 180, x = Math.abs(a); return scalp(x < 60 ? 48 + x * 0.25 : x < 100 ? 63 + (x - 60) * 0.9 : 99 + (x - 100) * 0.3, a, 0.02); }, '#d6336c', 5);
+  if (show.crown) { onHead(v => scalp(Math.abs(8 - v * 56), v * 56 < 8 ? 180 : 0, 0.02), '#7048e8', 5); dots([scalp(8, 180, 0.05)], '#7048e8', 11); }
+  if (show.headFlow) for (const a of FLOW) onHead(fall(a, Math.abs(a) < 50 ? 60 : 105, 0, 8, 0.03), '#2b8a3e', 2.5, [12, 8]);
+  if (show.names) for (const s of strands) { const q = s.at(0.62, 0.5); if (view(q)[2] > 0) { const p = project(q); note(s.name, [p[0] - 40, p[1]], '#212529'); } }
+}
+const box = [BOXED, {}];
+const MIDDLE = 'Cross the diagonals on both end faces (perspective lesson 8) and join the crossings: the middle plane. The centre line lives on it, so it follows the same vanishing points.';
+const mid = [MIDDLE, { middle: true }];
+const HEAD_MID = ['Cross the diagonals on the top and bottom faces (perspective lesson 8): the middle plane, front to back. The face centre and the parting live on it.', { middle: true }];
+const place = ['Place the centre line on that plane: divide the length, mark how high the curve is on each line, and join the dots.', { stations: true, flow: true }];
+const LESSONS = {
+  arrow: { set: { wave: 70, length: 100, turn: 12, tilt: 32, lens: 80 },
+    text: 'The organic arrow, a Drawabox exercise: a ribbon moving through depth, drawn edge by edge.\n• The gaps between the swings shrink as they go back, and may overlap.\n• The ribbon itself is wide near you and narrow far away.\n• On paper: draw each edge in one confident stroke from the shoulder. A smooth line matters more than an exact one.\n• Raise Lens to exaggerate the depth.',
+    steps: [box, ['Cross the diagonals on the side faces (perspective lesson 8): the middle plane, here the floor the ribbon lies on.', { middle: true }], ['A depth line down the middle of that floor, running to the blue vanishing point.', { depthLine: true }],
+      ['First edge: one S curve from far to near, in a single stroke.', { depthLine: true, first: true }],
+      ['Check the gaps between the swings: the far one (purple) must look shorter than the near one (orange).', { first: true, gaps: true }],
+      ['Second edge: the same curve again, a little nearer.', { first: true, second: true }],
+      ['Check the ribbon: wider near you, narrower far away.', { first: true, second: true, widths: true }],
+      ['Close the near end with an arrowhead.', { first: true, second: true, tip: true }],
+      ['Fill it. The nearer swing covers what is behind it.', { surface: true, first: true, second: true }],
+      ['Light and shadow.', { surface: true, shade: true, contours: true }]] },
+  ribbon: { set: { lens: 80, wave: 70, length: 100, twist: 200, turn: 25, tilt: 28 },
+    text: 'The same arrow, now moving up and down as well, and turning over.\n• Plan it flat first, then lift it: each upright runs to the green vanishing point.\n• Where it turns over, the two edges swap sides and you see the other face.\n• Where it passes in front of itself, the near part covers the far part.\n• Change Twist the ribbon and turn the view to see how the faces swap.',
+    steps: [box, ['Cross the diagonals on the side faces (perspective lesson 8): the middle plane.', { middle: true }], ['A depth line down the middle, and on the plane the same S curve as lesson 1.', { depthLine: true, floor: true }],
+      ['Lift the curve: from points on the S go straight up or down, then join the ends. This is the centre of the ribbon in space.', { floor: true, lift: true }],
+      ['First edge (red): follow the centre, moving from one side of it to the other as the ribbon turns.', { lift: true, first: true }],
+      ['Second edge (blue). The edges cross where the ribbon turns over.', { first: true, second: true }],
+      ['Check a few widths: they tilt a little more each time.', { first: true, second: true, widths: true }],
+      ['Close the near end with an arrowhead.', { first: true, second: true, tip: true }],
+      ['Fill it. The nearer part covers what is behind.', { surface: true, first: true, second: true }],
+      ['Light and shadow: the face turned from the light is darker.', { surface: true, shade: true, contours: true }]] },
+  lock: { set: { lens: 55, wave: 25, length: 100, turn: 10, tilt: 8 },
+    text: 'A lock is a bundle: wide and thick near the root, ending in points.\n• Split the end into two or three tips of different lengths.\n• Equal tips look like a fork. Vary them.\n• The bulge of the lock catches the light across the middle.\n• Form first, texture last: a few strands only when the ribbon already reads.',
+    steps: [box, mid, place, ['Two more flow lines that leave the main one.', { flow: true }], ['Widths: wide near the top, closing to points.', { flow: true, widths: true }], ['Edges. Each tip ends sharp.', { edges: true }], ['The finished shapes. The front one overlaps the others.', { surface: true }], ['Light and shadow.', { surface: true, contours: true, shade: true }]] },
+  scalp: { set: { lens: 55, turn: 30, tilt: 15, wave: 0, length: 100 },
+    text: 'Hair grows from the head, so draw the head first, even where hair will cover it.\n• The hairline is not the outline of the face: it dips at the temples and goes down behind the ear to the nape.\n• Strands start at the crown or the parting and flow away from it.\n• Hair has volume: its outline sits outside the skull, with space between the layers.',
+    steps: [box, HEAD_MID, ['The skull as a ball, with its middle lines.', { surface: true, ball: true }], ['The hairline: high on the forehead, a corner at each temple, down to the nape.', { surface: true, hairline: true }], ['The crown (dot) and the parting running forward from it.', { surface: true, hairline: true, crown: true }], ['Flow lines from the crown, over the ball, in every direction.', { surface: true, hairline: true, crown: true, headFlow: true }]] },
+  masses: { set: { lens: 55, turn: 30, tilt: 10, length: 100, wave: 20 },
+    text: 'Before any strand, split the hair into a few big shapes: fringe, two sides, back.\n• Draw each as one thick ribbon starting at the crown.\n• Check the silhouette: it should read even when filled solid black.\n• Front shapes overlap back shapes.\n• Shade in flat shadow shapes, joined where you can. Hair takes the same light as the face.',
+    steps: [box, HEAD_MID, ['The skull as a ball with its centre lines.', { ball: true }], ['One flow line for each big shape, from the crown.', { ball: true, flow: true }], ['Close each into a ribbon: fringe, sides, back.', { edges: true }], ['Name them and check which is in front.', { surface: true, names: true }], ['Light each big shape as one form.', { surface: true, shade: true, contours: true }]] },
+  locks: { set: { lens: 55, turn: 30, tilt: 10, length: 100, wave: 35, count: 3 },
+    text: 'Break each big shape into a few locks. Keep the big shape visible.\n• Unequal widths and lengths: never a comb.\n• Locks share the flow of their big shape.\n• Add single strands last, and very few: a couple cross the flow, mostly at the edges.',
+    steps: [box, HEAD_MID, ['The skull as a ball with its centre lines.', { ball: true }], ['One flow line for each lock, following its big shape.', { ball: true, flow: true }], ['Edges of each lock, ending in points of different lengths.', { edges: true }], ['The finished locks.', { surface: true }], ['Light and shadow.', { surface: true, shade: true, contours: true }]] },
+};
+console.assert(Math.abs(Math.hypot(...scalp(40, 70)) - R) < 1e-9, 'hairline points sit on the skull');
+// the middle plane: the ribbon runs sideways, a lock hangs, the head is split front to back
+const axes = lesson => lesson === 'arrow' || lesson === 'ribbon' ? { along: 2, flat: 0 } : lesson === 'lock' ? { along: 1, flat: 0 } : { along: 1, flat: 2 };
+guide({ shapes: SHAPES, lessons: LESSONS, guides, axes, file: 'hair.png', finish: { flow: true, hairline: true, crown: true } });
+</script>
+<script src="store.js"></script>
+<script src="ui.js"></script>
