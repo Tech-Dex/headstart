@@ -1,12 +1,25 @@
 // Shared page layout for the guides. It only MOVES the existing controls, so their ids and events keep working.
 (() => {
-  const PAGES = [['perspective', 'Perspective'], ['head', 'Head'], ['eye', 'Eyes'], ['ear', 'Ears'], ['mouth', 'Mouth'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['light', 'Light']];
-  const FACE = ['type', 'hair', 'eyeStyle', 'eyeAct', 'stance', 'gazeX', 'gazeY', 'open', 'mouthStyle', 'expr'];
+  const PAGES = [['perspective', 'Perspective'], ['organic', 'Organic'], ['head', 'Head'], ['eye', 'Eyes'], ['nose', 'Nose'], ['ear', 'Ears'], ['mouth', 'Mouth'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['light', 'Light']];
+  const FACE = ['type', 'hair', 'eyeStyle', 'eyeAct', 'browStyle', 'stance', 'gazeX', 'gazeY', 'open', 'mouthStyle', 'expr'];
   const EYE_SHAPE = ['eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl'];
   const EAR = ['earStyle', 'earSize', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim'];
+  const NOSE_SHAPE = ['noseStyle', 'noseLong', 'noseOut', 'noseWide', 'noseAnime'];
   const MOUTH = ['mouthWide', 'lipUpper', 'lipLower', 'mouthBow', 'mouthCorner', 'mouthOpen'];
   // further reading shown at the bottom of each guide: links found while building it
   const SOURCES = {
+    nose: [
+      ['Proko: how to draw a nose, anatomy and structure', 'https://www.proko.com/course-lesson/how-to-draw-a-nose-anatomy-and-structure'],
+    ],
+    organic: [
+      ['Alex Kincaid: how to draw leaves step by step', 'https://alex-kincaid-art.squarespace.com/blog/how-to-draw-leaves-step-by-step'],
+      ['Alex Kincaid: disc-shaped flowers in perspective', 'https://alex-kincaid-art.squarespace.com/blog/drawing-disc-shaped-flowers-in-perspective'],
+      ['Tuts+: how to draw flowers', 'https://design.tutsplus.com/tutorials/how-to-draw-flowers--cms-26762'],
+      ['Tuts+: how to draw a leaf', 'https://design.tutsplus.com/tutorials/how-to-draw-a-leaf-step-by-step--cms-29685'],
+      ['Tuts+: mushrooms with ink liners', 'https://design.tutsplus.com/tutorials/how-to-draw-mushrooms-with-ink-liners--cms-28574'],
+      ['Clip Studio: how to draw flowers', 'https://tips.clip-studio.com/en-us/articles/6343'],
+      ['Drawabox lesson 2: contour lines and organic forms', 'https://drawabox.com/lesson/2'],
+    ],
     perspective: [
       ['Drawabox: 1, 2 and 3 point perspective', 'https://drawabox.com/lesson/1/8'],
       ['Drawabox: rotated boxes', 'https://drawabox.com/lesson/1/rotatedboxes'],
@@ -84,12 +97,14 @@
   };
   // per page: hint, then control groups as [title, ids]
   const CONFIG = {
+    nose: ['Drag to turn and tip the head. Press Play to be taught step by step. Your head uses these nose settings.', [['Nose', [...NOSE_SHAPE, 'reset']], ['Angle', ['turn', 'tilt', 'save']], ['Perspective', ['pbox', 'vps', 'placing', 'lens', 'pull']], ['Show', ['block', 'spine', 'balls', 'contours', 'shade']], ['Light', ['lightAround', 'lightUp', 'values']]]],
+    organic: ['Drag to turn the form. Press Play to be taught step by step.', [['Lesson', ['lesson', 'bend', 'wave', 'twist', 'fold', 'count', 'capTip', 'capSide', 'reset']], ['View', ['turn', 'tilt', 'save']], ['Perspective', ['pbox', 'vps', 'placing', 'lens', 'pull']], ['Show', ['spine', 'contours', 'through', 'shade']], ['Light', ['lightAround', 'lightUp', 'values']]]],
     perspective: ['Press Play to be taught step by step. Click a box to select it; drag boxes in your composition; drag to roll the round forms (12 to 14), Shift+drag to move the camera.', [['Lesson', ['lesson', 'turn', 'tilt', 'pair', 'slide', 'add', 'stack', 'remove', 'reset']], ['Light', ['shade', 'outline', 'lightAround', 'lightUp', 'values']], ['Camera', ['dragMode', 'orbit', 'pitch', 'eye', 'fov', 'out']], ['Show', ['axesShow', 'ellipses', 'planes', 'vps', 'deep', 'guides', 'hidden', 'grid', 'cone', 'save']]]],
-    head: ['Drag the head, or use the sliders.', [['Angle', ['yaw', 'up', 'roll', 'body']], ['Light', ['lightAround', 'lightUp', 'values']], ['Face and hair', FACE], ['Eye shape', EYE_SHAPE], ['Ear shape', EAR], ['Mouth shape', MOUTH], ['View', ['reset', 'save']]]],
+    head: ['Drag the head, or use the sliders.', [['Angle', ['yaw', 'up', 'roll', 'body']], ['Light', ['lightAround', 'lightUp', 'values']], ['Face and hair', FACE], ['Eye shape', EYE_SHAPE], ['Nose shape', NOSE_SHAPE], ['Ear shape', EAR], ['Mouth shape', MOUTH], ['View', ['reset', 'save']]]],
     ear: ['Drag to turn the view. Your head uses these ear settings.', [['Ear shape', EAR], ['Angle', ['viewTurn', 'viewUp', 'viewTilt']], ['Light', ['lightAround', 'lightUp', 'values']], ['View', ['reset', 'save']]]],
     mouth: ['Drag to turn the view. Your head uses these mouth settings.', [['Mouth', ['type', 'expr', 'mouthStyle']], ['Mouth shape', MOUTH], ['Angle', ['viewTurn', 'viewUp', 'viewTilt']], ['View', ['reset', 'save']]]],
-    eye: ['Drag the iris to change where the eye looks; drag anywhere else to turn the view. Your head uses these eye settings.', [['Eye', ['type', 'eyeStyle', 'eyeAct', 'open', 'gazeX', 'gazeY', 'stance']], ['Eye shape', EYE_SHAPE], ['Angle', ['viewTurn', 'viewUp', 'viewTilt']], ['View', ['both', 'reset', 'save']]]],
-    torso: ['Drag to turn the torso; drag up or down to move eye height.', [['Torso', ['body', 'bend', 'lean', 'eye', 'lens']], ['Head angle', ['lock', 'yaw', 'up', 'roll']], ['Face and hair', FACE], ['Eye shape', EYE_SHAPE], ['Ear shape', EAR], ['Mouth shape', MOUTH], ['Light', ['lightAround', 'lightUp', 'values']], ['View', ['reset', 'save']]]],
+    eye: ['Drag the iris to change where the eye looks; drag anywhere else to turn the view. Your head uses these eye settings.', [['Eye', ['type', 'eyeStyle', 'eyeAct', 'open', 'gazeX', 'gazeY', 'browStyle', 'stance']], ['Eye shape', EYE_SHAPE], ['Angle', ['viewTurn', 'viewUp', 'viewTilt']], ['View', ['both', 'reset', 'save']]]],
+    torso: ['Drag to turn the torso; drag up or down to move eye height.', [['Torso', ['body', 'bend', 'lean', 'eye', 'lens']], ['Head angle', ['lock', 'yaw', 'up', 'roll']], ['Face and hair', FACE], ['Eye shape', EYE_SHAPE], ['Nose shape', NOSE_SHAPE], ['Ear shape', EAR], ['Mouth shape', MOUTH], ['Light', ['lightAround', 'lightUp', 'values']], ['View', ['reset', 'save']]]],
     body: ['Drag a dot to pose; drag empty space to turn the view.', [['View', ['mode', 'yaw', 'pitch', 'lens', 'reset', 'save']], ['Pose', ['[data-pose]', 'chestTwist', 'hipTwist', 'chestTilt', 'hipTilt']], ['Light', ['lightAround', 'lightUp', 'values']]]],
     hand: ['Drag to turn the hand.', [['View', ['yaw', 'pitch', 'roll', 'lens', 'left', 'reset', 'save']], ['Pose', ['[data-pose]', 'f0', 'f1', 'f2', 'f3', 'f4', 'spread']], ['Light', ['lightAround', 'lightUp', 'values']]]],
     foot: ['Drag to turn the foot.', [['View', ['yaw', 'pitch', 'roll', 'bend', 'lens', 'left', 'reset', 'save']], ['Light', ['lightAround', 'lightUp', 'values']]]],
@@ -201,7 +216,7 @@
   const bar = n => n.querySelector('#build, #start');
   for (const n of rest.filter(bar)) { n.removeAttribute('style'); n.className = 'card'; main.append(n); }
   // settings come along on these buttons: see store.js
-  const go = { head: [['eye', 'Build the eyes →'], ['ear', 'Build the ears →'], ['mouth', 'Build the mouth →'], ['torso', 'Continue on the torso with this head →']], eye: [['head', '← Back to the head with these eyes']], ear: [['head', '← Back to the head with these ears']], mouth: [['head', '← Back to the head with this mouth']] }[page];
+  const go = { head: [['eye', 'Build the eyes →'], ['nose', 'Build the nose →'], ['ear', 'Build the ears →'], ['mouth', 'Build the mouth →'], ['torso', 'Continue on the torso with this head →']], eye: [['head', '← Back to the head with these eyes']], ear: [['head', '← Back to the head with these ears']], nose: [['head', '← Back to the head with this nose']], mouth: [['head', '← Back to the head with this mouth']] }[page];
   if (go) main.append(el('div', { className: 'go' }, ...go.map(([to, text]) => el('a', { className: 'button', href: to + '-guide.html', textContent: text }))));
   main.append(el('div', { className: 'stage' }, cv));
   const text = rest.filter(n => !bar(n) && n.tagName !== 'DIV');

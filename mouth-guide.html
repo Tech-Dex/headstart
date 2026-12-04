@@ -6,7 +6,7 @@
 <div>
   <label>Head type <select id="type"><option value="neutral">Neutral</option><option value="woman">Woman</option><option value="man">Man</option><option value="animeWoman">Anime woman</option><option value="animeMan">Anime man</option></select></label>
   <label>Mouth <select id="expr"><option value="neutral">Neutral</option><option value="smile">Smile</option><option value="grin">Open smile</option><option value="laugh">Laugh</option><option value="shout">Shout</option><option value="pout">Pout</option><option value="surprised">Surprised</option><option value="frown">Frown</option><option value="smirk">Smirk</option><option value="cat">Cat mouth (anime)</option></select></label>
-  <label>Mouth style <select id="mouthStyle"><option value="real">Realistic</option><option value="soft">Semi-anime: soft lips</option><option value="gap">Anime: broken line</option><option value="line">Anime: simple line</option><option value="cute">Anime: tiny, cute</option><option value="big">Anime: wide, lively</option><option value="fang">Anime: with fang</option></select></label>
+  <label>Mouth style <select id="mouthStyle"><option value="real">Realistic: flat shapes</option><option value="form">Realistic: 3D forms</option><option value="soft">Semi-anime: soft lips</option><option value="gap">Anime: broken line</option><option value="line">Anime: simple line</option><option value="cute">Anime: tiny, cute</option><option value="big">Anime: wide, lively</option><option value="fang">Anime: with fang</option></select></label>
   <label>Mouth width <input id="mouthWide" type="range" min="60" max="150" value="100"> <output></output></label>
   <label>Upper lip <input id="lipUpper" type="range" min="30" max="200" value="100"> <output></output></label>
   <label>Lower lip <input id="lipLower" type="range" min="30" max="200" value="100"> <output></output></label>
@@ -21,6 +21,7 @@
 </div>
 <div id="parts"></div>
 <div><button id="start">▶ Play from the placement</button> <button id="back" hidden>◀ Back</button> <button id="next" hidden>Next ▶</button> <button id="stop" hidden>✕ Close lesson</button> <span id="say" role="status">Build a mouth one step at a time, with the shape and angle you have set.</span></div>
+<p><b>3D forms.</b> Pick the style <b>Realistic: 3D forms</b> to see the lips as soft organic forms: three pillows on the upper lip (middle and two sides), two on the lower. The thin lines are contour lines: they wrap over each pillow. Light comes from above, so the upper lip is darker and the lower one catches it.</p>
 <p><b>How big?</b> The tooth cylinder is a little wider than the mouth and runs from just under the nose to the crease above the chin. Its strips are equal on the face but not on your paper: where it turns away from you they get narrower. Tick <b>Tooth cylinder</b> to see each width and the view from above.</p>
 <p><b>Rough guess for the far half of a closed mouth</b> (near half = 100%): front 100%, turned 15° about 85%, 30° about 70%, 45° about 50%, 60° about 30%.</p>
 <p><b>Order:</b> placement, tooth cylinder, corners, parting line, upper lip, lower lip, inside (open mouths), shadow. The lips wrap round the teeth, so the far half gets shorter as the head turns. Shapes are simplified drawing conventions.</p>
@@ -183,7 +184,7 @@ function draw() {
     if (growing() || shown('cylinder')) halfRulers(m, flat, widths(ang).halves);
   }
   g.setLineDash([]);
-  drawMouth({ g, line, fill, colour: '#a61e4d', show: part => {
+  drawMouth({ g, line, fill, colour: '#a61e4d', depth: q => rot(q, ...ang)[2], show: part => {
     if (!shown(part)) return false;
     now = part; g.strokeStyle = lessonOn && STEPS[step][0] !== part ? '#6b6b6b' : '#a61e4d';
     return true;

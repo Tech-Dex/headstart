@@ -20,8 +20,8 @@ function faceZ(x, y) {
 function nosePoints() {
   const on = (x, y, lift = 0) => [x, y, faceZ(x, y) + lift];
   const side = s => ({ brow: on(s * 0.17, -0.03), root: on(s * 0.045, -0.12, 0.03), eye: on(s * 0.13, -0.24),
-    cheek: on(s * 0.17, -0.6), wing: on(s * NOSE.wing, -0.72, 0.03), edge: [s * 0.045, -0.64, NOSE.tip[2] - 0.01] });
-  return { left: side(-1), right: side(1), under: on(0, -0.76, 0.02) };
+    cheek: on(s * 0.17, -0.6), wing: on(s * NOSE.wing, NOSE.wingY, 0.03), edge: [s * 0.045, NOSE.tip[1] + 0.06, NOSE.tip[2] - 0.01] });
+  return { left: side(-1), right: side(1), under: on(0, NOSE.under[1] - 0.02, 0.02) };
 }
 let rough = false;                          // true while something is being dragged: draw coarse
 const NOSE_FACES = 11;                      // flat planes added after the surface patches
@@ -131,7 +131,7 @@ function earTriangles(ang) {
 }
 let headKept = {};
 function headTriangles(ang) {
-  const key = [rough, $('type').value, ...ang, earStyle(), ...EAR_IDS.map(id => earSet(id, ''))].join();
+  const key = [rough, $('type').value, ...ang, earStyle(), ...NOSE_IDS.map(id => $(id).value), ...EAR_IDS.map(id => earSet(id, ''))].join();
   if (headKept.key !== key) headKept = { key, tris: buildHead(ang).concat(earTriangles(ang)) };
   return headKept.tris;
 }

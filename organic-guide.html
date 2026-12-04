@@ -1,0 +1,321 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Organic forms guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<div>
+  <label>Lesson <select id="lesson"><option value="contour">1. Contour lines</option><option value="worm">2. Worms (sausage forms)</option><option value="leaf">3. Leaf</option><option value="daisy">4. Flat flower (disc)</option><option value="tulip">5. Cup flower</option><option value="mushroom">6. Mushroom</option></select></label>
+  <label>Bend <input id="bend" type="range" min="-100" max="100" value="0"></label>
+  <label>Second bend (S shape) <input id="wave" type="range" min="-100" max="100" value="0"></label>
+  <label>Twist the leaf <input id="twist" type="range" min="-180" max="180" value="0"></label>
+  <label>Fold / cup <input id="fold" type="range" min="-60" max="80" value="20"></label>
+  <label>Number of petals <input id="count" type="range" min="3" max="16" value="8"></label>
+  <label>Tip the cap toward you / away <input id="capTip" type="range" min="-70" max="70" value="0"></label>
+  <label>Tip the cap sideways <input id="capSide" type="range" min="-60" max="60" value="0"></label>
+  <button id="reset">Reset lesson</button>
+  <label>Turn <input id="turn" type="range" min="-180" max="180" value="0"></label>
+  <label>Tip toward you <input id="tilt" type="range" min="-90" max="90" value="20"></label>
+  <label><input id="spine" type="checkbox"> Centre line (spine)</label>
+  <label><input id="contours" type="checkbox" checked> Contour lines</label>
+  <label><input id="through" type="checkbox"> Draw through (hidden half)</label>
+  <label><input id="shade" type="checkbox" checked> Light and shadow</label>
+  <label>Light from left / right <input id="lightAround" type="range" min="-150" max="150" value="-45"></label>
+  <label>Light height <input id="lightUp" type="range" min="-20" max="85" value="45"></label>
+  <label>Values <select id="values"><option value="2">2: light and shadow</option><option value="3">3 values</option><option value="12">Smooth</option></select></label>
+  <label><input id="pbox" type="checkbox" checked> Perspective box</label>
+  <label><input id="vps" type="checkbox" checked> Lines to vanishing points</label>
+  <label><input id="placing" type="checkbox"> How the box places the lines</label>
+  <label>Lens (wider to the right) <input id="lens" type="range" min="0" max="100" value="55"></label>
+  <label>Zoom out to find the points <input id="pull" type="range" min="20" max="100" value="70"></label>
+  <button id="save">Save PNG</button>
+</div>
+<div><button id="start">▶ Play the steps</button> <button id="back" hidden>◀ Back</button> <button id="next" hidden>Next ▶</button> <button id="stop" hidden>✕ Close lesson</button> <span id="say" role="status"></span></div>
+<canvas id="c" width="1200" height="900"></canvas>
+<p id="info" role="status"></p>
+<p id="explain" style="white-space:pre-line"></p>
+<script src="surface.js"></script>
+<script>
+// ---- shapes. A surface is at(u, v) with u along it and v across or around it
+// a spine with one bend and an optional second one, lying in the x-y plane
+const spineAt = (t, length, bend, wave) => [length * (t - 0.5), bend * (Math.sin(Math.PI * t) - 0.6) + wave * Math.sin(2 * Math.PI * t) * 0.6, 0];
+function frame(path, t) {                                          // tangent and two directions square to it
+  const T = unit(sub(path(Math.min(1, t + 0.002)), path(Math.max(0, t - 0.002))));
+  const side = Math.abs(T[2]) > 0.95 ? [1, 0, 0] : [0, 0, 1], N = unit(cross(side, T));
+  return { T, N, B: cross(T, N) };
+}
+const CAP = 0.14;
+// a tube with round ends: the same ball at both ends, joined along the spine
+function tube(path, radius, name, extra = {}) {
+  const at = (u, v) => {
+    let t, r, shift = 0;
+    if (u < CAP) { const a = u / CAP * Math.PI / 2; t = 0; r = radius(0) * Math.sin(a); shift = -radius(0) * Math.cos(a); }
+    else if (u > 1 - CAP) { const a = (1 - u) / CAP * Math.PI / 2; t = 1; r = radius(1) * Math.sin(a); shift = radius(1) * Math.cos(a); }
+    else { t = (u - CAP) / (1 - 2 * CAP); r = radius(t); }
+    const { T, N, B } = frame(path, t), turn = v * 2 * Math.PI;
+    return along([path(t), 1], [T, shift], [N, r * Math.cos(turn)], [B, r * Math.sin(turn)]);
+  };
+  return { name, at, path, radius, nu: 56, nv: 48, closed: true, rings: [CAP, 0.3, 0.45, 0.6, 0.74, 1 - CAP], colour: [226, 190, 160], ...extra };
+}
+// a leaf or petal: a midrib with the blade on both sides. The midrib is built from its direction, so it can curl.
+function blade({ base, out, up, length, width, curl, wave, twist, fold, name, colour, tip = 0.8 }) {
+  const side = unit(cross(out, up)), STEPS = 40, rib = [base], frames = [];
+  for (let i = 0; i <= STEPS; i++) {
+    const t = i / STEPS, a = curl * (t - 0.2) + wave * Math.sin(2 * Math.PI * t);
+    const T = unit(along([out, Math.cos(a)], [up, Math.sin(a)])), U = unit(along([up, Math.cos(a)], [out, -Math.sin(a)]));
+    const w = twist * t;
+    frames.push({ side: along([side, Math.cos(w)], [U, Math.sin(w)]), up: along([U, Math.cos(w)], [side, -Math.sin(w)]) });
+    if (i < STEPS) rib.push(add(rib[i], mul(T, length / STEPS)));
+  }
+  const mix = (list, t) => { const x = Math.min(STEPS - 1e-6, Math.max(0, t * STEPS)), i = Math.floor(x), k = x - i; return add(mul(list[i], 1 - k), mul(list[i + 1], k)); };
+  const wide = t => width * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(t, tip))), 0.8) + 0.015;
+  const path = t => mix(rib, t);
+  const at = (u, v) => {
+    const s = v * 2 - 1, w = wide(u), F = unit(mix(frames.map(f => f.side), u)), U = unit(mix(frames.map(f => f.up), u));
+    return along([path(u), 1], [F, s * w * Math.cos(fold)], [U, Math.abs(s) * w * Math.sin(fold)]);
+  };
+  return { name, at, path, nu: 30, nv: 12, closed: false, rings: [0.25, 0.5, 0.75], colour };
+}
+// a surface of revolution around the upright: profile(u) gives [radius, height]
+const turned = (profile, name, colour, extra = {}) => ({
+  name, colour, nu: 24, nv: 40, closed: true, rings: [0.45, 0.75], ...extra,
+  at: (u, v) => { const [r, y] = profile(u), a = v * 2 * Math.PI; return [r * Math.cos(a), y, r * Math.sin(a)]; },
+});
+
+const GREEN = [168, 196, 130], PETAL = [238, 214, 222], STEM = [150, 180, 120];
+const stem = (from, to, bend) => tube(t => add(add(from, mul(sub(to, from), t)), [bend * Math.sin(Math.PI * t), 0, 0]), () => 0.09, 'stem', { colour: STEM, rings: [0.4, 0.7], thick: 0.15 });
+function petalRing(n, radius, y, lift, options, name) {
+  return [...Array(n).keys()].map(i => {
+    const a = (i / n) * 2 * Math.PI + (options.offset || 0), radial = [Math.cos(a), 0, Math.sin(a)];
+    const out = unit(along([radial, Math.cos(lift)], [[0, 1, 0], Math.sin(lift)]));
+    const up = unit(along([radial, -Math.sin(lift)], [[0, 1, 0], Math.cos(lift)]));
+    return blade({ base: add(mul(radial, radius), [0, y, 0]), out, up, wave: 0, twist: 0, name, colour: PETAL, ...options });
+  });
+}
+const SHAPES = {
+  contour() {
+    const bend = value('bend') / 100, wave = value('wave') / 100;
+    return [tube(t => spineAt(t, 4.2, bend, wave), () => 0.85, 'body')];
+  },
+  worm() { return SHAPES.contour().map(s => tube(s.path, () => 0.5, 'body')); },
+  leaf() {
+    return [blade({ base: [-2.4, 0, 0], out: [1, 0, 0], up: [0, 1, 0], length: 4.8, width: 1.25, curl: value('bend') / 100 * 2.4, wave: value('wave') / 100 * 0.8, twist: rad(value('twist')), fold: rad(value('fold')), name: 'leaf', colour: GREEN })];
+  },
+  daisy() {
+    const n = value('count'), options = { length: 2.1, width: 1.6 / Math.max(4, n) * 1.9, curl: value('bend') / 100, fold: rad(value('fold')) / 3, tip: 1.3 };
+    return [stem([0, -0.1, 0], [0.3, -2.8, 0], 0.4), ...petalRing(n, 0.55, 0, rad(value('fold')) / 2, options, 'petal'),
+      turned(u => [0.65 * Math.sin(u * Math.PI / 2), 0.35 * Math.cos(u * Math.PI / 2)], 'disc', [226, 178, 70], { rings: [0.4, 0.7, 1] })];
+  },
+  tulip() {
+    const n = value('count'), lift = rad(55 + value('fold') / 3), options = { length: 2.3, width: 2.6 / Math.max(3, n) * 1.4, curl: 0.5 + value('bend') / 100, fold: 0.45, tip: 1.1 };
+    return [stem([0, -0.9, 0], [0.2, -3, 0], 0.3), ...petalRing(Math.ceil(n / 2), 0.3, -0.9, lift, options, 'petal'),
+      ...petalRing(Math.floor(n / 2), 0.25, -0.9, lift + 0.18, { ...options, offset: Math.PI / Math.ceil(n / 2) }, 'petal')];
+  },
+  mushroom() {
+    const lean = value('bend') / 100, top = [lean, 0.5, 0];
+    const trunk = tube(t => [lean * t * t, -2.2 + 2.7 * t, 0], t => 0.55 - 0.22 * t, 'stem', { colour: [232, 220, 196], rings: [0.3, 0.55, 0.78] });
+    const open = 0.35 + (80 - value('fold')) / 160;
+    const cap = turned(u => [1.9 * Math.sin(u * Math.PI / 2), 1.9 * open * Math.cos(u * Math.PI / 2)], 'cap', [196, 106, 82], { rings: [0.4, 0.7, 1] });
+    const under = turned(u => [1.9 - u * 1.55, -0.12 * Math.sin(u * Math.PI / 2)], 'under', [226, 204, 180], { rings: [0] });
+    // the cap tips about the top of the stem, on its own
+    const a = rad(value('capTip')), b = rad(value('capSide'));
+    const tipped = ([x, y, z]) => { const y1 = y * Math.cos(a) - z * Math.sin(a), z1 = y * Math.sin(a) + z * Math.cos(a); return [x * Math.cos(b) + y1 * Math.sin(b), y1 * Math.cos(b) - x * Math.sin(b), z1]; };
+    const frame = { to: p => add(tipped(p), top), low: [-1.9, -0.12, -1.9], high: [1.9, 1.9 * open, 1.9] };
+    return [trunk, ...[under, cap].map(s => ({ ...s, at: (u, v) => add(tipped(s.at(u, v)), top), frame }))];
+  },
+};
+
+// the building lines: centre lines, cross sections and, for flowers, the envelope they sit in
+const section = (s, u, steps = 40) => [...Array(steps + 1).keys()].map(j => project(s.at(u, j / steps)));
+function guides(shapes, show) {
+  for (const s of shapes) {
+    if (show.spine && s.path) line([...Array(41).keys()].map(i => project(s.path(i / 40))), '#2b8a3e', 3, [14, 6, 3, 6]);
+    if (show.rings) for (const u of s.rings) line(section(s, u), '#1971c2', 2, s.closed ? [] : [8, 6]);
+  }
+  if (show.middle || show.stations || show.square || show.cross) {
+    const lesson = $('lesson').value, upright = ['daisy', 'tulip', 'mushroom'].includes(lesson), box = boxFor(shapes);
+    if (show.middle) middleOfBox(box, upright ? 0 : 1, upright ? 1 : 0);
+    if (show.stations) {                                           // lines across the middle plane, a dot where the curve passes
+      const path = shapes[0].path;
+      for (let k = 0; k <= 4; k++) {
+        const x = box[0][0] + (box[1][0] - box[0][0]) * k / 4;
+        let best = 0; for (let t = 0; t <= 1.0001; t += 0.01) if (Math.abs(path(t)[0] - x) < Math.abs(path(best)[0] - x)) best = t;
+        line([project([x, box[0][1], 0]), project([x, box[1][1], 0])], AXIS_COLOURS[1], 2.5);
+        if (Math.abs(path(best)[0] - x) < 0.15) { g.fillStyle = '#2b8a3e'; g.beginPath(); g.arc(...project(path(best)), 8, 0, 2 * Math.PI); g.fill(); }
+      }
+    }
+    if (show.cross) for (const u of shapes[0].rings.filter(u => u >= CAP && u <= 1 - CAP)) squareAround(v => shapes[0].at(u, v));
+    if (show.square) {
+      const petals = shapes.filter(s => s.name === 'petal');
+      if (petals.length) {
+        const tips = petals.map(s => s.path(1)), reach = tips.reduce((sum, t) => sum + Math.hypot(t[0], t[2]), 0) / tips.length, high = tips.reduce((sum, t) => sum + t[1], 0) / tips.length;
+        const rim = v => [reach * Math.cos(v * 2 * Math.PI), high, reach * Math.sin(v * 2 * Math.PI)];
+        squareAround(rim);
+        if (g.globalAlpha === 1) ellipseHelp(rim);                  // not on the faded copy of later steps
+      } else for (const s of shapes.filter(s => s.name === 'cap')) { squareAround(v => s.at(1, v)); if (g.globalAlpha === 1) ellipseHelp(v => s.at(1, v)); }
+    }
+  }
+  if (show.envelope) {
+    const lesson = $('lesson').value;
+    const circle = (r, y) => [...Array(49).keys()].map(i => project([r * Math.cos(i / 48 * 2 * Math.PI), y, r * Math.sin(i / 48 * 2 * Math.PI)]));
+    const petals = shapes.filter(s => s.name === 'petal');
+    if (petals.length) {
+      const tips = petals.map(s => s.path(1)), reach = tips.reduce((sum, t) => sum + Math.hypot(t[0], t[2]), 0) / tips.length, high = tips.reduce((sum, t) => sum + t[1], 0) / tips.length;
+      line(circle(reach, high), '#e8590c', 2.5);
+      const foot = [0, lesson === 'tulip' ? -0.9 : 0, 0];
+      for (const side of [0, Math.PI]) { const a = side - rad(value('turn')); line([project(foot), project([reach * Math.cos(a), high, reach * Math.sin(a)])], '#e8590c', 2, [8, 6]); }
+      line([project([0, foot[1] - 0.4, 0]), project([0, Math.max(high, foot[1]) + 1.2, 0])], '#2b8a3e', 3, [14, 6, 3, 6]);
+    }
+    for (const s of shapes.filter(s => s.name === 'cap' || s.name === 'disc')) line(section(s, 1), '#e8590c', 2.5);
+  }
+}
+
+// what the orange lines are for
+function envelopeNotes(shapes) {
+  const lesson = $('lesson').value, petals = shapes.filter(s => s.name === 'petal');
+  const rim = (r, y, angle) => project([r * Math.cos(angle), y, r * Math.sin(angle)]), right = -rad(value('turn'));
+  if (petals.length) {
+    const tips = petals.map(s => s.path(1)), reach = tips.reduce((sum, t) => sum + Math.hypot(t[0], t[2]), 0) / tips.length, high = tips.reduce((sum, t) => sum + t[1], 0) / tips.length;
+    const top = rim(reach, high, right - Math.PI / 2), foot = [0, lesson === 'tulip' ? -0.9 : 0, 0];
+    note('ellipse: every petal tip lands on it', [top[0] + 20, top[1] - 16], '#e8590c');
+    const half = mul(add(project(foot), rim(reach, high, right)), 0.5);
+    note(lesson === 'tulip' ? 'dashed: side of the bowl, petals follow it' : 'dashed: from centre to rim, how much the flower cups', [half[0] - 330, half[1] + 120], '#e8590c');
+  } else for (const s of shapes.filter(s => s.name === 'cap')) {
+    const p = project(s.at(1, 0.25));
+    note('rim of the cap: an ellipse square to its axis', [p[0] - 120, p[1] + 30], '#e8590c');
+  }
+}
+
+// the box is even about the form's middle: front to back, and for upright forms side to side too
+const boxFor = shapes => evened(boundsOf(shapes), ['daisy', 'tulip', 'mushroom'].includes($('lesson').value) ? [0, 2] : [2]);
+
+// ---- lessons. Each step says what is on the page.
+const LESSONS = {
+  contour: { set: { bend: 45, wave: 0, turn: 30, tilt: 15, twist: 0, fold: 20, count: 8 },
+    text: 'Contour lines wrap around a form, like rubber bands. They tell the eye which way the surface turns.\n• Each one is an ellipse whose short width runs along the centre line.\n• The ellipse is not the same everywhere: the more the form points toward you there, the rounder it is. Turned sideways it closes to nearly a line.\n• How round? It follows from the square drawn across the centre line in perspective. Freehand check: form seen from the side 0%, pointing 30 degrees toward you 50%, 45 degrees 70%, 60 degrees 85%, straight at you 100%.\n• A few well placed ones are enough. Keep them touching both edges of the form, never spilling over.',
+    steps: [['Box it first: red edges run to the red vanishing point, blue to the blue one, green to the green one. Arrows show the way to a point that is off the page.', {}], ['Cross the diagonals on both end faces (perspective lesson 8) and join the crossings: the middle plane. The centre line lives on it, so it follows the same vanishing points.', { middle: true }], ['Draw the centre line on that plane: divide the length with lines on the plane, mark how high the curve is on each, and join the dots.', { stations: true, spine: true }],
+      ['At each place draw a square across the centre line: one pair of sides runs to the depth vanishing point, the other is square to the curve. The ellipse touches the middle of each side, so its short width is not guessed.', { spine: true, cross: true, rings: true }],
+      ['Join their ends with two smooth edges and close both ends with half balls.', { spine: true, rings: true, surface: true }],
+      ['Keep only the half of each contour that faces you.', { surface: true, contours: true }],
+      ['Add one light: the shadow edge also wraps around the form.', { surface: true, contours: true, shade: true }]] },
+  worm: { set: { bend: 40, wave: 55, turn: 20, tilt: 25, twist: 0, fold: 20, count: 8 },
+    text: 'A worm, or sausage, is two balls of the SAME size joined by a tube of even thickness. It is the base of arms, legs, fingers and stems.\n• Avoid swelling, pinching and pointed ends while you practise.\n• Draw ten with one bend, ten with two, then some pointing toward you.\nRoll it with Turn and Tip toward you.',
+    steps: [['Box it first: red edges run to the red vanishing point, blue to the blue one, green to the green one. Arrows show the way to a point that is off the page.', {}], ['Cross the diagonals on both end faces (perspective lesson 8) and join the crossings: the middle plane. The centre line lives on it, so it follows the same vanishing points.', { middle: true }], ['Draw the centre line on that plane: divide the length with lines on the plane, mark how high the curve is on each, and join the dots.', { stations: true, spine: true }],
+      ['Put two balls of the same size on its ends. For each cross section draw a square across the centre line (one pair of sides to the depth vanishing point) and fit the ellipse inside, touching each side in the middle.', { spine: true, cross: true, rings: true }],
+      ['Join them with two edges that stay the same distance apart.', { spine: true, surface: true }],
+      ['Add a few contour lines. Check which end is nearer: its ellipses tell you.', { surface: true, contours: true }],
+      ['Light and shadow.', { surface: true, contours: true, shade: true }]] },
+  leaf: { set: { bend: 30, wave: 0, turn: 25, tilt: 40, twist: 45, fold: 25, count: 8 },
+    text: 'A leaf is a flat shape hung on its centre line (midrib). Decide how that line moves in space first: a leaf with a stiff midrib looks stiff.\n• Bend curls it, Second bend makes an S, Twist turns the blade over, Fold lifts both halves.\n• Where the blade turns over you see the underside: the two edges swap sides.\n• Real leaves are not symmetrical: do not make the halves identical.',
+    steps: [['Box it first: red edges run to the red vanishing point, blue to the blue one, green to the green one. Arrows show the way to a point that is off the page.', {}], ['Cross the diagonals on both end faces (perspective lesson 8) and join the crossings: the middle plane. The centre line lives on it, so it follows the same vanishing points.', { middle: true }], ['Draw the midrib on that plane: mark its height at a few places along the length and join the dots.', { stations: true, spine: true }],
+      ['Mark a few widths across it: narrow at both ends, widest near the middle.', { spine: true, rings: true }],
+      ['Draw both edges through those widths. Keep the near edge in front where they cross.', { spine: true, surface: true }],
+      ['Veins and contour lines follow the surface, never straight across a curl.', { surface: true, contours: true }],
+      ['Shade: the underside and the parts turned from the light are darker.', { surface: true, contours: true, shade: true }]] },
+  daisy: { set: { bend: 20, wave: 0, turn: 10, tilt: 45, twist: 0, fold: 20, count: 12 },
+    text: 'See the whole flower as one simple form before any petal: a flat flower is a disc (or a shallow cone) around one axis.\n• The outline of the disc is an ellipse; the axis is its short width.\n• Petals run from the centre like spokes. Those pointing sideways look long; those pointing at you or away look short.\n• The centre is a small dome on the same axis.',
+    steps: [['Box it first: red edges run to the red vanishing point, blue to the blue one, green to the green one. Arrows show the way to a point that is off the page.', {}], ['Cross the diagonals on the top and bottom faces (perspective lesson 8). Join the crossings: that is the axis, running to the same vanishing point as the box uprights.', { middle: true }], ['First a square to the vanishing points, then inside it the ellipse for the petal tips, touching the middle of each side.', { square: true, envelope: true }],
+      ['Draw the centre dome on the same axis, then a midrib for each petal from the centre to the ellipse.', { envelope: true, spine: true }],
+      ['Draw each petal around its midrib. Front petals overlap the ones behind.', { envelope: true, surface: true }],
+      ['Add the midribs and a few contour lines on the dome.', { surface: true, contours: true }],
+      ['Light and shadow.', { surface: true, contours: true, shade: true }]] },
+  tulip: { set: { bend: 15, wave: 0, turn: 15, tilt: 20, twist: 0, fold: 10, count: 6 },
+    text: 'A cup flower (tulip) is a bowl around its axis. Draw the rim ellipse and the bowl first; petals are then slices of that bowl.\n• Two layers of petals, the second set in the gaps of the first.\n• Front petals hide the base of the back ones: draw the front first or lightly through.\n• Fold / cup opens and closes the flower.',
+    steps: [['Box it first: red edges run to the red vanishing point, blue to the blue one, green to the green one. Arrows show the way to a point that is off the page.', {}], ['Cross the diagonals on the top and bottom faces (perspective lesson 8). Join the crossings: that is the axis, running to the same vanishing point as the box uprights.', { middle: true }], ['Axis, stem and rim: first a square to the vanishing points, then the ellipse touching the middle of each side. Then the two sides of the bowl.', { square: true, envelope: true }],
+      ['Give each petal a midrib that follows the bowl up from its base.', { envelope: true, spine: true }],
+      ['Wrap the petals around the midribs: one layer, then the layer in the gaps.', { envelope: true, surface: true }],
+      ['Add midribs and contour lines that follow the bowl.', { surface: true, contours: true }],
+      ['Light and shadow: the inside of the cup is darker.', { surface: true, contours: true, shade: true }]] },
+  mushroom: { set: { capTip: 0, capSide: 0, bend: 25, wave: 0, turn: 0, tilt: 15, twist: 0, fold: 20, count: 8 },
+    text: 'A mushroom is two forms you already know on one axis: a bent tube for the stem and a dome for the cap.\n• The rim of the cap is an ellipse; its short width follows the top of the stem.\n• Tip toward you changes what you see: from above the top of the dome, from below the underside.\n• Lines on the cap run over the dome, gills run from the stem to the rim.',
+    steps: [['Box it first: red edges run to the red vanishing point, blue to the blue one, green to the green one. Arrows show the way to a point that is off the page.', {}], ['Cross the diagonals on the top and bottom faces (perspective lesson 8). Join the crossings: that is the axis, running to the same vanishing point as the box uprights.', { middle: true }], ['Stem centre line on the axis. The cap is a smaller box of its own (purple), turned its own way, with its own axis and vanishing points. For its rim: square to the vanishing points, its diagonals, then the short axis along the stem and the long axis across it. Draw the ellipse through the 8 points.', { square: true, spine: true, envelope: true }],
+      ['Cross sections down the stem. Keep the cap box and its axis: they stay separate from the stem.', { spine: true, envelope: true, rings: true }],
+      ['Join the stem edges, put the dome on the rim and close the underside.', { envelope: true, surface: true }],
+      ['Contour lines around the stem and cap.', { surface: true, contours: true }],
+      ['Light and shadow.', { surface: true, contours: true, shade: true }]] },
+};
+let step = 0;
+function draw() {
+  const lesson = $('lesson').value, shapes = SHAPES[lesson](), steps = LESSONS[lesson].steps;
+  const show = step ? steps[step - 1][1] : { surface: true, spine: $('spine').checked, contours: $('contours').checked, shade: $('shade').checked,
+    ...($('placing').checked ? { middle: true, stations: !['daisy', 'tulip', 'mushroom'].includes(lesson), cross: ['contour', 'worm'].includes(lesson), square: ['daisy', 'tulip', 'mushroom'].includes(lesson) } : {}) };
+  const bounds = boxFor(shapes);
+  clearPage();
+  perspectiveBox(bounds, step > 1 ? 0.5 : 1);
+  if (show.surface) { paint(shapes, show); perspectiveBox(bounds, 0.18); }
+  // helper lines from earlier steps stay on the page, faded
+  const before = step ? Object.assign({}, ...steps.slice(0, step - 1).map(s => s[1])) : {};
+  g.save(); g.globalAlpha = 0.4;
+  guides(shapes, Object.fromEntries(['middle', 'stations', 'square', 'cross', 'spine', 'rings', 'envelope'].map(k => [k, before[k] && !show[k]])));
+  g.restore();
+  guides(shapes, show);
+  if (step && show.envelope && !show.square) envelopeNotes(shapes);
+  // mushroom: the cap is a smaller box of its own, kept from the step that draws its rim
+  const rimStep = steps.findIndex(s => s[1].square) + 1;
+  if (lesson === 'mushroom' && (step ? step >= rimStep : $('placing').checked)) {
+    g.save(); g.globalAlpha = !step || step <= rimStep + 1 ? 1 : 0.4;
+    ownBox(shapes.find(s => s.name === 'cap').frame);
+    g.restore();
+  }
+  if ($('through').checked && show.contours) { g.globalAlpha = 0.5; for (const s of shapes) if (s.closed) for (const u of s.rings) line(section(s, u), '#868e96', 1.5, [6, 6]); g.globalAlpha = 1; }
+  let info = '';
+  if (lesson === 'contour') {
+    // roundness of each contour: how much that slice of the form faces you
+    const s = shapes[0], rounds = s.rings.map(u => {
+      const t = Math.min(1, Math.max(0, (u - CAP) / (1 - 2 * CAP))), centre = view(s.path(t)), tangent = sub(view(add(s.path(t), frame(s.path, t).T)), centre);
+      return Math.round(Math.abs(dot(unit(tangent), unit(sub([0, 0, far()], centre)))) * 100);
+    });
+    if (show.rings || show.contours) s.rings.forEach((u, i) => { const p = section(s, u, 24).reduce((top, q) => q[1] < top[1] ? q : top); note(rounds[i] + '%', [p[0] - 20, p[1] - 12 - (i % 2) * 22], '#1971c2'); });
+    info = 'The percentage is how round each contour is: 0% is a line (that slice is seen from the side), 100% a circle (it faces you).';
+  }
+  $('info').textContent = info;
+  $('explain').textContent = LESSONS[lesson].text;
+  $('start').hidden = !!step;
+  for (const id of ['back', 'next', 'stop']) $(id).hidden = !step;
+  $('say').textContent = step ? `${step} / ${steps.length}. ${steps[step - 1][0]}` : `${steps.length} steps.`;
+  $('twist').disabled = lesson !== 'leaf';
+  $('wave').disabled = !['contour', 'worm', 'leaf'].includes(lesson);
+  $('fold').disabled = ['contour', 'worm'].includes(lesson);
+  $('capTip').disabled = $('capSide').disabled = lesson !== 'mushroom';
+  $('count').disabled = !['daisy', 'tulip'].includes(lesson);
+}
+function start(name) {
+  $('lesson').value = name; step = 0;
+  for (const [id, v] of Object.entries(LESSONS[name].set)) $(id).value = v;
+  draw();
+}
+let shown = 'contour';
+$('lesson').onchange = () => { if ($('lesson').value !== shown) { shown = $('lesson').value; start(shown); } else draw(); };
+$('reset').onclick = () => start($('lesson').value);
+$('start').onclick = () => { step = 1; draw(); };
+$('next').onclick = () => { step = Math.min(LESSONS[$('lesson').value].steps.length, step + 1); draw(); };
+$('back').onclick = () => { step = Math.max(1, step - 1); draw(); };
+$('stop').onclick = () => { step = 0; draw(); };
+for (const id of ['placing', 'pbox', 'vps', 'lens', 'pull', 'capTip', 'capSide', 'bend', 'wave', 'twist', 'fold', 'count', 'turn', 'tilt', 'spine', 'contours', 'through', 'shade', 'lightAround', 'lightUp', 'values']) $(id).oninput = draw;
+let drag = null;
+cv.style.touchAction = 'none';
+cv.onpointerdown = e => { drag = { x: e.clientX, y: e.clientY, turn: value('turn'), tilt: value('tilt') }; cv.setPointerCapture(e.pointerId); };
+cv.onpointermove = e => {
+  if (!drag) return;
+  const per = 250 / cv.getBoundingClientRect().width;
+  $('turn').value = ((drag.turn + (e.clientX - drag.x) * per + 540) % 360) - 180;
+  $('tilt').value = drag.tilt + (e.clientY - drag.y) * per;
+  draw();
+};
+cv.onpointerup = cv.onpointercancel = () => { if (drag) { drag = null; $('turn').dispatchEvent(new Event('change', { bubbles: true })); } };
+$('save').onclick = () => cv.toBlob(blob => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'organic.png'; a.click(); URL.revokeObjectURL(a.href); });
+
+// self-checks: open the page with #test
+if (location.hash === '#test') {
+  for (const name of Object.keys(LESSONS)) {
+    start(name);
+    for (const s of SHAPES[name]()) for (const u of [0, 0.3, 1]) for (const v of [0, 0.5, 1]) console.assert(s.at(u, v).every(Number.isFinite), name + ': surface point is a number');
+    for (step = 1; step <= LESSONS[name].steps.length; step++) draw();
+  }
+  start('worm');
+  const worm = SHAPES.worm()[0];
+  for (const u of [0.3, 0.5, 0.7]) console.assert(Math.abs(Math.hypot(...sub(worm.at(u, 0), worm.path((u - CAP) / (1 - 2 * CAP)))) - 0.5) < 1e-9, 'worm keeps one thickness');
+}
+start('contour');
+</script>
+<script src="store.js"></script>
+<script src="ui.js"></script>

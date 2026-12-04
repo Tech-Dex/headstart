@@ -13,8 +13,9 @@
   <label>Eyes look left / right <input id="gazeX" type="range" min="-35" max="35" value="0"> <output></output></label>
   <label>Eyes look up / down <input id="gazeY" type="range" min="-25" max="25" value="0"> <output></output></label>
   <label>Mouth <select id="expr"><option value="neutral">Neutral</option><option value="smile">Smile</option><option value="grin">Open smile</option><option value="laugh">Laugh</option><option value="shout">Shout</option><option value="pout">Pout</option><option value="surprised">Surprised</option><option value="frown">Frown</option><option value="smirk">Smirk</option><option value="cat">Cat mouth (anime)</option></select></label>
-  <label>Mouth style <select id="mouthStyle"><option value="real">Realistic</option><option value="soft">Semi-anime: soft lips</option><option value="gap">Anime: broken line</option><option value="line">Anime: simple line</option><option value="cute">Anime: tiny, cute</option><option value="big">Anime: wide, lively</option><option value="fang">Anime: with fang</option></select></label>
+  <label>Mouth style <select id="mouthStyle"><option value="real">Realistic: flat shapes</option><option value="form">Realistic: 3D forms</option><option value="soft">Semi-anime: soft lips</option><option value="gap">Anime: broken line</option><option value="line">Anime: simple line</option><option value="cute">Anime: tiny, cute</option><option value="big">Anime: wide, lively</option><option value="fang">Anime: with fang</option></select></label>
   <label>Head type <select id="type"><option value="neutral">Neutral</option><option value="woman">Woman</option><option value="man">Man</option><option value="animeWoman">Anime woman</option><option value="animeMan">Anime man</option></select></label>
+  <label>Eyebrow style <select id="browStyle"><option value="flat">Cartoon: solid shape</option><option value="soft">Semi-real: shape and some hairs</option><option value="hair">Realistic: hairs</option></select></label>
   <label>Eyebrows <select id="stance"><option value="relaxed">Relaxed</option><option value="raised">Raised</option><option value="angry">Angry</option><option value="worried">Worried / sad</option><option value="surprised">Surprised</option><option value="flat">Flat, serious</option><option value="doubt">One raised (doubt)</option></select></label>
   <label>Eye style <select id="eyeStyle"><option value="real">Realistic</option><option value="calm">Anime: calm half-lid (Frieren-like)</option><option value="cat">Anime: cat-like (Maomao-like)</option><option value="star">Anime: big star eyes (Oshi no Ko-like)</option></select></label>
   <label>Eye action <select id="eyeAct"><option value="normal">Normal</option><option value="wide">Wide, surprised</option><option value="sleepy">Sleepy</option><option value="wink">Wink</option><option value="happy">Happy closed ^ ^</option><option value="closed">Closed</option><option value="glare">Glare</option></select></label>
@@ -33,6 +34,11 @@
   <label>Cupid's bow <input id="mouthBow" type="range" min="0" max="200" value="100"> <output></output></label>
   <label>Mouth corners down / up <input id="mouthCorner" type="range" min="-100" max="100" value="0"> <output></output></label>
   <label>Opening <input id="mouthOpen" type="range" min="40" max="150" value="100"> <output></output></label>
+  <label>Nose type <select id="noseStyle"><option value="straight">Straight</option><option value="button">Button (short, upturned)</option><option value="hooked">Hooked (bump on the bridge)</option><option value="wide">Wide</option></select></label>
+  <label>Nose length <input id="noseLong" type="range" min="70" max="130" value="100"> <output></output></label>
+  <label>How far it sticks out <input id="noseOut" type="range" min="60" max="150" value="100"> <output></output></label>
+  <label>Nose width <input id="noseWide" type="range" min="70" max="140" value="100"> <output></output></label>
+  <label><input id="noseAnime" type="checkbox"> Simplify the nose to anime</label>
   <label>Ear style <select id="earStyle"><option value="real">Realistic</option><option value="anime">Anime: simplified</option><option value="minimal">Anime: two strokes</option><option value="chibi">Chibi: round, one curve</option><option value="elf">Elf: pointed</option></select></label>
   <label>Ear size <input id="earSize" type="range" min="70" max="140" value="100"> <output></output></label>
   <label>Ear sticks out <input id="earOut" type="range" min="20" max="220" value="100"> <output></output></label>
@@ -56,6 +62,7 @@
 <canvas id="c" width="1200" height="1800"></canvas>
 <script src="eyes.js"></script>
 <script src="ears.js"></script>
+<script src="noses.js"></script>
 <script src="mouth.js"></script>
 <script src="shade.js"></script>
 <script>
@@ -161,8 +168,6 @@ function widthAt(y) {
 // only the back half stands out, a little more at the top.
 console.assert(Math.abs(earPoint(1, 0, 1)[0] - widthAt(-0.35)) < 1e-9, 'front of the ear touches the head');
 
-// the nose sticks out of the face; both noses use these points
-const NOSE = { tip: [0, -0.7, 1.12], under: [0, -0.74, 1.0], wing: 0.12 };
 
 function hull(pts) {                        // convex hull of 2D points
   pts = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -410,6 +415,7 @@ function draw() {
   const ang = [yaw, up, roll], torso = [body, 0, 0, +$('bend').value, +$('lean').value];
   for (const id of ['bend', 'lean']) $(id).nextElementSibling.value = $(id).value + '°';
   type = TYPES[$('type').value];
+  wearNose(PIECES);
   const wide = 1800;
   if (cv.height !== 2100 || cv.width !== wide) { cv.height = 2100; cv.width = wide; }
   cv.style.width = `${48 * wide / 1200 * $('zoom').value / 100}vh`;             // zoom only changes the size on screen
@@ -634,11 +640,24 @@ function draw() {
     if (rot([s, 0, 0], ...ang)[2] > -0.35 && on('ears'))
       line(ring(t => earPoint(s, t, 1)));
     if (on('jaw')) line([[s * 0.75, -0.1, 0], [s * 0.68, -0.9, 0.15], [s * 0.22, -1.4, 0.78], [0, -1.4, 0.82]]);
-    drawEye(s, { on, line, fill, flat, ang, R, ball });
+    // the far eye goes behind the nose (not behind the anime shorthand, which has no side planes)
+    const behind = !$('noseAnime').checked && rot([s, 0, 0], ...ang)[2] < -0.05;
+    if (behind) { g.save(); clipBehindNose(g, nosePoints(), q => flat(rot(shape(q), ...ang))); }
+    drawEye(s, { on: behind ? part => part !== 'brows' && on(part) : on, line, fill, flat, ang, R, ball });
+    if (behind) g.restore();
+    // the brow sits above the nose planes: only the bridge cuts its inner end
+    if (behind) {
+      g.save(); clipBehindNose(g, nosePoints(), q => flat(rot(shape(q), ...ang)), [bridgeFace(nosePoints())]);
+      drawEye(s, { on: part => part === 'brows' && on(part), line, fill, flat, ang, R, ball });
+      g.restore();
+    }
   }
   if (on('eyes') && !EYES[$('eyeStyle').value].anime) {         // gap between the eyes, ending at the inner corners
     const corner = ball(0.32, -0.23)[2] - 0.06;
+    const hidden = !$('noseAnime').checked && Math.abs(rot([1, 0, 0], ...ang)[2]) > 0.05;     // it runs inside a turned nose
+    if (hidden) { g.save(); clipBehindNose(g, nosePoints(), q => flat(rot(shape(q), ...ang))); }
     line(range(24).map(t => 2 * t - 1).map(u => [0.17 * u, -0.23, corner + 0.1 * (1 - u * u)]), true);
+    if (hidden) g.restore();
   }
   if (on('link')) {
     // 1 below the side-plane cross, 2 jaw corner, 3 side of chin, 4 middle of chin
@@ -697,13 +716,15 @@ function draw() {
       const inner = EAR_LINES();
       for (const part of ['rim', 'ridge', 'fork', 'tragus']) if (inner[part].length) line(inner[part].map(([t, k]) => ear(t, k)));
     }
-    if (rot([0, 0, 1], ...ang)[2] > -0.1) {  // anime nose: a short line and a small shadow beside it
+    if (rot([0, 0, 1], ...ang)[2] > -0.1) {  // the nose: full shape, or a short line and a small shadow
       const near = rot([1, 0, 0], ...ang)[2] > 0 ? 1 : -1;
-      const top = [0, -0.48, 1.04], tip = NOSE.tip, under = NOSE.under, wing = [near * NOSE.wing, -0.72, 0.94];
-      g.globalAlpha = 0.3;
-      g.beginPath(); [top, tip, wing].forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...flat(rot(q, ...ang)))); g.fill();
-      g.globalAlpha = 1;
-      g.lineWidth = 7; line([top, tip, under]);
+      const nose = noseStrokes(nosePoints(), near, $('noseAnime').checked);
+      if (nose.shadow) {
+        g.globalAlpha = 0.3;
+        g.beginPath(); nose.shadow.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...flat(rot(q, ...ang)))); g.fill();
+        g.globalAlpha = 1;
+      }
+      g.lineWidth = 7; for (const stroke of nose.lines) line(stroke);
     }
     g.lineWidth = 5;
   }
@@ -777,18 +798,21 @@ function draw() {
     }
     g.lineWidth = 5;
   }
-  if (on('nose')) {
-    line([[0, -0.25, 0.97], NOSE.tip], true);                        // bridge
-    line([[-NOSE.wing, -0.72, 0.94], NOSE.tip, [NOSE.wing, -0.72, 0.94]]);
-    line([NOSE.tip, NOSE.under], true);
-    for (const side of [-1, 1]) line([[side * NOSE.wing, -0.72, 0.94], NOSE.under], true);   // underside
+  if (on('nose')) {                             // on the same points as the nose planes
+    const n = nosePoints(), anime = $('noseAnime').checked;
+    for (const stroke of noseStrokes(n, rot([1, 0, 0], ...ang)[2] > 0 ? 1 : -1, anime).lines) line(stroke, true);
+    if (!anime) {
+      line([n.left.wing, NOSE.tip, n.right.wing]);
+      for (const S of [n.left, n.right]) line([S.wing, n.under], true);     // underside
+    }
   }
-  if (on('mouth')) drawMouth({ g, line, fill, colour: PARTS.mouth[1] });
+  if (on('mouth')) drawMouth({ g, line, fill, colour: PARTS.mouth[1], depth: q => rot(q, ...ang)[2] });
   drawHair(ang, flat);
 }
 
 for (const el of document.querySelectorAll('input, select')) el.oninput = draw;
 $('type').oninput = () => {
+  $('noseAnime').checked = $('type').value.startsWith('anime');
   $('mouthStyle').value = $('type').value.startsWith('anime') ? 'line' : 'real';
   const wanted = { animeWoman: 'cat', animeMan: 'calm' }[$('type').value];
   if (wanted) $('eyeStyle').value = wanted;
@@ -797,10 +821,11 @@ $('type').oninput = () => {
 };
 for (const id of ['lightAround', 'lightUp', 'values'])          // moving the light switches the shading on
   $(id).oninput = () => { $('show-shade').checked = true; draw(); };
+$('noseStyle').onchange = () => { setNoseStyle(); draw(); };
 $('earStyle').onchange = () => { $('earTip').value = EAR_STYLES[$('earStyle').value].tip || 0; draw(); };
 $('zoomReset').onclick = () => { $('zoom').value = 100; draw(); };
 // head settings stay as they are while locked
-const HEAD = ['yaw', 'up', 'roll', 'open', 'gazeX', 'gazeY', 'expr', 'type', 'stance', 'hair', 'eyeStyle', 'eyeAct', 'mouthStyle', 'eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl', 'earSize', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim', 'earStyle', 'mouthWide', 'lipUpper', 'lipLower', 'mouthBow', 'mouthCorner', 'mouthOpen'];
+const HEAD = ['yaw', 'up', 'roll', 'open', 'gazeX', 'gazeY', 'expr', 'type', 'stance', 'browStyle', 'hair', 'eyeStyle', 'eyeAct', 'mouthStyle', 'eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl', 'earSize', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim', 'earStyle', 'noseStyle', 'noseLong', 'noseOut', 'noseWide', 'noseAnime', 'mouthWide', 'lipUpper', 'lipLower', 'mouthBow', 'mouthCorner', 'mouthOpen'];
 let locked = true;
 function applyLock() {
   for (const id of HEAD) $(id).disabled = locked;
@@ -810,13 +835,13 @@ function applyLock() {
 $('lock').onclick = () => { locked = !locked; applyLock(); };
 applyLock();
 $('reset').onclick = () => {
-  const kept = HEAD.map(id => $(id).value);
+  const kept = HEAD.map(id => $(id).value), keptAnime = $('noseAnime').checked;
   for (const id of IDS) $(id).value = 0;
   $('open').value = 100; $('gazeX').value = $('gazeY').value = 0;
-  $('expr').value = 'neutral'; $('type').value = 'neutral'; $('stance').value = 'relaxed'; $('hair').value = 'none'; $('eyeStyle').value = 'real'; $('eyeAct').value = 'normal'; $('mouthStyle').value = 'real';
+  $('expr').value = 'neutral'; $('type').value = 'neutral'; $('stance').value = 'relaxed'; $('browStyle').value = 'flat'; $('hair').value = 'none'; $('eyeStyle').value = 'real'; $('eyeAct').value = 'normal'; $('mouthStyle').value = 'real';
   for (const id of ['eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl']) $(id).value = 100;
-  for (const id of MOUTH_IDS) $(id).value = mouthDefault(id); $('earStyle').value = 'real'; for (const id of EAR_IDS) $(id).value = id === 'earTilt' || id === 'earTip' ? 0 : 100;
-  if (locked) HEAD.forEach((id, i) => $(id).value = kept[i]);
+  for (const id of MOUTH_IDS) $(id).value = mouthDefault(id); $('noseStyle').value = 'straight'; setNoseStyle(); $('noseAnime').checked = false; $('earStyle').value = 'real'; for (const id of EAR_IDS) $(id).value = id === 'earTilt' || id === 'earTip' ? 0 : 100;
+  if (locked) { HEAD.forEach((id, i) => $(id).value = kept[i]); $('noseAnime').checked = keptAnime; }
   $('zoom').value = 100; $('body').value = 25; $('bend').value = $('lean').value = 0; $('eye').value = 0; $('lens').value = 40;
   $('lightAround').value = -40; $('lightUp').value = 45; $('values').value = '2';
   draw();

@@ -1,0 +1,224 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Nose guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<div>
+  <label>Nose type <select id="noseStyle"><option value="straight">Straight</option><option value="button">Button (short, upturned)</option><option value="hooked">Hooked (bump on the bridge)</option><option value="wide">Wide</option></select></label>
+  <label>Length <input id="noseLong" type="range" min="70" max="130" value="100"></label>
+  <label>How far it sticks out <input id="noseOut" type="range" min="60" max="150" value="100"></label>
+  <label>Width <input id="noseWide" type="range" min="70" max="140" value="100"></label>
+  <label><input id="noseAnime" type="checkbox"> Simplify the nose to anime</label>
+  <label>Turn head <input id="turn" type="range" min="-100" max="100" value="35"></label>
+  <label>Head down (right) / up (left) <input id="tilt" type="range" min="-55" max="55" value="0"></label>
+  <button id="reset">Reset</button>
+  <label><input id="block" type="checkbox"> Block form (planes)</label>
+  <label><input id="spine" type="checkbox" checked> Centre line</label>
+  <label><input id="balls" type="checkbox"> Ball and wing circles</label>
+  <label><input id="contours" type="checkbox"> Contour lines</label>
+  <label><input id="shade" type="checkbox" checked> Light and shadow</label>
+  <label>Light from left / right <input id="lightAround" type="range" min="-150" max="150" value="-45"></label>
+  <label>Light height <input id="lightUp" type="range" min="-20" max="85" value="45"></label>
+  <label>Values <select id="values"><option value="2">2: light and shadow</option><option value="3">3 values</option><option value="12">Smooth</option></select></label>
+  <label><input id="pbox" type="checkbox" checked> Perspective box</label>
+  <label><input id="vps" type="checkbox" checked> Lines to vanishing points</label>
+  <label><input id="placing" type="checkbox"> How the box places the lines</label>
+  <label>Lens (wider to the right) <input id="lens" type="range" min="0" max="100" value="55"></label>
+  <label>Zoom out to find the points <input id="pull" type="range" min="20" max="100" value="70"></label>
+  <button id="save">Save PNG</button>
+</div>
+<div><button id="start">▶ Play the steps</button> <button id="back" hidden>◀ Back</button> <button id="next" hidden>Next ▶</button> <button id="stop" hidden>✕ Close lesson</button> <span id="say" role="status"></span></div>
+<canvas id="c" width="1200" height="900"></canvas>
+<p id="explain" style="white-space:pre-line"></p>
+<script src="surface.js"></script>
+<script src="noses.js"></script>
+<script>
+// sizes: y runs down the nose from the root (between the eyes) to its base
+function size() {
+  const long = value('noseLong') / 100, out = value('noseOut') / 100, wide = value('noseWide') / 100, bump = NOSE_STYLES[$('noseStyle').value].bump;
+  const top = 1.6 * long, tipY = -0.9 * long, baseY = -1.35 * long;
+  return { top, tipY, baseY, P: 1.25 * out, wing: 0.82 * wide, tipHalf: 0.3 * wide, bump: bump * out, long, wide };
+}
+const at3 = (list, y) => {                                         // list of [y, value], y falling
+  if (y >= list[0][0]) return list[0][1];
+  for (let i = 1; i < list.length; i++) if (y >= list[i][0]) {
+    const [y0, v0] = list[i - 1], [y1, v1] = list[i], k = (y0 - y) / (y0 - y1), e = k * k * (3 - 2 * k);
+    return v0 + (v1 - v0) * (k + e) / 2;
+  }
+  return list[list.length - 1][1];
+};
+// how far the middle of the nose stands out, and its half width, at height y
+const ridge = (n, y) => at3([[n.top, 0.12], [n.top * 0.55, 0.32], [n.top * 0.15, n.P * 0.5 + n.bump], [n.tipY * 0.35, n.P * 0.7 + n.bump * 0.3], [n.tipY, n.P], [n.tipY - 0.18 * n.long, n.P * 0.82], [n.baseY, 0.12]], y);
+const half = (n, y) => at3([[n.top, 0.5 * n.wide], [n.top * 0.4, 0.42 * n.wide], [0, 0.5 * n.wide], [n.tipY * 0.5, 0.62 * n.wide], [n.tipY, n.wing * 1.12], [n.tipY - 0.25 * n.long, n.wing], [n.baseY, n.wing * 0.45]], y);
+function surfaceAt(n, y, s) {                                      // s from -1 (one cheek) to 1 (the other)
+  const w = half(n, y), h = ridge(n, y), middle = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(s) / 0.9, 2)), 0.9);
+  const swell = Math.exp(-Math.pow((y - (n.tipY - 0.08)) / (0.27 * n.long), 2));            // the wings
+  const wing = 0.5 * n.P * swell * Math.exp(-Math.pow((Math.abs(s) - 0.7) / 0.17, 2));
+  const z = h * middle * (y > n.tipY - 0.4 ? 1 : 0.9) + wing * (1 - middle * 0.6);
+  return [w * s, y, Math.max(0, z) * (1 - Math.pow(Math.abs(s), 8))];
+}
+const smooth = n => ({ name: 'nose', nu: 52, nv: 56, closed: false, noRim: true, rings: [0.3, 0.55, 0.76], colour: [226, 188, 164],
+  at: (u, v) => surfaceAt(n, n.top + (n.baseY - n.top) * u, v * 2 - 1) });
+// the block: a top plane, two side planes, the front of the tip and the bottom plane
+function blockFaces(n) {
+  const side = k => ({ root: [0.38 * n.wide * k, n.top, 0], bridge: [0.2 * n.wide * k, n.top, 0.28], tip: [n.tipHalf * k, n.tipY + 0.12, n.P], under: [n.tipHalf * k, n.tipY - 0.22, n.P * 0.9], foot: [n.wing * k, n.baseY, 0.05] });
+  const a = side(-1), b = side(1);
+  return [
+    [a.bridge, a.tip, b.tip, b.bridge], [a.tip, a.under, b.under, b.tip], [a.under, a.foot, b.foot, b.under],
+    [a.root, a.foot, a.under, a.tip, a.bridge], [b.root, b.bridge, b.tip, b.under, b.foot],
+  ];
+}
+const middleOf = points => mul(points.reduce(add, [0, 0, 0]), 1 / points.length);
+const INSIDE = n => [0, 0, n.P * 0.2];
+function paintBlock(n, shade, linesOnly) {
+  const faces = blockFaces(n).map(face => {
+    const seen = face.map(view), centre = middleOf(seen);
+    let normal = unit(cross(sub(seen[1], seen[0]), sub(seen[2], seen[0])));
+    if (dot(normal, sub(centre, view(INSIDE(n)))) < 0) normal = mul(normal, -1);
+    return { flat: seen.map(screen), normal, front: dot(normal, sub([0, 0, far()], centre)) > 0, depth: centre[2] };
+  });
+  for (const f of faces.filter(f => f.front).sort((a, b) => a.depth - b.depth)) {
+    g.beginPath(); f.flat.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.closePath();
+    if (!linesOnly) { g.fillStyle = shade ? tone([226, 188, 164], f.normal) : '#fff'; g.fill(); }
+    line([...f.flat, f.flat[0]], '#222', linesOnly ? 2 : 3);
+  }
+}
+// a circle facing forward, for the ball of the tip and the two wings
+const circle = (centre, r) => [...Array(41).keys()].map(i => project(add(centre, [r * Math.cos(i / 40 * 2 * Math.PI), r * Math.sin(i / 40 * 2 * Math.PI), 0])));
+const ballsOf = n => [{ c: [0, n.tipY, n.P * 0.8], r: 0.36 * n.wide, name: 'ball' }, ...[-1, 1].map(k => ({ c: [k * n.wing * 0.76, n.tipY - 0.12 * n.long, n.P * 0.32], r: 0.25 * n.wide, name: 'wing' }))];
+// the lines a drawing needs besides the silhouette: where the nose leaves the face, and the crease round each wing
+function creases(n) {
+  const faces = (y, s) => {                                        // is this spot of the surface turned toward you?
+    const p = surfaceAt(n, y, s), along = sub(surfaceAt(n, y - 0.02, s), p), across = sub(surfaceAt(n, y, s + 0.01), p);
+    let normal = unit(cross(along, across));
+    if (normal[2] < 0) normal = mul(normal, -1);
+    return view(normal)[2] > 0.05;
+  };
+  const trace = (points, colour, width) => { for (let i = 1; i < points.length; i++) if (faces(...points[i])) line([project(surfaceAt(n, ...points[i - 1])), project(surfaceAt(n, ...points[i]))], colour, width); };
+  for (const k of [-1, 1]) {
+    trace([...Array(31).keys()].map(i => [n.top + (n.baseY - n.top) * i / 30, k * 0.985]), '#a8958c', 2);
+    trace([...Array(25).keys()].map(i => { const a = rad(-75 + i * 9.4); return [n.tipY - 0.08 + 0.3 * n.long * Math.sin(a), k * (0.7 + 0.22 * Math.cos(a))]; }), '#3a2a26', 3);
+  }
+}
+function nostrils(n) {
+  const down = view([0, -0.9, 0.45]);
+  if (down[2] <= 0.05) return;                                     // the underside is turned away
+  for (const k of [-1, 1]) {
+    const y = n.tipY - 0.3 * n.long;
+    const ring = [...Array(25).keys()].map(i => { const a = i / 24 * 2 * Math.PI; return project([k * n.wing * 0.42 + 0.17 * n.wide * Math.cos(a), y + 0.02, ridge(n, y) * 0.55 + 0.14 * Math.sin(a)]); });
+    g.beginPath(); ring.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.fillStyle = '#5a3d38'; g.fill();
+  }
+}
+// the centre plane of the box, and at root, tip and base a line on it toward the viewer: the depth of the nose there
+function placing(n, bounds, show) {
+  if (show.middle) middleOfBox(bounds, 2, 1);
+  if (show.stations) for (const y of [n.top, n.tipY, n.baseY]) {
+    line([project([0, y, bounds[0][2]]), project([0, y, bounds[1][2]])], AXIS_COLOURS[2], 2.5);
+    g.fillStyle = '#2b8a3e'; g.beginPath(); g.arc(...project([0, y, ridge(n, y)]), 8, 0, 2 * Math.PI); g.fill();
+  }
+}
+// which way each line of the block goes. Every level: a blue depth line on the middle plane to a dot, then a red
+// width line through the dot to both corners. The sloping edges only join those corners.
+const LEVELS = ['root', 'bridge', 'tip', 'under', 'foot'];
+function blockLines(n, bounds) {
+  const [root, foot, under, tip, bridge] = blockFaces(n)[3], corner = { root, bridge, tip, under, foot };
+  const red = vanishing([1, 0, 0]);
+  for (const name of LEVELS) {
+    const p = corner[name], other = [-p[0], p[1], p[2]], middle = [0, p[1], p[2]];
+    const ends = [project(p), project(other)];
+    if (red && $('vps').checked) {
+      const away = q => Math.hypot(q[0] - red[0], q[1] - red[1]);
+      line([away(ends[0]) > away(ends[1]) ? ends[0] : ends[1], red], AXIS_COLOURS[0] + '88', 1.5, [10, 7]);
+    }
+    line([project([0, p[1], bounds[0][2]]), project(middle)], AXIS_COLOURS[2], 2, [10, 7]);
+    line(ends, AXIS_COLOURS[0], 4);
+    g.fillStyle = '#2b8a3e'; g.beginPath(); g.arc(...project(middle), 6, 0, 2 * Math.PI); g.fill();
+    note(name, [Math.min(ends[0][0], ends[1][0]) - 70, (ends[0][0] < ends[1][0] ? ends[0] : ends[1])[1] + (name === 'root' ? -22 : 6)], '#343a40');
+  }
+}
+console.assert(blockFaces({ wide: 1, tipHalf: 0.3, wing: 0.8, top: 1.6, tipY: -0.9, baseY: -1.35, P: 1.25 })[3].every(p => p[0] < 0), 'face 3 is one side of the block, corner by corner');
+const STEPS = [
+  ['Box it first: red edges run to the red vanishing point, blue to the blue one, green to the green one. Arrows show the way to a point that is off the page.', {}],
+  ['Cross the diagonals on the top and bottom of the box (perspective lesson 8) and join the crossings: the middle plane of the face. The centre line lives on it.', { middle: true }],
+  ['Centre line down the face, with the root (between the eyes), the tip and the base marked.', { stations: true, marks: true, spine: true }],
+  ['Block it in. At each level (root, bridge, tip, under, foot) draw a blue depth line on the middle plane, then a red width line through its end: red lines all go to the red VP. Join the corners: those sloping black edges make the top, side and bottom planes.', { block: true, spine: true }],
+  ['On the block place one ball at the tip and a smaller one on each side: the wings.', { block: true, balls: true }],
+  ['Soften the block around them: nasal bone, then cartilage, ball, and wings that curl under.', { surface: true, contours: true }],
+  ['Light it. The bottom plane is the darkest. Draw nostrils last, and only as far as you can see them.', { surface: true, shade: true, nostrils: true }],
+];
+const EXPLAIN = 'Think of the nose as a box before anything else: top plane, two sides, bottom. It sticks out of the face, so it changes more than any other feature when the head turns.\n• Front view: the tip sits on the centre line and both sides look equally wide.\n• Turned: the tip moves off the centre line and the far side gets thinner until it disappears around three quarters.\n• Head tipped up: you see more of the bottom plane and the tip moves toward the eyes. Do not pull it back down.\n• Head tipped down: the top plane gets long and covers the nostrils.\n• Three parts: the bridge (bone, then cartilage), the ball, and the two wings.\n• Common mistakes: drawing a flat outline, or only two nostril holes with no wings around them.';
+let step = 0;
+function draw() {
+  const n = size(), block = $('block').checked;
+  const show = step ? STEPS[step - 1][1] : { block, surface: !block, spine: $('spine').checked, balls: $('balls').checked, contours: $('contours').checked, shade: $('shade').checked, nostrils: !block };
+  const bounds = evened(boundsOf([smooth(n)]), [0]);
+  clearPage();
+  perspectiveBox(bounds, step > 1 ? 0.5 : 1);
+  const anime = !step && $('noseAnime').checked;
+  if (show.surface && !anime) { paint([smooth(n)], show); perspectiveBox(bounds, 0.18); }
+  // earlier helpers stay on the page, faded
+  const before = step ? Object.assign({}, ...STEPS.slice(0, step - 1).map(s => s[1])) : {};
+  g.save(); g.globalAlpha = 0.35;
+  if (before.block && !show.block) paintBlock(n, false, true);
+  if (before.balls && !show.balls) for (const b of ballsOf(n)) line(circle(b.c, b.r), '#e8590c', 3);
+  if (before.spine && !show.spine) line([...Array(31).keys()].map(i => { const y = n.top + (n.baseY - n.top) * i / 30; return project([0, y, ridge(n, y)]); }), '#2b8a3e', 3, [14, 6, 3, 6]);
+  g.restore();
+  if (show.block) paintBlock(n, show.shade);
+  if (before.middle || before.stations) { g.save(); g.globalAlpha = 0.35; placing(n, bounds, { middle: before.middle && !show.middle, stations: before.stations && !show.stations }); g.restore(); }
+  placing(n, bounds, step ? show : { middle: $('placing').checked, stations: $('placing').checked });
+  if (show.surface && !anime) creases(n);
+  if (show.nostrils && show.surface && !anime) nostrils(n);
+  const centre = [...Array(31).keys()].map(i => n.top + (n.baseY - n.top) * i / 30);
+  if (show.spine && !anime) line(centre.map(y => project([0, y, show.block ? 0 : ridge(n, y)])), '#2b8a3e', 3, [14, 6, 3, 6]);
+  if (show.block && (step || $('placing').checked)) blockLines(n, bounds);
+  if (anime) {                                                   // the same nose, cut down: one short line and a small shadow
+    const near = view([1, 0, 0])[2] > view([0, 0, 0])[2] ? 1 : -1, y = n.tipY * 0.35;
+    const top = [0, y, ridge(n, y)], tip = [0, n.tipY, n.P], under = [0, n.tipY - 0.22 * n.long, ridge(n, n.tipY - 0.22 * n.long)];
+    g.fillStyle = '#e3bca8'; g.beginPath(); [top, tip, [near * n.wing * 0.4, n.tipY - 0.12, 0.55 * n.P]].forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...project(q))); g.fill();
+    line([top, tip, under].map(project), '#212529', 5);
+  }
+  if (show.marks) for (const [name, y] of [['root', n.top], ['tip', n.tipY], ['base', n.baseY]]) {
+    const p = project([0, y, ridge(n, y)]); line([project([-0.9, y, 0]), project([0.9, y, 0])], '#868e96', 1.5, [8, 6]); note(name, [p[0] + 14, p[1] - 8], '#343a40');
+  }
+  if (show.balls) for (const b of ballsOf(n)) line(circle(b.c, b.r), '#e8590c', 3);
+  $('explain').textContent = EXPLAIN;
+  $('start').hidden = !!step;
+  for (const id of ['back', 'next', 'stop']) $(id).hidden = !step;
+  $('say').textContent = step ? `${step} / ${STEPS.length}. ${STEPS[step - 1][0]}` : `${STEPS.length} steps.`;
+}
+$('noseStyle').onchange = e => { if (e.isTrusted) setNoseStyle(); draw(); };
+$('reset').onclick = () => { $('turn').value = 35; $('tilt').value = 0; setNoseStyle(); draw(); };
+$('start').onclick = () => { step = 1; draw(); };
+$('next').onclick = () => { step = Math.min(STEPS.length, step + 1); draw(); };
+$('back').onclick = () => { step = Math.max(1, step - 1); draw(); };
+$('stop').onclick = () => { step = 0; draw(); };
+for (const id of ['noseLong', 'noseOut', 'noseWide', 'noseAnime', 'turn', 'tilt', 'block', 'spine', 'balls', 'contours', 'shade', 'lightAround', 'lightUp', 'values', 'placing', 'pbox', 'vps', 'lens', 'pull']) $(id).oninput = draw;
+let drag = null;
+cv.style.touchAction = 'none';
+cv.onpointerdown = e => { drag = { x: e.clientX, y: e.clientY, turn: value('turn'), tilt: value('tilt') }; cv.setPointerCapture(e.pointerId); };
+cv.onpointermove = e => {
+  if (!drag) return;
+  const per = 200 / cv.getBoundingClientRect().width;
+  $('turn').value = drag.turn + (e.clientX - drag.x) * per;
+  $('tilt').value = drag.tilt + (e.clientY - drag.y) * per;
+  draw();
+};
+cv.onpointerup = cv.onpointercancel = () => { if (drag) { drag = null; $('turn').dispatchEvent(new Event('change', { bubbles: true })); } };
+$('save').onclick = () => cv.toBlob(blob => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'nose.png'; a.click(); URL.revokeObjectURL(a.href); });
+
+// self-checks: open the page with #test
+if (location.hash === '#test') {
+  const n = size();
+  for (const y of [n.top, 0, n.tipY, n.baseY]) console.assert(Math.abs(surfaceAt(n, y, 0.4)[0] + surfaceAt(n, y, -0.4)[0]) < 1e-9 && surfaceAt(n, y, 0.4).every(Number.isFinite), 'the nose is symmetrical');
+  $('turn').value = 0; $('tilt').value = 0;
+  console.assert(Math.abs(project([0, n.tipY, n.P])[0] - W / 2) < 1e-6, 'front view: tip on the centre line');
+  $('turn').value = 40;
+  console.assert(project([0, n.tipY, n.P])[0] > W / 2 + 20, 'turned: tip moves off the centre line');
+  for (step = 1; step <= STEPS.length; step++) draw();
+  console.assert(surfaceAt(n, n.tipY - 0.08, 0.7)[2] > surfaceAt(n, 0, 0.7)[2] + 0.3, 'the wings stand out from the sides of the bridge');
+  step = 0; $('turn').value = 35;
+}
+draw();
+</script>
+<script src="store.js"></script>
+<script src="ui.js"></script>

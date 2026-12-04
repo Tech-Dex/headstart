@@ -10,6 +10,7 @@
   <label>Eyes open <input id="open" type="range" min="0" max="100" value="100"> <output></output></label>
   <label>Eyes look left / right <input id="gazeX" type="range" min="-35" max="35" value="0"> <output></output></label>
   <label>Eyes look up / down <input id="gazeY" type="range" min="-25" max="25" value="0"> <output></output></label>
+  <label>Eyebrow style <select id="browStyle"><option value="flat">Cartoon: solid shape</option><option value="soft">Semi-real: shape and some hairs</option><option value="hair">Realistic: hairs</option></select></label>
   <label>Eyebrows <select id="stance"><option value="relaxed">Relaxed</option><option value="raised">Raised</option><option value="angry">Angry</option><option value="worried">Worried / sad</option><option value="surprised">Surprised</option><option value="flat">Flat, serious</option><option value="doubt">One raised (doubt)</option></select></label>
   <label>Turn <input id="viewTurn" type="range" min="-180" max="180" value="30"> <output></output></label>
   <label>Look up / down <input id="viewUp" type="range" min="-80" max="80" value="0"> <output></output></label>
@@ -264,7 +265,7 @@ $('reset').onclick = () => {
   stopBuilding();
   for (const id of ['viewTurn', 'viewUp', 'viewTilt', 'gazeX', 'gazeY']) $(id).value = 0;
   for (const id of ['open', 'eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl']) $(id).value = 100;
-  $('type').value = 'neutral'; $('eyeStyle').value = 'real'; $('eyeAct').value = 'normal'; $('stance').value = 'relaxed';
+  $('type').value = 'neutral'; $('eyeStyle').value = 'real'; $('eyeAct').value = 'normal'; $('stance').value = 'relaxed'; $('browStyle').value = 'flat';
   draw();
 };
 let looking = [0, 0];                   // unrounded, so slow drags still move

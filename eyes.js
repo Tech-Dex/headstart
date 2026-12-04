@@ -22,6 +22,23 @@ const ACTIONS = {                 // open: how far open (per eye), lid: lid heig
 const setting = id => $(id) ? $(id).value / 100 : 1;
 
 // Draw one eye (s: -1 or 1). The page supplies its own on, line, fill, flat, ang, R and ball.
+// eyebrow hairs as [t, k] pairs: t along the brow (0 at the nose), k across it (-0.5 lower edge, 0.5 upper).
+// Near the nose they stand up; further out the lower ones sweep up and the upper ones down, meeting in the middle.
+function browHairs(count) {
+  const jitter = n => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x) - 0.5; };     // same every redraw
+  const hairs = [];
+  for (let i = 0; i < count; i++) for (const row of [0, 1]) {
+    const n = 2 * i + row, t = Math.min(0.97, (i + 0.5 * row) / count);
+    const from = (row ? 0.25 : -0.5) + 0.2 * jitter(n);
+    const out = Math.min(1, t / 0.35);                           // 0 at the head of the brow (hairs stand up) to 1 (they lie along it)
+    const to = from + 0.75 * (1 - out) + (row ? -0.35 : 0.55) * out;
+    const run = 0.025 + (0.085 + 0.03 * jitter(n + 7)) * out;
+    hairs.push([[t, from], [t + run * 0.5, from + (to - from) * 0.65 + 0.08 * jitter(n + 3)], [Math.min(1.04, t + run), to]]);
+  }
+  return hairs;
+}
+console.assert(browHairs(20).length === 40 && String(browHairs(5)) === String(browHairs(5)) && browHairs(20).every(h => h[2][0] > h[0][0]), 'brow hairs are steady and grow outward');
+
 function drawEye(s, { on, line, fill, flat, ang, R, ball }) {
     const eye = EYES[$('eyeStyle').value], act = ACTIONS[$('eyeAct').value];
     const open = $('open').value / 100 * (act.open ? act.open(s) : 1);
@@ -163,9 +180,17 @@ function drawEye(s, { on, line, fill, flat, ang, R, ball }) {
       }[name];
       const u = range(24), width = t => type.brow * Math.min(1, 0.55 + 4 * t) * (1 - 0.85 * t * t);
       const at = (t, dy) => ball(s * (0.12 + 0.42 * t), height(t) + type.lift + Math.max(0, lidUp - type.up) * 0.9 + (eye.anime ? 0.03 : 0) + dy);
-      fill(u.map(t => at(t, width(t) / 2)).concat([...u].reverse().map(t => at(t, -width(t) / 2))));
-      g.lineWidth = 3;
-      line(u.map(t => at(t, width(t) / 2)), true);
+      const look = $('browStyle') ? $('browStyle').value : 'flat';
+      const shape = u.map(t => at(t, width(t) / 2)).concat([...u].reverse().map(t => at(t, -width(t) / 2)));
+      if (look === 'flat') {                                       // cartoon: one solid shape
+        fill(shape);
+        g.lineWidth = 3;
+        line(u.map(t => at(t, width(t) / 2)), true);
+      } else {                                                     // a soft mass under the hairs; fewer, over a darker one, when semi-real
+        fill(shape, look === 'soft' ? 0.4 : 0.14);
+        g.lineWidth = look === 'soft' ? 2.5 : 1.8;
+        for (const hair of browHairs(look === 'soft' ? 16 : 44)) line(hair.map(([t, k]) => at(t, k * width(t))), true);
+      }
       if (name === 'angry' || name === 'worried')                  // crease between the brows
         line([ball(s * 0.05, -0.02), ball(s * 0.075, -0.13)], true);
       g.lineWidth = 5;

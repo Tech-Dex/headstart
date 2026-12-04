@@ -389,3 +389,17 @@ On the body guide, change **View mode**:
 - Safe view circle: from the station point, draw lines 30 degrees to each side of straight up; circle the centre through where they meet the horizon.
 - Cylinder: the minor axis of each ellipse lies on the spine; the major axis crosses it.
 - Seam between two forms: slice both at the same level; the crossings are points of the seam. Finish with one heavier line round the outside.
+
+## Organic forms
+
+- Start with the centre line, then the form around it.
+- Contour ellipses: short width along the centre line. Rounder where the form points at you.
+- A worm is two equal balls joined by an even tube.
+- A leaf follows its midrib; where it twists you see the underside.
+- A flower is a disc, cone or cup around one axis before it is petals.
+
+## Nose
+
+- Block first: top plane, two sides, bottom plane. Then ball and two wings.
+- Turned: the tip leaves the centre line and the far side thins.
+- Head up: more bottom plane, tip closer to the eyes.
