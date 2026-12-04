@@ -1,12 +1,23 @@
 // Shared page layout for the guides. It only MOVES the existing controls, so their ids and events keep working.
 (() => {
-  const PAGES = [['head', 'Head'], ['eye', 'Eyes'], ['ear', 'Ears'], ['mouth', 'Mouth'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['light', 'Light']];
+  const PAGES = [['perspective', 'Perspective'], ['head', 'Head'], ['eye', 'Eyes'], ['ear', 'Ears'], ['mouth', 'Mouth'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['light', 'Light']];
   const FACE = ['type', 'hair', 'eyeStyle', 'eyeAct', 'stance', 'gazeX', 'gazeY', 'open', 'mouthStyle', 'expr'];
   const EYE_SHAPE = ['eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl'];
   const EAR = ['earStyle', 'earSize', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim'];
   const MOUTH = ['mouthWide', 'lipUpper', 'lipLower', 'mouthBow', 'mouthCorner', 'mouthOpen'];
   // further reading shown at the bottom of each guide: links found while building it
   const SOURCES = {
+    perspective: [
+      ['Drawabox: 1, 2 and 3 point perspective', 'https://drawabox.com/lesson/1/8'],
+      ['Drawabox: rotated boxes', 'https://drawabox.com/lesson/1/rotatedboxes'],
+      ['Proko: how to draw cylinders and ellipses', 'https://proko.com/course-lesson/how-to-draw-cylinders-and-ellipses'],
+      ['Eyes Training: guide to drawing spheres', 'https://eyes.training/guide-to-drawing-spheres/'],
+      ['Drawabox: ellipses and the minor axis', 'https://www.drawabox.com/lesson/1/5'],
+      ['Drawabox: 250 box challenge', 'https://drawabox.com/lesson/250boxes/3'],
+      ['Proko: measure depth, keep track of space', 'https://www.proko.com/course-lesson/measure-depth-keep-track-of-imaginary-space'],
+      ['Proko: depth with diagonal vanishing points', 'https://www.proko.com/course-lesson/measure-depth-with-diagonal-vanishing-points'],
+      ['Tuts+: introduction to perspective', 'https://design.tutsplus.com/articles/technical-drawing-for-beginners-an-introduction-to-perspective--vector-21707'],
+    ],
     head: [
       ['Proko: draw the head from any angle', 'https://proko.com/course-lesson/how-to-draw-the-head-from-any-angle'],
       ['Fine Art Tutorials: Loomis method', 'https://finearttutorials.com/guide/loomis-method/'],
@@ -46,9 +57,11 @@
       ['Easy Drawing Guides: anime mouth expressions', 'https://easydrawingguides.com/how-to-draw-anime-mouth-expressions-and-lips/'],
     ],
     torso: [
+      ['Quickposes: timed pose photos for practice', 'https://quickposes.com/'],
       ['Skillshare: construction of the body parts', 'https://www.skillshare.com/en/classes/beginner-figure-drawing-fundamentals-construction-of-the-body-parts/1017363198'],
     ],
     body: [
+      ['Quickposes: timed pose photos for practice', 'https://quickposes.com/'],
       ['Proko: how to draw gesture', 'https://www.proko.com/course-lesson/how-to-draw-gesture'],
       ['Creative Bloq: gesture drawing', 'https://www.creativebloq.com/art/traditional-art/gesture-drawing'],
       ['Udemy: beginner figure drawing', 'https://www.udemy.com/course/beginner-figure-drawing-course/'],
@@ -71,6 +84,7 @@
   };
   // per page: hint, then control groups as [title, ids]
   const CONFIG = {
+    perspective: ['Press Play to be taught step by step. Click a box to select it; drag boxes in your composition; drag to roll the round forms (11 to 13), Shift+drag to move the camera.', [['Lesson', ['lesson', 'turn', 'tilt', 'pair', 'slide', 'add', 'stack', 'remove', 'reset']], ['Light', ['shade', 'outline', 'lightAround', 'lightUp', 'values']], ['Camera', ['dragMode', 'orbit', 'pitch', 'eye', 'fov', 'out']], ['Show', ['axesShow', 'ellipses', 'planes', 'vps', 'deep', 'guides', 'hidden', 'grid', 'cone', 'save']]]],
     head: ['Drag the head, or use the sliders.', [['Angle', ['yaw', 'up', 'roll', 'body']], ['Light', ['lightAround', 'lightUp', 'values']], ['Face and hair', FACE], ['Eye shape', EYE_SHAPE], ['Ear shape', EAR], ['Mouth shape', MOUTH], ['View', ['reset', 'save']]]],
     ear: ['Drag to turn the view. Your head uses these ear settings.', [['Ear shape', EAR], ['Angle', ['viewTurn', 'viewUp', 'viewTilt']], ['Light', ['lightAround', 'lightUp', 'values']], ['View', ['reset', 'save']]]],
     mouth: ['Drag to turn the view. Your head uses these mouth settings.', [['Mouth', ['type', 'expr', 'mouthStyle']], ['Mouth shape', MOUTH], ['Angle', ['viewTurn', 'viewUp', 'viewTilt']], ['View', ['reset', 'save']]]],

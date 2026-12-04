@@ -1,0 +1,604 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Perspective guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<div>
+  <label>Lesson <select id="lesson"><option value="one">1. One point</option><option value="two">2. Two point</option><option value="three">3. Three point</option><option value="place">4. Place the two points</option><option value="circle">5. Build the safe view circle</option><option value="rotate">6. Each box its own points</option><option value="tilt">7. Tilted box</option><option value="middle">8. Find the middle</option><option value="repeat">9. Same size, one box apart</option><option value="compose">10. Your composition</option><option value="cylinder">11. Cylinder: minor and major axis</option><option value="sphere">12. Sphere</option><option value="meet">13. Where forms cut each other</option></select></label>
+  <label>Turn box <input id="turn" type="range" min="-80" max="80" value="0"></label>
+  <label>Tilt box <input id="tilt" type="range" min="-90" max="90" value="0"></label>
+  <label>Forms to join (13) <select id="pair"><option value="boxbox">Box and box</option><option value="boxsphere">Box and sphere</option><option value="boxcylinder">Box and cylinder</option><option value="spherecylinder">Sphere and cylinder</option><option value="cylindercylinder">Two cylinders</option></select></label>
+  <label>Slide second form (13) <input id="slide" type="range" min="-20" max="20" value="0"></label>
+  <label><input id="shade" type="checkbox"> Light and shadow (11 to 13)</label>
+  <label><input id="outline" type="checkbox" checked> One outer outline (11 to 13)</label>
+  <label>Dragging rotates (11 to 13) <select id="dragMode"><option value="form">The form</option><option value="camera">The camera</option></select></label>
+  <label>Camera around (11 to 13) <input id="orbit" type="range" min="-180" max="180" value="0"></label>
+  <label><input id="axesShow" type="checkbox" checked> Axes (11 to 13)</label>
+  <label><input id="ellipses" type="checkbox" checked> Minor and major axes (11 to 13)</label>
+  <label><input id="planes" type="checkbox" checked> Cross-section planes (11 to 13)</label>
+  <label><input id="vps" type="checkbox"> Vanishing points (11 to 13)</label>
+  <label><input id="deep" type="checkbox"> Perspective on the ball (12)</label>
+  <label>Light from left / right <input id="lightAround" type="range" min="-150" max="150" value="-45"></label>
+  <label>Light height <input id="lightUp" type="range" min="-20" max="85" value="45"></label>
+  <label>Values <select id="values"><option value="2">2: light and shadow</option><option value="3">3 values</option><option value="12">Smooth</option></select></label>
+  <label>Look down / up <input id="pitch" type="range" min="-35" max="45" value="0"></label>
+  <label>Eye height <input id="eye" type="range" min="0" max="80" value="35"></label>
+  <label>Lens (wider to the right) <input id="fov" type="range" min="25" max="100" value="55"></label>
+  <label>Zoom out to find the points <input id="out" type="range" min="15" max="100" value="55"></label>
+  <label><input id="guides" type="checkbox" checked> Lines to vanishing points</label>
+  <label><input id="hidden" type="checkbox" checked> Hidden edges</label>
+  <label><input id="grid" type="checkbox"> Floor grid</label>
+  <label><input id="cone" type="checkbox"> Safe view circle (60°)</label>
+  <button id="add">Add box</button>
+  <button id="stack">Stack a box on top</button>
+  <button id="remove">Remove box</button>
+  <button id="reset">Reset lesson</button>
+  <button id="save">Save PNG</button>
+</div>
+<div><button id="start">▶ Play the steps</button> <button id="back" hidden>◀ Back</button> <button id="next" hidden>Next ▶</button> <button id="stop" hidden>✕ Close lesson</button> <span id="say" role="status"></span></div>
+<canvas id="c" width="1400" height="1000"></canvas>
+<p id="info" role="status"></p>
+<p id="explain" style="white-space:pre-line"></p>
+<script src="forms.js"></script>
+<script>
+const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
+const rad = d => d * Math.PI / 180, W = cv.width, H = cv.height;
+const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]);
+const mul = (a, k) => a.map(v => v * k), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+// ---- camera: x right, y up, z away from you. It stands at eye height and tips by "look down"
+// the ball is built without perspective unless asked: a camera 100 times farther with a 100 times longer lens,
+// so that O is the middle of every axis and the construction can be followed by hand
+const flat = () => $('lesson').value === 'sphere' && !$('deep').checked ? 100 : 1;
+const lens = () => flat() * W / 2 / Math.tan(rad(+$('fov').value) / 2);
+// on the round forms the camera circles the subject: looking down also lifts it, so the form stays in the middle
+const eyeAt = () => {
+  if (!ROUND.includes($('lesson').value)) return [0, +$('eye').value / 10, 0];
+  const p = rad(+$('pitch').value), far = 10 * flat(), [x, y, z] = pivot();
+  return [x, y + far * Math.sin(p), z - far * Math.cos(p)];
+};
+const toCamera = ([x, y, z]) => { const p = rad(+$('pitch').value); return [x, y * Math.cos(p) + z * Math.sin(p), -y * Math.sin(p) + z * Math.cos(p)]; };
+const screenOf = c => [W / 2 + lens() * c[0] / c[2], H / 2 - lens() * c[1] / c[2]];
+const project = P => screenOf(toCamera(sub(P, eyeAt())));
+// all lines running in direction d meet here; null when they stay parallel on the page
+const vanishing = d => { const c = toCamera(d); return Math.abs(c[2]) < 0.01 ? null : screenOf(c); };
+const horizonY = () => H / 2 - lens() * Math.tan(rad(+$('pitch').value));
+
+// ---- boxes stand on a floor point [x, z]; turn is about the upright, tilt lifts the back end
+const spin = (v, turn, tilt) => {
+  const [x, y, z] = v, a = rad(tilt), b = rad(turn);
+  const ty = y * Math.cos(a) + z * Math.sin(a), tz = -y * Math.sin(a) + z * Math.cos(a);
+  return [x * Math.cos(b) + tz * Math.sin(b), ty, -x * Math.sin(b) + tz * Math.cos(b)];
+};
+const axes = box => [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(v => spin(v, box.turn, box.tilt));
+// corner number: bit 0 = right, bit 1 = top, bit 2 = back
+function corners(box) {
+  const centre = [box.x, box.h / 2 + (box.lift || 0), box.z];
+  return [...Array(8).keys()].map(i => add(centre, spin([(i & 1 ? 1 : -1) * box.w / 2, (i & 2 ? 1 : -1) * box.h / 2, (i & 4 ? 1 : -1) * box.d / 2], box.turn, box.tilt)));
+}
+const makeBox = (x, z, turn = 0, tilt = 0, size = [2, 2, 2]) => ({ x, z, turn, tilt, w: size[0], h: size[1], d: size[2] });
+
+const LESSONS = {
+  one: { set: { turn: 0, tilt: 0, pitch: 0, eye: 35, fov: 55, out: 80 }, boxes: () => [makeBox(-2.8, 13), makeBox(0.3, 17), makeBox(2.8, 12)],
+    text: 'One point: the front face looks straight at you, so its edges stay level and upright. Only the edges going away converge, all to one point on the horizon (your eye level). Try Eye height: the horizon stays, the boxes move under or over it.' },
+  two: { set: { turn: 35, tilt: 0, pitch: 0, eye: 35, fov: 55, out: 45 }, boxes: () => [makeBox(-1, 10, 35)],
+    text: 'Two point: you see a corner first. Both sets of floor edges converge, each to its own point on the horizon; uprights stay upright. Turn the box: both points slide along the horizon together, one coming closer as the other runs away.' },
+  three: { set: { turn: 35, tilt: 0, pitch: 35, eye: 75, fov: 60, out: 27 }, boxes: () => [makeBox(0, 8, 35, 0, [2, 3, 2])],
+    text: 'Three point: look down (or up) and the uprights converge too, to a third point below (or above). This is the "2 point with one on top". The more you tip the view, the closer the third point comes.' },
+  rotate: { set: { turn: 15, tilt: 0, pitch: 0, eye: 40, fov: 55, out: 40 }, boxes: () => [makeBox(-3.5, 12, 15), makeBox(0, 11, 40), makeBox(3.5, 13, -30)],
+    text: 'Boxes turned differently have different vanishing points, shown in matching colours. All stay on the same horizon because every box stands flat on the floor. Boxes that face the same way share their points. Click a box, then turn it.' },
+  tilt: { set: { turn: 35, tilt: 38, pitch: 0, eye: 40, fov: 55, out: 20 }, boxes: () => [makeBox(-2.5, 11, 35, 0), { ...makeBox(2, 11, 35, 38), lift: 0.8 }],
+    text: 'Tilting a box like a ramp, with a level view:\n• STAYS: the point of the edges you tilt around (the hinge). It does not move at all.\n• MOVES: the other point leaves the horizon, straight up or down.\n• APPEARS: the uprights lean too, so they get a third point on the opposite side.\nPress Play, then drag Tilt box and watch.' },
+  place: { set: { turn: 30, tilt: 0, pitch: 0, eye: 45, fov: 60, out: 30 }, boxes: () => [],
+    text: 'Where do the two points go, and where does the second one move when you turn the box? Press Play, then move Turn box. Guess without drawing the construction: call the distance to your eye 1. Turned 15°: one point 0.27 from the centre, the other 3.7. At 30°: 0.58 and 1.7. At 45°: 1 and 1. The two numbers always multiply to 1, so when one point comes twice as close, the other moves twice as far.' },
+  circle: { set: { turn: 35, tilt: 0, pitch: 0, eye: 40, fov: 60, out: 40 }, boxes: () => [],
+    text: 'The safe view circle shows where boxes still look natural. Its radius is about 0.58 of the distance to your eye. Shortcut on paper: with a box turned 45°, take the space between its two points; the radius is a bit over a quarter (0.29) of it.' },
+  middle: { set: { turn: 50, tilt: 0, pitch: 0, eye: 45, fov: 55, out: 42 }, boxes: () => [],
+    text: 'In perspective the far half looks shorter, so never measure the middle with a ruler. Cross the diagonals.' },
+  repeat: { set: { turn: 40, tilt: 0, pitch: 0, eye: 50, fov: 55, out: 60 }, boxes: () => [],
+    text: 'A diagonal through the middle of an edge repeats a length, however foreshortened. The middle comes from lesson 8: crossed diagonals, never a ruler.' },
+  compose: { set: { turn: 30, tilt: 0, pitch: 8, eye: 55, fov: 55, out: 55 }, boxes: () => [makeBox(-3, 13, 30, 0, [2, 3.5, 2]), makeBox(0.5, 10, -20, 0, [3, 1, 2]), makeBox(3, 15, 55)],
+    text: 'Your composition: drag boxes, click one to turn or tilt it, add or remove boxes. Stack a box on top, or drop one onto another; what stands on a box moves with it. Set the horizon and lens once for the whole picture; each box then gets its own points. Keep boxes inside the safe view circle, or they look stretched.' },
+};
+Object.assign(LESSONS, {
+  cylinder: { set: { turn: 40, tilt: 65, pitch: 14, orbit: 0, eye: 45, fov: 34, out: 100, axesShow: true, ellipses: true, planes: false, vps: false }, boxes: () => [],
+    text: 'A circle seen at an angle is an ellipse.\n• Minor axis (its shortest width): lines up with the spine of the cylinder.\n• Major axis (its longest width): always at a right angle to the minor.\n• Roundness: the more the end faces you, the rounder. Along a cylinder the ends change roundness and the farther one is smaller.\nDrag Turn box and Tilt box to turn the cylinder and watch both axes. With the cylinder in the middle of your view the minor axis sits right on the spine. Off to the side, or with a wide lens (try Look down / up and Lens), it drifts by a few degrees: still draw it on the spine.' },
+  sphere: { set: { turn: 30, tilt: 25, pitch: 13, orbit: 0, eye: 40, fov: 40, out: 100, axesShow: true, ellipses: false, planes: true, vps: false, deep: false }, boxes: () => [],
+    text: 'A sphere always has a round outline, so only the cuts through it show how it is turned. Think of three flat planes through its middle, all at right angles, like three discs slotted together.\n• Each plane has an axis sticking straight out of it (same colour).\n• Seen at an angle each cut is an ellipse. Its minor axis (short) lies on that axis; its major axis (long) is at a right angle and spans the whole ball.\n• The three axes are at right angles to each other, so the ellipses are tied together: after the first plane and one more axis, the rest follows.\n• Roundness tells how much a plane faces you: a line means edge on, a full circle means facing you.\n\nWhere do the lines stop? Never by guessing: every axis ends on the surface. Red and blue end on the first ellipse, front and back. For the poles use the helper in step 4: the shorter the ellipse, the farther the poles (flat ellipse: poles near the edge; round ellipse: poles near the centre).\nDrag on the picture to roll the ball.\nThe steps are drawn flat (no perspective), so O is the middle of every axis. Tick Perspective on the ball afterwards to see the change: the near half of each axis grows, the far half shrinks, and parallel sides converge.' },
+  meet: { set: { turn: 20, tilt: 60, slide: 0, pitch: 12, orbit: 0, eye: 48, fov: 45, out: 100, axesShow: false, ellipses: false, planes: false, vps: false }, boxes: () => [],
+    text: 'Where two forms cut into each other, the seam lies on BOTH surfaces. Find points on it by slicing both forms at the same level: where the two cuts cross is a point of the seam.\n\nA clean finish: one heavier line round the outside of both forms together, thinner lines inside, hidden lines gone or very light. Do not outline where one form simply passes behind another more heavily than the outside. Turn on Light and shadow: the value changes where the plane changes, and one form can cast a shadow on the other.' },
+});
+const WORDS = `
+
+Words and rules
+• Centre of view: the spot on the horizon straight in front of your eye. With a level view it is the middle of the picture.
+• Station point: a stand-in for your eye, drawn on the paper. Your eye is really out in front of the paper, a distance D from the centre of view. You cannot draw out there, so you measure the same D straight down from the centre of view. The small side view in the corner shows this swing.
+• Choose it once per picture. Every box in that picture uses the same one.
+• Far from the centre: long lens, points far apart, calm boxes. Close: wide lens, points close together, stretched boxes.
+• To keep the sides of your picture natural, put it at least 1.7 times half the picture's width below the centre.
+• The lines from it to a box's two points always make a right angle.`;
+// the tutorials: one caption per step
+const STEPS = {
+  place: ['Draw the horizon and mark the centre of view: the spot straight in front of your eye.',
+    'Your eye is in front of the paper, a distance D away. Mark that same distance D straight under the centre of view: the station point (see the side view in the corner).',
+    'From the station point draw a line at the angle the box is turned. Where it meets the horizon is the first point.',
+    'Draw a second line at a right angle to the first, because a box corner is square. It gives the second point. Both lines always touch the dashed half circle.',
+    'Draw the box: its level edges run to these two points. Now move Turn box and watch both points slide.'],
+  circle: ['Draw the horizon and mark the centre of view.', 'Mark the station point: the distance from your eye to the paper, measured straight down from the centre (see the corner).',
+    'From the station point draw two lines, 30° to each side of straight up, until they meet the horizon.',
+    'Draw a circle around the centre of view through those two marks. This is the 60° safe view.',
+    'Put your boxes inside it. Outside, corners start to look stretched.'],
+  cylinder: ['Draw the spine: the line through the middle of the cylinder.', 'First end: the minor axis (green) lies on the spine, the major axis (red) crosses it at a right angle.',
+    'Draw the ellipse through the ends of both axes.', 'Second end: same method. Farther away it is smaller, and its roundness changes.',
+    'Join the two ellipses with two side lines. Cross sections in between change gradually.'],
+  sphere: ['Draw a circle and mark its centre O.',
+    'Choose the direction of the first axis (green) through O. Draw it lightly right across: you do not know its ends yet.',
+    'First plane: an ellipse with its long width at a right angle to the green line, touching the circle. You choose how open it is: S to T is its short width, and O is its middle.',
+    'Where the green axis ends: mark K on the long axis so that OK is half as long as ST. From K go parallel to the green line until the circle (H). K to H is the distance from O to each pole, A and B.',
+    'Red axis: pick any point C on the green ellipse and draw through O until you meet the ellipse again at D. Stop there, also behind.',
+    'Blue axis E to F: draw a square around the ellipse with the side that touches at E and the side that touches at F are both parallel to CD. The other two sides touch the ellipse at E and F. Stop there.',
+    'Red plane: an ellipse through A, E, B and F. Its short width lies on the red axis.',
+    'Blue plane: an ellipse through A, C, B and D. Its short width lies on the blue axis.',
+    'Tick Light and shadow: the shadow edge is one more ellipse around the ball.'],
+  meet: ['Draw both forms through each other, lightly, as if made of glass.', 'Slice both at one level (dashed). Where the two slices cross: points of the seam.',
+    'Slice higher and lower for more points.', 'Join the points with one line that follows both surfaces.',
+    'Clean up: solid where you see it, dashed or erased behind.', 'Finish: heavy outline round the whole, thin inside. Then tick Light and shadow.'],
+  tilt: ['A flat box first: two points on the horizon.', 'Tilt it around one level edge. The edges along that hinge keep their point: it STAYS where it was.',
+    'The other point MOVES straight up or down, off the horizon.', 'The uprights now lean too: a third point appears on the opposite side.',
+    'Drag Tilt box: one point stays, the other two move on the same upright line.'],
+  middle: ['Draw a wall in perspective: two uprights, top and bottom edges running to one point.', 'Draw both diagonals, corner to corner.',
+    'Where they cross is the true middle of the wall.', 'An upright through the cross cuts the top and bottom edges in their true middle.',
+    'A line from the vanishing point through the cross cuts both uprights in the middle.',
+    'Careful: the red dot is halfway measured on the page. It is NOT the true middle.'],
+  repeat: ['Draw the first box.', 'Find the true middle of its side face as in lesson 8: cross the two diagonals. Do not measure it on the page.',
+    'Carry the top, the bottom and that middle back toward the vanishing point.',
+    'From the near top corner, draw a diagonal through the middle of the far edge. Where it meets the bottom line is one box length further: this is the gap.',
+    'Do the same again from the next edge. It marks where the second box ends.', 'Build the second box between the last two uprights. Same size, one box apart.'],
+};
+let step = 0, grow = 1, timer = 0, frame = 0;                    // step 0: no tutorial running, show everything
+const shownStep = () => step || (STEPS[$('lesson').value] || []).length;
+const mix = (a, b, t) => add(a, mul(sub(b, a), t));
+// a construction line that belongs to step n: hidden before it, growing while it is the new one
+function build(n, a, b, colour, width = 3, dash = []) {
+  const now = shownStep();
+  if (now >= n) line(a, step === n ? mix(a, b, grow) : b, colour, width, dash);
+}
+function ring(centre, radius, from, to, colour, dash = []) {
+  const k = +$('out').value / 100;
+  g.save(); g.strokeStyle = colour; g.lineWidth = 3 / k ** 0.7; g.setLineDash(dash);
+  g.beginPath(); g.arc(...centre, radius, from, to); g.stroke(); g.restore();
+}
+
+const ROUND = ['cylinder', 'sphere', 'meet'];
+let boxes = [], chosen = 0, shown = '';
+// the boxes always belong to the lesson in the menu, also when a remembered lesson is put back
+function sync() {
+  const name = $('lesson').value;
+  if (name === shown) return;
+  shown = name; stopLesson();
+  for (const id of ['turn', 'tilt']) {                      // round forms roll all the way; boxes keep the finer range
+    const value = $(id).value, most = ROUND.includes(name) ? 180 : id === 'turn' ? 80 : 90;
+    $(id).min = -most; $(id).max = most; $(id).value = value;
+  }
+  const up = $('pitch').value, round = ROUND.includes(name);
+  $('pitch').min = round ? -80 : -35; $('pitch').max = round ? 80 : 45; $('pitch').value = up; boxes = LESSONS[name].boxes(); chosen = name === 'tilt' ? 1 : 0;
+}
+const COLOURS = ['#d6336c', '#1971c2', '#2b8a3e', '#e8590c', '#6741d9', '#0c8599'];
+const line = (a, b, colour, width = 2, dash = []) => {
+  g.save(); g.strokeStyle = colour; g.lineWidth = width / (+$('out').value / 100) ** 0.7; g.setLineDash(dash);
+  g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.restore();
+};
+const point = (p, colour, label) => {
+  const k = +$('out').value / 100;
+  g.save(); g.fillStyle = colour; g.beginPath(); g.arc(...p, 7 / k, 0, 2 * Math.PI); g.fill();
+  g.font = `${22 / k}px system-ui`; g.fillText(label, p[0] + 10 / k, p[1] - 10 / k); g.restore();
+};
+const inFront = pts => pts.every(p => toCamera(sub(p, eyeAt()))[2] > 0.6);
+
+function drawBox(box, colours, guides, selected) {
+  const pts = corners(box);
+  if (!inFront(pts)) return 0;
+  const s = pts.map(project), a = axes(box), eye = eyeAt();
+  // a face is seen when it looks toward the eye. face = [axis, side]
+  const seen = (axis, side) => {
+    const normal = mul(a[axis], side ? 1 : -1), mid = pts.filter((_, i) => !!(i & 1 << axis) === !!side).reduce((m, p) => add(m, mul(p, 0.25)), [0, 0, 0]);
+    return dot(normal, sub(eye, mid)) > 0;
+  };
+  let count = 0;
+  for (let axis = 0; axis < 3; axis++) {
+    const v = vanishing(a[axis]);
+    if (v) count++;
+    for (let i = 0; i < 8; i++) {
+      if (i & 1 << axis) continue;
+      const j = i | 1 << axis, others = [0, 1, 2].filter(k => k !== axis);
+      const visible = others.some(k => seen(k, i & 1 << k));
+      if (guides && v && visible) {
+        const near = Math.hypot(s[i][0] - v[0], s[i][1] - v[1]) > Math.hypot(s[j][0] - v[0], s[j][1] - v[1]) ? s[i] : s[j];
+        line(near, v, colours[axis] + '99', 1.5);
+      }
+      if (visible) line(s[i], s[j], colours[axis], selected ? 5 : 3.5);
+      else if ($('hidden').checked) line(s[i], s[j], colours[axis] + '88', 1.5, [8, 8]);
+    }
+    if (guides && v) point(v, colours[axis], 'VP');
+  }
+  return count;
+}
+
+// a small side view in the corner: where the eye really is, and how its distance is swung down onto the paper
+function foldInset(swing) {
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  const say = (text, x, y, colour = '#343a40', bold = '') => { g.fillStyle = colour; g.font = bold + ' 20px system-ui, sans-serif'; g.fillText(text, x, y); };
+  const stroke = (a, b, colour, width, dash = []) => { g.beginPath(); g.setLineDash(dash); g.strokeStyle = colour; g.lineWidth = width; g.moveTo(...a); g.lineTo(...b); g.stroke(); g.setLineDash([]); };
+  const dot2 = (at, colour) => { g.beginPath(); g.fillStyle = colour; g.arc(...at, 8, 0, 2 * Math.PI); g.fill(); };
+  g.fillStyle = '#fff'; g.fillRect(12, 12, 440, 330); g.strokeStyle = '#adb5bd'; g.lineWidth = 2; g.strokeRect(12, 12, 440, 330);
+  const centre = [210, 130], far = 150, eye = [centre[0] + far, centre[1]], a = swing * Math.PI / 2;
+  say('Seen from the side', 28, 42, '#343a40', 'bold');
+  stroke([centre[0], 62], [centre[0], 305], '#343a40', 5);
+  say('your paper', 80, 82); say('(edge on)', 80, 106);
+  dot2(centre, '#343a40'); say('centre of view', 44, 137);
+  stroke(centre, eye, '#1971c2', 3); dot2(eye, '#1971c2'); say('your eye', eye[0] - 20, eye[1] - 18, '#1971c2');
+  say('D', centre[0] + far / 2 - 7, centre[1] - 10, '#1971c2', 'bold');
+  const tip = [centre[0] + far * Math.cos(a), centre[1] + far * Math.sin(a)];
+  g.beginPath(); g.setLineDash([7, 7]); g.strokeStyle = '#e8590c'; g.lineWidth = 3; g.arc(...centre, far, 0, a); g.stroke(); g.setLineDash([]);
+  stroke(centre, tip, '#e8590c', 3); dot2(tip, '#e8590c');
+  if (swing === 1) { say('station point', 60, centre[1] + far + 5, '#e8590c', 'bold'); say('D', centre[0] - 24, centre[1] + far / 2, '#e8590c', 'bold'); }
+  say('swing D down', 305, 255, '#e8590c'); say('onto the paper', 305, 279, '#e8590c');
+  say('D = how far your eye is from the paper', 28, 330);
+  g.restore();
+}
+
+// lessons 4 and 5: the station point stands in for your eye, as far under the centre of view as the eye is in front of it
+const station = () => [W / 2, horizonY() + lens()];
+// where the two level directions of a box turned by this angle meet the horizon
+const pointsFor = turn => {
+  const t = rad(turn);
+  return [[W / 2 + lens() * Math.tan(t), horizonY()], turn ? [W / 2 - lens() / Math.tan(t), horizonY()] : null];
+};
+function eyeSetup() {
+  const centre = [W / 2, horizonY()], sp = station(), now = shownStep();
+  point(centre, '#343a40', 'centre of view');
+  if (now >= 2) {
+    build(2, centre, sp, '#868e96', 2, [8, 8]); point(sp, '#343a40', 'station point');
+    g.save(); g.fillStyle = '#e8590c'; g.font = 'bold 24px system-ui, sans-serif'; g.fillText('D', centre[0] + 12, (centre[1] + sp[1]) / 2); g.restore();
+    foldInset(step === 2 ? grow : 1);
+  }
+  return [centre, sp];
+}
+function drawPlace() {
+  const [centre, sp] = eyeSetup(), now = shownStep(), [one, two] = pointsFor(+$('turn').value);
+  if (now >= 3) { build(3, sp, one, '#1971c2'); point(one, '#1971c2', 'VP 1'); }
+  if (now >= 4 && two) {
+    build(4, sp, two, '#d6336c'); point(two, '#d6336c', 'VP 2');
+    ring([(one[0] + two[0]) / 2, centre[1]], Math.abs(one[0] - two[0]) / 2, 0, Math.PI, '#adb5bd', [10, 10]);
+  }
+  if (now >= 5) drawBox(makeBox(0, 11, +$('turn').value), ['#d6336c', '#2b8a3e', '#1971c2'], true);
+}
+function drawCircle() {
+  const [centre, sp] = eyeSetup(), now = shownStep(), radius = lens() * Math.tan(rad(30));
+  if (now >= 3) for (const side of [-1, 1]) {
+    const mark = [W / 2 + side * radius, centre[1]];
+    build(3, sp, mark, '#f59f00');
+    point(mark, '#f59f00', '30°');
+  }
+  if (now >= 4) ring(centre, radius, 0, 2 * Math.PI * (step === 4 ? grow : 1), '#f59f00');
+  if (now >= 5) for (const b of [makeBox(-1.5, 12, 35), makeBox(2.2, 15, -25)]) drawBox(b, ['#343a40', '#343a40', '#343a40'], false);
+}
+
+// lesson 7: a flat box and a tilted one that share the hinge point
+function tiltPoints() {
+  const turn = +$('turn').value, tilt = +$('tilt').value;
+  const way = (v, a) => vanishing(spin(v, turn, a));
+  return { hinge: way([1, 0, 0], 0), flat: way([0, 0, 1], 0), moved: way([0, 0, 1], tilt), third: way([0, 1, 0], tilt) };
+}
+function drawTilt() {
+  const now = shownStep(), { hinge, flat, moved, third } = tiltPoints(), [still, tipped] = boxes, guides = $('guides').checked;
+  const grey = ['#868e96', '#868e96', '#868e96'];
+  drawBox(still, grey, guides && now === 1);
+  if (now >= 2) drawBox(tipped, ['#d6336c', '#2b8a3e', '#1971c2'], false);
+  const toward = (axis, vp, colour) => {                        // the tipped box's edges running to their point
+    if (guides && vp) for (const i of [0, 1, 2, 3, 4, 5, 6, 7].filter(i => !(i & 1 << axis))) line(project(corners(tipped)[i]), vp, colour + '55', 1.5);
+  };
+  if (hinge) { if (now >= 2) { toward(0, hinge, '#d6336c'); point(hinge, '#d6336c', 'STAYS'); } else point(hinge, '#868e96', 'VP'); }
+  if (flat) point(flat, '#868e96', now >= 3 ? 'was here' : 'VP');
+  if (now >= 3 && moved && flat) { build(3, flat, moved, '#1971c2', 3, [12, 8]); toward(2, moved, '#1971c2'); point(moved, '#1971c2', 'MOVES'); }
+  if (now >= 4 && third && flat) { build(4, flat, third, '#2b8a3e', 2, [4, 8]); toward(1, third, '#2b8a3e'); point(third, '#2b8a3e', 'third point'); }
+}
+
+// lesson 8: a wall running away from you; (along, up) are shares of its length and height
+function wall() {
+  const turn = +$('turn').value, base = [-3, 0, 10], length = 6, height = 3;
+  const back = spin([0, 0, 1], turn, 0);
+  const at = (along, up) => add(add(base, mul(back, along * length)), [0, up * height, 0]);
+  return { at, back };
+}
+function drawMiddle() {
+  const { at, back } = wall(), p = (a, u) => project(at(a, u)), now = shownStep(), v = vanishing(back);
+  for (const [a, b] of [[p(0, 0), p(0, 1)], [p(1, 0), p(1, 1)], [p(0, 0), p(1, 0)], [p(0, 1), p(1, 1)]]) build(1, a, b, '#343a40', 4);
+  if (v) { if ($('guides').checked) for (const u of [0, 1]) line(p(1, u), v, '#1971c266', 1.5); point(v, '#1971c2', 'VP'); }
+  build(2, p(0, 0), p(1, 1), '#e8590c'); build(2, p(0, 1), p(1, 0), '#e8590c');
+  if (now >= 3) point(p(0.5, 0.5), '#e8590c', 'middle');
+  build(4, p(0.5, 0), p(0.5, 1), '#2b8a3e');
+  if (v) build(5, v, p(0, 0.5), '#1971c2');
+  if (now >= 6) point(mix(p(0, 0), p(1, 0), 0.5), '#c92a2a', 'page halfway: NOT the true middle');
+}
+
+// lesson 9: two equal boxes, one box length apart, found with diagonals
+function repeatParts() {
+  const turn = +$('turn').value, base = [-3.5, 0, 11], size = 2;
+  const across = spin([1, 0, 0], turn, 0), back = spin([0, 0, 1], turn, 0);
+  const middle = add(base, mul(back, size / 2));
+  const side = dot(across, sub(eyeAt(), middle)) > 0 ? 1 : -1;             // the side face you can see
+  const at = (lengths, height) => add(add(add(base, mul(across, side * size / 2)), mul(back, lengths * size)), [0, height * size, 0]);
+  const box = k => { const c = add(base, mul(back, (k + 0.5) * size)); return makeBox(c[0], c[2], turn); };
+  return { at, box, back };
+}
+function drawRepeat() {
+  const { at, box, back } = repeatParts(), now = shownStep(), p = (l, h) => project(at(l, h));
+  const ink = ['#343a40', '#343a40', '#343a40'];
+  drawBox(box(0), ink, $('guides').checked && now < 2);
+  const v = vanishing(back);
+  for (const h of [0, 0.5, 1]) {
+    build(3, p(0, h), p(3.4, h), '#1971c2', h === 0.5 ? 1.5 : 2.5, h === 0.5 ? [10, 8] : []);
+    if (v && now >= 3 && $('guides').checked) line(p(3.4, h), v, '#1971c266', 1);
+  }
+  if (v && now >= 3) point(v, '#1971c2', 'VP');
+  const diagonal = (n, from) => {
+    build(n, p(from, 1), p(from + 2, 0), '#e8590c');
+    build(n, p(from + 2, 0), p(from + 2, 1), '#e8590c');
+    if (now >= n) point(p(from + 1, 0.5), '#e8590c', '');
+  };
+  build(2, p(0, 0), p(1, 1), '#2b8a3e', 2, [8, 6]); build(2, p(0, 1), p(1, 0), '#2b8a3e', 2, [8, 6]);
+  if (now >= 2) point(p(0.5, 0.5), '#2b8a3e', 'middle');
+  build(4, p(1, 0), p(1, 1), '#e8590c', 2);
+  diagonal(4, 0); diagonal(5, 1);
+  if (now >= 6) drawBox(box(2), ink, false);
+}
+
+function draw() {
+  sync();
+  const lesson = $('lesson').value, k = +$('out').value / 100;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  g.setTransform(k, 0, 0, k, W / 2 * (1 - k), H / 2 * (1 - k));
+  const hy = horizonY();
+  line([-W * 5, hy], [W * 6, hy], '#868e96', 2, [14, 8]);
+  g.fillStyle = '#868e96'; g.font = `${22 / k}px system-ui`; g.fillText('horizon (eye level)', W / 2 - W / (2 * k) + 14 / k, hy - 8 / k);
+  g.strokeStyle = '#adb5bd'; g.lineWidth = 2 / k; g.strokeRect(0, 0, W, H);                      // the picture itself
+  if ($('grid').checked) {
+    for (let x = -10; x <= 10; x += 2) line(project([x, 0, 5]), project([x, 0, 30]), '#a5d8ff', 1);
+    for (let z = 5; z <= 30; z += 2) line(project([-10, 0, z]), project([10, 0, z]), '#a5d8ff', 1);
+  }
+  if ($('cone').checked) {
+    g.beginPath(); g.arc(W / 2, H / 2, lens() * Math.tan(rad(30)), 0, 2 * Math.PI);
+    g.strokeStyle = '#f59f00'; g.lineWidth = 3 / k; g.stroke();
+  }
+  let info = '';
+  $('info').textContent = '';
+  const special = { cylinder: drawCylinder, sphere: drawSphere, meet: drawMeet, tilt: drawTilt, place: drawPlace, circle: drawCircle, middle: drawMiddle, repeat: drawRepeat }[lesson];
+  if (special) special();
+  else {
+    const perBox = lesson === 'rotate' || lesson === 'tilt' || lesson === 'compose';
+    const far = b => -toCamera(sub([b.x, b.h / 2, b.z], eyeAt()))[2];
+    let count = 0;
+    for (const b of [...boxes].sort((x, y) => far(x) - far(y))) {
+      const i = boxes.indexOf(b), colour = COLOURS[i % COLOURS.length];
+      const n = drawBox(b, perBox ? [colour, colour, colour] : ['#d6336c', '#2b8a3e', '#1971c2'], $('guides').checked, perBox && i === chosen);
+      if (i === chosen) count = n;
+    }
+    info = `The ${perBox ? 'selected' : 'first'} box is in ${count}-point perspective.`;
+    const stretched = boxes.some(b => corners(b).some(p => { if (!inFront([p])) return true; const s = project(p); return Math.hypot(s[0] - W / 2, s[1] - H / 2) > lens() * Math.tan(rad(30)); }));
+    if (stretched) info += ' Some corners are outside the 60° safe view, so they may look stretched.';
+  }
+  if (info) $('info').textContent = info;
+  $('explain').textContent = LESSONS[lesson].text + (lesson === 'place' || lesson === 'circle' ? WORDS : '');
+  if (lesson === 'place') {
+    const t = Math.abs(+$('turn').value);
+    info = t ? `Turned ${t}°: one point is ${Math.tan(rad(t)).toFixed(2)} from the centre, the other ${(1 / Math.tan(rad(t))).toFixed(2)} (distance to your eye = 1).`
+      : 'Turned 0°: one point is at the centre, the other is infinitely far, so those edges stay level.';
+    $('info').textContent = info;
+  }
+  const steps = STEPS[lesson];
+  $('start').disabled = !steps;
+  $('start').hidden = !!step;
+  for (const id of ['back', 'next', 'stop']) $(id).hidden = !step;
+  $('say').textContent = !steps ? 'This lesson has no steps: explore with the sliders.' : step ? `${step} / ${steps.length}. ${steps[step - 1]}` : `${steps.length} steps.`;
+  $('say').style.color = lesson === 'middle' && step === 6 ? '#c92a2a' : '';
+  const round = ROUND.includes(lesson);
+  for (const id of ['shade', 'outline', 'lightAround', 'lightUp', 'values']) $(id).disabled = !round;
+  $('pair').disabled = $('slide').disabled = lesson !== 'meet';
+  for (const id of ['dragMode', 'orbit', 'axesShow', 'ellipses', 'planes', 'vps']) $(id).disabled = !round;
+  $('eye').disabled = round;
+  $('deep').disabled = lesson !== 'sphere';
+  if (flat() > 1) $('vps').disabled = true;                   // without perspective there are none
+  $('add').disabled = $('remove').disabled = $('stack').disabled = lesson !== 'compose';
+}
+
+function stopLesson() { clearTimeout(timer); cancelAnimationFrame(frame); step = 0; grow = 1; }
+function go(n, playing) {
+  const name = $('lesson').value, steps = STEPS[name];
+  if (!steps) return;
+  clearTimeout(timer); cancelAnimationFrame(frame);
+  step = Math.max(1, Math.min(steps.length, n)); grow = 0;
+  const began = performance.now();
+  const tick = now => {
+    grow = Math.max(0, Math.min(1, (now - began) / 900)); draw();
+    if (grow < 1) frame = requestAnimationFrame(tick);
+    else if (playing && step < steps.length) timer = setTimeout(() => go(step + 1, true), 2800);
+  };
+  draw();
+  frame = requestAnimationFrame(tick);
+}
+$('start').onclick = () => go(1, true);
+$('next').onclick = () => go(step + 1);
+$('back').onclick = () => go(step - 1);
+$('stop').onclick = () => { stopLesson(); draw(); };
+
+// stacking: a box remembers what it stands on
+const above = box => boxes.filter(b => b.on === box).flatMap(b => [b, ...above(b)]);
+function covers(under, box) {                       // is the middle of box over the top of the other?
+  const a = rad(under.turn), dx = box.x - under.x, dz = box.z - under.z;
+  return Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) <= under.w / 2 && Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) <= under.d / 2;
+}
+function settle(box) {                              // let a box come to rest on the highest flat top under it, or the floor
+  const riders = above(box), was = box.lift || 0;
+  const under = boxes.filter(b => b !== box && !riders.includes(b) && !b.tilt && covers(b, box)).sort((a, b) => (b.lift || 0) + b.h - (a.lift || 0) - a.h)[0];
+  box.on = under || null;
+  box.lift = under ? (under.lift || 0) + under.h : 0;
+  for (const r of riders) r.lift += box.lift - was;
+}
+
+function start(name) {
+  $('lesson').value = name; shown = ''; sync();
+  for (const [id, value] of Object.entries(LESSONS[name].set)) $(id)[typeof value === 'boolean' ? 'checked' : 'value'] = value;
+  if (boxes[chosen]) { $('turn').value = boxes[chosen].turn; $('tilt').value = boxes[chosen].tilt; }
+  draw();
+}
+function choose(i) { chosen = i; $('turn').value = boxes[i].turn; $('tilt').value = boxes[i].tilt; }
+$('lesson').onchange = () => start($('lesson').value);
+$('reset').onclick = () => start($('lesson').value);
+for (const id of ['turn', 'tilt']) $(id).oninput = () => {
+  sync();
+  const lesson = $('lesson').value;
+  if (['one', 'two', 'three'].includes(lesson)) for (const b of boxes) b[id] = +$(id).value;
+  else if (lesson === 'tilt') { if (id === 'turn') for (const b of boxes) b.turn = +$(id).value; else boxes[1].tilt = +$(id).value; }
+  else if (boxes[chosen]) boxes[chosen][id] = +$(id).value;
+  draw();
+};
+for (const id of ['pitch', 'eye', 'fov', 'out', 'guides', 'pair', 'slide', 'orbit', 'axesShow', 'ellipses', 'vps', 'deep', 'planes', 'shade', 'outline', 'lightAround', 'lightUp', 'values', 'hidden', 'grid', 'cone']) $(id).oninput = draw;
+// moving the light means you want to see it
+for (const id of ['lightAround', 'lightUp', 'values']) $(id).addEventListener('input', e => { if (e.isTrusted) { $('shade').checked = true; draw(); } });
+$('add').onclick = () => { if (boxes.length < 8) { boxes.push(makeBox(0, 12, boxes.length * 25 - 50)); settle(boxes.at(-1)); choose(boxes.length - 1); draw(); } };
+$('stack').onclick = () => {
+  const under = boxes[chosen];
+  if (boxes.length >= 8 || under.tilt) return;
+  const top = makeBox(under.x, under.z, Math.max(-80, Math.min(80, +under.turn + 20)), 0, [under.w * 0.7, under.h * 0.7, under.d * 0.7]);
+  top.on = under; top.lift = (under.lift || 0) + under.h;
+  boxes.push(top); choose(boxes.length - 1); draw();
+};
+$('remove').onclick = () => {
+  if (boxes.length < 2) return;
+  const [gone] = boxes.splice(chosen, 1);
+  for (const b of boxes.filter(b => b.on === gone)) settle(b);      // what stood on it drops
+  choose(0); draw();
+};
+$('save').onclick = () => { const a = document.createElement('a'); a.download = 'perspective-guide.png'; a.href = cv.toDataURL('image/png'); a.click(); };
+
+// click picks a box; dragging slides it, with everything stacked on it. On round forms, dragging rolls them.
+let drag = null, roll = null;
+const wrap = v => ((v + 180) % 360 + 360) % 360 - 180;
+cv.style.touchAction = 'none';
+const pointer = e => {
+  const r = cv.getBoundingClientRect(), k = +$('out').value / 100;
+  return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height].map((v, i) => (v - [W, H][i] / 2 * (1 - k)) / k);
+};
+// the spot under the pointer on a level plane at this height (0 = the floor)
+function planeAt([sx, sy], height = 0) {
+  const u = (sx - W / 2) / lens(), v = (H / 2 - sy) / lens(), p = rad(+$('pitch').value);
+  const y = v * Math.cos(p) - Math.sin(p), z = v * Math.sin(p) + Math.cos(p);
+  const t = (height - eyeAt()[1]) / y;
+  return t > 0 && t < 200 ? [u * t, z * t] : null;                // null: the pointer misses that plane
+}
+cv.onpointerdown = e => {
+  if (ROUND.includes($('lesson').value)) {
+    const camera = e.shiftKey || $('dragMode').value === 'camera';
+    const ids = camera ? ['orbit', 'pitch'] : ['turn', 'tilt'];
+    roll = { x: e.clientX, y: e.clientY, ids, from: ids.map(id => +$(id).value), camera };
+    cv.setPointerCapture(e.pointerId);
+    return;
+  }
+  const at = pointer(e);
+  const dist = b => { if (!inFront(corners(b))) return Infinity; const s = project([b.x, b.h / 2 + (b.lift || 0), b.z]); return Math.hypot(s[0] - at[0], s[1] - at[1]); };
+  const near = boxes.map((b, i) => [dist(b), i]).sort((a, b) => a[0] - b[0])[0];
+  if (!near || near[0] > 130 || !['rotate', 'compose'].includes($('lesson').value)) return;
+  choose(near[1]);
+  const box = boxes[chosen], height = box.lift || 0, grab = planeAt(at, height);
+  if ($('lesson').value === 'compose' && grab) { drag = { height, dx: box.x - grab[0], dz: box.z - grab[1] }; cv.setPointerCapture(e.pointerId); }
+  draw();
+};
+cv.onpointermove = e => {
+  if (roll) {                                               // across turns, up and down tilts
+    const perPixel = 250 / cv.getBoundingClientRect().width;
+    const [across, up] = roll.ids;
+    $(across).value = wrap(Math.round(roll.from[0] + (e.clientX - roll.x) * perPixel));
+    // dragging down looks from higher up; the slider itself stops the camera before it goes over the top
+    $(up).value = roll.camera ? Math.round(roll.from[1] + (e.clientY - roll.y) * perPixel) : wrap(Math.round(roll.from[1] - (e.clientY - roll.y) * perPixel));
+    rough = true; draw();
+    return;
+  }
+  const to = drag && planeAt(pointer(e), drag.height);
+  if (!to) return;
+  const box = boxes[chosen], x = Math.max(-9, Math.min(9, to[0] + drag.dx)), z = Math.max(5, Math.min(30, to[1] + drag.dz));
+  for (const r of above(box)) { r.x += x - box.x; r.z += z - box.z; }
+  box.x = x; box.z = z;
+  settle(box);
+  draw();
+};
+cv.onpointerup = cv.onpointercancel = e => {
+  drag = null;
+  if (!roll) return;
+  const [moved] = roll.ids;
+  roll = null; rough = false; draw();
+  $(moved).dispatchEvent(new Event('change', { bubbles: true }));
+};
+
+// self-checks: they redraw many lessons and take seconds, so only on request (open the page with #test)
+if (location.hash === '#test') {
+  const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01;
+  start('two');
+  console.assert([0, 2].every(i => Math.abs(vanishing(axes(boxes[0])[i])[1] - horizonY()) < 0.01) && !vanishing([0, 1, 0]), 'level view: two points on the horizon, uprights parallel');
+  start('three');
+  console.assert(vanishing([0, 1, 0]) && vanishing([0, 1, 0])[1] > horizonY(), 'looking down: third point below');
+  start('repeat');
+  // where the drawn diagonal (screen lines) crosses the bottom line must be exactly two box lengths back
+  const { at } = repeatParts(), p = (l, h) => project(at(l, h));
+  const meet = (a, b, c, d) => { const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / ((b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0])); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+  console.assert(near(meet(p(0, 1), p(1, 0.5), p(0, 0), p(1, 0)), p(2, 0)), 'diagonal method finds the next box length');
+  start('one');
+  const floor = planeAt(project([2, 0, 12]));
+  console.assert(Math.abs(floor[0] - 2) < 0.01 && Math.abs(floor[1] - 12) < 0.01, 'pointer to floor');
+  const cross = (a, b) => meet(a[0], a[1], b[0], b[1]);
+  start('middle');
+  const w = wall(), q = (a, u) => project(w.at(a, u));
+  console.assert(near(cross([q(0, 0), q(1, 1)], [q(0, 1), q(1, 0)]), q(0.5, 0.5)), 'crossed diagonals give the middle');
+  start('place');
+  const [one, two] = pointsFor(30), sp = station();
+  console.assert(Math.abs((one[0] - sp[0]) * (two[0] - sp[0]) + (one[1] - sp[1]) * (two[1] - sp[1])) < 1e-3 && near(one, vanishing(spin([0, 0, 1], 30, 0))) && near(two, vanishing(spin([1, 0, 0], 30, 0))), 'station point lines meet the real points at a right angle');
+  for (const pair of [...$('pair').options].map(o => o.value)) {
+    start('meet'); $('pair').value = pair;
+    const [one, two] = meetForms(), curve = seam(one, two);
+    console.assert(curve.length > 20 && curve.every(([p]) => Math.abs(inside(one, p)) < 0.06 && Math.abs(inside(two, p)) < 0.06), 'seam lies on both forms: ' + pair);
+  }
+  $('pair').value = 'boxbox';
+  start('sphere');
+  console.assert(silhouette(ballForm()).every(p => Math.abs(dot(sub(p, ballForm().c), sub(eyeAt(), p))) < 1e-6), 'sphere outline is where the surface turns away');
+  for (const section of SECTIONS) {
+    const e = ellipseOf(sectionRing(section, 720)), ball = ballForm();
+    const out = sub(project(add(ball.c, ballAxes()[section.normal])), project(ball.c)), minor = sub(e.minor[1], e.minor[0]);
+    console.assert(Math.abs(out[0] * minor[1] - out[1] * minor[0]) / (Math.hypot(...out) * Math.hypot(...minor)) < 0.02, 'sphere cut: short width lies on its axis');
+  }
+  start('sphere');
+  {
+    const helper = poleHelper(), { A, B, O } = ballPoints(), real = q => Math.hypot(...project(q).map((v, i) => v - project(O)[i]));
+    console.assert([A, B].every(q => Math.abs(real(q) / helper.reach - 1) < 0.02), 'pole helper finds where the green axis ends');
+    const long = ellipseOf(sectionRing(SECTIONS[0], 720)).major, O2 = project(O);
+    console.assert(Math.hypot((long[0][0] + long[1][0]) / 2 - O2[0], (long[0][1] + long[1][1]) / 2 - O2[1]) < 2, 'O is the middle of the long axis');
+  }
+  start('cylinder');
+  {
+    const form = cylinderForm(), { ring, order } = cylinderEnds(form), e = ellipseOf(ring(order[0], 720));
+    const spine = sub(project(world(form, [0, 1, 0])), project(form.c)), minor = sub(e.minor[1], e.minor[0]);
+    console.assert(Math.abs(spine[0] * minor[1] - spine[1] * minor[0]) / (Math.hypot(...spine) * Math.hypot(...minor)) < 0.005, 'minor axis sits on the spine');
+  }
+  start('tilt');
+  const a = tiltPoints(); $('tilt').value = 10; const b = tiltPoints();
+  console.assert(near(a.hinge, b.hinge) && Math.abs(a.moved[0] - a.flat[0]) < 0.01 && Math.abs(b.moved[0] - a.flat[0]) < 0.01 && !near(a.moved, b.moved), 'tilting: hinge point stays, the other moves straight up or down');
+  start('compose');
+  const base = boxes.length; $('stack').onclick();
+  const top = boxes.at(-1), under = top.on;
+  console.assert(boxes.length === base + 1 && top.lift === under.h, 'stacked box rests on top');
+  top.x += 20; settle(top);
+  console.assert(top.lift === 0 && !top.on, 'moved off, it drops to the floor');
+}
+start('one');
+</script>
+<script src="store.js"></script>
+<script src="ui.js"></script>

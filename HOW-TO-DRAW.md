@@ -375,3 +375,15 @@ On the body guide, change **View mode**:
 - **Asymmetry 1, tilts:** head, rib cage, pelvis, upper leg and lower leg each lean differently from the one above.
 - **Asymmetry 2, zig-zag:** joining their outer points gives a zig-zag.
 - **Asymmetry 3, C curves:** curves take turns front and back and lead the eye down the figure.
+
+## Boxes in perspective (`perspective-guide.html`)
+
+- The horizon is your eye level. Level edges meet on it.
+- One point: a face looks straight at you. Two point: a corner faces you. Three point: you also look up or down.
+- Boxes turned differently have their own points; tilted edges leave the horizon.
+- To repeat a length: on the side face, draw a line from a top corner through the middle of the far edge to the bottom line. Do it twice to leave one box of space.
+- True middle of a face: cross its diagonals. Never measure it on the page.
+- Two points: from your eye folded down (the station point) draw two lines at a right angle to the horizon. Call that distance 1: at 30 degrees the points are 0.58 and 1.7 from the centre.
+- Safe view circle: from the station point, draw lines 30 degrees to each side of straight up; circle the centre through where they meet the horizon.
+- Cylinder: the minor axis of each ellipse lies on the spine; the major axis crosses it.
+- Seam between two forms: slice both at the same level; the crossings are points of the seam. Finish with one heavier line round the outside.

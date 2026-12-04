@@ -74,6 +74,7 @@
     history.replaceState(null, '', location.pathname);
   }
   restore();
+  if (lessonLink.has('lesson')) document.getElementById('lesson')?.dispatchEvent(new Event('change'));
 
   for (const type of ['input', 'change', 'click', 'pointerup', 'keyup', 'wheel'])
     addEventListener(type, e => { if (e.isTrusted || type === 'click') save(); });
