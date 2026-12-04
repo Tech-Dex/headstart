@@ -1,0 +1,303 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Eye guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<div>
+  <label>Head type <select id="type"><option value="neutral">Neutral</option><option value="woman">Woman</option><option value="man">Man</option><option value="animeWoman">Anime woman</option><option value="animeMan">Anime man</option></select></label>
+  <label>Eye style <select id="eyeStyle"><option value="real">Realistic</option><option value="calm">Anime: calm half-lid (Frieren-like)</option><option value="cat">Anime: cat-like (Maomao-like)</option><option value="star">Anime: big star eyes (Oshi no Ko-like)</option></select></label>
+  <label>Eye action <select id="eyeAct"><option value="normal">Normal</option><option value="wide">Wide, surprised</option><option value="sleepy">Sleepy</option><option value="wink">Wink</option><option value="happy">Happy closed ^ ^</option><option value="closed">Closed</option><option value="glare">Glare</option></select></label>
+  <label>Eyes open <input id="open" type="range" min="0" max="100" value="100"> <output></output></label>
+  <label>Eyes look left / right <input id="gazeX" type="range" min="-35" max="35" value="0"> <output></output></label>
+  <label>Eyes look up / down <input id="gazeY" type="range" min="-25" max="25" value="0"> <output></output></label>
+  <label>Eyebrows <select id="stance"><option value="relaxed">Relaxed</option><option value="raised">Raised</option><option value="angry">Angry</option><option value="worried">Worried / sad</option><option value="surprised">Surprised</option><option value="flat">Flat, serious</option><option value="doubt">One raised (doubt)</option></select></label>
+  <label>Turn <input id="viewTurn" type="range" min="-180" max="180" value="30"> <output></output></label>
+  <label>Look up / down <input id="viewUp" type="range" min="-80" max="80" value="0"> <output></output></label>
+  <label>Tilt <input id="viewTilt" type="range" min="-90" max="90" value="0"> <output></output></label>
+  <label>Eye width <input id="eyeWide" type="range" min="80" max="130" value="100"> <output></output></label>
+  <label>Outer corner up / down <input id="eyeTilt" type="range" min="40" max="160" value="100"> <output></output></label>
+  <label>Iris size <input id="irisSize" type="range" min="70" max="130" value="100"> <output></output></label>
+  <label>Lash length <input id="lashLen" type="range" min="0" max="200" value="100"> <output></output></label>
+  <label>Lash curl <input id="lashCurl" type="range" min="0" max="200" value="100"> <output></output></label>
+  <label><input type="checkbox" id="both"> Both eyes</label>
+  <button id="reset">Reset</button>
+  <button id="save">Save PNG</button>
+</div>
+<div id="parts"></div>
+<div><button id="start">▶ Play from the ball</button> <button id="back" hidden>◀ Back</button> <button id="next" hidden>Next ▶</button> <button id="stop" hidden>✕ Close lesson</button> <span id="say">Build an eye one step at a time.</span></div>
+<p><b>Order:</b> ball, gaze, iris, opening, lid thickness, shadow, lashes, brow. Shapes are simplified drawing conventions.<br>
+Further reading: <a href="https://www.proko.com/course-lesson/how-to-draw-eyes-anatomy-and-structure/">Proko: eye anatomy and structure</a> ·
+<a href="https://www.wacom.com/discover/draw/how-to-draw-eyes">Wacom: how to draw eyes</a> ·
+<a href="https://thedrawingsource.com/how-to-draw-eyelashes.html">The Drawing Source: eyelashes</a> ·
+<a href="https://blog.udemy.com/learn-how-to-draw-anime-eyes-in-9-simple-steps/">Udemy: anime eyes</a></p>
+<canvas id="c" width="1200" height="900"></canvas>
+<script src="eyes.js"></script>
+<script>
+const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
+const rad = d => d * Math.PI / 180;
+const range = n => [...Array(n + 1).keys()].map(i => i / n);
+const ring = f => range(72).map(t => f(t * 2 * Math.PI));
+let type = TYPES.neutral;
+const shape = p => p;                       // the eye builder works at the realistic eye height
+function rot([x, y, z], yaw, up, roll) {
+  const a = rad(yaw), b = rad(up), c = rad(roll);
+  [x, z] = [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
+  [y, z] = [y * Math.cos(b) + z * Math.sin(b), -y * Math.sin(b) + z * Math.cos(b)];
+  [x, y] = [x * Math.cos(c) - y * Math.sin(c), x * Math.sin(c) + y * Math.cos(c)];
+  return [x, y, z];
+}
+const PARTS = { eyeball: ['Eyeball and gaze', '#1c7ed6'], eyes: ['Iris and opening', '#0ca678'], lids: ['Lid thickness and crease', '#c92a2a'],
+  shadow: ['Lid shadow', '#868e96'], lashes: ['Eyelashes', '#212529'], brows: ['Eyebrow', '#5f3dc4'], socket: ['Eye socket', '#087f5b'] };
+for (const [id, [label, colour]] of Object.entries(PARTS))
+  $('parts').insertAdjacentHTML('beforeend', `<label style="color:${colour}"><input type="checkbox" id="show-${id}" ${id === 'socket' ? '' : 'checked'}> ${label}</label>`);
+
+// ---- the lesson: one eye from the front, built point by point. r = radius of the ball ----
+const R_LESSON = 1900, BALL = 0.16, CY = -0.23;
+const STEPS = [
+  'Ball. Draw a circle, then its level and upright lines wrapping around it. Where they cross is the front of the eye. The radius is r.',
+  'Corners. Draw a level line through the centre. Mark the two corners on it, just inside the circle.',
+  'Heights. On the upright line mark the upper lid (about 0.6 r above the front point) and the lower lid (about 0.45 r below). Turned eyes show these shorter.',
+  'Upper lid. One curve: corner, top mark, corner.',
+  'Lower lid. A flatter curve from corner to corner, through the lower mark.',
+  'Iris. A circle in the middle, radius about 0.4 r. Wherever a lid crosses it, stop the line at the lid.',
+  'Pupil and highlight. The pupil is in the centre of the iris, about a third of its size. Leave one small highlight.',
+  'Thickness. Add a second line just under the lower lid, and the crease above (about 0.8 r over the centre).',
+  'Shadow. The upper lid throws a band of shadow on the ball and the iris.',
+  'Lashes. Start on the lid edge, go out from the ball, then curl. Longest at the outer corner, few and short below.',
+  'Brow. Above the crease, thick near the nose and thin at the outer end. Done.',
+];
+let before = null, step = 0, grow = 1, auto = false, timer = 0;
+const SET = ['type', 'eyeStyle', 'eyeAct', 'open', 'stance'];
+
+function drawLesson() {
+  type = TYPES[$('type').value];
+  const R = R_LESSON, ang = [+$('viewTurn').value, +$('viewUp').value, +$('viewTilt').value];
+  for (const id of ['viewTurn', 'viewUp', 'viewTilt']) $(id).nextElementSibling.value = $(id).value + '°';
+  const ball = (x, y) => [x, y, Math.sqrt(Math.max(0, 1 - 0.5 * x * x - y * y))];
+  const near = rot([1, 0, 0], ...ang)[2] >= -0.01 ? 1 : -1, CX = 0.32 * near;       // the eye turned toward you
+  const C = [CX, CY, ball(0.32, -0.23)[2] - 0.14], middle = rot(C, ...ang);          // centre of the ball
+  const flat = ([x, y]) => [cv.width / 2 + R * (x - middle[0]), cv.height / 2 + 40 + R * (middle[1] - y)];
+  let wanted = [];                                   // which finished parts drawEye should paint now
+  const on = part => { g.strokeStyle = PARTS[part][1]; g.lineWidth = 5; return wanted.includes(part); };
+  const line = (pts, hide) => {                       // 3D points; hide: skip the far side
+    g.beginPath();
+    let pen = false;
+    for (const p of pts) {
+      const q = rot(p, ...ang);
+      if (hide && q[2] < -0.02) { pen = false; continue; }
+      g[pen ? 'lineTo' : 'moveTo'](...flat(q));
+      pen = true;
+    }
+    g.stroke();
+  };
+  const fill = (pts, alpha = 1, colour) => {
+    g.save(); g.globalAlpha = alpha; g.fillStyle = colour || g.strokeStyle;
+    g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...flat(rot(p, ...ang)))); g.fill(); g.restore();
+  };
+  const paint = () => drawEye(near, { on, line, fill, flat, ang, R, ball });
+  const eye = paint();                               // nothing wanted yet: only gives the lid curves
+  const H = eye.HALF, size = BALL * Math.sin(0.42) * setting('irisSize');
+  const lift = ([x, y]) => eye.onEye(x - CX, y);       // a front-view point, placed on the eye
+  const gx = rad(+$('gazeX').value), gy = rad(+$('gazeY').value);
+  const LX = CX + BALL * Math.sin(gx) * Math.cos(gy), LY = CY + BALL * Math.sin(gy);      // where the iris looks
+  for (const id of ['gazeX', 'gazeY']) $(id).nextElementSibling.value = $(id).value + '°';
+  irises = [{ at: flat(rot(lift([LX, LY]), ...ang)), reach: R * 0.085 }];
+  g.clearRect(0, 0, cv.width, cv.height);
+  g.lineJoin = g.lineCap = 'round';
+
+  // the step being added is coloured and grows; earlier steps stay in grey
+  let now = false, ink = '#555555';
+  const stroke = (pts, width = 5, dash = []) => {
+    const n = now ? Math.max(2, Math.round(pts.length * grow)) : pts.length;
+    g.save();
+    g.strokeStyle = now ? ink : '#8d8d8d'; g.lineWidth = width; g.setLineDash(dash);
+    line(pts.slice(0, n).map(lift));
+    g.restore();
+  };
+  const note = (p, text, dx, dy) => {                // dot with a label, only on the current step
+    if (!now || grow < 1) return;
+    const [x, y] = flat(rot(lift(p), ...ang));
+    g.save();
+    g.fillStyle = g.strokeStyle = '#c92a2a'; g.lineWidth = 2; g.font = '30px system-ui'; g.textAlign = dx < 0 ? 'right' : 'left';
+    g.beginPath(); g.arc(x, y, 9, 0, 2 * Math.PI); g.fill();
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + dx, y + dy); g.stroke();
+    g.fillText(text, x + dx + (dx < 0 ? -8 : 8), y + dy + 10);
+    g.restore();
+  };
+  const circle = (x, y, radius) => ring(a => [x + radius * Math.cos(a), y + radius * Math.sin(a)]);
+  const across = f => range(40).map(t => 2 * t - 1).map(u => [CX + H * u, f(u)]);
+  const lidTop = x => eye.upper(Math.max(-1, Math.min(1, (x - CX) / H)));
+  const lidLow = x => eye.lower(Math.max(-1, Math.min(1, (x - CX) / H)));
+  const clipped = pts => pts.map(([x, y]) => [x, Math.max(lidLow(x), Math.min(lidTop(x), y))]);
+  const inner = [CX - H * near, eye.upper(-near)], outer = [CX + H * near, eye.upper(near)];
+  const grow3 = (pts, width, dash = []) => {          // like stroke, for points already on the ball
+    g.save();
+    g.strokeStyle = now ? ink : '#8d8d8d'; g.lineWidth = width; g.setLineDash(dash);
+    line(pts.slice(0, now ? Math.max(2, Math.round(pts.length * grow)) : pts.length), true);
+    g.restore();
+  };
+  const outline = () => {
+    const [x, y] = flat(middle);
+    g.save(); g.strokeStyle = now ? ink : '#8d8d8d'; g.lineWidth = 4;
+    g.beginPath(); g.arc(x, y, BALL * R, 0, 2 * Math.PI * (now ? grow : 1)); g.stroke(); g.restore();
+  };
+  const level = range(60).map(t => rad(-100 + 200 * t)).map(a => [CX + BALL * Math.sin(a), CY, C[2] + BALL * Math.cos(a)]);
+  const upright = range(60).map(t => rad(-90 + 180 * t)).map(a => [CX, CY + BALL * Math.sin(a), C[2] + BALL * Math.cos(a)]);
+  const parts = [
+    () => { outline(); grow3(level, 2); grow3(upright, 2);
+      note([CX, CY], 'front point', -250, 200);
+      if (now && grow === 1) { const [x, y] = flat(middle); g.save(); g.fillStyle = g.strokeStyle = '#c92a2a'; g.lineWidth = 2; g.font = '30px system-ui';
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - BALL * R); g.stroke(); g.fillText('r', x + 12, y - BALL * R * 0.75); g.restore(); } },
+    () => { grow3(level, 4, [14, 12]);
+      note(inner, 'inner corner', -90 * near, 130); note(outer, 'outer corner', 90 * near, 130); },
+    () => { stroke(range(24).map(t => [CX, eye.lower(0) + (eye.upper(0) - eye.lower(0)) * t]), 3, [14, 12]);
+      note([CX, eye.upper(0)], 'top of upper lid: 0.6 r', 250, -70); note([CX, eye.lower(0)], 'lower lid: 0.45 r', 250, 70); },
+    () => stroke(across(eye.upper), 11),
+    () => stroke(across(eye.lower), 6),
+    () => { if (now) stroke(circle(LX, LY, size), 2, [6, 10]); stroke(clipped(circle(LX, LY, size)), 5);
+      note([LX + size, LY], 'iris radius: 0.4 r', 260, 40); },
+    () => { stroke(clipped(circle(LX, LY, size * 0.32)), 9); stroke(clipped(circle(LX + size * 0.42, LY + size * 0.36, size * 0.16)), 4);
+      note([LX + size * 0.42, LY + size * 0.36], 'highlight', 270, -150); },
+    () => { stroke(across(u => eye.lower(u) - 0.016 * (1 - u * u)), 3); stroke(across(u => CY + 0.06 + 0.07 * (1 - u * u)), 5);
+      note([CX, CY + 0.13], 'crease: 0.8 r', 260, -50); note([CX - H * 0.4, eye.lower(-0.4) - 0.014], 'lid thickness', -230, 90); },
+    () => { const u = range(24).map(t => 1.8 * t - 0.9);
+      fill(u.map(v => [CX + H * v, eye.upper(v)]).concat([...u].reverse().map(v => [CX + H * v, Math.max(eye.lower(v), eye.upper(v) - 0.032 * (1 - 0.5 * v * v))])).map(lift), now ? 0.3 * grow : 0.2, '#495057'); },
+    () => { wanted = ['lashes']; paint(); wanted = []; },
+    () => { wanted = ['brows']; paint(); wanted = []; },
+  ];
+  const COLOUR = ['#1c7ed6', '#1c7ed6', '#c92a2a', '#c92a2a', '#c92a2a', '#0ca678', '#212529', '#c92a2a'];
+  for (let i = 0; i <= step; i++) {
+    now = i === step; ink = COLOUR[i] || '#212529';
+    if ((i === 1 || i === 2) && step > 4) continue;   // the helper lines have done their job
+    parts[i]();
+  }
+}
+function tick() {
+  if (!before) return;
+  grow = Math.min(1, grow + 0.05);
+  draw();
+  if (grow < 1) timer = setTimeout(tick, 40);
+  else if (auto && step < STEPS.length - 1) timer = setTimeout(() => go(step + 1, true), 2600);
+}
+function go(n, playing = false) {
+  clearTimeout(timer);
+  if (!before) {                                     // the lesson uses a plain open eye; your settings come back after
+    before = Object.fromEntries(SET.map(id => [id, $(id).value]));
+    Object.assign(before, { both: $('both').checked });
+    for (const [id, v] of Object.entries({ eyeStyle: 'real', eyeAct: 'normal', open: 100, stance: 'relaxed' })) $(id).value = v;
+    $('both').checked = false;
+  }
+  step = Math.max(0, Math.min(STEPS.length - 1, n)); auto = playing; grow = 0;
+  $('say').textContent = `${step + 1} / ${STEPS.length}. ${STEPS[step]}`;
+  $('start').hidden = true;
+  $('back').hidden = $('next').hidden = $('stop').hidden = false;
+  tick();
+}
+function stopBuilding() {
+  if (!before) return;
+  clearTimeout(timer);
+  for (const id of SET) $(id).value = before[id];
+  $('both').checked = before.both;
+  before = null;
+  $('say').textContent = 'Build an eye one step at a time.';
+  $('start').hidden = false;
+  $('back').hidden = $('next').hidden = $('stop').hidden = true;
+  draw();
+}
+
+let irises = [], dragging = '';          // irises: screen position and size of each, for grabbing
+function draw() {
+  irises = [];
+  if (before) return drawLesson();
+  for (const id of ['viewTurn', 'viewUp', 'viewTilt', 'gazeX', 'gazeY']) $(id).nextElementSibling.value = $(id).value + '°';
+  for (const id of ['open', 'eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl']) $(id).nextElementSibling.value = $(id).value + '%';
+  type = TYPES[$('type').value];
+  const both = $('both').checked, ang = [+$('viewTurn').value, +$('viewUp').value, +$('viewTilt').value];
+  const R = both ? 1100 : 1900;
+  g.clearRect(0, 0, cv.width, cv.height);
+  g.lineJoin = g.lineCap = 'round';
+  const ball = (x, y) => [x, y, Math.sqrt(Math.max(0, 1 - 0.5 * x * x - y * y))];
+  const near = rot([1, 0, 0], ...ang)[2] >= -0.01 ? 1 : -1;      // one eye: show the one turned toward you
+  // the view turns around the eye (or the point between both eyes), not around the head
+  const middle = rot([both ? 0 : 0.32 * near, -0.2, ball(0.32, -0.23)[2] - 0.1], ...ang);
+  const flat = ([x, y]) => [cv.width / 2 + R * (x - middle[0]), cv.height / 2 - R * (y - middle[1])];
+  const on = part => { g.strokeStyle = PARTS[part][1]; g.lineWidth = 5; return $('show-' + part).checked; };
+  const line = (pts, hide) => {
+    g.beginPath();
+    let pen = false;
+    for (const p of pts) {
+      const q = rot(p, ...ang);
+      if (hide && q[2] < -0.02) { pen = false; continue; }
+      g[pen ? 'lineTo' : 'moveTo'](...flat(q));
+      pen = true;
+    }
+    g.stroke();
+  };
+  const fill = (pts, alpha = 1, colour) => {
+    const q = pts.map(p => rot(p, ...ang)).filter(p => p[2] > -0.02);
+    if (q.length < 3) return;
+    g.save();
+    g.globalAlpha = alpha;
+    g.fillStyle = colour || g.strokeStyle;
+    g.beginPath(); q.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...flat(p))); g.fill();
+    g.restore();
+  };
+  for (const s of both ? [-1, 1] : [near]) {
+    const eye = drawEye(s, { on, line, fill, flat, ang, R, ball });
+    const gx = rad(+$('gazeX').value), gy = rad(+$('gazeY').value), anime = EYES[$('eyeStyle').value].anime;
+    const centre = anime ? eye.onEye(0.07 * Math.sin(gx), -0.23 + 0.07 * Math.sin(gy))
+      : [s * 0.32 + 0.16 * Math.sin(gx) * Math.cos(gy), -0.23 + 0.16 * Math.sin(gy), ball(0.32, -0.23)[2] - 0.14 + 0.16 * Math.cos(gx) * Math.cos(gy)];
+    irises.push({ at: flat(rot(centre, ...ang)), reach: R * (anime ? 0.11 : 0.085) });
+    if (on('shadow') && eye.open > 0.05) {                    // a band under the upper lid
+      const u = range(24).map(t => 1.8 * t - 0.9);
+      fill(u.map(v => eye.onEye(eye.HALF * v, eye.upper(v))).concat([...u].reverse().map(v =>
+        eye.onEye(eye.HALF * v, Math.max(eye.lower(v), eye.upper(v) - 0.032 * (1 - 0.5 * v * v))))), 0.25);
+    }
+  }
+}
+
+for (const el of document.querySelectorAll('input, select')) el.oninput = () => {      // touching a control ends the lesson
+  if (before && !/^(view|gaze)/.test(el.id)) { const v = el.value; stopBuilding(); el.value = v; }   // turning and looking keep the lesson
+  draw();
+};
+$('start').onclick = () => go(0, true);
+$('next').onclick = () => go(before ? step + 1 : 0);
+$('back').onclick = () => go(before ? step - 1 : 0);
+$('stop').onclick = stopBuilding;
+$('reset').onclick = () => {
+  stopBuilding();
+  for (const id of ['viewTurn', 'viewUp', 'viewTilt', 'gazeX', 'gazeY']) $(id).value = 0;
+  for (const id of ['open', 'eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl']) $(id).value = 100;
+  $('type').value = 'neutral'; $('eyeStyle').value = 'real'; $('eyeAct').value = 'normal'; $('stance').value = 'relaxed';
+  draw();
+};
+let looking = [0, 0];                   // unrounded, so slow drags still move
+const overIris = e => {
+  const box = cv.getBoundingClientRect(), k = cv.width / box.width;
+  const x = (e.clientX - box.left) * k, y = (e.clientY - box.top) * k;
+  return irises.some(i => Math.hypot(x - i.at[0], y - i.at[1]) < i.reach);
+};
+cv.onpointerdown = e => { dragging = overIris(e) ? 'iris' : 'view'; looking = [+$('gazeX').value, +$('gazeY').value]; cv.setPointerCapture(e.pointerId); };
+cv.onpointermove = e => {
+  if (!cv.hasPointerCapture(e.pointerId)) return void (cv.style.cursor = overIris(e) ? 'grab' : 'move');
+  if (dragging === 'iris') {                                    // pointer distance turned into eyeball angle
+    const perPixel = cv.width / cv.getBoundingClientRect().width / (0.16 * (before ? R_LESSON : $('both').checked ? 1100 : 1900)) * 180 / Math.PI;
+    looking[0] = Math.max(-35, Math.min(35, looking[0] + e.movementX * perPixel));
+    looking[1] = Math.max(-25, Math.min(25, looking[1] - e.movementY * perPixel));
+    [$('gazeX').value, $('gazeY').value] = looking.map(Math.round);
+    return draw();
+  }
+  $('viewTurn').value = +$('viewTurn').value + e.movementX / 2;
+  $('viewUp').value = +$('viewUp').value + e.movementY / 2;
+  draw();
+};
+$('save').onclick = () => {
+  const a = document.createElement('a');
+  a.download = 'eye.png';
+  a.href = cv.toDataURL('image/png');
+  a.click();
+};
+draw();
+</script>
+<script src="ui.js"></script>
+<script src="store.js"></script>

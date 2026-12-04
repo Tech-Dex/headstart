@@ -2,10 +2,11 @@
 (() => {
   const KEY = 'headstart';
   // the head is the same head on the head and torso pages, so these settings are shared between them
-  const HEAD = ['yaw', 'up', 'roll', 'body', 'open', 'gazeX', 'gazeY', 'expr', 'mouthStyle', 'type', 'stance', 'hair', 'eyeStyle', 'eyeAct', 'lightAround', 'lightUp', 'values'];
+  const HEAD = ['yaw', 'up', 'roll', 'body', 'open', 'gazeX', 'gazeY', 'expr', 'mouthStyle', 'type', 'stance', 'hair', 'eyeStyle', 'eyeAct', 'lightAround', 'lightUp', 'values',
+    'eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl'];
   const page = (location.pathname.match(/(\w+)-guide/) || [])[1];
   if (!page) return;
-  const headPage = page === 'head' || page === 'torso';
+  const headPage = ['head', 'torso', 'eye'].includes(page);
   const bucket = id => headPage && HEAD.includes(id) ? 'shared' : page;
   const controls = () => [...document.querySelectorAll('input[id], select[id]')];
   const get = el => el.type === 'checkbox' ? el.checked : el.value;
@@ -24,6 +25,7 @@
     }
     write(state);
   }
+  let headAngle;                                                    // eye page: the head angle last copied
   function restore() {
     if (lesson()) return;
     const state = read();
@@ -34,6 +36,13 @@
         else if (el.tagName !== 'SELECT' || [...el.options].some(o => o.value === value)) el.value = value;
       }
       seen[el.id] = get(el);
+    }
+    // the eye page starts at the head's angle; turning the eye there never moves the head
+    const shared = state.shared || {}, angle = [shared.yaw, shared.up, shared.roll].join();
+    if (page === 'eye' && shared.yaw !== undefined && angle !== headAngle) {
+      headAngle = angle;
+      for (const [view, head] of [['viewTurn', 'yaw'], ['viewUp', 'up'], ['viewTilt', 'roll']])
+        document.getElementById(view).value = shared[head];
     }
     // redraw once. A slider is used on purpose: the Head type menu would also reset the eye and mouth styles
     const slider = document.querySelector('input[type=range]:not([id^=light])');
@@ -52,7 +61,7 @@
   for (const type of ['input', 'change', 'click', 'pointerup', 'keyup', 'wheel'])
     addEventListener(type, e => { if (e.isTrusted || type === 'click') save(); });
   if (headPage) addEventListener('click', e => {
-    const link = e.target.closest?.('a[href*="head-guide"], a[href*="torso-guide"]');
+    const link = e.target.closest?.('a[href*="head-guide"], a[href*="torso-guide"], a[href*="eye-guide"]');
     if (!link) return;
     if (lesson()) stopBuilding();
     save(true);                                                       // "this head": send all of it

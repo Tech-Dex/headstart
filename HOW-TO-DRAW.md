@@ -303,3 +303,26 @@ No lip colour. Closed: one thin line, plus a very short line under it for the lo
 - The planes are simplified. There are no cast shadows (for example, the shadow the nose throws on the cheek).
 - The torso guide has the same **Light** group. Ticked neck muscles, bones, veins and torso muscles show up as raised shapes in the shading.
 - The orange dot shows where the light comes from. A hollow dot means the light is behind the head.
+
+## Eyes, step by step
+
+On the eye page, drag the iris to change where the eye looks. The head and torso follow.
+
+Open the eye guide (or press **Build the eyes** on the head page) and press **Play from the ball**. **Back** and **Next** appear while the lesson runs. `r` is the radius of the eyeball.
+
+1. **Ball:** a circle, then a level and an upright line wrapping around it; they cross at the front of the eye. The lesson uses the angle you have set.
+2. **Corners:** on the level line; mark both corners just inside the circle.
+3. **Heights:** upper lid top about 0.6 r above the centre, lower lid about 0.45 r below.
+4. **Upper lid**, then 5. **lower lid** (flatter).
+6. **Iris:** radius about 0.4 r; stop the line where a lid crosses it.
+7. **Pupil and highlight.**
+8. **Thickness:** lower lid rim, and the crease about 0.8 r above the centre.
+9. **Shadow** under the upper lid.
+10. **Lashes:** from the lid edge, out from the ball, then curl.
+11. **Brow** last.
+
+These numbers are the proportions this guide draws, a simplified convention.
+
+## Zoom and move
+
+Zoom with the slider at the top right. To move around while zoomed, press **✋** and drag, or hold **Space** while dragging, or drag with the middle mouse button.
