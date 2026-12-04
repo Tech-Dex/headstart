@@ -19,6 +19,9 @@
   <label>Eye style <select id="eyeStyle"><option value="real">Realistic</option><option value="calm">Anime: calm half-lid (Frieren-like)</option><option value="cat">Anime: cat-like (Maomao-like)</option><option value="star">Anime: big star eyes (Oshi no Ko-like)</option></select></label>
   <label>Eye action <select id="eyeAct"><option value="normal">Normal</option><option value="wide">Wide, surprised</option><option value="sleepy">Sleepy</option><option value="wink">Wink</option><option value="happy">Happy closed ^ ^</option><option value="closed">Closed</option><option value="glare">Glare</option></select></label>
   <label>Hairstyle <select id="hair"><option value="none">None</option><option value="short">Short</option><option value="spiky">Spiky</option><option value="bob">Bob with fringe</option><option value="long">Long</option><option value="ponytail">Ponytail</option><option value="bun">Bun</option><optgroup label="Anime"><option value="hero">Hero spikes</option><option value="hime">Hime cut</option><option value="twintails">Twin tails</option><option value="side">Side ponytail</option><option value="ahoge">Bob with ahoge</option></optgroup></select></label>
+  <label>Light from left / right <input id="lightAround" type="range" min="-180" max="180" value="-40"> <output></output></label>
+  <label>Light height <input id="lightUp" type="range" min="-80" max="85" value="45"> <output></output></label>
+  <label>Values <select id="values"><option value="2">2: light and shadow</option><option value="3">3: light, half-tone, shadow</option><option value="12">Soft</option></select></label>
   <label>Zoom <input id="zoom" type="range" min="60" max="300" value="100"> <output></output></label>
   <button id="zoomReset" style="margin-right:16px">Reset zoom</button>
   <button id="reset">Reset</button>
@@ -56,6 +59,7 @@
   <span id="caption" role="status">Watch how to build the head, one step at a time.</span>
 </div>
 <canvas id="c" width="1200" height="1800"></canvas>
+<script src="shade.js"></script>
 <script>
 const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
 const rad = d => d * Math.PI / 180;
@@ -70,6 +74,7 @@ function rot([x, y, z], yaw, up, roll) {
 console.assert(rot([0, 0, 1], 0, 25, 0)[1] > 0 && rot([0, 0, 1], 45, 0, 0)[0] > 0, 'rotation signs');
 
 const PARTS = {   // name: [label, colour]
+  shade: ['Light and shadow', '#495057'], planes: ['Nose to eye socket planes', '#c2255c'],
   skull: ['Skull', '#777777'], aim: ['Face point (brow meets centre)', '#111111'], centre: ['Centre line', '#e0314b'], brow: ['Brow line', '#1c7ed6'],
   side: ['Side plane', '#9c9c9c'], jaw: ['Jaw and chin', '#8855cc'], hair: ['Hairline', '#a0622d'],
   eyes: ['Eyes', '#0ca678'], socket: ['Eye sockets (hollow)', '#087f5b'], eyeball: ['Eyeballs', '#1c7ed6'], brows: ['Eyebrows', '#5f3dc4'], lashes: ['Eyelashes', '#212529'], nose: ['Nose', '#f08c00'], mouth: ['Mouth', '#d6336c'],
@@ -83,7 +88,7 @@ const PARTS = {   // name: [label, colour]
 };
 for (const [id, [label, colour]] of Object.entries(PARTS))
   $('parts').insertAdjacentHTML('beforeend',
-    `<label style="color:${colour}"><input type="checkbox" id="show-${id}" ${id === 'link' || id === 'aim' || id === 'cheek' || id === 'socket' || id === 'eyeball' || id === 'axes' || id === 'lids' || id === 'outline' || id === 'muscle' || id === 'vein' ? '' : 'checked'}> ${label}</label>`);
+    `<label style="color:${colour}"><input type="checkbox" id="show-${id}" ${id === 'shade' || id === 'planes' || id === 'link' || id === 'aim' || id === 'cheek' || id === 'socket' || id === 'eyeball' || id === 'axes' || id === 'lids' || id === 'outline' || id === 'muscle' || id === 'vein' ? '' : 'checked'}> ${label}</label>`);
 const IDS = ['yaw', 'up', 'roll', 'body'];
 $('open').nextElementSibling.value = '100%';
 
@@ -137,12 +142,12 @@ const ACTIONS = {                 // open: how far open (per eye), lid: lid heig
   happy: { open: () => 0, curve: -1.8 }, closed: { open: () => 0 }, glare: { open: () => 0.7, glare: 0.05 },
 };
 let type = TYPES.neutral;
-function shape([x, y, z]) {
+function shape([x, y, z], plain) {          // plain: skip the small nose and mouth squeeze (for shading)
   const low = Math.max(0, Math.min(1, (-0.45 - y) / 0.6));
   x *= 1 + (type.jaw - 1) * low;
   if (!type.eyeY) return [x, y < -0.9 ? -0.9 + (y + 0.9) * type.chin : y, z];
-  if (z > 0.97 && y < -0.4 && y > -0.8 && Math.abs(x) < 0.2) z = 0.97 + (z - 0.97) * type.nose;   // small nose
-  if (z > 0.8 && y < -0.84 && y > -1.08 && Math.abs(x) < 0.36) x *= type.mouth;                    // small mouth
+  if (!plain && z > 0.97 && y < -0.4 && y > -0.8 && Math.abs(x) < 0.2) z = 0.97 + (z - 0.97) * type.nose;   // small nose
+  if (!plain && z > 0.8 && y < -0.84 && y > -1.08 && Math.abs(x) < 0.36) x *= type.mouth;                    // small mouth
   if (y < -1.1) x *= type.point;                                                                   // pointed chin
   // slide heights: brow stays, the eye, nose, mouth and chin lines move to the anime places
   const from = [0, -0.23, -0.7, -0.94, -1.4], to = [0, type.eyeY, type.noseY, type.mouthY, type.chinY];
@@ -396,6 +401,8 @@ function draw() {
     return $('show-' + part).checked;
   };
   const flat = ([x, y]) => [cx + R * x, cy - R * y];
+  for (const id of ['lightAround', 'lightUp']) $(id).nextElementSibling.value = $(id).value + '°';
+  if ($('show-shade').checked) paintShade(headTriangles(ang), flat);          // first, so all the lines sit on top
   const path = pts => {
     g.beginPath();
     pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...flat(p)));
@@ -847,7 +854,7 @@ function draw() {
     if (step >= 7) {
       g.strokeStyle = PARTS.jaw[1];
       for (const side of [-near, near]) {
-        const pts = [[side * 0.75, -0.1, 0], [side * 0.68, -0.9, 0.15], [side * 0.22, -1.4, 0.82], [0, -1.4, 0.82]].map(shape);
+        const pts = [[side * 0.75, -0.1, 0], [side * 0.68, -0.9, 0.15], [side * 0.22, -1.4, 0.82], [0, -1.4, 0.82]].map(v => shape(v));
         const hidden = side !== near;
         for (let i = 0; i < 3; i++) seg(pts[i], pts[i + 1], PARTS.jaw[1], hidden ? 4 : 7, hidden ? [12, 12] : []);
         seg(shape([side * 0.75, 0, 0]), pts[0], '#495057', 3);          // J sits just below S
@@ -992,6 +999,15 @@ function draw() {
     }
     g.lineWidth = 5;
   }
+  if (on('planes')) {                          // the edges where the nose planes meet the eye sockets
+    const n = nosePoints();
+    for (const S of [n.left, n.right]) {
+      line([S.brow, S.root, S.edge, NOSE.tip], true);
+      line([S.brow, S.eye, S.cheek, S.wing, n.under, NOSE.tip], true);
+      line([S.root, S.eye], true);
+      line([S.edge, S.cheek], true);
+    }
+  }
   if (on('nose')) {
     line([[0, -0.25, 0.97], NOSE.tip], true);                        // bridge
     line([[-NOSE.wing, -0.72, 0.94], NOSE.tip, [NOSE.wing, -0.72, 0.94]]);
@@ -1088,8 +1104,10 @@ $('type').oninput = () => {
   else if (TYPES[$('type').value].sex || $('type').value === 'neutral') $('eyeStyle').value = 'real';
   draw();
 };
+for (const id of ['lightAround', 'lightUp', 'values'])          // moving the light switches the shading on
+  $(id).oninput = () => { $('show-shade').checked = true; draw(); };
 $('zoomReset').onclick = () => { $('zoom').value = 100; draw(); };
-$('reset').onclick = () => { for (const id of IDS) $(id).value = 0; $('open').value = 100; $('zoom').value = 100; $('gazeX').value = $('gazeY').value = 0; $('expr').value = 'neutral'; $('type').value = 'neutral'; $('stance').value = 'relaxed'; $('hair').value = 'none'; $('eyeStyle').value = 'real'; $('eyeAct').value = 'normal'; $('mouthStyle').value = 'real'; draw(); };
+$('reset').onclick = () => { for (const id of IDS) $(id).value = 0; $('open').value = 100; $('zoom').value = 100; $('gazeX').value = $('gazeY').value = 0; $('expr').value = 'neutral'; $('type').value = 'neutral'; $('stance').value = 'relaxed'; $('hair').value = 'none'; $('eyeStyle').value = 'real'; $('eyeAct').value = 'normal'; $('lightAround').value = -40; $('lightUp').value = 45; $('values').value = '2'; $('mouthStyle').value = 'real'; draw(); };
 cv.onpointerdown = e => cv.setPointerCapture(e.pointerId);
 cv.onpointermove = e => {
   if (!cv.hasPointerCapture(e.pointerId)) return;

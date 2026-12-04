@@ -19,6 +19,9 @@
   <label>Eye style <select id="eyeStyle"><option value="real">Realistic</option><option value="calm">Anime: calm half-lid (Frieren-like)</option><option value="cat">Anime: cat-like (Maomao-like)</option><option value="star">Anime: big star eyes (Oshi no Ko-like)</option></select></label>
   <label>Eye action <select id="eyeAct"><option value="normal">Normal</option><option value="wide">Wide, surprised</option><option value="sleepy">Sleepy</option><option value="wink">Wink</option><option value="happy">Happy closed ^ ^</option><option value="closed">Closed</option><option value="glare">Glare</option></select></label>
   <label>Hairstyle <select id="hair"><option value="none">None</option><option value="short">Short</option><option value="spiky">Spiky</option><option value="bob">Bob with fringe</option><option value="long">Long</option><option value="ponytail">Ponytail</option><option value="bun">Bun</option><optgroup label="Anime"><option value="hero">Hero spikes</option><option value="hime">Hime cut</option><option value="twintails">Twin tails</option><option value="side">Side ponytail</option><option value="ahoge">Bob with ahoge</option></optgroup></select></label>
+  <label>Light from left / right <input id="lightAround" type="range" min="-180" max="180" value="-40"> <output></output></label>
+  <label>Light height <input id="lightUp" type="range" min="-80" max="85" value="45"> <output></output></label>
+  <label>Values <select id="values"><option value="2">2: light and shadow</option><option value="3">3: light, half-tone, shadow</option><option value="12">Soft</option></select></label>
   <label>Zoom <input id="zoom" type="range" min="60" max="300" value="100"> <output></output></label>
   <button id="zoomReset" style="margin-right:16px">Reset zoom</button>
   <label>Torso bend (forward / back) <input id="bend" type="range" min="-45" max="45" value="0"> <output></output></label>
@@ -33,6 +36,7 @@
 <p><b>Order:</b> 1. Perspective lines: the <b>shoulder line</b> sets the angle. 2. Rib cage. 3. Shoulder joints. 4. Chest and shoulder muscles. 5. Outline.<br>
 <b>Solid</b> = facing you; faint dotted = turned away. <b>Body turn</b> turns the torso, <b>Turn</b> turns the head. <b>Eye height</b> moves the horizon.</p>
 <canvas id="c" width="1200" height="1800"></canvas>
+<script src="shade.js"></script>
 <script>
 const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
 const rad = d => d * Math.PI / 180;
@@ -55,6 +59,7 @@ function rot([x, y, z], yaw, up, roll, bend = 0, lean = 0, vector = false) {
 console.assert(rot([0, 0, 1], 0, 25, 0)[1] > 0 && rot([0, 0, 1], 45, 0, 0)[0] > 0, 'rotation signs');
 
 const PARTS = {   // name: [label, colour]
+  shade: ['Light and shadow', '#495057'],
   skull: ['Skull', '#777777'], centre: ['Centre line', '#e0314b'], brow: ['Brow line', '#1c7ed6'],
   side: ['Side plane', '#9c9c9c'], jaw: ['Jaw and chin', '#8855cc'], hair: ['Hairline', '#a0622d'],
   eyes: ['Eyes', '#0ca678'], socket: ['Eye sockets (hollow)', '#087f5b'], eyeball: ['Eyeballs', '#1c7ed6'], brows: ['Eyebrows', '#5f3dc4'], lashes: ['Eyelashes', '#212529'], nose: ['Nose', '#f08c00'], mouth: ['Mouth', '#d6336c'],
@@ -277,6 +282,80 @@ function breast(side, u, v, torso) {
   return { at: at.map((c, i) => c + n[i] * h), n };
 }
 
+// neck, torso and shoulders as groups of view-space points, each a convex shape (used by outline and shading)
+function bodyPieces(ang, torso) {
+  const T = p => rot(p, ...torso), H = p => rot(p, ...ang);
+  const nw = 0.45 * type.neck;
+  const pieces = [oval(-0.9, nw, nw).map(H).concat(oval(-2.15, nw, nw).map(T))];       // neck
+  // the edge of neck and shoulders is made by muscles, so build it from the same curves that draw them
+  const quad = (a, c, b, t) => a.map((v, i) => (1 - t) ** 2 * v + 2 * (1 - t) * t * c[i] + t * t * b[i]);
+  const strip = edge => {                       // fill between the left and right copy of one curve, slice by slice
+    for (let i = 0; i < 16; i++)
+      pieces.push([-1, 1].flatMap(s => [edge(s, i / 16), edge(s, (i + 1) / 16)]));
+  };
+  const frontVia = s => H([s * 0.66, -0.6, -0.2]).map((v, i) =>
+    0.325 * (v + T([s * 0.05, -2.1, 0.27])[i]) + 0.35 * T([s * 0.42, -2.14, 0.28])[i]);
+  strip((s, t) => quad(H([s * 0.7, -0.65, -0.35]), frontVia(s), T([s * 0.42, -2.14, 0.28]), t));            // side neck muscle
+  strip((s, t) => {                                                                  // trapezius, the same curve as drawn
+    const P = [H([s * 0.22, -0.55, -0.85]), H([s * 0.4, -0.9, -0.6]), T([s * 0.5, -1.95, -0.3]), T([s * 1.75, -2.38, -0.2])];
+    return P[0].map((_, k) => (1 - t) ** 3 * P[0][k] + 3 * (1 - t) ** 2 * t * P[1][k] + 3 * (1 - t) * t * t * P[2][k] + t ** 3 * P[3][k]);
+  });
+  pieces.push(oval(-2.35, 0.7, 0.5).concat([[-1.75, -2.38, -0.2], [1.75, -2.38, -0.2]]).map(T));
+  pieces.push(oval(-2.15, nw, nw).concat(oval(...BODY[0])).map(T));       // base of the neck onto the rib cage
+  if (type.sex === 'woman') for (const side of [-1, 1])
+    pieces.push(ring(t => [Math.cos(t), Math.sin(t)]).flatMap(([u, v]) => [1, 0.7, 0].map(k => breast(side, u * k, v * k, torso).at)));
+  for (let i = 1; i < BODY.length; i++) pieces.push(oval(...BODY[i - 1]).concat(oval(...BODY[i])).map(T));
+  pieces.push(oval(...BODY[0]).concat(oval(...BODY[1]), [-1, 1].flatMap(s =>           // fills the armpit side of the shoulders
+    ring(t => [s * 1.55 + 0.28 * Math.cos(t), -2.45, -0.2 + 0.28 * Math.sin(t)]))).map(T));
+  for (const s of [-1, 1]) {                                                           // shoulder muscle and top of the arm
+    const round = (x, y, r) => ring(t => [x + r * Math.cos(t), y, -0.2 + r * Math.sin(t)]);
+    pieces.push(round(s * 1.55, -2.45, 0.28).concat(round(s * 1.72, -2.9, 0.42)).map(T));
+    pieces.push(round(s * 1.72, -2.9, 0.42).concat(round(s * 1.85, -4.2, 0.27)).map(T));
+  }
+  return pieces;
+}
+
+// muscles, collarbones and veins that are ticked become raised ridges on the shaded surface
+function ridges(ang, torso) {
+  const out = (frame, p) => { const n = frame([p[0], 0, p[2] + 0.2]), l = Math.hypot(...n) || 1; return n.map(v => v / l); };
+  const H = p => ({ at: rot(p, ...ang), n: out(q => rot(q, ...ang), p) });
+  const T = p => ({ at: rot(p, ...torso), n: out(q => rot(q, ...torso, true), p) });
+  const mix = (a, b, t) => ({ at: a.at.map((v, i) => v + (b.at[i] - v) * t), n: a.n.map((v, i) => v + (b.n[i] - v) * t) });
+  const list = [];
+  const add = (f, width, height) => list.push({ width: width * 340, height,
+    pts: range(40).map(t => { const p = f(t); return { at: p.at, seen: p.n[2] > -0.1 }; }) });
+  const curve = (a, via, b, width, height) => add(t => mix(mix(a, via, t), mix(via, b, t), t), width, height);
+  const on = part => $('show-' + part).checked;
+  for (const s of [-1, 1]) {                         // the same curves draw() uses for the lines
+    const mastoid = H([s * 0.66, -0.6, -0.2]), pit = T([s * 0.05, -2.1, 0.27]), collar = T([s * 0.42, -2.14, 0.28]);
+    const tip = T([s * 1.75, -2.38, -0.2]);
+    if (on('muscle')) {
+      curve(mastoid, mix(mastoid, pit, 0.5), pit, 0.24, 0.8);                       // big neck muscle
+      curve(H([s * 0.7, -0.65, -0.35]), mix(mix(mastoid, pit, 0.5), collar, 0.35), collar, 0.16, 0.5);
+      curve(T([s * 0.07, -2.17, 0.3]), T([s * 0.8, -2.32, 0.42]), tip, 0.17, 0.9);  // collarbone
+    }
+    if (on('vein')) {
+      const from = H([s * 0.5, -1.0, 0.05]), to = T([s * 0.43, -2.14, 0.2]), via = mix(from, to, 0.45);
+      curve(from, via, to, 0.08, 0.6);
+      curve(mix(from, to, 0.55), mix(via, to, 0.6), T([s * 0.22, -2.1, 0.28]), 0.06, 0.5);
+    }
+    if (on('torso')) {
+      const skin = (a, y) => T(ribPoint(a, y));
+      if (type.sex !== 'woman') {
+        curve(skin(s * 0.08, -2.4), skin(s * 0.55, -2.3), skin(s * 1.3, -2.8), 0.28, 0.35);      // chest muscle, top
+        curve(skin(s * 0.08, -3.5), skin(s * 0.8, -3.8), skin(s * 1.3, -2.8), 0.4, 0.75);        // chest muscle, bottom
+      }
+      curve(tip, T([s * 2.3, -2.9, -0.15]), T([s * 1.95, -3.9, -0.2]), 0.3, 0.4);                // shoulder muscle
+      add(t => skin(0, -2.4 - 1.7 * t), 0.14, -0.45);                                            // groove of the breastbone
+    }
+  }
+  if (on('muscle') && type !== TYPES.woman) {                                                    // voice box
+    const top = H([0, -1.12, 0.22]), low = T([0, -2.1, 0.27]);
+    add(t => mix(top, low, 0.24 + 0.26 * t), 0.16, 0.8);
+  }
+  return list;
+}
+
 function drawOutline(ang, flat, torso) {
   layer.width = cv.width; layer.height = cv.height;
   const o = layer.getContext('2d');
@@ -308,34 +387,7 @@ function drawOutline(ang, flat, torso) {
 
   // second pass: neck, torso and shoulders; whatever lies behind the head is removed
   o.clearRect(0, 0, layer.width, layer.height);
-  const T = p => rot(p, ...torso), H = p => rot(p, ...ang);
-  const nw = 0.45 * type.neck;
-  const pieces = [oval(-0.9, nw, nw).map(H).concat(oval(-2.15, nw, nw).map(T))];       // neck
-  // the edge of neck and shoulders is made by muscles, so build it from the same curves that draw them
-  const quad = (a, c, b, t) => a.map((v, i) => (1 - t) ** 2 * v + 2 * (1 - t) * t * c[i] + t * t * b[i]);
-  const strip = edge => {                       // fill between the left and right copy of one curve, slice by slice
-    for (let i = 0; i < 16; i++)
-      pieces.push([-1, 1].flatMap(s => [edge(s, i / 16), edge(s, (i + 1) / 16)]));
-  };
-  const frontVia = s => H([s * 0.66, -0.6, -0.2]).map((v, i) =>
-    0.325 * (v + T([s * 0.05, -2.1, 0.27])[i]) + 0.35 * T([s * 0.42, -2.14, 0.28])[i]);
-  strip((s, t) => quad(H([s * 0.7, -0.65, -0.35]), frontVia(s), T([s * 0.42, -2.14, 0.28]), t));            // side neck muscle
-  strip((s, t) => {                                                                  // trapezius, the same curve as drawn
-    const P = [H([s * 0.22, -0.55, -0.85]), H([s * 0.4, -0.9, -0.6]), T([s * 0.5, -1.95, -0.3]), T([s * 1.75, -2.38, -0.2])];
-    return P[0].map((_, k) => (1 - t) ** 3 * P[0][k] + 3 * (1 - t) ** 2 * t * P[1][k] + 3 * (1 - t) * t * t * P[2][k] + t ** 3 * P[3][k]);
-  });
-  pieces.push(oval(-2.35, 0.7, 0.5).concat([[-1.75, -2.38, -0.2], [1.75, -2.38, -0.2]]).map(T));
-  pieces.push(oval(-2.15, nw, nw).concat(oval(...BODY[0])).map(T));       // base of the neck onto the rib cage
-  if (type.sex === 'woman') for (const side of [-1, 1])
-    pieces.push(ring(t => [Math.cos(t), Math.sin(t)]).flatMap(([u, v]) => [1, 0.7, 0].map(k => breast(side, u * k, v * k, torso).at)));
-  for (let i = 1; i < BODY.length; i++) pieces.push(oval(...BODY[i - 1]).concat(oval(...BODY[i])).map(T));
-  pieces.push(oval(...BODY[0]).concat(oval(...BODY[1]), [-1, 1].flatMap(s =>           // fills the armpit side of the shoulders
-    ring(t => [s * 1.55 + 0.28 * Math.cos(t), -2.45, -0.2 + 0.28 * Math.sin(t)]))).map(T));
-  for (const s of [-1, 1]) {                                                           // shoulder muscle and top of the arm
-    const round = (x, y, r) => ring(t => [x + r * Math.cos(t), y, -0.2 + r * Math.sin(t)]);
-    pieces.push(round(s * 1.55, -2.45, 0.28).concat(round(s * 1.72, -2.9, 0.42)).map(T));
-    pieces.push(round(s * 1.72, -2.9, 0.42).concat(round(s * 1.85, -4.2, 0.27)).map(T));
-  }
+  const pieces = bodyPieces(ang, torso);
   const body = pieces.map(piece => {
     const path = new Path2D();
     hull(piece.map(flat)).forEach((p, i) => path[i ? 'lineTo' : 'moveTo'](...p));
@@ -399,6 +451,9 @@ function draw() {
     g.beginPath(); q.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...flat(p))); g.fill();
     g.restore();
   };
+  for (const id of ['lightAround', 'lightUp']) $(id).nextElementSibling.value = $(id).value + '°';
+  if ($('show-shade').checked)
+    paintShade(headTriangles(ang), flat, bodyPieces(ang, torso).flatMap(hullTriangles), ridges(ang, torso));
   // the front of a face is flatter than a ball, which keeps the far eye readable when the head turns
   const ball = (x, y) => [x, y, Math.sqrt(Math.max(0, 1 - 0.5 * x * x - y * y))];
 
@@ -941,6 +996,8 @@ $('type').oninput = () => {
   else if (TYPES[$('type').value].sex || $('type').value === 'neutral') $('eyeStyle').value = 'real';
   draw();
 };
+for (const id of ['lightAround', 'lightUp', 'values'])          // moving the light switches the shading on
+  $(id).oninput = () => { $('show-shade').checked = true; draw(); };
 $('zoomReset').onclick = () => { $('zoom').value = 100; draw(); };
 // head settings stay as they are while locked
 const HEAD = ['yaw', 'up', 'roll', 'open', 'gazeX', 'gazeY', 'expr', 'type', 'stance', 'hair', 'eyeStyle', 'eyeAct', 'mouthStyle'];
@@ -959,6 +1016,7 @@ $('reset').onclick = () => {
   $('expr').value = 'neutral'; $('type').value = 'neutral'; $('stance').value = 'relaxed'; $('hair').value = 'none'; $('eyeStyle').value = 'real'; $('eyeAct').value = 'normal'; $('mouthStyle').value = 'real';
   if (locked) HEAD.forEach((id, i) => $(id).value = kept[i]);
   $('zoom').value = 100; $('body').value = 25; $('bend').value = $('lean').value = 0; $('eye').value = 0; $('lens').value = 40;
+  $('lightAround').value = -40; $('lightUp').value = 45; $('values').value = '2';
   draw();
 };
 cv.onpointerdown = e => cv.setPointerCapture(e.pointerId);

@@ -2,7 +2,7 @@
 (() => {
   const KEY = 'headstart';
   // the head is the same head on the head and torso pages, so these settings are shared between them
-  const HEAD = ['yaw', 'up', 'roll', 'body', 'open', 'gazeX', 'gazeY', 'expr', 'mouthStyle', 'type', 'stance', 'hair', 'eyeStyle', 'eyeAct'];
+  const HEAD = ['yaw', 'up', 'roll', 'body', 'open', 'gazeX', 'gazeY', 'expr', 'mouthStyle', 'type', 'stance', 'hair', 'eyeStyle', 'eyeAct', 'lightAround', 'lightUp', 'values'];
   const page = (location.pathname.match(/(\w+)-guide/) || [])[1];
   if (!page) return;
   const headPage = page === 'head' || page === 'torso';
@@ -36,7 +36,7 @@
       seen[el.id] = get(el);
     }
     // redraw once. A slider is used on purpose: the Head type menu would also reset the eye and mouth styles
-    const slider = document.querySelector('input[type=range]');
+    const slider = document.querySelector('input[type=range]:not([id^=light])');
     slider.dispatchEvent(new Event('input'));
     slider.dispatchEvent(new Event('change'));
   }

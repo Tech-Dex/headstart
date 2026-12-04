@@ -293,3 +293,13 @@ These replace the older anime big / sharp / gentle styles.
 
 ## Anime mouths
 No lip colour. Closed: one thin line, plus a very short line under it for the lower lip. Open: one flat dark shape with a band of teeth and a tongue. Variants: tiny (cute), wide with corner ticks (lively), a small triangle fang.
+
+## Light and shadow on the head
+
+- In the head guide, tick **Light and shadow**, or move a slider in the **Light** group.
+- Start with **2 values**: decide only what is lit and what is in shadow. Add the half-tone later.
+- The eye sockets are hollow, so the brow usually throws them into shadow.
+- Tick **Nose to eye socket planes**. The nose is a pyramid: its side planes run up into the sockets under the brow, so their shadows often join into one shape. This is strongest on realistic heads and shallow on anime heads.
+- The planes are simplified. There are no cast shadows (for example, the shadow the nose throws on the cheek).
+- The torso guide has the same **Light** group. Ticked neck muscles, bones, veins and torso muscles show up as raised shapes in the shading.
+- The orange dot shows where the light comes from. A hollow dot means the light is behind the head.
