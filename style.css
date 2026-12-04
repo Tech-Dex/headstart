@@ -1,0 +1,55 @@
+:root { --line: #dee2e6; --soft: #f1f3f5; --accent: #1971c2 }
+* { box-sizing: border-box }
+body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: #f8f9fa; color: #222 }
+a { color: var(--accent) }
+
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding: 10px 20px; background: #fff; border-bottom: 1px solid var(--line) }
+header .brand { font-weight: 700; font-size: 18px; color: #222; text-decoration: none }
+nav { display: flex; flex-wrap: wrap; gap: 4px }
+nav a { padding: 5px 11px; border-radius: 6px; text-decoration: none; color: #444 }
+nav a:hover { background: var(--soft) }
+nav a[aria-current] { background: var(--accent); color: #fff }
+
+/* guide pages: controls on the left, preview centred in the rest */
+.layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; padding: 16px; align-items: start }
+aside { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; display: flex; flex-direction: column; gap: 10px }
+main { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+.card, details.group { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px }
+aside > * { flex: none }
+summary { cursor: pointer; font-weight: 600 }
+.group[open] > summary { margin-bottom: 8px }
+.hint { margin: 0; color: #666; text-align: center }
+.stage { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow: auto }
+canvas { display: block; margin: 0 auto; max-width: 100%; max-height: 82vh; border: 1px solid var(--line); background: #fff; cursor: grab; touch-action: none }
+.zoomable canvas { max-width: none; max-height: none }   /* these two set their own width from the Zoom slider */
+
+.group label { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; margin: 0 0 8px }
+.group input[type=range] { flex: 1 1 calc(100% - 5em); min-width: 0; margin: 2px 0 }
+.group select { flex: 1 1 100% }
+.group output { min-width: 3.5em; text-align: right; color: #666; font-size: 13px }
+.group input[type=checkbox] { margin: 0 }
+#parts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px }
+#parts label { flex-wrap: nowrap; align-items: flex-start; font-size: 13px; margin: 0 0 5px }
+#parts br { display: none }
+button, select { font: inherit; padding: 4px 10px; border: 1px solid #ced4da; border-radius: 6px; background: #fff; color: #222 }
+button { cursor: pointer; margin: 0 4px 6px 0 }
+button:hover:enabled { background: var(--soft) }
+input, button, select { accent-color: var(--accent) }
+:disabled { opacity: .5; cursor: default }
+a.button { align-self: center; padding: 7px 16px; border-radius: 6px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600 }
+table { border-collapse: collapse }
+td, th { border: 1px solid var(--line); padding: 4px 8px }
+
+/* home and resources */
+.page { max-width: 880px; margin: 0 auto; padding: 24px 16px }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; padding: 0; list-style: none }
+.cards li { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px }
+.cards a { display: block; font-weight: 600; font-size: 17px }
+footer { text-align: center; color: #666; padding: 24px 16px }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: minmax(0, 1fr) }
+  aside { position: static; max-height: none }
+  main { order: -1 }                       /* preview first on small screens */
+  .zoomable canvas { max-width: 100% }     /* fit the phone; pinch to zoom */
+}

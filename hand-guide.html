@@ -1,13 +1,8 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>Hand guide</title>
-<style>
-  body { font: 15px system-ui, sans-serif; margin: 16px; background: #fff; color: #222 }
-  canvas { border: 1px solid #ccc; max-width: 100%; max-height: 72vh; touch-action: none; cursor: grab }
-  label { display: inline-block; margin: 0 16px 8px 0 }
-  input { vertical-align: middle }
-  button { margin-right: 4px }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
 <h3><a href="index.html">Home</a> · <a href="resources.html">Resources</a> · Hand guide: drag to turn the hand. <a href="head-guide.html">Head guide</a> · <a href="torso-guide.html">Torso</a> · <a href="body-guide.html">Body guide</a> · <a href="foot-guide.html">Foot guide</a> · <a href="light-guide.html">Light guide</a></h3>
 <div>
   <label>Turn <input id="yaw" type="range" min="-180" max="180" value="20"></label>
@@ -259,3 +254,5 @@ $('save').onclick = () => {
 };
 draw();
 </script>
+<script src="ui.js"></script>
+<script src="store.js"></script>

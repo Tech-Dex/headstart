@@ -1,13 +1,9 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>Head angle guide</title>
-<style>
-  body { font: 15px system-ui, sans-serif; margin: 16px; background: #fff; color: #222 }
-  canvas { border: 1px solid #ccc; cursor: grab; touch-action: none }
-  label { display: inline-block; margin: 0 16px 8px 0 }
-  input { vertical-align: middle }
-</style>
-<h3><a href="index.html">Home</a> · <a href="resources.html">Resources</a> · Head angle guide: drag the head, or use the sliders. <a id="toTorso" href="torso-guide.html">Torso guide (keeps this head)</a> · <a href="body-guide.html">Body guide</a> · <a href="hand-guide.html">Hand guide</a> · <a href="foot-guide.html">Foot guide</a> · <a href="light-guide.html">Light guide</a></h3>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<h3><a href="index.html">Home</a> · <a href="resources.html">Resources</a> · Head angle guide: drag the head, or use the sliders. <a href="torso-guide.html">Torso guide</a> · <a href="body-guide.html">Body guide</a> · <a href="hand-guide.html">Hand guide</a> · <a href="foot-guide.html">Foot guide</a> · <a href="light-guide.html">Light guide</a></h3>
 <div>
   <label>Turn <input id="yaw" type="range" min="-180" max="180" value="30"> <output></output></label>
   <label>Look up / down <input id="up" type="range" min="-80" max="80" value="0"> <output></output></label>
@@ -1107,12 +1103,6 @@ $('save').onclick = () => {
   a.href = cv.toDataURL('image/png');
   a.click();
 };
-$('toTorso').onclick = () => {               // carry the current settings across
-  const settings = new URLSearchParams();
-  for (const el of document.querySelectorAll('input, select'))
-    settings.set(el.id, el.type === 'checkbox' ? +el.checked : el.value);
-  $('toTorso').href = 'torso-guide.html#' + settings;
-};
 $('build').onclick = () => {
   if (before) return stopBuilding();
   before = { mouthStyle: $('mouthStyle').value, eyeStyle: $('eyeStyle').value, type: $('type').value, yaw: $('yaw').value, up: $('up').value, playing: true, parts: Object.keys(PARTS).map(id => ['show-' + id, $('show-' + id).checked]) };
@@ -1127,3 +1117,5 @@ $('stepBack').onclick = () => { before.playing = false; showStep(step - 1); };
 $('stepNext').onclick = () => { before.playing = false; showStep(step + 1); };
 draw();
 </script>
+<script src="ui.js"></script>
+<script src="store.js"></script>

@@ -1,12 +1,8 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>Torso guide</title>
-<style>
-  body { font: 15px system-ui, sans-serif; margin: 16px; background: #fff; color: #222 }
-  canvas { border: 1px solid #ccc; cursor: grab; touch-action: none }
-  label { display: inline-block; margin: 0 16px 8px 0 }
-  input { vertical-align: middle }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
 <h3><a href="index.html">Home</a> · <a href="resources.html">Resources</a> · Torso guide: drag to turn the torso (up/down moves eye height), or use the sliders. <a href="head-guide.html">Head guide</a> · <a href="body-guide.html">Body guide</a> · <a href="hand-guide.html">Hand guide</a> · <a href="foot-guide.html">Foot guide</a> · <a href="light-guide.html">Light guide</a></h3>
 <div>
   <label>Turn <input id="yaw" type="range" min="-180" max="180" value="30"> <output></output></label>
@@ -978,14 +974,9 @@ $('save').onclick = () => {
   a.href = cv.toDataURL('image/png');
   a.click();
 };
-// settings sent over from the head guide, in the part of the address after #
-for (const [id, value] of new URLSearchParams(location.hash.slice(1))) {
-  const el = $(id);
-  if (!el || !el.matches('input, select')) continue;
-  if (el.type === 'checkbox') el.checked = value === '1' || ON.slice(0, 4).includes(id.slice(5));
-  else el.value = value;
-}
 console.assert(Math.abs(rot([0, -2.1, -0.2], 0, 0, 0, 30, 20)[1] + 2.1) < 1e-9, 'neck base stays put');
 console.assert(rot([0, -4, -0.2], 0, 0, 0, 30, 0)[2] < -0.2 && rot([0, -4, -0.2], 0, 0, 0, 0, 20)[0] < 0, 'bend and lean direction');
 draw();
 </script>
+<script src="ui.js"></script>
+<script src="store.js"></script>

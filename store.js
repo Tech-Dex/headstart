@@ -1,0 +1,65 @@
+// Small settings store: one object in localStorage. Every change is saved at once, and open pages follow along.
+(() => {
+  const KEY = 'headstart';
+  // the head is the same head on the head and torso pages, so these settings are shared between them
+  const HEAD = ['yaw', 'up', 'roll', 'body', 'open', 'gazeX', 'gazeY', 'expr', 'mouthStyle', 'type', 'stance', 'hair', 'eyeStyle', 'eyeAct'];
+  const page = (location.pathname.match(/(\w+)-guide/) || [])[1];
+  if (!page) return;
+  const headPage = page === 'head' || page === 'torso';
+  const bucket = id => headPage && HEAD.includes(id) ? 'shared' : page;
+  const controls = () => [...document.querySelectorAll('input[id], select[id]')];
+  const get = el => el.type === 'checkbox' ? el.checked : el.value;
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  const write = state => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage blocked */ } };
+  const lesson = () => typeof before !== 'undefined' && before;     // head page: the lesson changes settings for a while
+  const seen = {};                                                  // what this page last read or wrote
+
+  // only write what changed HERE, so a page left open in another tab cannot overwrite newer settings
+  function save(everything) {
+    if (lesson()) return;
+    const state = read();
+    for (const el of controls()) {
+      if (!everything && seen[el.id] === get(el)) continue;
+      (state[bucket(el.id)] ||= {})[el.id] = seen[el.id] = get(el);
+    }
+    write(state);
+  }
+  function restore() {
+    if (lesson()) return;
+    const state = read();
+    for (const el of controls()) {
+      const value = state[bucket(el.id)]?.[el.id];
+      if (value !== undefined) {
+        if (el.type === 'checkbox') el.checked = value === true;
+        else if (el.tagName !== 'SELECT' || [...el.options].some(o => o.value === value)) el.value = value;
+      }
+      seen[el.id] = get(el);
+    }
+    // redraw once. A slider is used on purpose: the Head type menu would also reset the eye and mouth styles
+    const slider = document.querySelector('input[type=range]');
+    slider.dispatchEvent(new Event('input'));
+    slider.dispatchEvent(new Event('change'));
+  }
+
+  // some browsers keep separate storage for each local file, so head <-> torso links also carry the head along
+  const carried = new URLSearchParams(location.hash.slice(1)).get('head');
+  if (carried) {
+    try { const state = read(); state.shared = { ...state.shared, ...JSON.parse(carried) }; write(state); } catch { /* bad link */ }
+    history.replaceState(null, '', location.pathname);
+  }
+  restore();
+
+  for (const type of ['input', 'change', 'click', 'pointerup', 'keyup', 'wheel'])
+    addEventListener(type, e => { if (e.isTrusted || type === 'click') save(); });
+  if (headPage) addEventListener('click', e => {
+    const link = e.target.closest?.('a[href*="head-guide"], a[href*="torso-guide"]');
+    if (!link) return;
+    if (lesson()) stopBuilding();
+    save(true);                                                       // "this head": send all of it
+    link.href = link.getAttribute('href').split('#')[0] + '#head=' + encodeURIComponent(JSON.stringify(read().shared));
+  }, true);
+  addEventListener('pagehide', () => save());
+  addEventListener('storage', e => { if (e.key === KEY) restore(); });               // changed in another tab
+  addEventListener('pageshow', e => { if (e.persisted) restore(); });                // Back button
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') restore(); });
+})();
