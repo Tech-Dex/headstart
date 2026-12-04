@@ -1,0 +1,139 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Colour guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<div>
+  <label>Lesson <select id="lesson"><option value="three">1. Hue, saturation, value</option><option value="first">2. Value first</option><option value="light">3. Warm light, cool shadow</option><option value="around">4. Colour depends on its neighbours</option><option value="harmony">5. A limited palette</option></select></label>
+  <label>Hue <input id="hue" type="range" min="0" max="359" value="10"></label>
+  <label>Saturation <input id="sat" type="range" min="0" max="100" value="65"></label>
+  <label>Lightness <input id="val" type="range" min="10" max="90" value="50"></label>
+  <label>Warmth of the light <input id="warm" type="range" min="-100" max="100" value="60"></label>
+  <label>Scheme <select id="scheme"><option value="complement">Complementary</option><option value="analogous">Analogous</option><option value="split">Split complementary</option><option value="triad">Triadic</option></select></label>
+  <button id="reset">Reset lesson</button>
+  <label><input id="grey" type="checkbox"> Show in grey</label>
+  <button id="save">Save PNG</button>
+</div>
+<div><button id="start">▶ Play the steps</button> <button id="back" hidden>◀ Back</button> <button id="next" hidden>Next ▶</button> <button id="stop" hidden>✕ Close lesson</button> <span id="say" role="status"></span></div>
+<canvas id="c" width="1200" height="900"></canvas>
+<p id="explain" style="white-space:pre-line"></p>
+<script src="flat.js"></script>
+<script>
+// h in degrees, s and l from 0 to 1
+function rgb(h, s, l) {
+  const f = n => { const k = (n + (((h % 360) + 360) % 360) / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+  return [f(0), f(8), f(4)];
+}
+// how light a colour looks: the grey with the same luminance
+const linear = c => (c /= 255) <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+const looks = c => { const y = 0.2126 * linear(c[0]) + 0.7152 * linear(c[1]) + 0.0722 * linear(c[2]); const v = Math.round(255 * (y <= 0.0031308 ? 12.92 * y : 1.055 * Math.pow(y, 1 / 2.4) - 0.055)); return [v, v, v]; };
+const css = c => `rgb(${($('grey').checked ? looks(c) : c).join()})`;
+const box = (x, y, w, h, c) => { g.fillStyle = css(c); g.fillRect(x, y, w, h); };
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+
+// a ball lit from the upper left. mode: 'flat', 'grey', 'darker' (shadow is only darker) or 'temperature'
+function ball(cx, cy, r, local, mode, warm = 0, grey = false) {
+  const L = [-0.55, -0.65, 0.52], n = Math.hypot(...L), light = L.map(v => v / n);
+  const lamp = warm >= 0 ? mix([255, 255, 255], [255, 214, 140], warm) : mix([255, 255, 255], [170, 205, 255], -warm);
+  const sky = warm >= 0 ? mix([128, 128, 128], [90, 120, 190], warm) : mix([128, 128, 128], [170, 120, 80], -warm);
+  const size = Math.ceil(2 * r), image = g.createImageData(size, size);
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+    const x = (i - r) / r, y = (j - r) / r, d = x * x + y * y, p = (j * size + i) * 4;
+    if (d > 1) { image.data.set([255, 255, 255, 0], p); continue; }
+    const z = Math.sqrt(1 - d), facing = x * light[0] + y * light[1] + z * light[2];
+    const lit = Math.max(0, facing), bounce = Math.max(0, y * 0.8 - z * 0.2) * (facing < 0.05 ? 1 : 0);
+    let c;
+    if (mode === 'flat') c = local;
+    else if (mode === 'temperature') {
+      const inLight = local.map((v, k) => v * lamp[k] / 255 * (0.45 + 0.75 * lit)), inShadow = local.map((v, k) => v * (0.25 + 0.45 * sky[k] / 255) + (sky[k] - 128) * 0.22);
+      const t = Math.min(1, Math.max(0, facing / 0.22));
+      c = mix(inShadow, inLight, t).map((v, k) => v + bounce * sky[k] * 0.28);
+    } else c = local.map(v => v * (0.32 + 0.85 * lit) + bounce * 35);
+    c = c.map(v => Math.min(255, Math.max(0, v)));
+    image.data.set([...(grey || $('grey').checked ? looks(c) : c), Math.min(255, (1 - Math.sqrt(d)) * r * 255)], p);
+  }
+  const patch = document.createElement('canvas'); patch.width = patch.height = size; patch.getContext('2d').putImageData(image, 0, 0);
+  g.fillStyle = '#dee2e6'; g.beginPath(); g.ellipse(cx + r * 0.45, cy + r * 0.98, r * 1.05, r * 0.2, 0, 0, 2 * Math.PI); g.fill();
+  g.drawImage(patch, cx - r, cy - r);
+}
+const SCHEMES = { complement: [0, 180], analogous: [-30, 0, 30], split: [0, 150, 210], triad: [0, 120, 240] };
+
+const hueBar = y => bar('hue', 'hue (drag)', y, 40, t => css(rgb(t * 359, value('sat') / 100, value('val') / 100)));
+function paint(lesson, show) {
+  const h = value('hue'), s = value('sat') / 100, l = value('val') / 100, local = rgb(h, s, l);
+  if (lesson === 'three') {
+    if (!show.same) { box(450, 60, 300, 240, local); say('your colour', 600, 340); }
+    if (show.twin) { box(780, 60, 300, 240, looks(local)); say('how light it looks', 930, 340); }
+    if (show.hue) bar('hue', 'hue (drag)', 420, 80, t => css(rgb(t * 359, s, l)));
+    if (show.sat) bar('sat', 'saturation (drag)', 570, 80, t => css(rgb(h, t, l)));
+    if (show.val) bar('val', 'lightness (drag)', 720, 80, t => css(rgb(h, s, 0.1 + t * 0.8)));
+    if (show.same) { for (let i = 0; i < 6; i++) { const c = rgb(i * 60, 1, 0.5); box(150 + i * 150, 60, 130, 130, c); box(150 + i * 150, 200, 130, 130, looks(c)); } say('same saturation and lightness setting, very different values', 600, 375); }
+  } else if (lesson === 'first') {
+    hueBar(40); bar('sat', 'saturation (drag)', 125, 40, t => css(rgb(h, t, l)));
+    if (show.grey) ball(320, 420, 220, local, show.grey, 0, true);
+    if (show.colour) ball(870, 420, 220, local, show.colour);
+    if (show.grey) say('values only', 320, 720);
+    if (show.colour) say('the same values, in colour', 870, 720);
+    if (show.strip) for (const [i, f] of [1.17, 0.9, 0.6, 0.32, 0.45].entries()) { const c = local.map(v => Math.min(255, v * f)); box(200 + i * 170, 760, 80, 80, looks(c)); box(280 + i * 170, 760, 80, 80, c); }
+  } else if (lesson === 'light') {
+    hueBar(40); bar('warm', 'light: cool to warm (drag)', 125, 40, t => css(t < 0.5 ? mix([170, 205, 255], [255, 255, 255], t * 2) : mix([255, 255, 255], [255, 214, 140], t * 2 - 1)));
+    if (show.a) { ball(320, 420, 220, local, show.a, 0); say(show.a === 'flat' ? 'local colour' : 'shadow = only darker', 320, 720); }
+    if (show.b) { const warm = value('warm') / 100; ball(870, 420, 220, local, 'temperature', warm); say(warm >= 0 ? 'warm light, cool shadow' : 'cool light, warm shadow', 870, 720); }
+  } else if (lesson === 'around') {
+    hueBar(40);
+    const warmSide = rgb(h, s, 0.5), coolSide = rgb(h + 180, s, 0.5), bright = rgb(h, s, 0.5);
+    // one experiment: two backgrounds with the same small square on each; join = a bar proving they match
+    const test = (title, y, tall, left, right, small, join, answer) => {
+      say(title, 600, y - 18);
+      box(150, y, 450, tall, left); box(600, y, 450, tall, right);
+      const side = tall * 0.34, top = y + (tall - side) / 2;
+      box(375 - side / 2, top, side, side, small); box(825 - side / 2, top, side, side, small);
+      if (join) { box(375, top + side * 0.35, 450, side * 0.3, small); say(answer, 600, y + tall + 36, '#2b8a3e', 24); }
+    };
+    const one = (y, tall) => test(show.join ? 'Test 1: one grey, two backgrounds' : 'Test 1: do the two small squares look the same?', y, tall, warmSide, coolSide, [128, 128, 128], show.join, 'Same grey. Each side tints it toward the opposite of its background.');
+    const two = (y, tall) => test(show.joinValue ? 'Test 2: one colour on dark and on light' : 'Test 2: which small square looks lighter?', y, tall, [35, 35, 35], [232, 232, 232], bright, show.joinValue, 'Same colour. It looks lighter on dark, darker on light.');
+    if (show.one && show.two) { one(160, 270); two(550, 270); }
+    else if (show.one) one(220, 480);
+    else two(220, 480);
+  } else {
+    const offsets = SCHEMES[$('scheme').value], cx = 330, cy = 420;
+    for (let i = 0; i < 12; i++) { g.fillStyle = css(rgb(i * 30, 0.75, 0.52)); g.beginPath(); g.arc(cx, cy, 250, (i * 30 - 105) * Math.PI / 180, (i * 30 - 75) * Math.PI / 180); g.arc(cx, cy, 140, (i * 30 - 75) * Math.PI / 180, (i * 30 - 105) * Math.PI / 180, true); g.fill(); }
+    const picks = offsets.map(o => h + o);
+    hueBar(40);
+    grip(cx - 260, cy - 260, 520, 520, (x, y) => set('hue', (Math.atan2(y - cy, x - cx) * 180 / Math.PI + 450) % 360));     // click the wheel
+    if (show.pick) for (const p of show.pick === 1 ? [h] : picks) { const a = (p - 90) * Math.PI / 180; g.strokeStyle = '#212529'; g.lineWidth = 7; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + 135 * Math.cos(a), cy + 135 * Math.sin(a)); g.stroke(); }
+    if (show.palette) picks.forEach((p, i) => [0.28, 0.5, 0.76].forEach((light, j) => box(660 + i * 150, 120 + j * 100, 140, 90, rgb(p, i ? s * 0.8 : s, light))));
+    if (show.palette) say('each hue in dark, middle, light', 885, 460);
+    if (show.use) {                                                // mostly one, some of the second, a touch of the last
+      const main = picks[offsets.indexOf(0)], other = picks.filter(p => p !== main), accent = other[other.length - 1], second = other[0];
+      box(660, 500, 440, 340, rgb(main, s * 0.45, 0.72)); box(660, 700, 440, 140, rgb(second, s * 0.55, 0.38));
+      box(880, 590, 110, 110, rgb(main, s * 0.5, 0.3)); box(915, 620, 40, 40, rgb(accent, 0.9, 0.58));
+      say('big quiet areas, one small strong accent', 880, 875, '#212529', 22);
+    }
+  }
+}
+
+const LESSONS = {
+  three: { set: { hue: 10, sat: 65, val: 50 }, finish: { twin: true, hue: true, sat: true, val: true },
+    text: 'Every colour has three settings.\n• Hue: its name (red, yellow, blue).\n• Saturation: how intense, as against grey.\n• Value: how light or dark it looks, whatever the hue.\nThe "lightness" slider is not value: at one setting, yellow looks far lighter than blue. Check with Show in grey.',
+    steps: [['One colour.', {}], ['Change only the hue.', { hue: true }], ['Change only the saturation: toward grey, or intense.', { hue: true, sat: true }], ['Change only the lightness.', { hue: true, sat: true, val: true }], ['Its grey twin: that is its value.', { twin: true, hue: true, sat: true, val: true }], ['Six hues with equal settings are not equal values.', { same: true }]] },
+  first: { set: { hue: 205, sat: 55, val: 55 }, finish: { grey: 'darker', colour: 'darker', strip: true },
+    text: 'Get the values right first; colour sits on top.\n• Paint the form in grey: light side, shadow edge, reflected light.\n• Then colour it, keeping each value.\n• The grey ball is the coloured one with the colour taken out. Move the hue: yellow gives a light ball, blue a dark one, as in lesson 1.\n• So when you change a hue in a painting, adjust its lightness until the grey matches what you planned.\n• Turn on Show in grey often to check.',
+    steps: [['The flat shape in grey.', { grey: 'flat' }], ['Give it light and shadow, still grey.', { grey: 'darker' }], ['The flat colour beside it.', { grey: 'darker', colour: 'flat' }], ['The same light and shadow in colour.', { grey: 'darker', colour: 'darker' }], ['Each swatch pair: its value, then its colour.', { grey: 'darker', colour: 'darker', strip: true }]] },
+  light: { set: { hue: 10, sat: 55, val: 55, warm: 60 }, finish: { a: 'darker', b: true },
+    text: 'A shadow is not just the colour with black added.\n• The lit side takes the colour of the light.\n• The shadow takes the colour of what surrounds it, such as a blue sky.\n• So warm light usually gives cooler shadows, and cool light warmer ones.\n• Do not push a shadow darker AND more saturated by habit: often it should go greyer.\nMove Warmth of the light to compare.',
+    steps: [['Local colour: the colour of the object itself.', { a: 'flat' }], ['The beginner way: shadow is only darker. It works, but looks dull.', { a: 'darker' }], ['Beside it: warm light on the lit side, cool colour in shadow, and light bouncing back at the bottom.', { a: 'darker', b: true }]] },
+  around: { set: { hue: 25, sat: 90, val: 50 }, finish: { one: true, join: true, two: true, joinValue: true },
+    text: 'You never see a colour alone: its neighbours change how it looks.\n• Test 1: a grey on orange looks a little bluish; on blue it looks a little warm.\n• Test 2: the same colour looks lighter on dark than on light.\n• In a painting: to make something look warmer, cooler or brighter, you can change what is around it instead of the thing itself.\n• So judge a colour where it sits, next to its neighbours.\nStare at one small square, then the other. The effect in test 1 is gentle. Drag the hue to try other pairs.',
+    steps: [['Look only at the two small squares. Do they look the same?', { one: true }], ['The bar joins them: it is one grey.', { one: true, join: true }], ['Now lightness: which small square looks lighter?', { two: true }], ['The bar again: one colour.', { two: true, joinValue: true }]] },
+  harmony: { set: { hue: 25, sat: 70, val: 50 }, finish: { pick: 2, palette: true, use: true },
+    text: 'Fewer colours hold together better.\n• Complementary: two opposites. Analogous: neighbours. Split: one and the two beside its opposite. Triadic: three evenly spaced.\n• Use one mostly, another less, a third as a small accent.\n• Keep large areas quieter than the accent.\n• Exercise: paint a study with five colours only.\nThis wheel is the screen (HSL) wheel; painters\' wheels place opposites differently.',
+    steps: [['The wheel.', {}], ['Choose a main hue.', { pick: 1 }], ['Add its partners by a scheme.', { pick: 2 }], ['Make dark, middle and light of each: your palette.', { pick: 2, palette: true }], ['Use it unequally.', { pick: 2, palette: true, use: true }]] },
+};
+console.assert(rgb(0, 1, 0.5).join() === '255,0,0' && rgb(240, 1, 0.5).join() === '0,0,255', 'hsl to rgb');
+console.assert(looks([255, 255, 0])[0] > looks([0, 0, 255])[0] + 100, 'yellow looks lighter than blue');
+$('scheme').oninput = () => $('lesson').onchange();
+flat({ lessons: LESSONS, paint, file: 'colour.png' });
+</script>
+<script src="store.js"></script>
+<script src="ui.js"></script>

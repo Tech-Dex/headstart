@@ -414,3 +414,15 @@ On the body guide, change **View mode**:
 
 - Skull and hairline first. Flow from the crown.
 - Big shapes, then locks of unequal size, then very few strands.
+
+## Composition
+
+- Many tiny thumbnails before one large drawing.
+- One focal point. Three or four values. Squint to check.
+- Lead lines to the subject; no dead centre, no shapes that only just touch.
+
+## Colour
+
+- Value first, colour on top.
+- The light has a colour; the shadow takes the colour of its surroundings.
+- Few colours: one mostly, one less, one small accent.

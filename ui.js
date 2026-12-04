@@ -1,6 +1,6 @@
 // Shared page layout for the guides. It only MOVES the existing controls, so their ids and events keep working.
 (() => {
-  const PAGES = [['perspective', 'Perspective'], ['organic', 'Organic'], ['cloth', 'Folds'], ['hair', 'Hair'], ['head', 'Head'], ['eye', 'Eyes'], ['nose', 'Nose'], ['ear', 'Ears'], ['mouth', 'Mouth'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['light', 'Light']];
+  const PAGES = [['perspective', 'Perspective'], ['organic', 'Organic'], ['cloth', 'Folds'], ['hair', 'Hair'], ['head', 'Head'], ['eye', 'Eyes'], ['nose', 'Nose'], ['ear', 'Ears'], ['mouth', 'Mouth'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['light', 'Light'], ['colour', 'Colour'], ['composition', 'Composition']];
   const FACE = ['type', 'hair', 'eyeStyle', 'eyeAct', 'browStyle', 'stance', 'gazeX', 'gazeY', 'open', 'mouthStyle', 'expr'];
   const EYE_SHAPE = ['eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl'];
   const EAR = ['earStyle', 'earSize', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim'];
@@ -8,6 +8,16 @@
   const MOUTH = ['mouthWide', 'lipUpper', 'lipLower', 'mouthBow', 'mouthCorner', 'mouthOpen'];
   // further reading shown at the bottom of each guide: links found while building it
   const SOURCES = {
+    colour: [
+      ['Clip Studio: color theory for digital artists', 'https://clipstudio.net/how-to-draw/archives/161372'],
+      ['Proko: color theory basics for digital painters', 'https://www.proko.com/course-lesson/color-theory-basics-for-digital-painters/notes'],
+      ['Wacom: the nuts and bolts of color theory', 'https://community.wacom.com/en-us/the-nuts-and-bolts-of-color-theory-part-1/'],
+    ],
+    composition: [
+      ['Don Corgi: art composition for beginners', 'https://doncorgi.com/blog/art-composition-for-beginners/'],
+      ['Don Corgi: thumbnail sketches', 'https://doncorgi.com/blog/thumbnail-sketch/'],
+      ['Tuts+: rules of composition', 'https://design.tutsplus.com/articles/rules-of-composition--cms-93912'],
+    ],
     cloth: [
       ['Pluralsight: the 6 fold types for drawing clothing', 'https://www.pluralsight.com/blog/creative-professional/the-6-fold-types-every-illustrator-should-know-for-drawing-clothing'],
       ['Proko: pipe folds and diaper folds', 'https://www.proko.com/course-lesson/intro-to-pipe-folds-and-diaper-folds'],
@@ -110,6 +120,8 @@
   };
   // per page: hint, then control groups as [title, ids]
   const CONFIG = {
+    colour: ['Press Play to be taught step by step.', [['Lesson', ['lesson', 'reset']], ['Colour', ['hue', 'sat', 'val', 'warm', 'scheme', 'grey']], ['View', ['save']]]],
+    composition: ['Press Play to be taught step by step.', [['Lesson', ['lesson', 'reset']], ['Arrange', ['across', 'horizon', 'size']], ['Show', ['grid', 'squint']], ['View', ['save']]]],
     cloth: ['Drag to turn the cloth. Press Play to be taught step by step.', [['Lesson', ['lesson', 'folds', 'depth', 'bend', 'reset']], ['View', ['turn', 'tilt', 'save']], ['Perspective', ['pbox', 'vps', 'lens', 'pull']], ['Show', ['helpers', 'contours', 'shade']], ['Light', ['lightAround', 'lightUp', 'values']]]],
     hair: ['Drag to turn. Press Play to be taught step by step.', [['Lesson', ['lesson', 'length', 'wave', 'twist', 'count', 'reset']], ['View', ['turn', 'tilt', 'save']], ['Perspective', ['pbox', 'vps', 'lens', 'pull']], ['Show', ['helpers', 'contours', 'shade']], ['Light', ['lightAround', 'lightUp', 'values']]]],
     nose: ['Drag to turn and tip the head. Press Play to be taught step by step. Your head uses these nose settings.', [['Nose', [...NOSE_SHAPE, 'reset']], ['Angle', ['turn', 'tilt', 'save']], ['Perspective', ['pbox', 'vps', 'placing', 'lens', 'pull']], ['Show', ['block', 'spine', 'balls', 'contours', 'shade']], ['Light', ['lightAround', 'lightUp', 'values']]]],

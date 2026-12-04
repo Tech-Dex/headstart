@@ -4,7 +4,7 @@ Learn to draw heads, hands and more with interactive guides you can turn, tilt a
 
 **Open it: https://tech-dex.github.io/headstart/**
 
-- Guides: perspective, organic forms, clothing folds, hair, head, nose, torso, body, hand, foot, light and shadow
+- Guides: perspective, organic forms, clothing folds, hair, head, nose, torso, body, hand, foot, light and shadow, colour, composition
 - [Written notes](HOW-TO-DRAW.md)
 - [PhotoCraft templates and brushes](templates/)
 

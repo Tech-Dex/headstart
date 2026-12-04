@@ -1,0 +1,127 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Composition guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<div>
+  <label>Lesson <select id="lesson"><option value="thumbs">1. Thumbnails</option><option value="focal">2. One focal point</option><option value="values">3. Group the values</option><option value="lead">4. Lead the eye</option><option value="mistakes">5. Common mistakes</option></select></label>
+  <label>Subject left / right <input id="across" type="range" min="10" max="90" value="67"></label>
+  <label>Horizon height <input id="horizon" type="range" min="20" max="80" value="67"></label>
+  <label>Subject size <input id="size" type="range" min="50" max="180" value="100"></label>
+  <button id="reset">Reset lesson</button>
+  <label><input id="grid" type="checkbox"> Thirds and centre lines</label>
+  <label><input id="squint" type="checkbox"> Squint (blur)</label>
+  <button id="save">Save PNG</button>
+</div>
+<div><button id="start">▶ Play the steps</button> <button id="back" hidden>◀ Back</button> <button id="next" hidden>Next ▶</button> <button id="stop" hidden>✕ Close lesson</button> <span id="say" role="status"></span></div>
+<canvas id="c" width="1200" height="900"></canvas>
+<p id="explain" style="white-space:pre-line"></p>
+<script src="flat.js"></script>
+<script>
+const LIGHT = '#e9ecef', MID = '#adb5bd', DARK = '#495057', BLACK = '#16181b', WHITE = '#fff';
+const stroke = (points, colour, width = 3, dash = []) => { g.save(); g.beginPath(); points.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.strokeStyle = colour; g.lineWidth = width; g.setLineDash(dash); g.stroke(); g.restore(); };
+const shape = (points, fill, edge) => { g.beginPath(); points.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (edge) { g.strokeStyle = edge; g.lineWidth = 2.5; g.stroke(); } };
+
+// one small landscape, drawn into any frame. All positions are fractions of the frame.
+function scene([x, y, w, h], o) {
+  const at = (u, v) => [x + u * w, y + v * h], hz = o.horizon, sx = o.across, k = o.size * h / 900;
+  const tone = o.tone;                                             // null: line drawing
+  const t = name => tone ? tone[name] : null, edge = tone ? null : '#212529';
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+  if (tone) { g.fillStyle = tone.sky; g.fillRect(x, y, w, h); }
+  const ground = [at(0, hz), at(1, hz), at(1, 1), at(0, 1)];
+  shape([at(0, hz), at(0.18, hz - 0.13), at(0.38, hz - 0.04), at(0.62, hz - 0.17), at(0.86, hz - 0.05), at(1, hz - 0.1), at(1, hz)], t('far'), edge);
+  shape(ground, t('ground'), edge);
+  if (o.path) { const [bx, by] = at(sx, hz + 0.1); shape([at(0.04, 1), [bx - 8 * k, by], [bx + 8 * k, by], at(0.4, 1)], t('path'), edge); }
+  if (o.subject !== false) {                                       // a house with a lit window: the subject
+    const [px, py] = at(sx, hz + 0.1), s = 150 * k;
+    shape([[px - s * 0.6, py], [px - s * 0.6, py - s * 0.6], [px + s * 0.6, py - s * 0.6], [px + s * 0.6, py]], t('wall'), edge);
+    shape([[px - s * 0.75, py - s * 0.6], [px, py - s * 1.15], [px + s * 0.75, py - s * 0.6]], t('roof'), edge);
+    shape([[px - s * 0.18, py - s * 0.12], [px - s * 0.18, py - s * 0.42], [px + s * 0.18, py - s * 0.42], [px + s * 0.18, py - s * 0.12]], t('window'), edge);
+  }
+  for (const [u, scale] of o.trees || []) {
+    const [px, py] = at(u, hz + 0.2), s = 170 * scale * h / 900;
+    shape([[px - s * 0.06, py], [px - s * 0.06, py - s * 0.5], [px + s * 0.06, py - s * 0.5], [px + s * 0.06, py]], t('tree'), edge);
+    g.beginPath(); g.ellipse(px, py - s, s * 0.4, s * 0.6, 0, 0, 2 * Math.PI);
+    if (tone) { g.fillStyle = tone.tree; g.fill(); } else { g.strokeStyle = '#212529'; g.lineWidth = 2.5; g.stroke(); }
+  }
+  g.restore();
+  g.strokeStyle = '#212529'; g.lineWidth = 3; g.strokeRect(x, y, w, h);
+}
+function grid([x, y, w, h], thirds = true) {
+  for (const f of [0.5]) { stroke([[x + w * f, y], [x + w * f, y + h]], '#e8590c', 2, [10, 8]); stroke([[x, y + h * f], [x + w, y + h * f]], '#e8590c', 2, [10, 8]); }
+  if (!thirds) return;
+  for (const f of [1 / 3, 2 / 3]) { stroke([[x + w * f, y], [x + w * f, y + h]], '#1971c2', 2); stroke([[x, y + h * f], [x + w, y + h * f]], '#1971c2', 2); }
+  for (const a of [1 / 3, 2 / 3]) for (const b of [1 / 3, 2 / 3]) { g.fillStyle = '#d6336c'; g.beginPath(); g.arc(x + w * a, y + h * b, 8, 0, 2 * Math.PI); g.fill(); }
+}
+const GROUPED = { sky: LIGHT, far: MID, ground: MID, path: LIGHT, wall: WHITE, roof: BLACK, window: BLACK, tree: DARK };
+const MUDDY = { sky: '#8d949b', far: '#868e96', ground: '#7d848c', path: '#8f969d', wall: '#969da4', roof: '#747b83', window: '#8a9198', tree: '#78808a' };
+const FULL = [150, 75, 900, 750];
+const TREES = [[0.16, 1.2], [0.26, 0.8]];
+const mine = extra => ({ across: value('across') / 100, horizon: value('horizon') / 100, size: value('size') / 100, trees: TREES, path: false, ...extra });
+const THUMBS = [
+  ['dead centre', { across: 0.5, horizon: 0.5, size: 1, trees: [] }], ['low horizon', { across: 0.68, horizon: 0.75, size: 1, trees: [[0.18, 1]] }], ['high horizon', { across: 0.34, horizon: 0.3, size: 1.1, trees: [[0.8, 1.2]] }],
+  ['big and close', { across: 0.62, horizon: 0.6, size: 2.6, trees: [] }], ['tiny and far', { across: 0.7, horizon: 0.66, size: 0.45, trees: [[0.2, 1.8]] }], ['framed by trees', { across: 0.55, horizon: 0.62, size: 0.9, trees: [[0.08, 2.4], [0.93, 2]] }],
+];
+const cell = i => [60 + (i % 3) * 380, 140 + Math.floor(i / 3) * 360, 340, 260];
+
+function paint(lesson, show) {
+  const squint = $('squint').checked || show.squint;
+  g.filter = squint ? 'blur(14px)' : 'none';
+  if (lesson === 'thumbs') {
+    THUMBS.slice(0, show.count).forEach(([name, o], i) => {
+      scene(cell(i), { ...o, tone: show.tone ? GROUPED : null });
+      if ($('grid').checked) grid(cell(i));
+      say(name, cell(i)[0] + 170, cell(i)[1] + 300);
+    });
+    if (show.pick) { const [x, y, w, h] = cell(show.pick - 1); g.strokeStyle = '#2b8a3e'; g.lineWidth = 10; g.strokeRect(x - 8, y - 8, w + 16, h + 16); }
+  } else if (lesson === 'mistakes') {
+    const pairs = [
+      ['subject in the middle', { across: 0.5, horizon: 0.5, size: 1, trees: [] }, { across: 0.67, horizon: 0.67, size: 1.2, trees: [[0.2, 1]] }],
+      ['edges just touching', { across: 0.6, horizon: 0.65, size: 1.2, trees: [[0.43, 1.2]] }, { across: 0.65, horizon: 0.65, size: 1.2, trees: [[0.5, 1.4]] }],
+      ['everything competes', { across: 0.5, horizon: 0.6, size: 1, trees: [[0.1, 1.5], [0.3, 1.5], [0.7, 1.5], [0.9, 1.5]] }, { across: 0.66, horizon: 0.64, size: 1.2, trees: [[0.14, 1.5], [0.25, 1]] }],
+    ];
+    pairs.forEach(([name, bad, good], i) => {
+      const x = 60 + i * 380;
+      scene([x, 140, 340, 260], { ...bad, tone: GROUPED }); say('✗ ' + name, x + 170, 440, '#c92a2a');
+      if (show.fix > i) { scene([x, 500, 340, 260], { ...good, tone: GROUPED }); say('✓ better', x + 170, 800, '#2b8a3e'); }
+    });
+  } else {
+    scene(FULL, mine({ tone: show.tone === 'muddy' ? MUDDY : show.tone ? GROUPED : null, trees: show.support === false ? [] : TREES, subject: show.subject, path: show.path }));
+    // drag in the picture: sideways moves the subject, up and down moves the horizon
+    grip(...FULL, (px, py) => { set('across', (px - FULL[0]) / FULL[2] * 100); set('horizon', ((py - FULL[1]) / FULL[3] - 0.04) * 100); });
+    if (show.centre || show.thirds || $('grid').checked) grid(FULL, show.thirds || $('grid').checked);
+    const [x, y, w, h] = FULL, o = mine(), sx = x + o.across * w, sy = y + (o.horizon + 0.04) * h;
+    if (show.ring) { g.strokeStyle = '#d6336c'; g.lineWidth = 6; g.beginPath(); g.arc(sx, sy, 130 * o.size, 0, 2 * Math.PI); g.stroke(); say('the eye should land here', sx, sy - 145 * o.size, '#d6336c'); }
+    if (show.arrows) {
+      stroke([[x + 0.12 * w, y + 0.97 * h], [x + 0.3 * w, y + 0.88 * h], [sx - 60, sy + 70]], '#d6336c', 6, [16, 10]);
+      stroke([[x + 0.16 * w, y + (o.horizon - 0.05) * h], [sx - 130 * o.size, sy - 20]], '#7048e8', 5, [16, 10]);
+      say('path: a line into the picture', x + 0.3 * w, y + 0.94 * h, '#d6336c', 22);
+    }
+  }
+  g.filter = 'none';
+  if (lesson !== 'thumbs' && lesson !== 'mistakes') bar('size', 'subject size (drag). In the picture, drag the house', 856, 28, t => `rgb(${[0, 1, 2].map(() => Math.round(225 - 150 * t)).join()})`);
+}
+
+const LESSONS = {
+  thumbs: { set: {}, finish: { count: 6, tone: true },
+    text: 'A thumbnail is a very small, quick plan of a picture.\n• Draw small boxes (about 2 × 3 cm), then try one arrangement in each. Expect to reject most.\n• Only big shapes. No detail until you have chosen.\n• Change one thing at a time: horizon, subject place, subject size, what frames it.\n• Pick one, then draw it large.',
+    steps: [['One small frame, one idea. Subject in the middle is the first thing everyone tries.', { count: 1 }], ['Move the horizon: low gives sky, high gives ground.', { count: 3 }], ['Change the size of the subject, and what stands around it.', { count: 6 }], ['Add three values to each, still tiny.', { count: 6, tone: true }], ['Squint. Which one still reads?', { count: 6, tone: true, squint: true }], ['Pick one to draw large.', { count: 6, tone: true, pick: 2 }]] },
+  focal: { set: { across: 67, horizon: 67, size: 100 }, finish: { tone: true },
+    text: 'One focal point: decide where the viewer looks first, then make only that stand out.\n• Ways to do it: contrast, size, colour, detail, placement.\n• The thirds crossings are a good starting place, not a law.\n• Supporting shapes stay quieter and smaller in contrast.\nMove the subject and size sliders and see what changes.',
+    steps: [['The frame, with its centre lines first.', { centre: true, subject: false, support: false }], ['The thirds, and the four crossings.', { thirds: true, subject: false, support: false }], ['Put the horizon on or near a third, not in the middle.', { thirds: true, subject: false, support: false }], ['The subject near one crossing.', { thirds: true, support: false }], ['Supporting shapes on the other side, smaller.', { thirds: true }], ['Strongest light against strongest dark at the subject only.', { tone: true, ring: true }]] },
+  values: { set: { across: 67, horizon: 67, size: 110 }, finish: { tone: true },
+    text: 'Group the picture into three or four values before any detail.\n• Each big area gets one value.\n• Keep neighbours clearly different.\n• Save pure white and near black for the focal point.\n• Squint: if the picture falls apart, the values are too close.',
+    steps: [['The line drawing: it does not yet say what matters.', {}], ['All values close together: everything is mud.', { tone: 'muddy' }], ['Squint at it: the house disappears.', { tone: 'muddy', squint: true }], ['Grouped: light sky, middle land, dark trees, white against black on the house.', { tone: true }], ['Squint again: it still reads.', { tone: true, squint: true }]] },
+  lead: { set: { across: 66, horizon: 60, size: 100 }, finish: { tone: true, path: true },
+    text: 'Lines and edges carry the eye. Point them at the focal point.\n• They can be real (a path, a fence) or implied (a row of tree tops, a gaze).\n• Starting near a lower corner works well.\n• Avoid a strong line that runs out of the side of the frame.',
+    steps: [['Frame and thirds.', { thirds: true, subject: false, support: false }], ['The subject near a crossing.', { thirds: true }], ['A path from the bottom edge that ends at the subject.', { thirds: true, path: true }], ['Other shapes can point there too.', { path: true, arrows: true }], ['With values: the path is light, so the eye follows it.', { path: true, tone: true }]] },
+  mistakes: { set: {}, finish: { fix: 3 },
+    text: 'Three things to check on a thumbnail:\n• Subject and horizon dead centre: the picture feels still.\n• Shapes that only just touch (tangents): overlap them clearly or separate them.\n• Everything the same size and strength: the eye does not know where to go. Leave breathing room.',
+    steps: [['Three weak thumbnails.', { fix: 0 }], ['Move it off centre.', { fix: 1 }], ['Overlap, do not kiss.', { fix: 2 }], ['Remove what competes.', { fix: 3 }]] },
+};
+console.assert(Object.keys(MUDDY).join() === Object.keys(GROUPED).join(), 'both value sets cover the same shapes');
+flat({ lessons: LESSONS, paint, file: 'composition.png' });
+</script>
+<script src="store.js"></script>
+<script src="ui.js"></script>
