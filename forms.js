@@ -303,7 +303,8 @@ function poleHelper() {
   const length = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const R = length(...e.major) / 2, short = length(...e.minor) / 2;
   const toward = (q, far) => { const d = length(q, O) || 1; return [O[0] + (q[0] - O[0]) / d * far, O[1] + (q[1] - O[1]) / d * far]; };
-  const K = toward(e.major[0], short), up = toward(project(p.A), 1).map((v, i) => v - O[i]);
+  // parallel to the long axis, through O: in perspective the long axis itself passes beside O
+  const K = toward([0, 1].map(i => O[i] + e.major[0][i] - e.major[1][i]), short), up = toward(project(p.A), 1).map((v, i) => v - O[i]);
   const reachH = Math.sqrt(Math.max(0, R * R - short * short));
   return { O, K, H: [K[0] + up[0] * reachH, K[1] + up[1] * reachH], S: e.minor[0], T: e.minor[1], R, short, reach: reachH };
 }
@@ -347,7 +348,13 @@ function sphereNotes(at) {
     }
     rightAngle(O, h.S, h.K, orange);
     note('OK = ½ ST', side(h.K, 14, 26), orange);
-    note('K to H: parallel to green, stop at the circle', side(between(h.K, h.H), 18), orange);
+    note(even ? 'K to H: parallel to green, stop at the circle' : 'H stops a little short of the circle', side(even ? between(h.K, h.H) : h.H, 18), orange);
+    if (!even) {                                                  // show the two things perspective changes
+      const long = ellipseOf(sectionRing(SECTIONS[0], 720)).major, M = between(...long);
+      line(O, M, '#343a40', 3, [3, 4]); point(M, '#343a40', '');
+      note('M: middle of the long axis, not O', side(M, -330, 40), '#343a40');
+      note('OK: parallel to the long axis, through O', side(h.K, 14, -52), orange);
+    }
     note(even ? 'OA = OB = KH' : 'OA, OB: about KH', side(at('A'), 18, -4), green);
   }
   if (step === 5) {

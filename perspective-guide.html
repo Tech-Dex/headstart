@@ -400,7 +400,8 @@ function draw() {
   $('start').disabled = !steps;
   $('start').hidden = !!step;
   for (const id of ['back', 'next', 'stop']) $(id).hidden = !step;
-  $('say').textContent = !steps ? 'This lesson has no steps: explore with the sliders.' : step ? `${step} / ${steps.length}. ${steps[step - 1]}` : `${steps.length} steps.`;
+  $('say').textContent = !steps ? 'This lesson has no steps: explore with the sliders.' : step ? `${step} / ${steps.length}. ${steps[step - 1]}` + (lesson === 'sphere' && step === 4 && $('deep').checked
+    ? ' BUT with perspective on, this changes: the near half of the green ellipse looks bigger, so its middle M and long axis move off O. OK stays on O, parallel to that axis. KH comes from the long width, a little narrower than the ball, so H stops short of the circle. It is only an estimate here; for exact poles untick Perspective on the ball.' : '') : `${steps.length} steps.`;
   $('say').style.color = lesson === 'middle' && step === 6 ? '#c92a2a' : '';
   const round = ROUND.includes(lesson);
   for (const id of ['shade', 'outline', 'lightAround', 'lightUp', 'values']) $(id).disabled = !round;
