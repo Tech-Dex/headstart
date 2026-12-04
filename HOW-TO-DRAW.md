@@ -383,6 +383,8 @@ On the body guide, change **View mode**:
 - Boxes turned differently have their own points; tilted edges leave the horizon.
 - To repeat a length: on the side face, draw a line from a top corner through the middle of the far edge to the bottom line. Do it twice to leave one box of space.
 - True middle of a face: cross its diagonals. Never measure it on the page.
+- Equal doors on a wall: divide the near upright into equal parts, run lines to the vanishing point, draw one diagonal, and drop an upright wherever they cross.
+- Depth on that wall: edges going into it run to a second point on the same horizon.
 - Two points: from your eye folded down (the station point) draw two lines at a right angle to the horizon. Call that distance 1: at 30 degrees the points are 0.58 and 1.7 from the centre.
 - Safe view circle: from the station point, draw lines 30 degrees to each side of straight up; circle the centre through where they meet the horizon.
 - Cylinder: the minor axis of each ellipse lies on the spine; the major axis crosses it.

@@ -1,4 +1,4 @@
-// Perspective guide, lessons 11 to 13: cylinder, sphere and where forms cut into each other.
+// Perspective guide, lessons 12 to 14: cylinder, sphere and where forms cut into each other.
 // Uses the page's camera (project, eyeAt, lens), spin() and drawing helpers.
 
 const unspin = (v, turn, tilt) => {                              // the reverse of spin()
@@ -238,7 +238,7 @@ function showEllipseAxes(forms) {
   }
 }
 
-// ---- lesson 11: the cylinder
+// ---- lesson 12: the cylinder
 const cylinderForm = () => orbited(tube([0, 2, 10], 1, 1.8, +$('turn').value, +$('tilt').value));
 // the ellipse a circle in space makes on the page: its longest and shortest width
 function ellipseOf(points) {
@@ -280,7 +280,7 @@ function drawCylinder() {
   $('info').textContent = `Roundness (short width ÷ long width): near end ${Math.round(ends[0].degree * 100)}%, far end ${Math.round(ends[1].degree * 100)}%. Green: minor axis, on the spine. Red: major axis.`;
 }
 
-// ---- lesson 12: the sphere
+// ---- lesson 13: the sphere
 const ballForm = () => orbited(sphere([0, 2, 9], 1.8));
 // the three cross sections: each is a plane through the middle, named by the axis that sticks straight out of it
 const SECTIONS = [{ normal: 1, u: 0, w: 2, colour: '#2b8a3e' }, { normal: 0, u: 1, w: 2, colour: '#d6336c' }, { normal: 2, u: 0, w: 1, colour: '#1971c2' }];
@@ -311,9 +311,10 @@ function poleHelper() {
 // notes on the picture, so a step can be followed without reading the caption
 const between = (a, b, t = 0.5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 function note(text, [x, y], colour) {
-  g.save(); g.font = 'bold 22px system-ui, sans-serif'; g.textBaseline = 'middle';
-  const wide = g.measureText(text).width, left = Math.max(210, Math.min(x, W - 210 - wide));
-  g.lineWidth = 6; g.strokeStyle = '#fff'; g.lineJoin = 'round'; g.strokeText(text, left, y);
+  const k = g.getTransform().a;                                 // stay readable when zoomed out
+  g.save(); g.font = `bold ${22 / k}px system-ui, sans-serif`; g.textBaseline = 'middle';
+  const wide = g.measureText(text).width, left = (k < 1 ? x : Math.max(210, Math.min(x, W - 210 - wide)));
+  g.lineWidth = 6 / k; g.strokeStyle = '#fff'; g.lineJoin = 'round'; g.strokeText(text, left, y);
   g.fillStyle = colour; g.fillText(text, left, y); g.restore();
 }
 // strokes across a line: lines with the same number of strokes are equally long
@@ -454,7 +455,7 @@ function drawSphere() {
   if (degrees.length) $('info').textContent = 'Roundness of each cut: ' + degrees.map(([c, d]) => `${names[c]} ${Math.round(d * 100)}%`).join(', ') + '. The more a plane faces you, the rounder its ellipse.';
 }
 
-// ---- lesson 13: intersections
+// ---- lesson 14: intersections
 function meetForms() {
   const pair = $('pair').value, turn = +$('turn').value, tilt = +$('tilt').value, c = [-0.3, 2, 10];
   const at = [c[0] + 0.5 + +$('slide').value / 10, c[1] + 0.3, c[2] - 0.2];

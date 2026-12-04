@@ -4,20 +4,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="style.css">
 <div>
-  <label>Lesson <select id="lesson"><option value="one">1. One point</option><option value="two">2. Two point</option><option value="three">3. Three point</option><option value="place">4. Place the two points</option><option value="circle">5. Build the safe view circle</option><option value="rotate">6. Each box its own points</option><option value="tilt">7. Tilted box</option><option value="middle">8. Find the middle</option><option value="repeat">9. Same size, one box apart</option><option value="compose">10. Your composition</option><option value="cylinder">11. Cylinder: minor and major axis</option><option value="sphere">12. Sphere</option><option value="meet">13. Where forms cut each other</option></select></label>
+  <label>Lesson <select id="lesson"><option value="one">1. One point</option><option value="two">2. Two point</option><option value="three">3. Three point</option><option value="place">4. Place the two points</option><option value="circle">5. Build the safe view circle</option><option value="rotate">6. Each box its own points</option><option value="tilt">7. Tilted box</option><option value="middle">8. Find the middle</option><option value="repeat">9. Same size, one box apart</option><option value="doors">10. Three equal doors on a wall</option><option value="compose">11. Your composition</option><option value="cylinder">12. Cylinder: minor and major axis</option><option value="sphere">13. Sphere</option><option value="meet">14. Where forms cut each other</option></select></label>
   <label>Turn box <input id="turn" type="range" min="-80" max="80" value="0"></label>
   <label>Tilt box <input id="tilt" type="range" min="-90" max="90" value="0"></label>
-  <label>Forms to join (13) <select id="pair"><option value="boxbox">Box and box</option><option value="boxsphere">Box and sphere</option><option value="boxcylinder">Box and cylinder</option><option value="spherecylinder">Sphere and cylinder</option><option value="cylindercylinder">Two cylinders</option></select></label>
-  <label>Slide second form (13) <input id="slide" type="range" min="-20" max="20" value="0"></label>
-  <label><input id="shade" type="checkbox"> Light and shadow (11 to 13)</label>
-  <label><input id="outline" type="checkbox" checked> One outer outline (11 to 13)</label>
-  <label>Dragging rotates (11 to 13) <select id="dragMode"><option value="form">The form</option><option value="camera">The camera</option></select></label>
-  <label>Camera around (11 to 13) <input id="orbit" type="range" min="-180" max="180" value="0"></label>
-  <label><input id="axesShow" type="checkbox" checked> Axes (11 to 13)</label>
-  <label><input id="ellipses" type="checkbox" checked> Minor and major axes (11 to 13)</label>
-  <label><input id="planes" type="checkbox" checked> Cross-section planes (11 to 13)</label>
-  <label><input id="vps" type="checkbox"> Vanishing points (11 to 13)</label>
-  <label><input id="deep" type="checkbox"> Perspective on the ball (12)</label>
+  <label>Forms to join (14) <select id="pair"><option value="boxbox">Box and box</option><option value="boxsphere">Box and sphere</option><option value="boxcylinder">Box and cylinder</option><option value="spherecylinder">Sphere and cylinder</option><option value="cylindercylinder">Two cylinders</option></select></label>
+  <label>Slide second form (14) <input id="slide" type="range" min="-20" max="20" value="0"></label>
+  <label><input id="shade" type="checkbox"> Light and shadow (12 to 14)</label>
+  <label><input id="outline" type="checkbox" checked> One outer outline (12 to 14)</label>
+  <label>Dragging rotates (12 to 14) <select id="dragMode"><option value="form">The form</option><option value="camera">The camera</option></select></label>
+  <label>Camera around (12 to 14) <input id="orbit" type="range" min="-180" max="180" value="0"></label>
+  <label><input id="axesShow" type="checkbox" checked> Axes (12 to 14)</label>
+  <label><input id="ellipses" type="checkbox" checked> Minor and major axes (12 to 14)</label>
+  <label><input id="planes" type="checkbox" checked> Cross-section planes (12 to 14)</label>
+  <label><input id="vps" type="checkbox"> Vanishing points (12 to 14)</label>
+  <label><input id="deep" type="checkbox"> Perspective on the ball (13)</label>
   <label>Light from left / right <input id="lightAround" type="range" min="-150" max="150" value="-45"></label>
   <label>Light height <input id="lightUp" type="range" min="-20" max="85" value="45"></label>
   <label>Values <select id="values"><option value="2">2: light and shadow</option><option value="3">3 values</option><option value="12">Smooth</option></select></label>
@@ -97,6 +97,8 @@ const LESSONS = {
     text: 'In perspective the far half looks shorter, so never measure the middle with a ruler. Cross the diagonals.' },
   repeat: { set: { turn: 40, tilt: 0, pitch: 0, eye: 50, fov: 55, out: 60 }, boxes: () => [],
     text: 'A diagonal through the middle of an edge repeats a length, however foreshortened. The middle comes from lesson 8: crossed diagonals, never a ruler.' },
+  doors: { set: { turn: 45, tilt: 0, pitch: 0, eye: 45, fov: 55, out: 50 }, boxes: () => [],
+    text: 'Three doors of the same size, with a gap of one door between them, without measuring along the wall. Divide something that is NOT foreshortened (the near upright), then let one diagonal carry those parts into depth. Where a line at 3 tenths of the height meets the diagonal, you are exactly 3 tenths along the wall.\nGaps and doors are all 1 part wide: 7 parts in total. Change the parts for other sizes.\nDepth: lines that go into the wall, square to it, meet at a second point on the same horizon. Choose ONE depth (point M); every other back corner is where a line to the first point crosses a line to the second. Keep the view level, so the near upright stays unforeshortened.' },
   compose: { set: { turn: 30, tilt: 0, pitch: 8, eye: 55, fov: 55, out: 55 }, boxes: () => [makeBox(-3, 13, 30, 0, [2, 3.5, 2]), makeBox(0.5, 10, -20, 0, [3, 1, 2]), makeBox(3, 15, 55)],
     text: 'Your composition: drag boxes, click one to turn or tilt it, add or remove boxes. Stack a box on top, or drop one onto another; what stands on a box moves with it. Set the horizon and lens once for the whole picture; each box then gets its own points. Keep boxes inside the safe view circle, or they look stretched.' },
 };
@@ -150,6 +152,12 @@ const STEPS = {
     'Where they cross is the true middle of the wall.', 'An upright through the cross cuts the top and bottom edges in their true middle.',
     'A line from the vanishing point through the cross cuts both uprights in the middle.',
     'Careful: the red dot is halfway measured on the page. It is NOT the true middle.'],
+  doors: ['Draw a wall in perspective and choose where it ends.', 'Divide the NEAR upright into 7 equal parts with a ruler: it faces you, so equal really is equal.',
+    'From marks 1 to 6 draw lines toward the vanishing point.', 'Draw one diagonal: from the bottom of the near upright to the top of the far one.',
+    'Where each line crosses the diagonal, draw an upright. These are the door sides.', 'Close the doors at height mark 5. Each gap on the wall is one door wide.',
+    'Depth: draw lines toward the SECOND point from the wall corners and from the foot of every door side. Then mark ONE point M on the top corner line: the only depth you choose.',
+    'From M draw to the FIRST point: it cuts the far corner line. Drop an upright from M to N, and draw from N to the first point: where it crosses each line is the back of that door side. Nothing is guessed.',
+    'Raise uprights from those crossings. The back top of the doorways: mark the door height on M-N and draw to the first point. Keep only what each opening shows.'],
   repeat: ['Draw the first box.', 'Find the true middle of its side face as in lesson 8: cross the two diagonals. Do not measure it on the page.',
     'Carry the top, the bottom and that middle back toward the vanishing point.',
     'From the near top corner, draw a diagonal through the middle of the far edge. Where it meets the bottom line is one box length further: this is the gap.',
@@ -322,6 +330,77 @@ function drawMiddle() {
   if (now >= 6) point(mix(p(0, 0), p(1, 0), 0.5), '#c92a2a', 'page halfway: NOT the true middle');
 }
 
+// lesson 10: three equal doors. Parts of the near upright become parts of the length through one diagonal.
+const PARTS = 7, DOORS = [[1, 2], [3, 4], [5, 6]], TALL = 5 / 7;  // from, to in sevenths: every gap is one door wide
+const THICK = 0.8;                                                // of the wall; the doorways go right into it
+function doorWall() {
+  const { at, back } = wall(), away = a => Math.hypot(...sub(at(a, 0), eyeAt()));
+  const flip = away(1) < away(0);                                  // count from whichever end is nearer
+  return { at: (a, u) => at(flip ? 1 - a : a, u), back };
+}
+// depth goes toward the second point: square to the wall, away from you
+function doorDepth() {
+  const { at, back } = doorWall(), square = unit(cross3(back, [0, 1, 0]));
+  const away = mul(square, dot(square, sub(eyeAt(), at(0, 0))) > 0 ? -1 : 1);
+  return { away, behind: (a, u) => project(add(at(a, u), mul(away, THICK))), end: dot(sub(at(0, 0), at(1, 0)), sub(eyeAt(), at(0, 0))) > 0 };
+}
+function drawDoors() {
+  const { at, back } = doorWall(), p = (a, u) => project(at(a, u)), now = shownStep(), v = vanishing(back), guides = $('guides').checked;
+  const { away, behind, end } = doorDepth(), v2 = vanishing(away), marks = DOORS.flat(), k7 = k => k / PARTS;
+  const opening = ([from, to]) => [p(k7(from), 0), p(k7(from), TALL), p(k7(to), TALL), p(k7(to), 0)];
+  const path = points => { g.beginPath(); points.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...q)); g.closePath(); };
+  if (now >= 6) for (const door of DOORS) { g.save(); g.fillStyle = '#a9744f55'; path(opening(door)); g.fill(); g.restore(); }
+  for (const [a, b] of [[p(0, 0), p(0, 1)], [p(1, 0), p(1, 1)], [p(0, 0), p(1, 0)], [p(0, 1), p(1, 1)]]) build(1, a, b, '#343a40', 4);
+  if (v) { if (guides) for (const u of [0, 1]) line(p(1, u), v, '#1971c266', 1.5); point(v, '#1971c2', now >= 7 ? 'VP 1' : 'VP'); }
+  if (now >= 2 && (step || guides)) for (let k = 1; k < PARTS; k++) {  // numbers sit left of their own mark
+    const mark = p(0, k7(k));
+    point(mark, '#1971c2', ''); note(String(k), [mark[0] - 30 / g.getTransform().a, mark[1]], '#1971c2');
+  }
+  if (step >= 2 && step <= 6) note('7 equal parts: gap, door, gap, door, gap, door, gap', [p(0, 0)[0], p(0, 0)[1] + 80], '#1971c2');
+  // the building lines of the front face fade once the depth is being added
+  g.save(); if (now >= 7) g.globalAlpha = 0.3;
+  if (guides || step) {
+    for (const k of marks) build(3, p(0, k7(k)), p(1, k7(k)), '#1971c2', 1.5);
+    build(4, p(0, 0), p(1, 1), '#e8590c', 3);
+    for (const k of marks) { build(5, p(k7(k), k7(k)), p(k7(k), 0), '#2b8a3e', 2, [8, 6]); if (now >= 5) point(p(k7(k), k7(k)), '#e8590c', ''); }
+  }
+  g.restore();
+  for (const door of DOORS) { const o = opening(door); for (let i = 0; i < 3; i++) build(6, o[i], o[i + 1], '#343a40', 4); }
+  if (now < 7 || !v2 || !v) return;
+  point(v2, '#d6336c', 'VP 2');
+  // M is the only depth you choose. Every other back corner is where a line to VP 1 crosses a line to VP 2.
+  const M = behind(0, 1), N = behind(0, 0), zoom = g.getTransform().a;
+  const feet = marks.map(k => p(k7(k), 0));
+  for (const [from, to] of [[p(0, 1), M], [p(1, 1), behind(1, 1)], [p(0, 0), N]]) { if (guides) line(from, v2, '#d6336c55', 1.5); build(7, from, to, '#d6336c', 3); }
+  for (const [i, k] of marks.entries()) { if (guides) line(feet[i], v2, '#d6336c33', 1); build(7, feet[i], behind(k7(k), 0), '#d6336c', 1.5, [6, 6]); }
+  point(M, '#e8590c', 'M');
+  if (step === 7) note('M: the one depth you choose', [M[0] - 20 / zoom, M[1] - 55 / zoom], '#e8590c');
+  if (now < 8) return;
+  if (guides) { line(M, v, '#1971c288', 1.5); line(N, v, '#1971c244', 1.5); }
+  build(8, M, behind(1, 1), '#343a40', 3);
+  build(8, M, N, '#343a40', 3, end ? [] : [8, 6]);
+  build(8, N, behind(1, 0), '#1971c2', 2, [10, 6]);                 // back bottom edge, mostly hidden by the wall
+  if (end) build(8, p(0, 0), N, '#343a40', 3);
+  point(behind(1, 1), '#343a40', ''); point(N, '#343a40', 'N');
+  for (const k of marks) point(behind(k7(k), 0), '#1971c2', '');
+  if (step === 8) {
+    note('from M to VP 1: gives the far corner', [M[0] + 20 / zoom, M[1] - 55 / zoom], '#1971c2');
+    note('from N to VP 1: dots = back of every door side', [N[0], N[1] + 60 / zoom], '#1971c2');
+  }
+  if (now < 9) return;
+  const lintel = behind(0, TALL);
+  if (guides) line(lintel, v, '#1971c244', 1.5);
+  point(lintel, '#343a40', '');
+  for (const door of DOORS) {                                      // inside each doorway: what the opening lets you see
+    const [from, to] = door.map(k7);
+    g.save(); path(opening(door)); g.clip();
+    for (const a of [from, to]) for (const u of [0, TALL]) build(9, p(a, u), behind(a, u), '#d6336c', 2.5);
+    for (const a of [from, to]) build(9, behind(a, 0), behind(a, TALL), '#343a40', 3);
+    for (const u of [0, TALL]) build(9, behind(from, u), behind(to, u), '#343a40', 3);
+    g.restore();
+  }
+}
+
 // lesson 9: two equal boxes, one box length apart, found with diagonals
 function repeatParts() {
   const turn = +$('turn').value, base = [-3.5, 0, 11], size = 2;
@@ -373,7 +452,7 @@ function draw() {
   }
   let info = '';
   $('info').textContent = '';
-  const special = { cylinder: drawCylinder, sphere: drawSphere, meet: drawMeet, tilt: drawTilt, place: drawPlace, circle: drawCircle, middle: drawMiddle, repeat: drawRepeat }[lesson];
+  const special = { cylinder: drawCylinder, sphere: drawSphere, meet: drawMeet, tilt: drawTilt, place: drawPlace, circle: drawCircle, middle: drawMiddle, repeat: drawRepeat, doors: drawDoors }[lesson];
   if (special) special();
   else {
     const perBox = lesson === 'rotate' || lesson === 'tilt' || lesson === 'compose';
@@ -557,6 +636,18 @@ if (location.hash === '#test') {
   const floor = planeAt(project([2, 0, 12]));
   console.assert(Math.abs(floor[0] - 2) < 0.01 && Math.abs(floor[1] - 12) < 0.01, 'pointer to floor');
   const cross = (a, b) => meet(a[0], a[1], b[0], b[1]);
+  start('doors');
+  {
+    const { at } = doorWall(), q = (a, u) => project(at(a, u));
+    const cross = ([a, b], [c, d]) => { const x = a[0] - b[0], y = a[1] - b[1], z = c[0] - d[0], w = c[1] - d[1], t = ((a[0] - c[0]) * w - (a[1] - c[1]) * z) / (x * w - y * z); return [a[0] - t * x, a[1] - t * y]; };
+    console.assert(DOORS.flat().every(k => Math.hypot(...cross([q(0, k / PARTS), q(1, k / PARTS)], [q(0, 0), q(1, 1)]).map((v, i) => v - q(k / PARTS, k / PARTS)[i])) < 0.5), 'the diagonal carries parts of height into parts of length');
+  }
+  start('doors');
+  {
+    const { at } = doorWall(), { behind } = doorDepth(), v = vanishing(doorWall().back);
+    const onLine = (a, b, c) => Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.5;
+    console.assert(DOORS.flat().every(k => onLine(behind(0, 0), v, behind(k / PARTS, 0))) && onLine(behind(0, 1), v, behind(1, 1)), 'one chosen depth plus lines to VP 1 give every back corner');
+  }
   start('middle');
   const w = wall(), q = (a, u) => project(w.at(a, u));
   console.assert(near(cross([q(0, 0), q(1, 1)], [q(0, 1), q(1, 0)]), q(0.5, 0.5)), 'crossed diagonals give the middle');
