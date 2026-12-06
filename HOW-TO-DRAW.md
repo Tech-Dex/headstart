@@ -1,7 +1,7 @@
 # How to start a drawing
 
 ## Files
-- [`DrawingTemplate-landscape.pcraft`](templates/DrawingTemplate-landscape.pcraft): main template (A4 landscape, 3508x2480, 300 ppi), includes thirds and perspective guides
+- [`DrawingTemplate-landscape.pcraft`](templates/DrawingTemplate-landscape.pcraft): main template (A4 landscape, 3508x2480, 300 ppi), includes thirds, perspective guides and a cone of vision (see `templates/ConeOfVision-howto.png`)
 - [`DrawingTemplate.pcraft`](templates/DrawingTemplate.pcraft): portrait version
 - [`DrawingBrushes.json`](templates/DrawingBrushes.json): backup of the 5 brushes (group "Drawing")
 
