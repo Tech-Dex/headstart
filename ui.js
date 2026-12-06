@@ -234,6 +234,22 @@
     }
     aside.append(box);
   }
+  // store the view angle, turn away to explore, come back to the reference
+  const VIEW = {
+    perspective: ['turn', 'tilt', 'orbit', 'pitch', 'eye', 'fov'], organic: ['turn', 'tilt'], cloth: ['turn', 'tilt'], hair: ['turn', 'tilt'], nose: ['turn', 'tilt'],
+    head: ['yaw', 'up', 'roll', 'body'], ear: ['viewTurn', 'viewUp', 'viewTilt'], mouth: ['viewTurn', 'viewUp', 'viewTilt'], eye: ['viewTurn', 'viewUp', 'viewTilt'],
+    torso: ['body', 'bend', 'lean', 'eye', 'yaw', 'up', 'roll'], body: ['yaw', 'pitch'], hand: ['yaw', 'pitch', 'roll'], foot: ['yaw', 'pitch', 'roll'], light: ['turn', 'tip', 'tilt'],
+  }[page];
+  if (VIEW) {
+    const ids = () => VIEW.filter(id => document.getElementById(id));   // the page is not attached yet
+    let saved = null;
+    const store = el('button', { type: 'button', textContent: 'Store this view', title: 'Remember the current angle' });
+    const back = el('button', { type: 'button', textContent: 'Back to stored view', title: 'Return to the angle you stored', disabled: true });
+    store.onclick = () => { saved = ids().map(id => document.getElementById(id).value); back.disabled = false; store.textContent = 'View stored ✓'; setTimeout(() => store.textContent = 'Store this view', 1200); };
+    back.onclick = () => ids().forEach((id, i) => { const n = document.getElementById(id); n.value = saved[i]; n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true })); });
+    const home = [...aside.children].find(d => VIEW.some(id => d.querySelector('#' + id))) || aside.firstChild;
+    home.append(el('div', { className: 'viewkeep' }, store, back));
+  }
   const parts = document.getElementById('parts');
   if (parts) aside.append(el('details', { className: 'group', open: true }, el('summary', { textContent: 'Show / hide' }), parts));
 
