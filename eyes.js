@@ -7,6 +7,7 @@ const TYPES = {
   woman: { sex: 'woman', jaw: 0.8, chin: 0.93, up: 0.118, low: 0.08, brow: 0.032, arch: 1.35, lift: 0.015, lipUp: 0.045, lipLow: 0.068, tint: 0.55, neck: 0.82, lash: 0.03 },
   man: { sex: 'man', jaw: 1.12, chin: 1.05, up: 0.082, low: 0.058, brow: 0.068, arch: 0.55, lift: -0.02, lipUp: 0.022, lipLow: 0.036, tint: 0.2, neck: 1.2, lash: 0.01 },
 };
+const SINK = 0.08;   // how far the eyeball sits back inside its socket, so a turned head shows the eye receding toward the temple
 // eye styles change the shape; eye actions change what the lids do
 const EYES = {   // w width, up/low lid height, tilt outer corner. Anime ones: flat: lid squareness, rx/ry iris, flick: lash tail
   real: { w: 1, up: 1, low: 1, tilt: 0, iris: 0.4, anime: false },
@@ -49,7 +50,7 @@ function drawEye(s, { on, line, fill, flat, ang, R, ball }) {
     const upper = u => base(u) + lidUp * open * bow(u) ** (eye.flat || 1);      // anime lids are flatter on top
     const lower = u => base(u) - lidLow * open * bow(u) ** (eye.flat ? 0.6 : 1);
     // the eyeball sits behind the face; the lids wrap around it
-    const C = [s * 0.32, -0.23, ball(0.32, -0.23)[2] - 0.14], BALL = 0.16;
+    const C = [s * 0.32, -0.23, ball(0.32, -0.23)[2] - 0.14 - SINK], BALL = 0.16;
     // bigger eyes stretch the same smooth dome, so tall lids do not kink
     const tall = Math.max(1, lidUp / 0.12, lidLow / 0.1);
     const onEye = (dx, y) => [C[0] + dx, y, C[2] + Math.sqrt(Math.max(0, 0.17 ** 2 - (dx / eye.w) ** 2 - ((y - C[1]) / tall) ** 2))];
@@ -140,7 +141,7 @@ function drawEye(s, { on, line, fill, flat, ang, R, ball }) {
     if (on('socket')) {              // a hollow: rim on the face, a smaller floor set back, joined by short walls
       const soft = v => Math.sign(v) * Math.abs(v) ** 0.7;
       const rim = t => ball(s * 0.33 + 0.23 * soft(Math.cos(t)), -0.2 + 0.2 * soft(Math.sin(t)));
-      const floor = t => { const [x, y, z] = ball(s * 0.32 + 0.17 * soft(Math.cos(t)), -0.23 + 0.12 * soft(Math.sin(t))); return [x, y, z - 0.12]; };
+      const floor = t => { const [x, y, z] = ball(s * 0.32 + 0.17 * soft(Math.cos(t)), -0.23 + 0.12 * soft(Math.sin(t))); return [x, y, z - 0.12 - SINK]; };
       line(ring(rim), true);
       g.lineWidth = 3; line(ring(floor), true);
       for (let k = 0; k < 8; k++) line([rim(k * Math.PI / 4), floor(k * Math.PI / 4)], true);

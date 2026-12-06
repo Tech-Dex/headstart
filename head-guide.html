@@ -557,7 +557,7 @@ function draw() {
     }
   }
   if (on('eyes') && !EYES[$('eyeStyle').value].anime) {         // gap between the eyes, ending at the inner corners
-    const corner = ball(0.32, -0.23)[2] - 0.06;
+    const corner = ball(0.32, -0.23)[2] - 0.06 - SINK;
     const hidden = !$('noseAnime').checked && Math.abs(rot([1, 0, 0], ...ang)[2]) > 0.05;     // it runs inside a turned nose
     if (hidden) { g.save(); clipBehindNose(g, nosePoints(), q => flat(rot(shape(q), ...ang))); }
     line(range(24).map(t => 2 * t - 1).map(u => [0.17 * u, -0.23, corner + 0.1 * (1 - u * u)]), true);
