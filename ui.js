@@ -234,6 +234,18 @@
     }
     aside.append(box);
   }
+  // Show groups look like the head's Show / hide list: two columns, each toggle in its own colour
+  const TINT = { helpers: '#2b8a3e', contours: '#1098ad', shade: '#5f3dc4', through: '#c92a2a', spine: '#e8590c', axesShow: '#7048e8', ellipses: '#1864ab', planes: '#a61e4d', vps: '#0b7285', deep: '#862e9c', guides: '#2b8a3e', hidden: '#868e96', grid: '#e67700', cone: '#c2255c', block: '#e8590c', balls: '#1864ab', squint: '#5f3dc4', outline: '#1098ad', values: '#5f3dc4' };
+  const PALETTE = ['#1098ad', '#c92a2a', '#2b8a3e', '#7048e8', '#e8590c', '#1864ab', '#a61e4d', '#e67700'];
+  for (const box of aside.querySelectorAll('details.group')) {
+    if (box.firstChild.textContent !== 'Show') continue;
+    const grid = el('div', { className: 'shows' });
+    [...box.querySelectorAll('label')].filter(l => l.querySelector('input[type=checkbox]')).forEach((l, i) => {
+      l.style.color = TINT[l.querySelector('input').id] || PALETTE[i % PALETTE.length];
+      grid.append(l);
+    });
+    box.append(grid);
+  }
   // store the view angle, turn away to explore, come back to the reference
   const VIEW = {
     perspective: ['turn', 'tilt', 'orbit', 'pitch', 'eye', 'fov'], organic: ['turn', 'tilt'], cloth: ['turn', 'tilt'], hair: ['turn', 'tilt'], nose: ['turn', 'tilt'],
