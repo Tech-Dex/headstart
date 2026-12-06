@@ -643,12 +643,12 @@ function draw() {
     // the far eye goes behind the nose (not behind the anime shorthand, which has no side planes)
     const behind = !$('noseAnime').checked && rot([s, 0, 0], ...ang)[2] < -0.05;
     if (behind) { g.save(); clipBehindNose(g, nosePoints(), q => flat(rot(shape(q), ...ang))); }
-    drawEye(s, { on: behind ? part => part !== 'brows' && on(part) : on, line, fill, flat, ang, R, ball });
+    drawEye(s, { on: behind ? part => part !== 'brows' && on(part) : on, line, fill, flat, ang, R, ball, occlude: true });
     if (behind) g.restore();
     // the brow sits above the nose planes: only the bridge cuts its inner end
     if (behind) {
       g.save(); clipBehindNose(g, nosePoints(), q => flat(rot(shape(q), ...ang)), [bridgeFace(nosePoints())]);
-      drawEye(s, { on: part => part === 'brows' && on(part), line, fill, flat, ang, R, ball });
+      drawEye(s, { on: part => part === 'brows' && on(part), line, fill, flat, ang, R, ball, occlude: true });
       g.restore();
     }
   }

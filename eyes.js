@@ -7,7 +7,7 @@ const TYPES = {
   woman: { sex: 'woman', jaw: 0.8, chin: 0.93, up: 0.118, low: 0.08, brow: 0.032, arch: 1.35, lift: 0.015, lipUp: 0.045, lipLow: 0.068, tint: 0.55, neck: 0.82, lash: 0.03 },
   man: { sex: 'man', jaw: 1.12, chin: 1.05, up: 0.082, low: 0.058, brow: 0.068, arch: 0.55, lift: -0.02, lipUp: 0.022, lipLow: 0.036, tint: 0.2, neck: 1.2, lash: 0.01 },
 };
-const SINK = 0.08;   // how far the eyeball sits back inside its socket, so a turned head shows the eye receding toward the temple
+const SINK = 0.06;   // how far the eyeball sits back inside its socket, so a turned head shows the eye receding toward the temple
 // eye styles change the shape; eye actions change what the lids do
 const EYES = {   // w width, up/low lid height, tilt outer corner. Anime ones: flat: lid squareness, rx/ry iris, flick: lash tail
   real: { w: 1, up: 1, low: 1, tilt: 0, iris: 0.4, anime: false },
@@ -40,7 +40,28 @@ function browHairs(count) {
 }
 console.assert(browHairs(20).length === 40 && String(browHairs(5)) === String(browHairs(5)) && browHairs(20).every(h => h[2][0] > h[0][0]), 'brow hairs are steady and grow outward');
 
-function drawEye(s, { on, line, fill, flat, ang, R, ball }) {
+// Is a point of the eye (sunk into its socket) in sight? Follow the line of sight out: it must leave the face through the socket opening,
+// not through the solid brow, cheek or side of the head. Points on or above the surface are always in sight.
+function eyeVisible(p, s, ang) {
+  const w = [rot([1, 0, 0], ...ang)[2], rot([0, 1, 0], ...ang)[2], rot([0, 0, 1], ...ang)[2]];     // the view direction in head coordinates
+  const c = 0.5 * p[0] ** 2 + p[1] ** 2 + p[2] ** 2 - 1;
+  if (c > -0.004) return true;
+  const a = 0.5 * w[0] ** 2 + w[1] ** 2 + w[2] ** 2, b = 2 * (0.5 * p[0] * w[0] + p[1] * w[1] + p[2] * w[2]);
+  const t = (-b + Math.sqrt(Math.max(0, b * b - 4 * a * c))) / (2 * a);
+  const dx = Math.abs((p[0] + t * w[0] - s * 0.33) / 0.23), dy = Math.abs((p[1] + t * w[1] + 0.2) / 0.2);
+  return dx ** (2 / 0.7) + dy ** (2 / 0.7) <= 1.8;                                              // the socket rim is this squarish oval, a little generous so the lids still show from the side
+}
+
+function drawEye(s, { on, line: line0, fill: fill0, flat, ang, R, ball, occlude }) {
+    let lashes = false;                                             // lashes stick out of the socket, so they stay in sight
+    const vis = p => !occlude || lashes || eyeVisible(p, s, ang);
+    const line = (pts, hide) => {                                   // lines are cut where the socket hides them
+      if (!occlude) return line0(pts, hide);
+      let run = [];
+      for (const p of pts) { if (vis(p)) run.push(p); else { if (run.length > 1) line0(run, hide); run = []; } }
+      if (run.length > 1) line0(run, hide);
+    };
+    const fill = (pts, alpha, colour) => fill0(occlude ? pts.filter(vis) : pts, alpha, colour);
     const eye = EYES[$('eyeStyle').value], act = ACTIONS[$('eyeAct').value];
     const open = $('open').value / 100 * (act.open ? act.open(s) : 1);
     const HALF = 0.15 * eye.w * setting('eyeWide'), lidUp = type.up * eye.up * (act.lid || 1), lidLow = type.low * eye.low * (act.lid || 1);
@@ -66,13 +87,13 @@ function drawEye(s, { on, line, fill, flat, ang, R, ball }) {
       g.beginPath();
       let pen = false;
       for (const p of pts) {
-        if (rot(p.map((v, i) => v - C[i]), ...ang)[2] < 0) { pen = false; continue; }
+        if (rot(p.map((v, i) => v - C[i]), ...ang)[2] < 0 || !vis(p)) { pen = false; continue; }
         g[pen ? 'lineTo' : 'moveTo'](...flat(rot(shape(p), ...ang)));
         pen = true;
       }
       g.stroke();
     };
-    if (on('eyeball') && rot(C, ...ang)[2] > -0.1) {
+    if (on('eyeball') && rot(C, ...ang)[2] > -0.1 && vis(C)) {
       const [x, y] = flat(rot(shape(C), ...ang));
       g.beginPath(); g.arc(x, y, BALL * R, 0, 2 * Math.PI); g.stroke();
       g.lineWidth = 3;
@@ -148,6 +169,7 @@ function drawEye(s, { on, line, fill, flat, ang, R, ball }) {
       g.lineWidth = 5;
     }
     if (on('lashes') && !eye.anime) {
+      lashes = true;
       const thick = o => type.lash * (0.35 + 0.65 * (o + 1) / 2) * (open > 0.05 ? 1 : 0.7);     // o: -1 inner, 1 outer corner
       const top = range(24).map(t => 2 * t - 1);
       fill(top.map(o => onEye(HALF * o * s, upper(o * s))).concat([...top].reverse().map(o => onEye(HALF * o * s, upper(o * s) + thick(o)))));
@@ -171,6 +193,7 @@ function drawEye(s, { on, line, fill, flat, ang, R, ball }) {
         strand(o, upper, shut ? -1 : 1, 0.062 * (0.5 + 0.5 * (o + 1) / 2) * (i % 2 ? 0.85 : 1), thick(o) * 0.6, 4));
       if (!shut) for (const o of few ? [0.6] : [-0.2, 0.1, 0.38, 0.62, 0.82]) strand(o, lower, -1, 0.028 * (0.7 + 0.3 * o), 0, 2);
       g.lineWidth = 5;
+      lashes = false;
     }
     if (on('brows')) {                  // a tapered shape: thick near the nose, pointed at the outer end
       const stance = $('stance').value, name = stance === 'doubt' ? (s > 0 ? 'raised' : 'flat') : stance;
