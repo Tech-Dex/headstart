@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="headstart logo">
+  <rect width="512" height="512" rx="104" fill="#1971c2"/>
+  <g fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="256" cy="226" r="136"/>
+    <path d="M124 262 Q150 384 256 436 Q362 384 388 262"/>
+    <path d="M256 90 Q312 226 256 436"/>
+  </g>
+  <path d="M130 226 Q256 270 382 226" fill="none" stroke="#ffd43b" stroke-width="20" stroke-linecap="round"/>
+</svg>
