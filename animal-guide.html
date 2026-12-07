@@ -102,9 +102,9 @@ function look(withBody) {
 }
 
 // ---- forms. A shape is { at(u, v), nu, nv, closed, rings, colour } as in organic-guide: u along it, v round it
-// coarse while you drag or slide, fine when you let go (as in the perspective guide)
+// coarse while you drag or slide, finer when you let go (as in the perspective guide). More patches make a smoother edge on the shadow.
 let rough = false;
-const detail = ([nu, nv]) => rough ? [Math.ceil(nu / 2), Math.ceil(nv / 2)] : [nu, nv];
+const detail = grid => rough ? grid.map(n => Math.ceil(n / 2)) : grid.map(n => Math.ceil(n * 1.5));
 const ellipsoid = (c, [rx, ry, rz], colour, rings = [0.25, 0.5, 0.75], grid = [44, 72]) => ({ nu: detail(grid)[0], nv: detail(grid)[1], closed: true, rings, colour,
   at: (u, v) => { const lat = Math.PI / 2 - u * Math.PI, lon = v * 2 * Math.PI; return add(c, [rx * Math.cos(lat) * Math.sin(lon), ry * Math.sin(lat), rz * Math.cos(lat) * Math.cos(lon)]); } });
 const CAP = 0.14;
