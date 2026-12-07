@@ -1,0 +1,337 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Animal guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<div>
+  <label>Animal <select id="preset"><option value="cat">Cat</option><option value="dog">Dog</option><option value="bear">Bear</option><option value="rabbit">Rabbit</option><option value="mouse">Mouse</option><option value="fox">Fox</option></select></label>
+  <label>Sweetness (bigger head and eyes, shorter snout) <input id="cute" type="range" min="0" max="100" value="0"></label>
+  <button id="reset">Reset</button>
+  <label>Snout shape <select id="snoutShape"><option value="ball">Ball</option><option value="cylinder">Cylinder</option><option value="cone">Cone</option></select></label>
+  <label>Snout length <input id="snoutLong" type="range" min="30" max="180" value="70"></label>
+  <label>Snout width <input id="snoutWide" type="range" min="60" max="150" value="80"></label>
+  <label>Ear type <select id="earType"><option value="pointed">Pointed (cat, fox)</option><option value="round">Round (bear, mouse)</option><option value="long">Long (rabbit)</option><option value="hanging">Hanging (dog)</option></select></label>
+  <label>Ear size <input id="earSize" type="range" min="50" max="160" value="100"></label>
+  <label>Eye size <input id="eyeSize" type="range" min="60" max="160" value="110"></label>
+  <label>Distance between the eyes <input id="eyeApart" type="range" min="60" max="150" value="100"></label>
+  <label>Line of action (bend) <input id="bend" type="range" min="-100" max="100" value="45"></label>
+  <label>Turn <input id="turn" type="range" min="-180" max="180" value="30"></label>
+  <label>Head down (right) / up (left) <input id="tilt" type="range" min="-70" max="70" value="8"></label>
+  <label><input id="centre" type="checkbox" checked> Centre line</label>
+  <label><input id="eyeline" type="checkbox" checked> Eye line</label>
+  <label><input id="place" type="checkbox"> Snout and ear placement</label>
+  <label><input id="bodyOn" type="checkbox" checked> Body</label>
+  <label><input id="loa" type="checkbox"> Line of action</label>
+  <label><input id="contours" type="checkbox"> Contour lines</label>
+  <label><input id="through" type="checkbox"> Draw through (hidden half)</label>
+  <label><input id="shade" type="checkbox" checked> Light and shadow</label>
+  <label>Light from left / right <input id="lightAround" type="range" min="-150" max="150" value="-45"></label>
+  <label>Light height <input id="lightUp" type="range" min="-20" max="85" value="45"></label>
+  <label>Values <select id="values"><option value="2">2: light and shadow</option><option value="3">3 values</option><option value="12">Smooth</option></select></label>
+  <label><input id="pbox" type="checkbox"> Perspective box</label>
+  <label><input id="vps" type="checkbox"> Lines to vanishing points</label>
+  <label>Lens (wider to the right) <input id="lens" type="range" min="0" max="100" value="55"></label>
+  <label>Zoom out to find the points <input id="pull" type="range" min="20" max="100" value="90"></label>
+  <button id="save">Save PNG</button>
+</div>
+<div><button id="start">▶ Play the steps</button> <button id="back" hidden>◀ Back</button> <button id="next" hidden>Next ▶</button> <button id="stop" hidden>✕ Close lesson</button> <span id="say" role="status"></span></div>
+<canvas id="c" width="1200" height="900"></canvas>
+<p id="explain" style="white-space:pre-line"></p>
+<script src="surface.js"></script>
+<script>
+// A cartoon animal from simple forms (Preston Blair's method): a ball for the head, a snout on it, ears on its surface,
+// a pear or bean for the body. The head faces +z. Presets only move the sliders; surface.js draws the forms.
+const PRESETS = {
+  cat: { snoutShape: 'ball', snoutLong: 70, snoutWide: 80, earType: 'pointed', earSize: 100, eyeSize: 110, eyeApart: 100 },
+  dog: { snoutShape: 'cylinder', snoutLong: 100, snoutWide: 90, earType: 'hanging', earSize: 110, eyeSize: 90, eyeApart: 95 },
+  bear: { snoutShape: 'cylinder', snoutLong: 55, snoutWide: 125, earType: 'round', earSize: 85, eyeSize: 65, eyeApart: 115 },
+  rabbit: { snoutShape: 'ball', snoutLong: 60, snoutWide: 85, earType: 'long', earSize: 120, eyeSize: 100, eyeApart: 130 },
+  mouse: { snoutShape: 'cone', snoutLong: 110, snoutWide: 80, earType: 'round', earSize: 150, eyeSize: 75, eyeApart: 80 },
+  fox: { snoutShape: 'cone', snoutLong: 135, snoutWide: 90, earType: 'pointed', earSize: 115, eyeSize: 85, eyeApart: 90 },
+};
+// how high above the middle of the ball (in balls) each kind of ear reaches
+const EAR_REACH = { pointed: size => 0.65 + 0.95 * size, round: size => 0.7 + 0.35 * size, long: size => 0.75 + 1.45 * size, hanging: () => 1 };
+const usePreset = () => { for (const [id, v] of Object.entries(PRESETS[$('preset').value])) $(id).value = v; };
+
+// a point on a ball (latitude up from the equator, longitude to the right of the face), and the ways along it
+const onBall = (lat, lon) => [Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)];
+const north = (lat, lon) => [-Math.sin(lat) * Math.sin(lon), Math.cos(lat), -Math.sin(lat) * Math.cos(lon)];
+const east = lon => [Math.cos(lon), 0, -Math.sin(lon)];
+// a small circle (or oval) drawn on a ball: wide to the east, high to the north, as seen from its middle
+function ringOn(c, r, lat, lon, wide, high, n = 40) {
+  const at = onBall(lat, lon), e = east(lon), up = north(lat, lon);
+  return [...Array(n + 1).keys()].map(i => add(c, mul(unit(along([at, 1], [e, wide * Math.cos(i / n * 2 * Math.PI)], [up, high * Math.sin(i / n * 2 * Math.PI)])), r)));
+}
+
+// ---- sizes: every number comes from the sliders. y runs up from the hips.
+function look(withBody) {
+  const cute = value('cute') / 100, size = value('earSize') / 100, type = $('earType').value;
+  const R0 = 1 + 0.4 * cute, s0 = 1 - 0.3 * cute;                                 // sweeter: a bigger head on a smaller body
+  const D0 = 1.25 * s0 + 0.95 * R0, up0 = R0 * Math.max(1, EAR_REACH[type](size)), down0 = withBody ? 1.3 * s0 : R0;
+  const fit = Math.min(1.6, 5 / (up0 + (withBody ? D0 : 0) + down0));             // the whole animal, ears and feet too, fills the page
+  const R = R0 * fit, s = s0 * fit, D = D0 * fit;                                 // D: hips up to the middle of the head
+  const lift = withBody ? -(D + (up0 - down0) * fit) / 2 : -(up0 - R0) * fit / 2 - D;      // keep what is shown round the middle of the page
+  const hips = [0, lift, 0], head = [0, lift + D, 0];
+  const eyeLat = rad(-12 * cute), eyeLon = rad(26 * value('eyeApart') / 100), eyeSize = value('eyeSize') / 100 * (1 + 0.6 * cute);
+  // the snout sits on the centre line, below the eye line, and points straight out of the middle of the ball
+  const shape = $('snoutShape').value, long = value('snoutLong') / 100 * (1 - 0.45 * cute), wide = value('snoutWide') / 100;
+  const r0 = (shape === 'ball' ? 0.36 : 0.3) * wide * R, r1 = shape === 'cone' ? 0.07 * R : r0;
+  const snoutLat = eyeLat - Math.asin(Math.min(1, r0 / R)) - rad(6), dir = onBall(snoutLat, 0);     // its top edge stays just under the eye line
+  const len = R * (shape === 'ball' ? 0.32 * long : shape === 'cone' ? 0.95 * long : 0.75 * long);
+  const base = add(head, mul(dir, R * 0.75)), tip = add(base, mul(dir, len));
+  return { cute, R, s, D, hips, head, bend: value('bend') / 100, eyeLat, eyeLon, eyeW: 0.1 * eyeSize, eyeH: 0.14 * eyeSize,
+    snoutLat, dir, r0, r1, base, tip, nose: { c: add(tip, mul(dir, r1 * 0.85)), r: Math.max(0.05 * R, 0.36 * r1) * (shape === 'cone' ? 1.4 : 1) } };
+}
+
+// ---- forms. A shape is { at(u, v), nu, nv, closed, rings, colour } as in organic-guide: u along it, v round it
+const ellipsoid = (c, [rx, ry, rz], colour, rings = [0.25, 0.5, 0.75], [nu, nv] = [44, 72]) => ({ nu, nv, closed: true, rings, colour,
+  at: (u, v) => { const lat = Math.PI / 2 - u * Math.PI, lon = v * 2 * Math.PI; return add(c, [rx * Math.cos(lat) * Math.sin(lon), ry * Math.sin(lat), rz * Math.cos(lat) * Math.cos(lon)]); } });
+const CAP = 0.14;
+// a tube with round ends along path(t), radius(t) wide. flat < 1 squashes it along face(t): a flap of an ear
+function tube(path, radius, flat, face, colour, rings = [0.3, 0.5, 0.7], [nu, nv] = [22, 24]) {
+  const at = (u, v) => {
+    let t, r, shift = 0;
+    if (u < CAP) { const a = u / CAP * Math.PI / 2; t = 0; r = radius(0) * Math.sin(a); shift = -radius(0) * Math.cos(a); }
+    else if (u > 1 - CAP) { const a = (1 - u) / CAP * Math.PI / 2; t = 1; r = radius(1) * Math.sin(a); shift = radius(1) * Math.cos(a); }
+    else { t = (u - CAP) / (1 - 2 * CAP); r = radius(t); }
+    const T = unit(sub(path(Math.min(1, t + 0.002)), path(Math.max(0, t - 0.002)))), f = face(t);
+    const B = unit(sub(f, mul(T, dot(f, T)))), N = cross(T, B), turn = v * 2 * Math.PI;
+    return along([path(t), 1], [T, shift], [N, r * Math.cos(turn)], [B, r * flat * Math.sin(turn)]);
+  };
+  return { at, nu, nv, closed: true, rings, colour };
+}
+// balls that stand in for a form, to tell what you can see: [centre, radius, owner]
+const sweep = (path, radius, owner, n = 8) => [...Array(n + 1).keys()].map(i => [path(i / n), radius(i / n), owner]);
+
+function earOf(a, side) {
+  const { R, head } = a, size = value('earSize') / 100, type = $('earType').value, colour = [214, 176, 148];
+  const on = (lat, lon) => add(head, mul(onBall(lat, lon), R));
+  let lat = rad(50), lon = side * rad(40), n = onBall(lat, lon), from = on(lat, lon), path, radius, flat, face = () => n, ring = 0.3 * size;
+  if (type === 'pointed') {                                                       // a flat cone, up and a little out
+    const way = unit(along([n, 0.25], [[side, 0, 0], 0.3], [[0, 1, 0], 1]));
+    from = add(head, mul(n, R * 0.85)); path = t => add(from, mul(way, 0.95 * R * size * t));
+    radius = t => R * size * (0.3 * (1 - t) + 0.03 * t); flat = 0.4;
+  } else if (type === 'round') {                                                  // a disc lying on the ball
+    lat = rad(46); lon = side * rad(52); n = onBall(lat, lon); from = add(head, mul(n, R * 0.93));
+    const way = north(lat, lon); face = () => n;
+    path = t => add(from, mul(way, 0.02 * R * t)); radius = () => R * size * 0.32; flat = 0.55; ring = 0.32 * size;
+  } else if (type === 'long') {                                                   // a tall flat tube, leaning out and back
+    lat = rad(62); lon = side * rad(30); n = onBall(lat, lon); from = add(head, mul(n, R * 0.85)); face = () => n;
+    const way = unit([side * 0.25, 1, -0.15]);
+    path = t => add(from, mul(way, 1.5 * R * size * t)); radius = t => R * size * (0.17 - 0.02 * t); flat = 0.45; ring = 0.17 * size;
+  } else {                                                                        // hangs down along the ball, a little off it
+    lat = rad(48); lon = side * rad(62); from = on(lat, lon);
+    const at = t => [rad(48 - 60 * size * t), side * rad(62 + 6 * t)];
+    path = t => add(head, mul(onBall(...at(t)), R * (1.05 + 0.1 * t * t))); face = t => onBall(...at(t));
+    radius = t => R * size * (0.2 - 0.03 * t); flat = 0.3;
+  }
+  const thin = Math.max(flat, 0.5);
+  return { shape: tube(path, radius, flat, face, colour, [0.35, 0.55, 0.75], [18, 20]), blockers: sweep(path, t => radius(t) * thin, 'ears', 6), lat, lon, ring };
+}
+
+// the forms that are shown, with the balls that tell what hides what
+function forms(a, show, fresh) {
+  const out = [], blockers = [], rings = (key, list) => !fresh || fresh(key) ? list : [];
+  if (show.head) { out.push({ ...ellipsoid(a.head, [a.R, a.R, a.R], [226, 190, 160], rings('head', [0.25, 0.5, 0.75])), name: 'head' }); blockers.push([a.head, a.R, 'head']); }
+  if (show.snout) {
+    const path = t => add(a.base, mul(a.dir, mulLen(a) * t)), radius = t => a.r0 + (a.r1 - a.r0) * t;
+    out.push({ ...tube(path, radius, 1, () => [0, 1, 0], [238, 208, 182], rings('snout', [0.3, 0.5, 0.7])), name: 'snout' });
+    blockers.push(...sweep(path, radius, 'snout'));
+  }
+  if (show.ears) for (const side of [-1, 1]) {
+    const ear = earOf(a, side);
+    out.push({ ...ear.shape, rings: rings('ears', ear.shape.rings), name: 'ear' }); blockers.push(...ear.blockers);
+  }
+  if (show.body) {
+    const hip = a.hips, lean = t => [a.bend * 0.9 * a.s * Math.sin(Math.PI * t), a.D * t, 0];
+    const path = t => add(hip, lean(0.86 * t)), radius = t => 0.78 * a.s * (1 - 0.45 * t ** 1.4);          // a pear: wide at the hips
+    out.push({ ...tube(path, radius, 1, () => [0, 0, 1], [226, 190, 160], rings('body', [0.2, 0.4, 0.6, 0.8]), [48, 40]), name: 'body' });
+    blockers.push(...sweep(path, t => radius(t) * 0.95, 'body', 12));
+    for (const side of [-1, 1]) {
+      const leg = t => add(hip, [side * 0.3 * a.s, -(0.35 + 0.8 * t) * a.s, 0]), foot = add(hip, [side * 0.3 * a.s, -1.18 * a.s, 0.14 * a.s]);
+      out.push({ ...tube(leg, () => 0.16 * a.s, 1, () => [0, 0, 1], [206, 172, 146], rings('body', [0.5]), [12, 16]), name: 'leg' });
+      out.push({ ...ellipsoid(foot, [0.22 * a.s, 0.14 * a.s, 0.34 * a.s], [206, 172, 146], rings('body', [0.5]), [14, 20]), name: 'foot' });
+      blockers.push(...sweep(leg, () => 0.15 * a.s, 'body', 5), [foot, 0.17 * a.s, 'body']);
+    }
+  }
+  return { shapes: out, blockers };
+}
+const mulLen = a => Math.hypot(...sub(a.tip, a.base));
+
+// ---- what can be seen. The camera in the animal's own space, and a ray from it to the point
+const eyeAt = () => {
+  const turn = rad(value('turn')), tilt = rad(value('tilt')), D = far(), z = D * Math.cos(tilt);
+  return [-z * Math.sin(turn), D * Math.sin(tilt), z * Math.cos(turn)];
+};
+let blockers = [];
+// is p in view, or is a form in front of it? Forms of the owner named in `except` do not count.
+function seen(p, except) {
+  const eye = eyeAt(), to = sub(p, eye), far = Math.hypot(...to), d = mul(to, 1 / far);
+  return blockers.every(([c, r, owner]) => {
+    if (owner === except) return true;
+    const o = sub(eye, c), b = dot(o, d), q = b * b - (dot(o, o) - r * r);
+    return q < 0 || -b + Math.sqrt(q) < 0 || -b - Math.sqrt(q) > far - 0.03;
+  });
+}
+// a line on the animal: solid where you see it; with Draw through, the hidden part is faint and dashed
+function trace(points, colour, width = 3, dash = [], except) {
+  const shown = points.map(p => seen(p, except));
+  for (const wanted of [true, false]) {
+    if (!wanted && !$('through').checked) continue;
+    let run = [];
+    const flush = () => { if (run.length > 1) line(run.map(project), wanted ? colour : colour + '66', wanted ? width : 1.5, wanted ? dash : [6, 6]); run = []; };
+    points.forEach((p, i) => { if (shown[i] === wanted) run.push(p); else flush(); });
+    flush();
+  }
+  return points.filter((p, i) => shown[i]);
+}
+// a word on the picture, at the visible point of a line that is highest on the page (or as `pick` says)
+function tag(text, points, colour, pick = (p, q) => p[1] < q[1]) {
+  if (!points.length) return;
+  const best = points.map(project).reduce((p, q) => pick(q, p) ? q : p);
+  note(text, [best[0] + 14, best[1] - 10], colour);
+}
+
+// ---- the lines of the construction
+const GREEN = '#2b8a3e', RED = '#d6336c', ORANGE = '#e8590c', PURPLE = '#7048e8', BLUE = '#1971c2';
+const loop = (n, at) => [...Array(n + 1).keys()].map(i => at(i / n * 2 * Math.PI));
+function centreLine(a, words) {                                                    // up the front, over the top, down the back; and along the snout
+  const round = trace(loop(120, t => add(a.head, mul(onBall(t - Math.PI / 2, 0), a.R * 1.004))), GREEN, 3, [14, 6, 3, 6]);
+  if (show.snout) {
+    const up = north(a.snoutLat, 0), top = [...Array(21).keys()].map(i => { const t = i / 20; return add(add(a.base, mul(a.dir, mulLen(a) * t)), mul(up, (a.r0 + (a.r1 - a.r0) * t) * 1.004)); });
+    trace(top, GREEN, 3, [14, 6, 3, 6], 'snout');
+  }
+  if (words) tag('centre line', round, GREEN);
+}
+function eyeLine(a, words) {                                                       // all the way round the ball at eye level
+  const round = trace(loop(120, t => add(a.head, mul(onBall(a.eyeLat, t), a.R * 1.004))), RED, 3);
+  if (words) tag('eye line', round, RED, (p, q) => p[0] > q[0]);
+}
+const dot3 = (p, colour) => { g.fillStyle = colour; g.beginPath(); g.arc(...project(p), 7, 0, 2 * Math.PI); g.fill(); };
+function snoutGuide(a, words) {
+  line([project(a.head), project(a.tip)], ORANGE, 3, [8, 6]);                      // straight out of the middle of the ball
+  dot3(a.head, ORANGE);
+  const reach = Math.asin(Math.min(1, a.r0 / a.R));
+  trace(ringOn(a.head, a.R * 1.004, a.snoutLat, 0, reach, reach), ORANGE, 3, [], 'snout');
+  if (words) tag('snout axis', [a.tip], ORANGE, () => true);
+}
+function earGuide(a, ears, words) {                                                // a ring on the ball where each ear is fixed
+  for (const ear of ears) {
+    const ring = trace(ringOn(a.head, a.R * 1.004, ear.lat, ear.lon, ear.ring, ear.ring), PURPLE, 3, [], 'ears');
+    if (words && ear.lon > 0) tag('ear base', ring, PURPLE);
+  }
+}
+function lineOfAction(a, words) {
+  const t0 = -1.3 * a.s / a.D, t1 = 1 + 0.9 * a.R / a.D;
+  const at = t => add(a.hips, [a.bend * 0.9 * a.s * Math.sin(Math.PI * Math.min(1, Math.max(0, t))), a.D * t, 0]);
+  const pts = [...Array(61).keys()].map(i => project(at(t0 + (t1 - t0) * i / 60)));
+  line(pts, BLUE, 5);
+  const [x, y] = pts[60], [px, py] = pts[56], d = Math.hypot(x - px, y - py) || 1, ux = (x - px) / d, uy = (y - py) / d;
+  g.fillStyle = BLUE; g.beginPath(); g.moveTo(x + ux * 14, y + uy * 14); g.lineTo(x - ux * 8 - uy * 12, y - uy * 8 + ux * 12); g.lineTo(x - ux * 8 + uy * 12, y - uy * 8 - ux * 12); g.fill();
+  if (words) note('line of action', [pts[22][0] + 16, pts[22][1]], BLUE);
+}
+
+// ---- eyes and nose: drawn on the ball, so they get narrower as their side turns away
+function eyes(a) {
+  for (const side of [-1, 1]) {
+    const ring = ringOn(a.head, a.R * 1.004, a.eyeLat, side * a.eyeLon, a.eyeW, a.eyeH).filter(p => seen(p));
+    if (ring.length < 3) continue;
+    g.beginPath(); ring.map(project).forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.closePath();
+    g.fillStyle = '#212529'; g.fill();
+    const shine = ringOn(a.head, a.R * 1.006, a.eyeLat + 0.35 * a.eyeH, side * a.eyeLon - side * 0.3 * a.eyeW, 0.3 * a.eyeW, 0.3 * a.eyeW, 16).filter(p => seen(p));
+    if (shine.length > 3) { g.beginPath(); shine.map(project).forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.closePath(); g.fillStyle = '#fff'; g.fill(); }
+  }
+}
+function nose(a) {                                                                 // a small ball on the tip of the snout
+  const { c, r } = a.nose, eye = eyeAt(), to = sub(eye, c), d = Math.hypot(...to), n = mul(to, 1 / d);
+  if (!seen(add(c, mul(n, r)), 'snout')) return;
+  const u = unit(cross(n, [0, 1, 0])), w = cross(n, u), mid = add(c, mul(n, r * r / d)), rr = r * Math.sqrt(1 - r * r / (d * d));
+  const ring = [...Array(41).keys()].map(i => project(along([mid, 1], [u, rr * Math.cos(i / 40 * 2 * Math.PI)], [w, rr * Math.sin(i / 40 * 2 * Math.PI)])));
+  g.beginPath(); ring.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.closePath(); g.fillStyle = '#3a2a26'; g.fill();
+  const [sx, sy] = project(add(add(c, mul(n, r * 0.7)), mul(w, r * 0.35)));
+  g.fillStyle = '#ffffffaa'; g.beginPath(); g.arc(sx - 3, sy - 3, 5, 0, 2 * Math.PI); g.fill();
+}
+
+const STEPS = [
+  ['Start with a ball. It is the skull, and everything else is built on it, so draw it light and round.', { head: true }],
+  ['Mark the centre line (green) down the front of the ball and the eye line (red) round its middle. They are curves on the ball: turn it and watch them bend. Where they cross is the middle of the face.', { head: true, centre: true, eyeline: true }],
+  ['Put the snout on the centre line, below the eye line: a small ball (cat, rabbit), a cylinder (dog, bear) or a cone (mouse, fox). Its axis (orange) points straight out of the middle of the ball, so it turns with the head.', { head: true, centre: true, eyeline: true, snout: true, snoutGuide: true }],
+  ['Fix the ears on the surface of the ball, the same distance either side of the centre line (purple rings). Pointed and long ears sit on top, round ones a little lower, hanging ones start high and lie along the ball.', { head: true, centre: true, eyeline: true, snout: true, snoutGuide: true, ears: true, earGuide: true }],
+  ['Eyes go on the eye line, one each side of the centre line, the same distance from it. They sit on the ball, so the far one gets narrower as the head turns. The nose goes on the tip of the snout.', { head: true, centre: true, eyeline: true, snout: true, snoutGuide: true, ears: true, earGuide: true, eyes: true, nose: true }],
+  ['Add the body. First one curve, the line of action (blue), from the feet through the body to the head. Then a pear or bean along it, and legs as cylinders with round feet. The more it curves, the more life it has.', { head: true, centre: true, eyeline: true, snout: true, snoutGuide: true, ears: true, earGuide: true, eyes: true, nose: true, body: true, loa: true }],
+];
+const EXPLAIN = 'A cartoon animal starts as simple forms, as in Preston Blair\'s method: a ball for the head, a smaller form for the snout, ears fixed on the ball, a pear or bean for the body.\n• Front view: the centre line is straight, the eye line is level and the eyes are the same width.\n• Turned: the centre line bends round the ball, the snout moves off it, and the far eye and ear get narrower.\n• Tipped up or down: the eye line curves like a smile or a frown, and the snout swings with it.\n• Sweetness: a bigger head on a smaller body, bigger eyes set a little lower, and a shorter snout. Young animals look like this.\n• Common mistakes: eyes and ears drawn flat on the page instead of on the ball, a snout above the eye line, and a stiff straight body.\nShapes and proportions are simplified cartoon conventions, not animal anatomy.';
+let step = 0, show = {};
+function draw() {
+  const prior = step > 1 ? STEPS[step - 2][1] : {}, fresh = key => !step || (!!show[key] && !prior[key]);
+  show = step ? { ...STEPS[step - 1][1], contours: true, shade: step === STEPS.length } : {
+    head: true, snout: true, ears: true, eyes: true, nose: true, body: $('bodyOn').checked, centre: $('centre').checked, eyeline: $('eyeline').checked,
+    snoutGuide: $('place').checked, earGuide: $('place').checked, loa: $('loa').checked && $('bodyOn').checked, contours: $('contours').checked, shade: $('shade').checked };
+  const a = look(show.body), made = forms(a, show, step ? fresh : null);
+  blockers = made.blockers;
+  const bounds = evened(boundsOf(made.shapes), [0]);
+  clearPage();
+  perspectiveBox(bounds, step > 1 ? 0.5 : 1);
+  paint(made.shapes, show);
+  perspectiveBox(bounds, 0.18);
+  const ears = show.ears ? [-1, 1].map(side => earOf(a, side)) : [];
+  // lines from earlier steps stay on the page, faded; the new ones are named
+  const later = (key, paintIt) => { if (!show[key]) return; g.save(); g.globalAlpha = !step || fresh(key) ? 1 : 0.35; paintIt(!!step && fresh(key)); g.restore(); };
+  later('centre', words => centreLine(a, words));
+  later('eyeline', words => eyeLine(a, words));
+  later('snoutGuide', words => snoutGuide(a, words));
+  later('earGuide', words => earGuide(a, ears, words));
+  if (show.eyes) eyes(a);
+  if (show.nose) nose(a);
+  later('loa', words => lineOfAction(a, words));
+  $('explain').textContent = EXPLAIN;
+  $('start').hidden = !!step;
+  for (const id of ['back', 'next', 'stop']) $(id).hidden = !step;
+  $('say').textContent = step ? `${step} / ${STEPS.length}. ${STEPS[step - 1][0]}` : `${STEPS.length} steps.`;
+}
+$('preset').onchange = () => { usePreset(); draw(); };
+$('reset').onclick = () => { $('turn').value = 30; $('tilt').value = 8; $('cute').value = 0; $('bend').value = 45; usePreset(); draw(); };
+$('start').onclick = () => { step = 1; draw(); };
+$('next').onclick = () => { step = Math.min(STEPS.length, step + 1); draw(); };
+$('back').onclick = () => { step = Math.max(1, step - 1); draw(); };
+$('stop').onclick = () => { step = 0; draw(); };
+for (const id of ['cute', 'snoutShape', 'snoutLong', 'snoutWide', 'earType', 'earSize', 'eyeSize', 'eyeApart', 'bend', 'turn', 'tilt', 'centre', 'eyeline', 'place', 'bodyOn', 'loa', 'contours', 'through', 'shade', 'lightAround', 'lightUp', 'values', 'pbox', 'vps', 'lens', 'pull']) $(id).oninput = draw;
+let drag = null;
+cv.style.touchAction = 'none';
+cv.onpointerdown = e => { drag = { x: e.clientX, y: e.clientY, turn: value('turn'), tilt: value('tilt') }; cv.setPointerCapture(e.pointerId); };
+cv.onpointermove = e => {
+  if (!drag) return;
+  const per = 250 / cv.getBoundingClientRect().width;
+  $('turn').value = ((drag.turn + (e.clientX - drag.x) * per + 540) % 360) - 180;
+  $('tilt').value = Math.max(-70, Math.min(70, drag.tilt + (e.clientY - drag.y) * per));
+  draw();
+};
+cv.onpointerup = cv.onpointercancel = () => { if (drag) { drag = null; $('turn').dispatchEvent(new Event('change', { bubbles: true })); } };
+$('save').onclick = () => cv.toBlob(blob => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'animal.png'; a.click(); URL.revokeObjectURL(a.href); });
+
+// self-checks: open the page with #test
+if (location.hash === '#test') {
+  const a = look(true);
+  console.assert(Math.abs(Math.hypot(...onBall(0.4, 1.1)) - 1) < 1e-9, 'a point on the ball is on the ball');
+  console.assert(Object.entries(PRESETS.cat).every(([id, v]) => String($(id).value) === String(v)), 'the page starts as the cat preset');
+  $('turn').value = 0; $('tilt').value = 0;
+  const mirror = (p, q) => Math.abs(project(p)[0] + project(q)[0] - W) < 1e-6 && Math.abs(project(p)[1] - project(q)[1]) < 1e-6;
+  const spot = lon => add(a.head, mul(onBall(a.eyeLat, lon), a.R));
+  console.assert(mirror(spot(a.eyeLon), spot(-a.eyeLon)), 'front view: the eyes are mirror images about the centre line');
+  console.assert(Math.abs(project(a.tip)[0] - W / 2) < 1e-6, 'front view: the snout is on the centre line');
+  console.assert(a.snoutLat < a.eyeLat, 'the snout is below the eye line');
+  $('turn').value = 60;
+  const wide = lon => { const xs = ringOn(a.head, a.R, a.eyeLat, lon, a.eyeW, a.eyeH).map(p => project(p)[0]); return Math.max(...xs) - Math.min(...xs); };
+  console.assert(Math.abs(wide(a.eyeLon) - wide(-a.eyeLon)) > 5, 'turned: the near eye is wider than the far one');
+  for (const preset of Object.keys(PRESETS)) {
+    $('preset').value = preset; usePreset();
+    for (const [turn, tilt] of [[0, 0], [90, 0], [30, -50], [180, 40]]) { $('turn').value = turn; $('tilt').value = tilt; step = 0; draw(); }
+    $('turn').value = 30; $('tilt').value = 8;
+    for (step = 1; step <= STEPS.length; step++) draw();
+  }
+  $('preset').value = 'cat'; usePreset(); step = 0; $('turn').value = 30; $('tilt').value = 8;
+}
+draw();
+</script>
+<script src="store.js"></script>
+<script src="ui.js"></script>
