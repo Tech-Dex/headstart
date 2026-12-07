@@ -9,8 +9,8 @@
     'mouthWide', 'lipUpper', 'lipLower', 'mouthBow', 'mouthCorner', 'mouthOpen'];
   const page = (location.pathname.match(/(\w+)-guide/) || [])[1];
   if (!page) return;
-  const headPage = ['head', 'torso', 'eye', 'ear', 'mouth', 'nose'].includes(page);
-  // head and torso also share what is shown or hidden (the other pages have their own parts with the same names)
+  const headPage = ['head', 'asaro', 'torso', 'eye', 'ear', 'mouth', 'nose'].includes(page);
+  // head and torso also share what is shown or hidden; the Asaro page keeps its own show/hide state (its parts differ)
   const parts = id => (page === 'head' || page === 'torso') && id.startsWith('show-');
   const bucket = id => (headPage && HEAD.includes(id)) || parts(id) ? 'shared' : page;
   const controls = () => [...document.querySelectorAll('input[id], select[id]')];
@@ -83,7 +83,7 @@
   for (const type of ['input', 'change', 'click', 'pointerup', 'keyup', 'wheel'])
     addEventListener(type, e => { if (e.isTrusted || type === 'click') save(); });
   if (headPage) addEventListener('click', e => {
-    const link = e.target.closest?.('a[href*="head-guide"], a[href*="torso-guide"], a[href*="eye-guide"], a[href*="ear-guide"], a[href*="mouth-guide"], a[href*="nose-guide"]');
+    const link = e.target.closest?.('a[href*="head-guide"], a[href*="asaro-guide"], a[href*="torso-guide"], a[href*="eye-guide"], a[href*="ear-guide"], a[href*="mouth-guide"], a[href*="nose-guide"]');
     if (!link) return;
     if (lesson()) stopBuilding();
     save(true);                                                       // "this head": send all of it

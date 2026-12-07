@@ -328,6 +328,7 @@ const STEPS = [      // parts added, caption, ellipse axes to show
   [[], 'Anime woman: same ball and brow. Move the lines: eyes lower (0.32 R) and large, nose 0.77 R, mouth 0.97 R, chin higher (1.27 R) and pointed. Grey dashes = realistic.', null, 'animeWoman'],
   [[], 'Anime man: eyes 0.28 R, calm half-lid; nose 0.78 R; mouth 1.02 R; chin 1.42 R, angular. Grey dashes = realistic.', null, 'animeMan'],
   [[], 'All four side by side. Compare eye height and size, jaw width and chin. Drag to turn them together.', null, 'compare'],
+  [[], 'You can build this head now. To go deeper, the Asaro head is a second, realistic head made of flat planes: ball, side cuts, block, planes, then light and shadow.', null, 'asaro'],
 ];
 const GROW = { skull: 2140, side: 1500, brow: 1100, nose: 300, eyes: 200, brows: 200, mouth: 250, ears: 500 };
 let growing = { parts: [], t: 1 }, step = -1, frame = 0, wait = 0, before = null;
@@ -339,11 +340,15 @@ function showStep(n) {
   const as = STEPS[step][3];                    // anime steps change the head and show a clean drawing
   // the build steps use the head, eyes and mouth the user picked; only the anime and compare steps set their own.
   // The guide lines are the realistic proportions, so an anime head is built on the neutral one until its own steps.
-  if (as && as !== 'compare') { $('type').value = as; $('mouthStyle').value = as.startsWith('anime') ? 'line' : 'real'; $('eyeStyle').value = { animeWoman: 'cat', animeMan: 'calm' }[as] || 'real'; }
+  if (as && as !== 'compare' && as !== 'asaro') { $('type').value = as; $('mouthStyle').value = as.startsWith('anime') ? 'line' : 'real'; $('eyeStyle').value = { animeWoman: 'cat', animeMan: 'calm' }[as] || 'real'; }
   else if ($('type').value.startsWith('anime')) $('type').value = 'neutral';
   for (const id of Object.keys(PARTS))
-    $('show-' + id).checked = as ? ['skull', 'brow', 'outline', 'eyes', 'brows', 'mouth'].includes(id) : shown.includes(id);
+    $('show-' + id).checked = as && as !== 'asaro' ? ['skull', 'brow', 'outline', 'eyes', 'brows', 'mouth'].includes(id) : shown.includes(id);
   $('caption').textContent = `Step ${step + 1} of ${STEPS.length}: ${STEPS[step][1]}`;
+  if (as === 'asaro') {                          // last step: link to the Asaro head page
+    const a = document.createElement('a'); a.className = 'button'; a.href = 'asaro-guide.html'; a.textContent = 'Go in depth with Asaro →'; a.style.marginLeft = '10px';
+    $('caption').append(a);
+  }
   const start = performance.now();
   const tick = now => {
     growing = { parts: STEPS[step][0], t: Math.min(1, Math.max(0, (now - start) / 1400)) };
@@ -1152,7 +1157,7 @@ function draw() {
     }
   }
   if (on('mouth')) drawMouth({ g, line, fill, colour: PARTS.mouth[1], depth: q => rot(q, ...ang)[2] });
-  if (before && STEPS[step][3] && STEPS[step][3] !== 'compare') {   // where each head's lines go, against the neutral ones
+  if (before && STEPS[step][3] && STEPS[step][3] !== 'compare' && STEPS[step][3] !== 'asaro') {   // where each head's lines go, against the neutral ones
     const real = [-0.23, -0.7, -0.94, -1.4], mine = type.eyeY ? [type.eyeY, type.noseY, type.mouthY, type.chinY] : [-0.23, -0.7, -0.94, -0.9 - 0.5 * type.chin];
     ['eyes', 'nose', 'mouth', 'chin'].forEach((name, i) => {
       for (const [y, colour, dash] of [[real[i], '#868e96', [10, 10]], [mine[i], '#0b7285', []]]) {

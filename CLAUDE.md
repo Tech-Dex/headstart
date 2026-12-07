@@ -24,6 +24,7 @@ Interactive drawing guides (head, eyes, ears, nose, mouth, torso, body, hand, fo
 | `ui.js` | Builds the page layout by **moving existing controls** into groups (CONFIG per page), plus `SOURCES`. Control ids and events keep working. Head Angle group: `['yaw','up','roll','body','lens']`. |
 | `store.js` | Remembers settings in `localStorage`; stores and restores a view. |
 | `eyes.js`, `ears.js`, `noses.js`, `mouth.js` | Shared feature drawing used by head, torso and the feature guides, so a feature looks the same everywhere. |
+| `asaro-guide.html`, `asaro.js`, `asaro-face.js`, `asaro-mesh.js` | The Asaro head page and its own code (see Asaro head). |
 | `shade.js` | Light and shadow. |
 | `forms.js`, `surface.js`, `lessons.js`, `flat.js`, `gesture.js` | Shared 3D forms, surface drawing, the lesson runner (hair and cloth), flat helpers, body gesture poses (CMU mocap). |
 | `style.css` | Shared look. |
@@ -65,7 +66,17 @@ Ribbon lesson axes: x = red VP, y = green VP (vertical), z = blue VP (depth). Th
 - Realism options sit beside simplified ones: lips (anime, soft, realistic pillow forms), eyebrows (cartoon, semi, hairy), several eye styles, head types (neutral man/woman, anime man/woman with their own proportions and steps).
 - Hidden parts are dotted, the final outline never shows back lines through the front.
 
+## Asaro head (separate page, rebuilt from scratch)
+
+`asaro-guide.html` is its own page (marked Alpha / in development with a notice at the top; the Home and Learn cards say so too) and shares no drawing code with the default head, so `head-guide.html`, `torso-guide.html` and `shade.js` are untouched. "Asaro head" is a link in the top nav of every page. The last step of the head tutorial links to it. Realistic only: no anime types or styles, no hair. Neck, shoulders, neck muscles, collarbone and veins are line drawings (`drawBody` in `asaro-face.js`, the same points as the default head, hidden behind the head through the depth buffer); the Turn the body slider moves them.
+- `asaro-mesh.js`: the model reduced to flat triangles (half stored, 640 vertices; ears, nose, eye sockets and lips kept so they catch light), measured from "Asaro-head" by ivan4akir (CC BY 4.0). Only this reduced shape is kept, never the original mesh (`.planning/asaro-ref/` is gitignored; `.planning/tools/asaro/` has the scripts that made it: `node qem.js <model dir> 640 half.json`, then paste into `asaro-mesh.js`).
+- `asaro.js`: mirrors the mesh, height maps `surfZ(x, y)` (front of the face) and `surfX(y, z)` (side), `contour(y)` (the mesh cut by a level plane), `MIDLINE`, and one raster pass into a depth buffer: light and shadow (`paintShade`), `seen(p, ang)` for hidden lines, `paintOutline`.
+- `asaro-face.js`: every line is a curve read off the model in head units (top y = 1, chin y = -1.4), given in (x, y) on the face or (z, y) on the side and lifted onto the mesh. Eyes, brows, nose, mouth, ears, jaw, centre line, brow line (a level contour), plus lesson lines (ball, side cuts, block, levels, plane corners). Lines are drawn only where `seen()`.
+- A guided lesson (`TOUR`, 25 steps), copied from the default head lesson: it starts from the angle the user set (only tips up to -15 if flat), no step sets an angle, and every guide is drawn in ball units so it follows the angle. Ball with a measuring rod, face point, middle line (the ball equator, the eye line on this head) with long/short axes, tangent at the face point copied through the centre as the ear-to-ear axis with E and E′, centre line, side cuts at S/S′ (3/4 of the way, circle 2/3 of the ball radius) with the h, 2/3 and radius-in-3-parts bars, measured levels, block, levels as rings on the ball at fractions of R (brow +1/3, nose -1/2, mouth -2/3, chin -1 1/8, rounded from measurements), the block, then the plane cut in 10 small steps (`cut: 1..10` in `TOUR`, drawn by the `cutN` block in `drawFace`: level rules, % dots, corner lines, tint, then sockets, nose, mouth and chin each as marks then lines) with % of half-width rules (`PL` in `asaro-face.js`: front plane at 50% then 33% at the chin, sockets 18-75%, nose wings 29%, mouth 46%, chin 34%), names, two and three values, features. Each step sets angle, Show list and values, bolds what is new (`focus`), fades the rest, and ends with an "On paper" sentence. Ball lines (`centre`, `brow`) are smooth; `profile` and `browline` are the same lines on the real mesh. Level heights are measured, not equal steps: keep captions to that. The sources teach Loomis first and use Asaro for planes and value; none gives Asaro-specific proportions, so those come from the model.
+- Edit a feature: change its point list in `asaro-face.js`. Check by screenshot at yaw 0, 30 and 90 against a render of the model.
+
 ## Known gaps and ideas (not started)
+
 
 - Footer notice only on the homepage.
 - Ear and nose guides do not follow the user's custom shapes yet.

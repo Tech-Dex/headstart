@@ -1,6 +1,6 @@
 // Shared page layout for the guides. It only MOVES the existing controls, so their ids and events keep working.
 (() => {
-  const PAGES = [['perspective', 'Perspective'], ['organic', 'Organic'], ['cloth', 'Folds'], ['hair', 'Hair'], ['head', 'Head'], ['eye', 'Eyes'], ['nose', 'Nose'], ['ear', 'Ears'], ['mouth', 'Mouth'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['light', 'Light'], ['colour', 'Colour'], ['composition', 'Composition']];
+  const PAGES = [['perspective', 'Perspective'], ['organic', 'Organic'], ['cloth', 'Folds'], ['hair', 'Hair'], ['head', 'Head'], ['asaro', 'Asaro head'], ['eye', 'Eyes'], ['nose', 'Nose'], ['ear', 'Ears'], ['mouth', 'Mouth'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['light', 'Light'], ['colour', 'Colour'], ['composition', 'Composition']];
   const FACE = ['type', 'hair', 'eyeStyle', 'eyeAct', 'browStyle', 'stance', 'gazeX', 'gazeY', 'open', 'mouthStyle', 'expr'];
   const EYE_SHAPE = ['eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl'];
   const EAR = ['earStyle', 'earSize', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim'];
@@ -58,6 +58,8 @@
       ['Proko: draw the head from any angle', 'https://proko.com/course-lesson/how-to-draw-the-head-from-any-angle'],
       ['Fine Art Tutorials: Loomis method', 'https://finearttutorials.com/guide/loomis-method/'],
       ['Proko: planes and forms of the head', 'https://www.proko.com/course-lesson/planes-and-forms-of-the-head/'],
+      ['Asaro-head 3D model by ivan4akir (CC BY 4.0), measured for Asaro mode', 'https://sketchfab.com/3d-models/asaro-head-27a3328095ca412eaa5dde8a5da9ff3b'],
+      ['John Asaro: planes of the head (Mark Hill class)', 'https://www.skillshare.com/en/classes/drawing-the-skull-and-planes-of-the-head/1072803000'],
       ['Tuts+: anime heads and faces', 'https://design.tutsplus.com/tutorials/how-to-draw-anime-heads-and-faces--cms-31884'],
       ['AnimeOutline: anime heads in different styles', 'https://animeoutline.com/how-to-draw-different-styles-of-anime-heads-faces'],
       ['Domestika: anime face proportions', 'https://www.domestika.org/en/blog/8861-anime-tutorial-face-proportions-for-beginners'],
@@ -118,6 +120,13 @@
       ['Udemy: shading course', 'https://www.udemy.com/course/asfd-shading/'],
     ],
   };
+  SOURCES.asaro = [
+    ['Asaro-head 3D model by ivan4akir (CC BY 4.0): the shape and every measurement', 'https://sketchfab.com/3d-models/asaro-head-27a3328095ca412eaa5dde8a5da9ff3b'],
+    ['Mark Hill: Drawing the Skull and Planes of the Head (Skillshare)', 'https://www.skillshare.com/en/classes/drawing-the-skull-and-planes-of-the-head/1072803000'],
+    ['Sharpened Artist: Planes and Head Construction (ball, middle line, brow line, cut sides)', 'https://sharpenedartist.com/cpblog/portraitseriesl3'],
+    ['Art Atelier: Loomis vs Reilly vs Asaro (planes and light)', 'https://artatelier.app/learn/loomis-vs-reilly-vs-asaro/'],
+    ['Buesken Art: The Asaro Head (two values, then three)', 'https://bueskenart.com/asaro-head/'],
+  ];
   // per page: hint, then control groups as [title, ids]
   const CONFIG = {
     colour: ['Press Play to be taught step by step.', [['Lesson', ['lesson', 'reset']], ['Colour', ['hue', 'sat', 'val', 'warm', 'scheme', 'grey']], ['View', ['save']]]],
@@ -137,6 +146,7 @@
     foot: ['Drag to turn the foot.', [['View', ['yaw', 'pitch', 'roll', 'bend', 'lens', 'left', 'reset', 'save']], ['Light', ['lightAround', 'lightUp', 'values']]]],
     light: ['Light and shadow on simple forms.', [['Form', ['form', 'turn', 'tip', 'tilt', 'upright']], ['Light', ['around', 'height', 'steps']], ['View', ['eye', 'lens', 'lines', 'axes', 'arrow', 'save']]]],
   };
+  CONFIG.asaro = ['Drag the head, or use the sliders. This is the Asaro head, built from flat planes.', [['Angle', ['yaw', 'up', 'roll', 'body']], ['Light', ['lightAround', 'lightUp', 'values']], ['Eyes and brows', ['open', 'gazeX', 'gazeY', 'browLift']], ['Mouth', ['mouthCorner']], ['View', ['reset', 'save']]]];
   const page = PAGES.map(p => p[0]).find(p => location.pathname.includes(p + '-guide'));
   if (!page) return;
   const [hint, groups] = CONFIG[page];
@@ -249,7 +259,7 @@
   // store the view angle, turn away to explore, come back to the reference
   const VIEW = {
     perspective: ['turn', 'tilt', 'orbit', 'pitch', 'eye', 'fov'], organic: ['turn', 'tilt'], cloth: ['turn', 'tilt'], hair: ['turn', 'tilt'], nose: ['turn', 'tilt'],
-    head: ['yaw', 'up', 'roll', 'body'], ear: ['viewTurn', 'viewUp', 'viewTilt'], mouth: ['viewTurn', 'viewUp', 'viewTilt'], eye: ['viewTurn', 'viewUp', 'viewTilt'],
+    head: ['yaw', 'up', 'roll', 'body'], asaro: ['yaw', 'up', 'roll', 'body'], ear: ['viewTurn', 'viewUp', 'viewTilt'], mouth: ['viewTurn', 'viewUp', 'viewTilt'], eye: ['viewTurn', 'viewUp', 'viewTilt'],
     torso: ['body', 'bend', 'lean', 'eye', 'yaw', 'up', 'roll'], body: ['yaw', 'pitch'], hand: ['yaw', 'pitch', 'roll'], foot: ['yaw', 'pitch', 'roll'], light: ['turn', 'tip', 'tilt'],
   }[page];
   if (VIEW) {
@@ -282,7 +292,7 @@
   }
   old.filter(n => n.tagName === 'H3').forEach(n => n.remove());
 
-  if (page === 'head' || page === 'torso') document.body.classList.add('zoomable');
+  if (page === 'head' || page === 'torso' || page === 'asaro') document.body.classList.add('zoomable');
   document.body.prepend(header, el('div', { className: 'layout' }, aside, main));
   document.body.append(zoomBox);
   main.append(el('div', { className: 'card' }, el('b', { textContent: 'Learn more' }),
