@@ -16,7 +16,7 @@ It is not a replacement for a teacher or a full course. It is a free practice ai
 
 ## What is in it
 
-- Guides: perspective, organic forms, clothing folds, hair, head, nose, torso, body, hand, foot, light and shadow, colour, composition
+- Guides: perspective, organic forms, clothing folds, hair, head, nose, torso, body, hand, foot, cartoon animals, light and shadow, colour, composition
 - [Written notes](HOW-TO-DRAW.md)
 - [PhotoCraft templates and brushes](templates/)
 
