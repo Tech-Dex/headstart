@@ -152,6 +152,12 @@ function forms(a, show, fresh) {
       out.push({ ...tube(leg, () => 0.16 * a.s, 1, () => [0, 0, 1], [206, 172, 146], rings('body', [0.5]), [12, 16]), name: 'leg' });
       out.push({ ...ellipsoid(foot, [0.22 * a.s, 0.14 * a.s, 0.34 * a.s], [206, 172, 146], rings('body', [0.5]), [14, 20]), name: 'foot' });
       blockers.push(...sweep(leg, () => 0.15 * a.s, 'body', 5), [foot, 0.17 * a.s, 'body']);
+      // arms: a cylinder from the shoulder, hanging a little out from the pear, with a round hand
+      const shoulder = add(path(0.72), [side * radius(0.72) * 0.85, 0, 0]), hand = add(shoulder, [side * 0.55 * a.s, -0.85 * a.s, 0.1 * a.s]);
+      const arm = t => add(shoulder, mul(sub(hand, shoulder), t));
+      out.push({ ...tube(arm, () => 0.12 * a.s, 1, () => [0, 0, 1], [206, 172, 146], rings('body', [0.5]), [12, 16]), name: 'arm' });
+      out.push({ ...ellipsoid(hand, [0.15 * a.s, 0.15 * a.s, 0.15 * a.s], [206, 172, 146], rings('body', [0.5]), [12, 16]), name: 'hand' });
+      blockers.push(...sweep(arm, () => 0.11 * a.s, 'body', 5), [hand, 0.15 * a.s, 'body']);
     }
   }
   return { shapes: out, blockers };
@@ -260,7 +266,7 @@ const STEPS = [
   ['Eyes go on the eye line, one each side of the centre line, the same distance from it. They sit on the ball, so the far one gets narrower as the head turns. The nose goes on the tip of the snout.', { head: true, centre: true, eyeline: true, snout: true, snoutGuide: true, ears: true, earGuide: true, eyes: true, nose: true }],
   ['Add the body. First one curve, the line of action (blue), from the feet through the body to the head. Then a pear or bean along it, and legs as cylinders with round feet. The more it curves, the more life it has.', { head: true, centre: true, eyeline: true, snout: true, snoutGuide: true, ears: true, earGuide: true, eyes: true, nose: true, body: true, loa: true }],
 ];
-const EXPLAIN = 'A cartoon animal starts as simple forms, as in Preston Blair\'s method: a ball for the head, a smaller form for the snout, ears fixed on the ball, a pear or bean for the body.\n• Front view: the centre line is straight, the eye line is level and the eyes are the same width.\n• Turned: the centre line bends round the ball, the snout moves off it, and the far eye and ear get narrower.\n• Tipped up or down: the eye line curves like a smile or a frown, and the snout swings with it.\n• Sweetness: a bigger head on a smaller body, bigger eyes set a little lower, and a shorter snout. Young animals look like this.\n• Common mistakes: eyes and ears drawn flat on the page instead of on the ball, a snout above the eye line, and a stiff straight body.\nShapes and proportions are simplified cartoon conventions, not animal anatomy.';
+const EXPLAIN = 'A cartoon animal starts as simple forms, as in Preston Blair\'s method: a ball for the head, a smaller form for the snout, ears fixed on the ball, a pear or bean for the body with cylinder arms and legs.\n• Front view: the centre line is straight, the eye line is level and the eyes are the same width.\n• Turned: the centre line bends round the ball, the snout moves off it, and the far eye and ear get narrower.\n• Tipped up or down: the eye line curves like a smile or a frown, and the snout swings with it.\n• Sweetness: a bigger head on a smaller body, bigger eyes set a little lower, and a shorter snout. Young animals look like this.\n• Common mistakes: eyes and ears drawn flat on the page instead of on the ball, a snout above the eye line, and a stiff straight body.\nShapes and proportions are simplified cartoon conventions, not animal anatomy.';
 let step = 0, show = {};
 function draw() {
   const prior = step > 1 ? STEPS[step - 2][1] : {}, fresh = key => !step || (!!show[key] && !prior[key]);
