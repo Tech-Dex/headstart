@@ -30,7 +30,7 @@
   <label><input id="shade" type="checkbox" checked> Light and shadow</label>
   <label>Light from left / right <input id="lightAround" type="range" min="-150" max="150" value="-45"></label>
   <label>Light height <input id="lightUp" type="range" min="-20" max="85" value="45"></label>
-  <label>Values <select id="values"><option value="2">2: light and shadow</option><option value="3">3 values</option><option value="4">4 values</option><option value="5">5 values</option><option value="12">Smooth</option></select></label>
+  <label>Values <select id="values"><option value="2">2: light and shadow</option><option value="3">3 values</option><option value="12">Smooth</option></select></label>
   <label><input id="pbox" type="checkbox"> Perspective box</label>
   <label><input id="vps" type="checkbox"> Lines to vanishing points</label>
   <label>Lens (wider to the right) <input id="lens" type="range" min="0" max="100" value="55"></label>
@@ -55,16 +55,6 @@ const PRESETS = {
 // how high above the middle of the ball (in balls) each kind of ear reaches
 const EAR_REACH = { pointed: size => 0.65 + 0.95 * size, round: size => 0.7 + 0.35 * size, long: size => 0.75 + 1.45 * size, hanging: () => 1 };
 const usePreset = () => { for (const [id, v] of Object.entries(PRESETS[$('preset').value])) $(id).value = v; };
-
-// 4 and 5 values are only offered on this page: tone() is wrapped here, so surface.js and the other guides stay as they are
-const sharedTone = tone;
-tone = (colour, normal) => {
-  const levels = value('values');
-  if (levels !== 4 && levels !== 5) return sharedTone(colour, normal);
-  const lit = Math.max(0, dot(normal, lightFrom())), edges = levels === 4 ? [0.12, 0.4, 0.7] : [0.12, 0.3, 0.55, 0.8];
-  const step = edges.filter(e => lit > e).length / edges.length;
-  return `rgb(${colour.map(c => Math.round(c * (0.55 + 0.45 * step))).join()})`;
-};
 
 // a point on a ball (latitude up from the equator, longitude to the right of the face), and the ways along it
 const onBall = (lat, lon) => [Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)];
@@ -112,9 +102,9 @@ function look(withBody) {
 }
 
 // ---- forms. A shape is { at(u, v), nu, nv, closed, rings, colour } as in organic-guide: u along it, v round it
-// coarse while you drag or slide, finer when you let go (as in the perspective guide). More patches make a smoother edge on the shadow.
+// coarse while you drag or slide, full detail when you let go (as in the perspective guide)
 let rough = false;
-const detail = grid => rough ? grid.map(n => Math.ceil(n / 2)) : grid.map(n => Math.ceil(n * 2));
+const detail = grid => rough ? grid.map(n => Math.ceil(n / 2)) : grid;
 const ellipsoid = (c, [rx, ry, rz], colour, rings = [0.25, 0.5, 0.75], grid = [44, 72]) => ({ nu: detail(grid)[0], nv: detail(grid)[1], closed: true, rings, colour,
   at: (u, v) => { const lat = Math.PI / 2 - u * Math.PI, lon = v * 2 * Math.PI; return add(c, [rx * Math.cos(lat) * Math.sin(lon), ry * Math.sin(lat), rz * Math.cos(lat) * Math.cos(lon)]); } });
 const CAP = 0.14;
