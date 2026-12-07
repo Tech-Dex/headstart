@@ -10,11 +10,13 @@
   <label>Snout shape <select id="snoutShape"><option value="ball">Ball</option><option value="cylinder">Cylinder</option><option value="cone">Cone</option></select></label>
   <label>Snout length <input id="snoutLong" type="range" min="30" max="180" value="70"></label>
   <label>Snout width <input id="snoutWide" type="range" min="60" max="150" value="80"></label>
+  <label>Teeth <select id="teeth"><option value="none">None</option><option value="buck">Buck teeth (rabbit, mouse)</option><option value="fangs">Fangs</option></select></label>
   <label>Ear type <select id="earType"><option value="pointed">Pointed (cat, fox)</option><option value="round">Round (bear, mouse)</option><option value="long">Long (rabbit)</option><option value="hanging">Hanging (dog)</option></select></label>
   <label>Ear size <input id="earSize" type="range" min="50" max="160" value="100"></label>
   <label>Eye size <input id="eyeSize" type="range" min="60" max="160" value="110"></label>
   <label>Distance between the eyes <input id="eyeApart" type="range" min="60" max="150" value="100"></label>
   <label>Legs <select id="legs"><option value="two">Two legs (upright)</option><option value="four">Four legs</option></select></label>
+  <label>Tail <select id="tailType"><option value="none">None</option><option value="puff">Puff (rabbit)</option><option value="stub">Stub (dog, bear)</option><option value="long">Long and thin (cat, mouse)</option><option value="bushy">Bushy (fox)</option></select></label>
   <label>Line of action (curve) <input id="bend" type="range" min="-100" max="100" value="35"></label>
   <label>Turn <input id="turn" type="range" min="-180" max="180" value="30"></label>
   <label>Head down (right) / up (left) <input id="tilt" type="range" min="-70" max="70" value="8"></label>
@@ -43,12 +45,12 @@
 // A cartoon animal from simple forms (Preston Blair's method): a ball for the head, a snout on it, ears on its surface,
 // a pear or bean for the body. The head faces +z. Presets only move the sliders; surface.js draws the forms.
 const PRESETS = {
-  cat: { snoutShape: 'ball', snoutLong: 70, snoutWide: 80, earType: 'pointed', earSize: 100, eyeSize: 110, eyeApart: 100 },
-  dog: { snoutShape: 'cylinder', snoutLong: 100, snoutWide: 90, earType: 'hanging', earSize: 110, eyeSize: 90, eyeApart: 95 },
-  bear: { snoutShape: 'cylinder', snoutLong: 55, snoutWide: 125, earType: 'round', earSize: 85, eyeSize: 65, eyeApart: 115 },
-  rabbit: { snoutShape: 'ball', snoutLong: 60, snoutWide: 85, earType: 'long', earSize: 120, eyeSize: 100, eyeApart: 130 },
-  mouse: { snoutShape: 'cone', snoutLong: 110, snoutWide: 80, earType: 'round', earSize: 150, eyeSize: 75, eyeApart: 80 },
-  fox: { snoutShape: 'cone', snoutLong: 135, snoutWide: 90, earType: 'pointed', earSize: 115, eyeSize: 85, eyeApart: 90 },
+  cat: { snoutShape: 'ball', snoutLong: 70, snoutWide: 80, earType: 'pointed', earSize: 100, eyeSize: 110, eyeApart: 100, tailType: 'long', teeth: 'none' },
+  dog: { snoutShape: 'cylinder', snoutLong: 100, snoutWide: 90, earType: 'hanging', earSize: 110, eyeSize: 90, eyeApart: 95, tailType: 'stub', teeth: 'none' },
+  bear: { snoutShape: 'cylinder', snoutLong: 55, snoutWide: 125, earType: 'round', earSize: 85, eyeSize: 65, eyeApart: 115, tailType: 'stub', teeth: 'none' },
+  rabbit: { snoutShape: 'ball', snoutLong: 60, snoutWide: 85, earType: 'long', earSize: 120, eyeSize: 100, eyeApart: 130, tailType: 'puff', teeth: 'buck' },
+  mouse: { snoutShape: 'cone', snoutLong: 110, snoutWide: 80, earType: 'round', earSize: 150, eyeSize: 75, eyeApart: 80, tailType: 'long', teeth: 'buck' },
+  fox: { snoutShape: 'cone', snoutLong: 135, snoutWide: 90, earType: 'pointed', earSize: 115, eyeSize: 85, eyeApart: 90, tailType: 'bushy', teeth: 'none' },
 };
 // how high above the middle of the ball (in balls) each kind of ear reaches
 const EAR_REACH = { pointed: size => 0.65 + 0.95 * size, round: size => 0.7 + 0.35 * size, long: size => 0.75 + 1.45 * size, hanging: () => 1 };
@@ -72,11 +74,12 @@ function look(withBody) {
   // two legs: hips straight up to the head. Four legs: rump back to the head, which sits ahead of the chest and a little higher
   const D0 = four ? 1.55 * s0 + 0.7 * R0 : 1.25 * s0 + 0.95 * R0, rise0 = 0.3 * s0 + 0.25 * R0;
   const high = four ? rise0 + up0 : up0 + (withBody ? D0 : 0), low = withBody ? (four ? 1.45 : 1.3) * s0 : R0;              // above and below the hips
-  const long0 = four ? D0 + 2.1 * R0 + 0.8 * s0 : 0;                                                            // rump to nose
+  const tail0 = { none: 0, puff: 0.5, stub: 0.6, long: 1.4, bushy: 1.3 }[$('tailType').value];
+  const long0 = four ? D0 + 2.1 * R0 + (0.8 + tail0) * s0 : 0;                                                            // rump to nose
   const fit = Math.min(1.6, 5 / (high + low), four ? 7 / long0 : 9);              // the whole animal, ears and feet too, fills the page
   const R = R0 * fit, s = s0 * fit, D = D0 * fit, rise = rise0 * fit;             // D: hips to the middle of the head
   // keep what is shown round the middle of the page
-  const hips = four ? [0, -(high - low) * fit / 2, -(D0 + 2.1 * R0 - 0.8 * s0) * fit / 2]
+  const hips = four ? [0, -(high - low) * fit / 2, -(D0 + 2.1 * R0 - (0.8 + tail0) * s0) * fit / 2]
     : withBody ? [0, -(D + (up0 - low) * fit) / 2, 0] : [0, -(up0 - R0) * fit / 2 - D, 0];
   const head = add(hips, four ? [0, rise, D] : [0, D, 0]);
   const bend = value('bend') / 100;
@@ -92,7 +95,9 @@ function look(withBody) {
   const snoutLat = eyeLat - Math.asin(Math.min(1, r0 / R)) - rad(6), dir = onBall(snoutLat, 0);     // its top edge stays just under the eye line
   const len = R * (shape === 'ball' ? 0.32 * long : shape === 'cone' ? 0.95 * long : 0.75 * long);
   const base = add(head, mul(dir, R * 0.75)), tip = add(base, mul(dir, len));
-  return { cute, R, s, D, hips, head, bend, four, axis, loa: four ? [-0.5 * s / D, 1] : [-1.3 * s / D, 1 + 0.9 * R / D], eyeLat, eyeLon, eyeW: 0.1 * eyeSize, eyeH: 0.14 * eyeSize,
+  const tt = shape === 'cone' ? 0.85 : 1, rr = Math.max(r0 + (r1 - r0) * tt, 0.09 * R);          // teeth hang from the front of the snout
+  const mouth = add(add(base, mul(dir, len * tt)), mul(dir, shape === 'cone' ? 0.3 * rr : 0.8 * r1));
+  return { cute, R, s, D, hips, head, bend, four, axis, mouth, rr, up: north(snoutLat, 0), loa: four ? [-0.5 * s / D, 1] : [-1.3 * s / D, 1 + 0.9 * R / D], eyeLat, eyeLon, eyeW: 0.1 * eyeSize, eyeH: 0.14 * eyeSize,
     snoutLat, dir, r0, r1, base, tip, nose: { c: add(tip, mul(dir, r1 * 0.85)), r: Math.max(0.05 * R, 0.36 * r1) * (shape === 'cone' ? 1.4 : 1) } };
 }
 
@@ -154,6 +159,12 @@ function forms(a, show, fresh) {
     out.push({ ...tube(path, radius, 1, () => [0, 1, 0], [238, 208, 182], rings('snout', [0.3, 0.5, 0.7])), name: 'snout' });
     blockers.push(...sweep(path, radius, 'snout'));
   }
+  if (show.nose && $('teeth').value !== 'none') for (const side of [-1, 1]) {                 // two teeth, in front of the lower lip
+    const buck = $('teeth').value === 'buck', x = [side * (buck ? 0.24 : 0.75) * a.rr, 0, 0];
+    const top = sub(add(a.mouth, x), mul(a.up, (buck ? 0.5 : 0.55) * a.rr)), bottom = sub(top, mul(a.up, (buck ? 0.75 : 0.8) * a.rr));
+    const tooth = t => add(top, mul(sub(bottom, top), t));
+    out.push({ ...tube(tooth, t => a.rr * (buck ? 0.2 : 0.17 * (1 - t) + 0.01 * t), buck ? 0.45 : 0.7, () => a.dir, [250, 246, 236], [], [10, 12]), name: 'tooth' });
+  }
   if (show.ears) for (const side of [-1, 1]) {
     const ear = earOf(a, side);
     out.push({ ...ear.shape, rings: rings('ears', ear.shape.rings), name: 'ear' }); blockers.push(...ear.blockers);
@@ -184,6 +195,19 @@ function forms(a, show, fresh) {
         limb(shoulder, hand, 0.12, 'arm');
         round(hand, [0.15, 0.15, 0.15], 'hand');
       }
+    }
+  }
+  if (show.body && $('tailType').value !== 'none') {                                            // behind the rump, curling up
+    const type = $('tailType').value, rump = a.axis(0), up = a.four ? 0.1 : -0.25, root = add(rump, [0, up * a.s, -0.6 * a.s]), colour = [226, 190, 160];
+    if (type === 'puff') {
+      const c = add(root, [0, 0.05 * a.s, -0.2 * a.s]);
+      out.push({ ...ellipsoid(c, [0.3 * a.s, 0.3 * a.s, 0.3 * a.s], colour, rings('body', [0.5]), [16, 24]), name: 'tail' }); blockers.push([c, 0.28 * a.s, 'body']);
+    } else {
+      const [length, curl, radius] = { stub: [0.55, 0.3, t => a.s * (0.15 - 0.05 * t)], long: [1.6, 0.9, () => 0.09 * a.s],
+        bushy: [1.5, 0.8, t => a.s * (0.15 + 0.17 * Math.sin(Math.PI * Math.min(1, t * 1.1)))] }[type];
+      const path = t => add(root, [0, length * curl * a.s * t * t, -length * a.s * t * 0.9]);
+      out.push({ ...tube(path, radius, 1, () => [1, 0, 0], colour, rings('body', [0.5]), [20, 16]), name: 'tail' });
+      blockers.push(...sweep(path, t => radius(t) * 0.9, 'body', 6));
     }
   }
   return { shapes: out, blockers };
@@ -326,7 +350,7 @@ $('start').onclick = () => { step = 1; draw(); };
 $('next').onclick = () => { step = Math.min(STEPS.length, step + 1); draw(); };
 $('back').onclick = () => { step = Math.max(1, step - 1); draw(); };
 $('stop').onclick = () => { step = 0; draw(); };
-for (const id of ['legs', 'cute', 'snoutShape', 'snoutLong', 'snoutWide', 'earType', 'earSize', 'eyeSize', 'eyeApart', 'bend', 'turn', 'tilt', 'centre', 'eyeline', 'place', 'bodyOn', 'loa', 'contours', 'through', 'shade', 'lightAround', 'lightUp', 'values', 'pbox', 'vps', 'lens', 'pull']) $(id).oninput = draw;
+for (const id of ['teeth', 'tailType', 'legs', 'cute', 'snoutShape', 'snoutLong', 'snoutWide', 'earType', 'earSize', 'eyeSize', 'eyeApart', 'bend', 'turn', 'tilt', 'centre', 'eyeline', 'place', 'bodyOn', 'loa', 'contours', 'through', 'shade', 'lightAround', 'lightUp', 'values', 'pbox', 'vps', 'lens', 'pull']) $(id).oninput = draw;
 let drag = null, waiting = false;
 cv.style.touchAction = 'none';
 cv.onpointerdown = e => { rough = true; drag = { x: e.clientX, y: e.clientY, turn: value('turn'), tilt: value('tilt') }; cv.setPointerCapture(e.pointerId); };
