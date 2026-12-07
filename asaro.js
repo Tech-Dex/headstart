@@ -146,9 +146,13 @@ function seenAt(q, tol = 0.03) {                                  // q: a point 
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) best = Math.max(best, buf.depth[(y + dy) * buf.W + x + dx]);
   return q[2] >= best - tol;
 }
+function onHead(p, ang) {                                          // is there any of the head under this point? (so a line does not run out into the air)
+  const q = rot(p, ...ang), x = Math.round((buf.cx + RS * q[0]) * buf.S), y = Math.round((CY - RS * q[1]) * buf.S);
+  return x >= 0 && y >= 0 && x < buf.W && y < buf.H && buf.depth[y * buf.W + x] > -1e8;
+}
 function seen(p, ang, tol = 0.03) { return seenAt(rot(p, ...ang), tol); }
 function paintShade(g, cw, ch, light, steps, rough) {
-  const { W, H, depth, normal } = buf, levels = steps === 2 ? [0.25] : steps === 3 ? [0.17, 0.62] : [...Array(10).keys()].map(t => 0.06 + 0.84 * t);
+  const { W, H, depth, normal } = buf, levels = steps === 2 ? [0.25] : steps === 3 ? [0.17, 0.62] : [...Array(10).keys()].map(t => 0.04 + 0.09 * t);
   const image = new ImageData(W, H);
   for (let i = 0; i < W * H; i++) {
     if (depth[i] === -1e9) continue;

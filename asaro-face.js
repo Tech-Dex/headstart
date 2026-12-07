@@ -71,6 +71,7 @@ const PL = {                                                   // the plane bloc
   mouth: [[-0.4, -0.74], [0.4, -0.74], [0.4, -1.0], [-0.4, -1.0], [-0.4, -0.74]],                                // the mouth block
   chin: [[-0.3, -1.06], [0.3, -1.06], [0.27, -1.36], [-0.27, -1.36], [-0.3, -1.06]],                              // the chin block
 };
+const PLANE_EDGES = [[[0.315,-0.891,1.063],[0.174,-1.317,1.04]],[[0.264,-0.524,1.048],[0.194,-0.163,0.993]],[[0.221,-0.537,1.123],[0.051,-0.453,1.36]],[[0.092,-0.461,1.298],[0.056,-0.045,1.162]],[[0.639,0.066,0.872],[0.249,0.226,1.134]],[[0.714,-0.106,0.69],[0.213,-0.157,0.941]],[[0.015,-0.751,1.243],[0.294,-0.806,1.104]],[[0.722,-0.28,0.733],[0.319,-0.829,1.096]],[[0.731,-0.283,0.73],[0.735,-0.939,0.15]],[[0.178,-1.362,1.004],[0.767,-0.938,0.224]],[[0.002,-0.854,1.149],[0.324,-0.833,1.069]],[[0.636,0.667,0.46],[0.68,0.088,0.818]],[[0.215,0.706,0.835],[0.252,0.2,1.15]],[[0.262,0.725,0.774],[0.667,0.626,0.37]],[[0.802,0.662,-0.424],[0.662,0.629,0.359]],[[0.409,0.98,-0.523],[0.778,0.674,-0.387]],[[0.334,0.941,0.06],[0.262,0.725,0.774]],[[0.173,-0.109,0.979],[0.103,-0.031,1.114],[0.307,0.136,1.113]],[[0.652,-0.979,0.015],[0.233,-1.334,0.504]]];   // borders between the big planes, measured on the full model (.planning/tools/asaro/planes2.js), right side, (x, y, z) in head units
 const PLANES = [['forehead', 0, 0.62], ['brow ridge', 0.3, 0.17], ['eye socket', 0.4, -0.11], ['nose bridge', 0, -0.2], ['nose side', 0.13, -0.42], ['cheekbone', 0.55, -0.4], ['temple', 0.7, 0.4], ['mouth', 0, -0.865], ['chin', 0, -1.25], ['jaw', 0.62, -0.9]];   // name, x, y of a point on each plane
 const JAW = [[0.87, -0.1, 0], [0.76, -0.9, 0.09], [0.32, -1.3, 0.66], [0, -1.38, 0.79]];   // cheek, jaw corner, side of the chin, middle of the chin (x, y, z)
 
@@ -194,12 +195,19 @@ function drawFace(g, ang, cw, { on, colour, setting, focus = [], axes: axesOf = 
     label([-w, bottom, back], [-w, bottom, front], 'depth 95%');
     label([-w, bottom, front], [w, bottom, front], 'width 73%');
   }
-  if (show('creases')) {                                          // edges where neighbouring planes bend by more than 24 degrees
-    g.strokeStyle = colour('creases'); g.lineWidth = 2;
-    for (const [a, b, na, nb] of creases()) {
-      if (rot(na, ...ang)[2] <= 0 && rot(nb, ...ang)[2] <= 0) continue;
-      g.beginPath(); g.moveTo(...P(a)); g.lineTo(...P(b)); g.stroke();
+  if (show('creases')) {                                          // the main plane edges, drawn by hand from the model: a plane changes direction at each of these lines
+    g.globalAlpha = fade(); const col = colour('creases');
+    const lift = ([x, y, z], s) => { const q = [x * 0.6, y + 0.12, z], l = Math.hypot(...q) || 1; return [s * (x + 0.04 * q[0] / l), y + 0.04 * q[1] / l, z + 0.04 * q[2] / l]; };   // a little off the surface, along the way it faces
+    g.strokeStyle = col; g.lineWidth = 4; g.setLineDash([]);
+    for (const s of [-1, 1]) for (const l of PLANE_EDGES) {            // each border is a few points: walk along it, draw where the head is in front
+      g.beginPath(); let pen = false;
+      for (let i = 1; i < l.length; i++) for (let k = (i === 1 ? 0 : 1); k <= 12; k++) {
+        const p = lift(l[i - 1].map((v, j) => v + (l[i][j] - v) * k / 12), s);
+        if (!onHead(p, ang) || !seen(p, ang, 0.07)) { pen = false; continue; } g[pen ? 'lineTo' : 'moveTo'](...P(p)); pen = true;
+      }
+      g.stroke();
     }
+    g.globalAlpha = 1;
   }
   // (the levels are drawn after ballLine is defined)
   const ballLine = (pts, col, width) => {                     // a construction line on the ball: solid in front, dashed behind
@@ -309,6 +317,16 @@ function drawFace(g, ang, cw, { on, colour, setting, focus = [], axes: axesOf = 
     for (const [n, y] of Object.entries(RY)) { gs(1, [[-BOX.w, y], [BOX.w, y]], '#495057', 3, [10, 6]); }
     const vs = rot([1, 0, 0], ...ang)[2] >= 0 ? 1 : -1;
     for (const [n, y] of Object.entries(RY)) { const p = [vs * 0.78, y, surfZ(vs * 0.78, y) + 0.08], nm = n === 'eye' ? 'eye line' : n; if (cutN >= 1 && seen(p, ang)) { const [px, py] = P(p); g.globalAlpha = A(1); g.font = 'bold 22px system-ui'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeText(nm, px, py - 16); g.fillStyle = '#212529'; g.fillText(nm, px, py - 16); g.textAlign = 'start'; g.globalAlpha = 1; } }
+    const sideAt = y => { for (let z = 1.25; z > -0.6; z -= 0.02) { const x = surfX(y, z); if (Number.isFinite(x) && x >= BOX.w) return z; } return null; };   // the front-most point of the head at level y that reaches 100% of the half width
+    if (cutN >= 2) both(s => {                                      // the side of the block: a dotted line on the head itself where it is as wide as the block, 100%
+      g.globalAlpha = A(2); g.strokeStyle = '#212529'; g.lineWidth = 3.5; g.setLineDash([2, 6]); g.beginPath(); let pen = false, top = null;
+      const ys = [...Array(76).keys()].map(k => 0.95 - k * 0.03), zs = ys.map(sideAt);
+      const zsm = zs.map((z, i) => { if (z === null) return null; const w = zs.slice(Math.max(0, i - 4), i + 5).filter(v => v !== null); return w.reduce((a, c) => a + c, 0) / w.length; });   // averaged along the line, so it runs smooth
+      for (let i = 0; i < ys.length; i++) { const y = ys[i], z = zsm[i]; if (z === null) { pen = false; continue; } const p = [s * (BOX.w + 0.02), y, z]; if (!seen(p, ang, 0.07)) { pen = false; continue; } top ||= p; g[pen ? 'lineTo' : 'moveTo'](...P(p)); pen = true; }
+      g.stroke(); g.setLineDash([]);
+      if (top) { const [tx, ty] = P(top); g.font = 'bold 22px system-ui'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#212529'; g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeText('100%', tx, ty - 16); g.fillText('100%', tx, ty - 16); g.textAlign = 'start'; }
+      g.globalAlpha = 1;
+    });
     both(s => { for (const [y, x] of [[RY.brow, 0.44], [RY.eye, 0.44], [RY.nose, 0.44], [RY.mouth, 0.44], [RY.chin, 0.29]]) txt(2, pc(x), s * x, y, s * 10 - (s < 0 ? 44 : 0)); });
     both(s => { gs(3, mirrorX(PL.side, s), '#e8590c', 5); });
     gf(4, [...PL.side, ...mirrorX(PL.side, -1).reverse()], '#1c7ed6', 0.18); both(s => gf(4, mirrorX([[0.44, 0.95], [0.44, -0.9], [0.29, -1.36], [0.4, -1.3], [0.8, -1.0], [0.8, 0.9]], s), '#e8590c', 0.2));
@@ -319,6 +337,34 @@ function drawFace(g, ang, cw, { on, colour, setting, focus = [], axes: axesOf = 
     both(s => gs(8, mirrorX(PL.nose, s), '#f08c00', 4)); gs(8, PL.nosebase, '#f08c00', 4); gf(8, [[0.1, 0.02], [0.25, -0.62], [-0.25, -0.62], [-0.1, 0.02]], '#f08c00', 0.25);
     both(s => { txt(9, pc(0.4), s * 0.4, RY.mouth, s * 10 - (s < 0 ? 44 : 0)); gs(9, [[s * 0.4, -0.74], [s * 0.4, -1.0]], '#d6336c', 2, [6, 6]); txt(9, pc(0.3), s * 0.3, RY.chin, s * 10 - (s < 0 ? 44 : 0)); gs(9, [[s * 0.3, -1.06], [s * 0.27, -1.36]], '#8855cc', 2, [6, 6]); });
     gs(10, PL.mouth, '#d6336c', 4); gs(10, PL.chin, '#8855cc', 4); gf(10, PL.mouth, '#d6336c', 0.22); gf(10, PL.chin, '#8855cc', 0.22);
+    if (rot([0, 0, 1], ...ang)[2] < 0.85) {                         // turned: a flat front view beside the head, so the measuring can be read straight off
+      const bw = 250, bh = 340, bx = 8, by = 60, sc = 96, ox = bx + bw / 2, oy = by + 46;
+      const X = x => ox + sc * x, Y = y => oy + sc * (1 - y);
+      g.save(); g.fillStyle = 'rgba(255,255,255,0.94)'; g.strokeStyle = '#adb5bd'; g.lineWidth = 2; g.fillRect(bx, by, bw, bh); g.strokeRect(bx, by, bw, bh);
+      g.fillStyle = '#212529'; g.font = 'bold 17px system-ui'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText('Front view: measure here', bx + bw / 2, by + 22); g.textAlign = 'start';
+      const line = (pts, col, w, dash = []) => { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash); g.beginPath(); pts.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](X(x), Y(y))); g.stroke(); g.setLineDash([]); };
+      const poly = (pts, col, a) => { g.globalAlpha = a; g.fillStyle = col; g.beginPath(); pts.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](X(x), Y(y))); g.closePath(); g.fill(); g.globalAlpha = 1; };
+      const wid = y => { let m = 0; for (let z = 1.3; z > -1; z -= 0.05) { const x = surfX(y, z); if (Number.isFinite(x)) m = Math.max(m, Math.min(x, 0.9)); } return m; };
+      const ys = [...Array(48).keys()].map(k => 0.99 - k * 0.05), half = ys.map(wid);
+      const out = [...ys.map((y, k) => [half[k], y]), ...ys.map((y, k) => [-half[k], y]).reverse()];
+      line([...out, out[0]], '#1098ad', 3); line([[0, 1], [0, -1.36]], colour('centre'), 3);
+      const S = (st, a) => st <= cutN ? (st < cutN ? 0.5 : 1) : 0;
+      const mid = (st, x1, x2, ...r) => { };
+      for (const [n, y] of Object.entries(RY)) { g.globalAlpha = S(1) ; if (g.globalAlpha) { line([[-BOX.w, y], [BOX.w, y]], '#495057', 2, [8, 5]); } g.globalAlpha = 1; }
+      if (cutN >= 2) { g.globalAlpha = S(2); for (const s of [-1, 1]) line([[s * BOX.w, 0.95], [s * BOX.w, -1.3]], '#212529', 2.5, [2, 5]); g.fillStyle = '#212529'; g.font = 'bold 16px system-ui'; g.fillText('100%', X(BOX.w) - 22, Y(0.95) - 10); g.fillText('100%', X(-BOX.w) - 14, Y(0.95) - 10);
+        for (const [y, x] of [[RY.brow, 0.44], [RY.eye, 0.44], [RY.nose, 0.44], [RY.mouth, 0.44], [RY.chin, 0.29]]) for (const s of [-1, 1]) { g.beginPath(); g.arc(X(s * x), Y(y), 4, 0, 2 * Math.PI); g.fill(); if (s > 0 && cutN === 2) g.fillText(pc(x), X(x) - 38, Y(y) - 8); } g.globalAlpha = 1; }
+      for (const s of [-1, 1]) {
+        if (cutN >= 4) { g.globalAlpha = 1; poly(mirrorX(PL.side, s).concat([[s * 0.8, -1.0], [s * 0.8, 0.9]]), '#e8590c', 0.2); }
+        if (cutN >= 3) line(mirrorX(PL.side, s), '#e8590c', 4);
+        if (cutN >= 6) { line(mirrorX(PL.socket, s), '#1c7ed6', 3); poly(mirrorX(PL.socket, s), '#1c7ed6', 0.22); }
+        if (cutN >= 8) line(mirrorX(PL.nose, s), '#f08c00', 3);
+      }
+      if (cutN >= 4) poly([...PL.side, ...mirrorX(PL.side, -1).reverse()], '#1c7ed6', 0.15);
+      if (cutN >= 6) line(PL.browline, '#1c7ed6', 3);
+      if (cutN >= 8) { line(PL.nosebase, '#f08c00', 3); poly([[0.1, 0.02], [0.25, -0.62], [-0.25, -0.62], [-0.1, 0.02]], '#f08c00', 0.25); }
+      if (cutN >= 10) { line(PL.mouth, '#d6336c', 3); line(PL.chin, '#8855cc', 3); poly(PL.mouth, '#d6336c', 0.22); poly(PL.chin, '#8855cc', 0.22); }
+      g.restore();
+    }
   }
   const front = [...PL.side, ...mirrorX(PL.side, -1).reverse()], sideP = s => mirrorX([...PL.side.slice(0, 2).map(([x, y]) => [x, y]), [0.29, -1.36], [0.4, -1.3], [0.8, -1.0], [0.8, 0.9], [0.44, 0.9]], s);
   lines('pl_side', [-1, 1].map(s => mirrorX(PL.side, s)), [[BROW_Y, [0.44, BOX.w]], [-0.865, [0.44]], [-1.2, [0.29]]], [[front, '#1c7ed6', 0.18], [sideP(1), '#e8590c', 0.2], [sideP(-1), '#e8590c', 0.2]], null);
@@ -382,7 +428,6 @@ function drawFace(g, ang, cw, { on, colour, setting, focus = [], axes: axesOf = 
   }
 }
 
-let creaseCache = null;
 // ---- neck, shoulders, neck muscles, bones and veins: the same drawing rules as the default head (points marked H follow the head, T the body),
 // in head units (top of head 1, chin -1.4). Head points are hidden where the Asaro head is in front of them.
 function drawBody(g, ang, torso, cw, { on, colour }) {
@@ -465,18 +510,3 @@ function drawBody(g, ang, torso, cw, { on, colour }) {
   }
 }
 
-function creases() {                                          // [point a, point b, normal, normal] for every sharp edge of the mesh, found once
-  if (creaseCache) return creaseCache;
-  const id = new Map(), edges = new Map();
-  const ix = v => { if (!id.has(v)) id.set(v, id.size); return id.get(v); };
-  for (let k = 0; k < TRIS.length; k++) {
-    const t = TRIS[k], n = NORMALS[k];
-    for (let i = 0; i < 3; i++) {
-      const a = ix(t[i]), b = ix(t[(i + 1) % 3]), k = a < b ? a + ',' + b : b + ',' + a;
-      if (!edges.has(k)) edges.set(k, { p: [t[i], t[(i + 1) % 3]], n: [] });
-      edges.get(k).n.push(n);
-    }
-  }
-  creaseCache = [...edges.values()].filter(e => e.n.length === 2 && e.n[0].reduce((s, v, i) => s + v * e.n[1][i], 0) < Math.cos(rad(24))).map(e => [e.p[0], e.p[1], e.n[0], e.n[1]]);
-  return creaseCache;
-}
