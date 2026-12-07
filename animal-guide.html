@@ -10,7 +10,7 @@
   <label>Snout shape <select id="snoutShape"><option value="ball">Ball</option><option value="cylinder">Cylinder</option><option value="cone">Cone</option></select></label>
   <label>Snout length <input id="snoutLong" type="range" min="30" max="180" value="70"></label>
   <label>Snout width <input id="snoutWide" type="range" min="60" max="150" value="80"></label>
-  <label>Teeth <select id="teeth"><option value="none">None</option><option value="buck">Buck teeth (rabbit, mouse)</option><option value="fangs">Fangs</option></select></label>
+  <label>Teeth <select id="teeth"><option value="none">None</option><option value="buck">Buck teeth (rabbit, mouse)</option></select></label>
   <label>Ear type <select id="earType"><option value="pointed">Pointed (cat, fox)</option><option value="round">Round (bear, mouse)</option><option value="long">Long (rabbit)</option><option value="hanging">Hanging (dog)</option></select></label>
   <label>Ear size <input id="earSize" type="range" min="50" max="160" value="100"></label>
   <label>Eye size <input id="eyeSize" type="range" min="60" max="160" value="110"></label>
@@ -160,10 +160,10 @@ function forms(a, show, fresh) {
     blockers.push(...sweep(path, radius, 'snout'));
   }
   if (show.nose && $('teeth').value !== 'none') for (const side of [-1, 1]) {                 // two teeth, in front of the lower lip
-    const buck = $('teeth').value === 'buck', x = [side * (buck ? 0.24 : 0.75) * a.rr, 0, 0];
-    const top = sub(add(a.mouth, x), mul(a.up, (buck ? 0.5 : 0.55) * a.rr)), bottom = sub(top, mul(a.up, (buck ? 0.75 : 0.8) * a.rr));
+    const x = [side * 0.24 * a.rr, 0, 0];
+    const top = sub(add(a.mouth, x), mul(a.up, 0.5 * a.rr)), bottom = sub(top, mul(a.up, 0.75 * a.rr));
     const tooth = t => add(top, mul(sub(bottom, top), t));
-    out.push({ ...tube(tooth, t => a.rr * (buck ? 0.2 : 0.17 * (1 - t) + 0.01 * t), buck ? 0.45 : 0.7, () => a.dir, [250, 246, 236], [], [10, 12]), name: 'tooth' });
+    out.push({ ...tube(tooth, () => 0.2 * a.rr, 0.45, () => a.dir, [250, 246, 236], [], [10, 12]), name: 'tooth' });
   }
   if (show.ears) for (const side of [-1, 1]) {
     const ear = earOf(a, side);
