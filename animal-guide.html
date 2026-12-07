@@ -17,7 +17,9 @@
   <label>Distance between the eyes <input id="eyeApart" type="range" min="60" max="150" value="100"></label>
   <label>Legs <select id="legs"><option value="two">Two legs (upright)</option><option value="four">Four legs</option></select></label>
   <label>Tail <select id="tailType"><option value="none">None</option><option value="puff">Puff (rabbit)</option><option value="stub">Stub (dog, bear)</option><option value="long" selected>Long and thin (cat, mouse)</option><option value="bushy">Bushy (fox)</option></select></label>
-  <label>Line of action (curve) <input id="bend" type="range" min="-100" max="100" value="35"></label>
+  <label>Curve of the line of action <input id="curve" type="range" min="-100" max="100" value="30"></label>
+  <label>Shape of the line <select id="curveKind"><option value="c">C curve</option><option value="s">S curve</option></select></label>
+  <label>Lean (back / forward) <input id="lean" type="range" min="-100" max="100" value="0"></label>
   <label>Turn <input id="turn" type="range" min="-180" max="180" value="30"></label>
   <label>Head down (right) / up (left) <input id="tilt" type="range" min="-70" max="70" value="8"></label>
   <label><input id="centre" type="checkbox" checked> Centre line</label>
@@ -43,7 +45,7 @@
 <script src="surface.js"></script>
 <script>
 // A cartoon animal from simple forms (Preston Blair's method): a ball for the head, a snout on it, ears on its surface,
-// a pear or bean for the body. The head faces +z. Presets only move the sliders; surface.js draws the forms.
+// a pear (two legs) or a barrel (four legs) for the body. The head faces +z. Presets only move the sliders; surface.js draws the forms.
 const PRESETS = {
   cat: { snoutShape: 'ball', snoutLong: 70, snoutWide: 80, earType: 'pointed', earSize: 100, eyeSize: 110, eyeApart: 100, tailType: 'long', teeth: 'none' },
   dog: { snoutShape: 'cylinder', snoutLong: 100, snoutWide: 90, earType: 'hanging', earSize: 110, eyeSize: 90, eyeApart: 95, tailType: 'stub', teeth: 'none' },
@@ -54,7 +56,17 @@ const PRESETS = {
 };
 // how high above the middle of the ball (in balls) each kind of ear reaches
 const EAR_REACH = { pointed: size => 0.65 + 0.95 * size, round: size => 0.7 + 0.35 * size, long: size => 0.75 + 1.45 * size, hanging: () => 1 };
-const usePreset = () => { for (const [id, v] of Object.entries(PRESETS[$('preset').value])) $(id).value = v; };
+// a preset and Reset both start from the same calm, light C curve, standing straight
+const POSE = { curve: 30, curveKind: 'c', lean: 0 };
+const usePreset = () => { for (const [id, v] of Object.entries({ ...PRESETS[$('preset').value], ...POSE })) $(id).value = v; };
+// this page once had one slider, 'bend', for the curve: an old saved value becomes the curve (store.js restores it below)
+try {
+  const saved = JSON.parse(localStorage.getItem('headstart'));
+  if (saved?.animal && saved.animal.bend !== undefined) {
+    if (saved.animal.curve === undefined) saved.animal.curve = saved.animal.bend;
+    delete saved.animal.bend; localStorage.setItem('headstart', JSON.stringify(saved));
+  }
+} catch { /* nothing saved, or storage blocked */ }
 
 // a point on a ball (latitude up from the equator, longitude to the right of the face), and the ways along it
 const onBall = (lat, lon) => [Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)];
@@ -71,28 +83,47 @@ function look(withBody) {
   const cute = value('cute') / 100, size = value('earSize') / 100, type = $('earType').value;
   const R0 = 1 + 0.4 * cute, s0 = 1 - 0.3 * cute;                                 // sweeter: a bigger head on a smaller body
   const up0 = R0 * Math.max(1, EAR_REACH[type](size)), four = withBody && $('legs').value === 'four';
-  // two legs: hips straight up to the head. Four legs: the body runs back to front, and a short neck lifts the head up and ahead of the chest
-  // the head's lowest point just dips into the top of the chest, and the neck climbs at about 58 degrees, so its length follows the head and chest sizes
-  const Lb0 = 1.7 * s0, rise0 = four ? 0.8 * s0 + 0.88 * R0 : 0, D0 = four ? Lb0 + 0.62 * rise0 : 1.25 * s0 + 0.95 * R0;
-  const high = four ? rise0 + up0 : up0 + (withBody ? D0 : 0), low = withBody ? (four ? 1.45 : 1.3) * s0 : R0;              // above and below the hips
   const tail0 = { none: 0, puff: 0.5, stub: 0.6, long: 1.4, bushy: 1.3 }[$('tailType').value];
-  const long0 = four ? D0 + 2.1 * R0 + (0.8 + tail0) * s0 : 0;                                                            // rump to nose
-  const fit = Math.min(1.6, 5 / (high + low), four ? 7 / long0 : 9);              // the whole animal, ears and feet too, fills the page
-  const R = R0 * fit, s = s0 * fit, D = D0 * fit, rise = rise0 * fit;             // D: hips to the middle of the head
-  // keep what is shown round the middle of the page
-  const hips = four ? [0, -(high - low) * fit / 2, -(D0 + 2.1 * R0 - (0.8 + tail0) * s0) * fit / 2]
-    : withBody ? [0, -(D + (up0 - low) * fit) / 2, 0] : [0, -(up0 - R0) * fit / 2 - D, 0];
-  const head = add(hips, four ? [0, rise, D] : [0, D, 0]);
-  const bend = value('bend') / 100;
-  // the line of action: tau 0 at the hips, 1 at the middle of the head
-  // four legs: first along the body to the end of the chest (tau up to tauB), then up the neck to the head
-  const Lb = Lb0 * fit, chest = add(hips, [0, 0, Lb]), neckLen = Math.hypot(...sub(head, chest)), tauB = Lb / (Lb + neckLen);
-  const axis = tau => {
-    const c = Math.min(1, Math.max(0, tau));
-    if (!four) return add(hips, [0, D * tau, bend * 0.6 * s * Math.sin(Math.PI * c)]);
-    if (tau > tauB) return add(chest, mul(sub(head, chest), (tau - tauB) / (1 - tauB)));
-    return add(hips, [0, bend * 0.5 * s * Math.sin(Math.PI * Math.min(1, Math.max(0, tau / tauB))), Lb * tau / tauB]);
+  // ---- the line of action: ONE smooth curve, and the whole pose is built along it. It is drawn like a pen walking:
+  // the direction w (from straight up, turning towards the way the animal faces) changes smoothly with the distance walked.
+  // Two legs: from the floor between the feet, through the hips and body, to the head. Four legs: from the root of the tail,
+  // along the back and up the neck, to the head. Either way it goes a little past the middle of the head.
+  const amount = withBody ? value('curve') / 100 : 0, lean = withBody ? value('lean') / 100 : 0;
+  const bow = u => $('curveKind').value === 's' ? 1.5 * Math.cos(2 * Math.PI * u) : 1 - 2 * u;       // C: one bend. S: a bend, then a bend back
+  const Lb0 = 1.7 * s0, rise0 = four ? 0.8 * s0 + 0.88 * R0 : 0, neck0 = 1.25 * rise0;                // body length, and the length of the neck
+  const D0 = 1.25 * s0 + 0.95 * R0, hip0 = 1.3 * s0;                                                  // two legs: hips to the head, floor to the hips
+  const Lh = four ? Lb0 + neck0 : hip0 + D0, total = Lh + 0.9 * R0;                                   // length to the middle of the head, and in all
+  const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  const heading = d => {
+    const u = Math.min(1, d / Lh);
+    // four legs: along the back, then up the neck at about 58 degrees, eased in so there is no corner
+    return four ? Math.PI / 2 - rad(58) * smooth((d - Lb0 + 0.5 * s0) / (0.5 * s0 + 0.55 * neck0)) - 0.5 * amount * bow(u) : 0.8 * amount * bow(u);
   };
+  const N = 320, step0 = total / N, walk = [[0, 0, 0]];
+  for (let i = 0; i < N; i++) { const w = heading((i + 0.5) * step0), [, y, z] = walk[i]; walk.push([0, y + step0 * Math.cos(w), z + step0 * Math.sin(w)]); }
+  // lean: turn the whole line about a point that stays put: the feet on two legs, the middle of the back on four
+  const pivot = four ? walk[Math.round(0.5 * Lb0 / step0)] : walk[0], pitch = rad((four ? 18 : 16) * lean);
+  const pose = walk.map(([, y, z]) => [0, pivot[1] + (y - pivot[1]) * Math.cos(pitch) - (z - pivot[2]) * Math.sin(pitch), pivot[2] + (z - pivot[2]) * Math.cos(pitch) + (y - pivot[1]) * Math.sin(pitch)]);
+  const floor0 = four ? -1.44 * s0 : 0;                                                                // the floor: under the feet
+  // never let the belly sink into the floor: raise the body if a strong curve would
+  const from = four ? 0 : Math.round(hip0 / step0), to = Math.round((four ? Lb0 : hip0 + 0.86 * D0) / step0);
+  const lift = withBody ? Math.max(0, floor0 + 0.92 * s0 - Math.min(...pose.slice(from, to + 1).map(p => p[1]))) : 0;
+  for (const p of pose) p[1] += lift;
+  const spot = (list, d, size) => { const f = Math.min(Math.max(d / size, 0), N), i = Math.min(N - 1, Math.floor(f)); return add(list[i], mul(sub(list[i + 1], list[i]), f - i)); };
+  const head0 = withBody ? spot(pose, Lh, step0) : [0, 0, 0];
+  const top = head0[1] + up0, bottom = withBody ? floor0 : -R0, backZ = Math.min(...pose.slice(0, Math.round(Lh / step0) + 1).map(p => p[2]));
+  const nose0 = head0[2] + 2.1 * R0, rear0 = four ? backZ - (0.8 + tail0) * s0 : backZ;                   // the page is filled by the animal, ears and feet too
+  const fit = Math.min(1.6, 5 / (top - bottom), (four ? 7 : 9) / Math.max(0.01, nose0 - rear0));
+  const R = R0 * fit, s = s0 * fit, step = step0 * fit;
+  const shiftY = -(top + bottom) / 2 * fit, shiftZ = four ? -(nose0 + rear0) / 2 * fit : withBody ? -(backZ + Math.max(...pose.slice(0, Math.round(Lh / step0) + 1).map(p => p[2]))) / 2 * fit : 0;
+  const line = pose.map(([, y, z]) => [0, y * fit + shiftY, z * fit + shiftZ]);                       // the curve where it is drawn
+  const at = d => spot(line, d, step);
+  const head = withBody ? at(Lh * fit) : [0, shiftY, 0];
+  const floor = bottom * fit + shiftY, Lbody = Lb0 * fit;
+  // tau: 0 at the hips (the tail root on four legs), 1 at the middle of the head
+  const from0 = four ? 0 : hip0 * fit, axis = tau => at(from0 + tau * (Lh * fit - from0));
+  const hips = at(from0), bodyEnd = four ? Lbody / (Lh * fit) : 0.86;
+  const standZ = four ? [0.12 * Lb0 * fit + shiftZ, 0.8 * Lb0 * fit + shiftZ] : [line[0][2]];            // where the feet are planted, whatever the curve
   const eyeLat = rad(-12 * cute), eyeLon = rad(26 * value('eyeApart') / 100), eyeSize = value('eyeSize') / 100 * (1 + 0.6 * cute);
   // the snout sits on the centre line, below the eye line, and points straight out of the middle of the ball
   const shape = $('snoutShape').value, long = value('snoutLong') / 100 * (1 - 0.45 * cute), wide = value('snoutWide') / 100;
@@ -102,8 +133,8 @@ function look(withBody) {
   const base = add(head, mul(dir, R * 0.75)), tip = add(base, mul(dir, len));
   const tt = shape === 'cone' ? 0.85 : 1, rr = Math.max(r0 + (r1 - r0) * tt, 0.09 * R);          // teeth hang from the front of the snout
   const mouth = add(add(base, mul(dir, len * tt)), mul(dir, shape === 'cone' ? 0.3 * rr : 0.8 * r1));
-  return { cute, R, s, D, hips, head, bend, four, axis, chest, bodyEnd: four ? tauB : 0.86, mouth, rr, up: north(snoutLat, 0),
-    loa: four ? [-0.5 * s * tauB / Lb, 1] : [-1.3 * s / D, 1 + 0.9 * R / D], eyeLat, eyeLon, eyeW: 0.1 * eyeSize, eyeH: 0.14 * eyeSize,
+  return { cute, R, s, hips, head, four, axis, at, bodyEnd, floor, standZ, hipLen: from0, Lbody, neckEnd: Lh * fit, mouth, rr, up: north(snoutLat, 0),
+    loa: [0, total * fit], eyeLat, eyeLon, eyeW: 0.1 * eyeSize, eyeH: 0.14 * eyeSize,
     snoutLat, dir, r0, r1, base, tip, nose: { c: add(tip, mul(dir, r1 * 0.85)), r: Math.max(0.05 * R, 0.36 * r1) * (shape === 'cone' ? 1.4 : 1) } };
 }
 
@@ -183,9 +214,9 @@ function forms(a, show, fresh) {
     const radius = a.four ? t => 0.74 * a.s * (1 + 0.1 * Math.sin(Math.PI * t)) * (1 - 0.05 * t) : t => 0.78 * a.s * (1 - 0.45 * t ** 1.4);
     out.push({ ...tube(path, radius, 1, () => a.four ? [0, 1, 0] : [0, 0, 1], [226, 190, 160], rings('body', [0.2, 0.4, 0.6, 0.8]), [48, 40]), name: 'body' });
     blockers.push(...sweep(path, t => radius(t) * 0.95, 'body', 12));
-    if (a.four) {                                                                                    // a short neck from the chest up to the head
-      const way = unit(sub(a.head, a.chest)), from = add(a.chest, [0, 0.1 * a.s, -0.2 * a.s]), to = sub(a.head, mul(way, 0.3 * a.R)), r = 0.2 * (a.s + a.R);
-      const neck = t => add(from, mul(sub(to, from), t));
+    if (a.four) {                                                                                    // a short neck: the same curve, from the chest up to the head
+      const from = a.Lbody - 0.35 * a.s, to = a.neckEnd - 0.3 * a.R, r = 0.2 * (a.s + a.R);
+      const neck = t => a.at(from + (to - from) * t);
       out.push({ ...tube(neck, t => r * (1 - 0.1 * t), 1, () => [1, 0, 0], [226, 190, 160], rings('body', [0.3, 0.6]), [18, 24]), name: 'neck' });
       blockers.push(...sweep(neck, t => r * 0.9, 'body', 5));
     }
@@ -196,15 +227,15 @@ function forms(a, show, fresh) {
     };
     const round = (c, radii, name) => { out.push({ ...ellipsoid(c, radii.map(r => r * a.s), [206, 172, 146], rings('body', [0.5]), [14, 20]), name }); blockers.push([c, 0.17 * a.s, 'body']); };
     for (const side of [-1, 1]) {
-      const ground = a.hips[1] - 1.3 * a.s;
-      if (a.four) for (const tau of [0.12 * a.bodyEnd, 0.8 * a.bodyEnd]) {                          // hind legs under the rump, front legs under the chest
-        const at = a.axis(tau), x = side * 0.3 * a.s;
-        limb([x, at[1] - 0.25 * a.s, at[2]], [x, ground, at[2]], 0.16, 'leg');
-        round([x, ground, at[2] + 0.1 * a.s], [0.2, 0.14, 0.3], 'foot');
-      } else {
-        const hip = a.hips, x = side * 0.3 * a.s;
-        limb(add(hip, [x, -0.35 * a.s, 0]), add(hip, [x, -1.15 * a.s, 0]), 0.16, 'leg');
-        round(add(hip, [x, -1.18 * a.s, 0.14 * a.s]), [0.22, 0.14, 0.34], 'foot');
+      const x = side * 0.3 * a.s, foot = a.floor + 0.14 * a.s;                                    // the feet stay planted on the floor: the legs slant to reach them
+      if (a.four) a.standZ.forEach((z, i) => {                                                    // hind legs under the rump, front legs under the chest
+        const at = a.at([0.12, 0.8][i] * a.Lbody);
+        limb([x, at[1] - 0.25 * a.s, at[2]], [x, foot + 0.03 * a.s, z], 0.16, 'leg');
+        round([x, foot, z + 0.1 * a.s], [0.2, 0.14, 0.3], 'foot');
+      }); else {
+        const way = unit(sub(a.at(a.hipLen + 0.05 * a.s), a.at(a.hipLen - 0.05 * a.s))), top = sub(a.hips, mul(way, 0.35 * a.s));
+        limb([x, top[1], top[2]], [x, foot + 0.03 * a.s, a.standZ[0]], 0.16, 'leg');
+        round([x, foot, a.standZ[0] + 0.14 * a.s], [0.22, 0.14, 0.34], 'foot');
         // arms: a cylinder from the shoulder, hanging a little out from the pear, with a round hand
         const shoulder = add(path(0.72), [side * radius(0.72) * 0.85, 0, 0]), hand = add(shoulder, [side * 0.55 * a.s, -0.85 * a.s, 0.1 * a.s]);
         limb(shoulder, hand, 0.12, 'arm');
@@ -293,8 +324,8 @@ function earGuide(a, ears, words) {                                             
   }
 }
 function lineOfAction(a, words) {
-  const [t0, t1] = a.loa, at = a.axis;
-  const pts = [...Array(61).keys()].map(i => project(at(t0 + (t1 - t0) * i / 60)));
+  const [d0, d1] = a.loa;
+  const pts = [...Array(61).keys()].map(i => project(a.at(d0 + (d1 - d0) * i / 60)));
   line(pts, BLUE, 5);
   const [x, y] = pts[60], [px, py] = pts[56], d = Math.hypot(x - px, y - py) || 1, ux = (x - px) / d, uy = (y - py) / d;
   g.fillStyle = BLUE; g.beginPath(); g.moveTo(x + ux * 14, y + uy * 14); g.lineTo(x - ux * 8 - uy * 12, y - uy * 8 + ux * 12); g.lineTo(x - ux * 8 + uy * 12, y - uy * 8 - ux * 12); g.fill();
@@ -328,9 +359,9 @@ const STEPS = [
   ['Put the snout on the centre line, below the eye line: a small ball (cat, rabbit), a cylinder (dog, bear) or a cone (mouse, fox). Its axis (orange) points straight out of the middle of the ball, so it turns with the head.', { head: true, centre: true, eyeline: true, snout: true, snoutGuide: true }],
   ['Fix the ears on the surface of the ball, the same distance either side of the centre line (purple rings). Pointed and long ears sit on top, round ones a little lower, hanging ones start high and lie along the ball.', { head: true, centre: true, eyeline: true, snout: true, snoutGuide: true, ears: true, earGuide: true }],
   ['Eyes go on the eye line, one each side of the centre line, the same distance from it. They sit on the ball, so the far one gets narrower as the head turns. The nose goes on the tip of the snout.', { head: true, centre: true, eyeline: true, snout: true, snoutGuide: true, ears: true, earGuide: true, eyes: true, nose: true }],
-  ['Add the body. First one curve, the line of action (blue), from the feet through the body to the head. Then a pear or bean along it, and legs as cylinders with round feet. The more it curves, the more life it has.', { head: true, centre: true, eyeline: true, snout: true, snoutGuide: true, ears: true, earGuide: true, eyes: true, nose: true, body: true, loa: true }],
+  ['Add the body. Start with the line of action (blue): one flowing C or S curve through the whole figure, from the feet (or the tail on four legs) up to the head. Build the body along it: a pear on two legs, a barrel and a neck on four, with legs as cylinders and round feet that stay on the floor. Curve bends the line, Lean tips the whole figure, and the more it flows, the more life the pose has. In real work you draw this line first, before any forms; this guide shows it last only because it begins with the head.', { head: true, centre: true, eyeline: true, snout: true, snoutGuide: true, ears: true, earGuide: true, eyes: true, nose: true, body: true, loa: true }],
 ];
-const EXPLAIN = 'A cartoon animal starts as simple forms, as in Preston Blair\'s method: a ball for the head, a smaller form for the snout, ears fixed on the ball, a pear or bean for the body with cylinder arms and legs.\n• Front view: the centre line is straight, the eye line is level and the eyes are the same width.\n• Turned: the centre line bends round the ball, the snout moves off it, and the far eye and ear get narrower.\n• Tipped up or down: the eye line curves like a smile or a frown, and the snout swings with it.\n• Sweetness: a bigger head on a smaller body, bigger eyes set a little lower, and a shorter snout. Young animals look like this.\n• Common mistakes: eyes and ears drawn flat on the page instead of on the ball, a snout above the eye line, and a stiff straight body.\nShapes and proportions are simplified cartoon conventions, not animal anatomy.';
+const EXPLAIN = 'A cartoon animal starts as simple forms, as in Preston Blair\'s method: a ball for the head, a smaller form for the snout, ears fixed on the ball, a pear (two legs) or a barrel (four legs) for the body, with cylinder legs and, on two legs, arms.\n• Front view: the centre line is straight, the eye line is level and the eyes are the same width.\n• Turned: the centre line bends round the ball, the snout moves off it, and the far eye and ear get narrower.\n• Tipped up or down: the eye line curves like a smile or a frown, and the snout swings with it.\n• Line of action: one flowing C or S curve through the whole figure, from the feet or tail to the head. Draw it first when you pose a figure, then build the body along it. Curve bends it, Lean tips the figure forward or back, and the feet stay on the floor.\n• Sweetness: a bigger head on a smaller body, bigger eyes set a little lower, and a shorter snout. Young animals look like this.\n• Common mistakes: eyes and ears drawn flat on the page instead of on the ball, a snout above the eye line, and a stiff straight body.\nShapes and proportions are simplified cartoon conventions, not animal anatomy.';
 let step = 0, show = {};
 function draw() {
   const prior = step > 1 ? STEPS[step - 2][1] : {}, fresh = key => !step || (!!show[key] && !prior[key]);
@@ -360,12 +391,12 @@ function draw() {
   $('say').textContent = step ? `${step} / ${STEPS.length}. ${STEPS[step - 1][0]}` : `${STEPS.length} steps.`;
 }
 $('preset').onchange = () => { usePreset(); draw(); };
-$('reset').onclick = () => { $('turn').value = 30; $('tilt').value = 8; $('cute').value = 0; $('bend').value = 35; usePreset(); draw(); };
+$('reset').onclick = () => { $('turn').value = 30; $('tilt').value = 8; $('cute').value = 0; usePreset(); draw(); };
 $('start').onclick = () => { step = 1; draw(); };
 $('next').onclick = () => { step = Math.min(STEPS.length, step + 1); draw(); };
 $('back').onclick = () => { step = Math.max(1, step - 1); draw(); };
 $('stop').onclick = () => { step = 0; draw(); };
-for (const id of ['teeth', 'tailType', 'legs', 'cute', 'snoutShape', 'snoutLong', 'snoutWide', 'earType', 'earSize', 'eyeSize', 'eyeApart', 'bend', 'turn', 'tilt', 'centre', 'eyeline', 'place', 'bodyOn', 'loa', 'contours', 'through', 'shade', 'lightAround', 'lightUp', 'values', 'pbox', 'vps', 'lens', 'pull']) $(id).oninput = draw;
+for (const id of ['teeth', 'tailType', 'legs', 'cute', 'snoutShape', 'snoutLong', 'snoutWide', 'earType', 'earSize', 'eyeSize', 'eyeApart', 'curve', 'curveKind', 'lean', 'turn', 'tilt', 'centre', 'eyeline', 'place', 'bodyOn', 'loa', 'contours', 'through', 'shade', 'lightAround', 'lightUp', 'values', 'pbox', 'vps', 'lens', 'pull']) $(id).oninput = draw;
 let drag = null, waiting = false;
 cv.style.touchAction = 'none';
 cv.onpointerdown = e => { rough = true; drag = { x: e.clientX, y: e.clientY, turn: value('turn'), tilt: value('tilt') }; cv.setPointerCapture(e.pointerId); };
@@ -404,6 +435,14 @@ if (location.hash === '#test') {
   $('legs').value = 'four';
   for (const [turn, tilt] of [[0, 0], [90, 0], [30, -50], [180, 40]]) { $('turn').value = turn; $('tilt').value = tilt; step = 0; draw(); }
   step = STEPS.length; draw();
+  // the feet stand on the floor whatever the curve and the lean, and nothing goes through it
+  const lowest = () => { const shapes = forms(look(true), { head: true, snout: true, ears: true, eyes: true, nose: true, body: true }, null).shapes; let y = Infinity;
+    for (const sh of shapes) for (let i = 0; i <= sh.nu; i++) for (let j = 0; j <= sh.nv; j++) y = Math.min(y, sh.at(i / sh.nu, j / sh.nv)[1]); return y; };
+  for (const legs of ['two', 'four']) for (const kind of ['c', 's']) for (const [curve, lean] of [[-100, 0], [100, 0], [0, -100], [0, 100], [100, 100], [-100, -100]]) {
+    $('legs').value = legs; $('curveKind').value = kind; $('curve').value = curve; $('lean').value = lean;
+    console.assert(Math.abs(lowest() - look(true).floor) < 1e-6, `${legs} legs, ${kind} curve ${curve}, lean ${lean}: the feet are on the floor`);
+  }
+  $('curve').value = 30; $('curveKind').value = 'c'; $('lean').value = 0;
   $('legs').value = 'two';
   $('preset').value = 'cat'; usePreset(); step = 0; $('turn').value = 30; $('tilt').value = 8;
 }
