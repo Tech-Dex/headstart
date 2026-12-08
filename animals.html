@@ -16,6 +16,7 @@
   <label>Eye size <input id="eyeSize" type="range" min="60" max="160" value="110"></label>
   <label>Distance between the eyes <input id="eyeApart" type="range" min="60" max="150" value="100"></label>
   <label>Legs <select id="legs"><option value="two">Two legs (upright)</option><option value="four">Four legs</option></select></label>
+  <label>Joint bend (knees, elbows, ankles) <input id="bend" type="range" min="0" max="100" value="0"></label>
   <label>Tail <select id="tailType"><option value="none">None</option><option value="puff">Puff (rabbit)</option><option value="stub">Stub (dog, bear)</option><option value="long" selected>Long and thin (cat, mouse)</option><option value="bushy">Bushy (fox)</option></select></label>
   <label>Curve of the line of action <input id="curve" type="range" min="-100" max="100" value="30"></label>
   <label>Shape of the line <select id="curveKind"><option value="c">C curve</option><option value="s">S curve</option></select></label>
@@ -39,6 +40,7 @@
   <label><input id="vps" type="checkbox"> Lines to vanishing points</label>
   <input id="vpParts" type="hidden" value="">
   <details id="partList" open><summary>Parts with vanishing points</summary></details>
+  <label><input id="onlyBoxes" type="checkbox" checked> Only boxes of selected parts</label>
   <label><input id="horizon" type="checkbox"> Horizon (eye level)</label>
   <label>Lens (wider to the right) <input id="lens" type="range" min="0" max="100" value="55"></label>
   <label>Zoom out to find the points <input id="pull" type="range" min="20" max="100" value="90"></label>
