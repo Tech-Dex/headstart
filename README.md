@@ -16,11 +16,11 @@ It is not a replacement for a teacher or a full course. It is a free practice ai
 
 ## What is in it
 
-- Guides: perspective, organic forms, clothing folds, hair, head, nose, torso, body, hand, foot, cartoon animals, light and shadow, colour, composition
+- Guides: perspective, organic forms, clothing folds, hair, head, nose, torso, body, hand, foot, cartoon animals (items such as swords and chests are coming), light and shadow, colour, composition
 - [Written notes](HOW-TO-DRAW.md)
 - [PhotoCraft templates and brushes](templates/)
 
-Plain HTML, CSS and JavaScript with no dependencies and no build step. `style.css` and `ui.js` hold the shared look and page layout; Some body poses come from the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), created with funding from NSF EIA-0196217. `perspective-guide.html` teaches perspective with boxes, and `forms.js` adds its cylinders, spheres and intersections. `animals.html` is the animal guide: `animal.js` is its engine and `animals/` holds one definition file per animal (see [animals/README.md](animals/README.md)). `gesture.js` draws the body guide's gesture views; `eyes.js`, `ears.js` and `mouth.js` draw the eyes, ears and mouth on every page; `shade.js` draws the light and shadow; `store.js` remembers settings in your browser (`localStorage`). To run locally, open `index.html`.
+Plain HTML, CSS and JavaScript with no dependencies and no build step. `style.css` and `ui.js` hold the shared look and page layout; Some body poses come from the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), created with funding from NSF EIA-0196217. `perspective-guide.html` teaches perspective with boxes, and `forms.js` adds its cylinders, spheres and intersections. `animals.html` is the animal guide: `animal.js` is its engine and `animals/` holds one definition file per animal (see [animals/README.md](animals/README.md)); `items/` is where the definitions of things such as swords and chests will go (see [items/README.md](items/README.md)). `gesture.js` draws the body guide's gesture views; `eyes.js`, `ears.js` and `mouth.js` draw the eyes, ears and mouth on every page; `shade.js` draws the light and shadow; `store.js` remembers settings in your browser (`localStorage`). To run locally, open `index.html`.
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/).
 

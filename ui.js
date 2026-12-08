@@ -1,6 +1,6 @@
 // Shared page layout for the guides. It only MOVES the existing controls, so their ids and events keep working.
 (() => {
-  const PAGES = [['perspective', 'Perspective'], ['organic', 'Organic'], ['cloth', 'Folds'], ['hair', 'Hair'], ['head', 'Head'], ['eye', 'Eyes'], ['nose', 'Nose'], ['ear', 'Ears'], ['mouth', 'Mouth'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['animal', 'Animals'], ['light', 'Light'], ['colour', 'Colour'], ['composition', 'Composition']];
+  const PAGES = [['perspective', 'Perspective'], ['organic', 'Organic'], ['cloth', 'Folds'], ['hair', 'Hair'], ['head', 'Head'], ['eye', 'Eyes'], ['nose', 'Nose'], ['ear', 'Ears'], ['mouth', 'Mouth'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['animal', 'Animals'], ['items', 'Items'], ['light', 'Light'], ['colour', 'Colour'], ['composition', 'Composition']];
   const FACE = ['type', 'hair', 'eyeStyle', 'eyeAct', 'browStyle', 'stance', 'gazeX', 'gazeY', 'open', 'mouthStyle', 'expr'];
   const EYE_SHAPE = ['eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl'];
   const EAR = ['earStyle', 'earSize', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim'];
@@ -143,7 +143,7 @@
     light: ['Light and shadow on simple forms.', [['Form', ['form', 'turn', 'tip', 'tilt', 'upright']], ['Light', ['around', 'height', 'steps']], ['View', ['eye', 'lens', 'lines', 'axes', 'arrow', 'save']]]],
   };
   // the animal and item pages are not called -guide: one page of animals, one of things
-  const FILE = { animal: 'animals.html' }, fileOf = id => FILE[id] || id + '-guide.html';
+  const FILE = { animal: 'animals.html', items: 'items.html' }, fileOf = id => FILE[id] || id + '-guide.html';
   const page = PAGES.map(p => p[0]).find(p => location.pathname.endsWith('/' + fileOf(p)));
   if (!page) return;
   const [hint, groups] = CONFIG[page];
