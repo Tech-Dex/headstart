@@ -71,3 +71,5 @@ footer { text-align: center; color: #666; padding: 24px 16px }
 .steps li { display: flex; gap: 12px; margin: 14px 0; }
 .steps input { width: 20px; height: 20px; flex: none; }
 .steps p { margin: 4px 0; }
+
+.notice { margin: 8px auto; padding: 8px 14px; max-width: 60em; background: #fff4e6; border: 1px solid #f08c00; border-radius: 8px; font-size: 14px; }

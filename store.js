@@ -4,16 +4,16 @@
   // the head is the same head on the head and torso pages, so these settings are shared between them
   const HEAD = ['yaw', 'up', 'roll', 'body', 'open', 'gazeX', 'gazeY', 'expr', 'mouthStyle', 'type', 'stance', 'browStyle', 'hair', 'eyeStyle', 'eyeAct', 'lightAround', 'lightUp', 'values',
     'eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl',
-    'earSize', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim', 'earStyle',
+    'chinH', 'chinPt', 'jawW', 'cheekRound', 'earSize', 'earUp', 'earFwd', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim', 'earStyle',
     'noseStyle', 'noseLong', 'noseOut', 'noseWide', 'noseAnime',
     'mouthWide', 'lipUpper', 'lipLower', 'mouthBow', 'mouthCorner', 'mouthOpen'];
   const page = (location.pathname.match(/(\w+)-guide|(animals|items)\.html/) || []).slice(1).find(Boolean);   // animals.html and items.html are not called -guide
   if (!page) return;
-  const headPage = ['head', 'torso', 'eye', 'ear', 'mouth', 'nose'].includes(page);
-  // head and torso also share what is shown or hidden (the other pages have their own parts with the same names)
+  const headPage = ['head', 'asaro', 'torso', 'eye', 'ear', 'mouth', 'nose'].includes(page);
+  // head and torso also share what is shown or hidden; the Asaro page keeps its own show/hide state (its parts differ)
   const parts = id => (page === 'head' || page === 'torso') && id.startsWith('show-');
   const bucket = id => (headPage && HEAD.includes(id)) || parts(id) ? 'shared' : page;
-  const controls = () => [...document.querySelectorAll('input[id], select[id]')];
+  const controls = () => [...document.querySelectorAll('input[id]:not([type=file]), select[id]')];
   const get = el => el.type === 'checkbox' ? el.checked : el.value;
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   const write = state => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage blocked */ } };
@@ -83,7 +83,7 @@
   for (const type of ['input', 'change', 'click', 'pointerup', 'keyup', 'wheel'])
     addEventListener(type, e => { if (e.isTrusted || type === 'click') save(); });
   if (headPage) addEventListener('click', e => {
-    const link = e.target.closest?.('a[href*="head-guide"], a[href*="torso-guide"], a[href*="eye-guide"], a[href*="ear-guide"], a[href*="mouth-guide"], a[href*="nose-guide"]');
+    const link = e.target.closest?.('a[href*="head-guide"], a[href*="asaro-guide"], a[href*="torso-guide"], a[href*="eye-guide"], a[href*="ear-guide"], a[href*="mouth-guide"], a[href*="nose-guide"]');
     if (!link) return;
     if (lesson()) stopBuilding();
     save(true);                                                       // "this head": send all of it
