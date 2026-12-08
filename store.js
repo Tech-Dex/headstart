@@ -7,7 +7,7 @@
     'earSize', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim', 'earStyle',
     'noseStyle', 'noseLong', 'noseOut', 'noseWide', 'noseAnime',
     'mouthWide', 'lipUpper', 'lipLower', 'mouthBow', 'mouthCorner', 'mouthOpen'];
-  const page = (location.pathname.match(/(\w+)-guide/) || [])[1];
+  const page = (location.pathname.match(/(\w+)-guide|(animals|items)\.html/) || []).slice(1).find(Boolean);   // animals.html and items.html are not called -guide
   if (!page) return;
   const headPage = ['head', 'torso', 'eye', 'ear', 'mouth', 'nose'].includes(page);
   // head and torso also share what is shown or hidden (the other pages have their own parts with the same names)
