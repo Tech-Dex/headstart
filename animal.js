@@ -53,7 +53,7 @@ function look(withBody) {
   // Two legs: from the floor between the feet, through the hips and body, to the head. Four legs: from the root of the tail,
   // along the back and up the neck, to the head. Either way it goes a little past the middle of the head.
   const amount = withBody ? value('curve') / 100 : 0, lean = withBody ? value('lean') / 100 : 0;
-  const Lb0 = 1.7 * s0, rise0 = four ? 0.8 * s0 + 0.88 * R0 : 0, neck0 = 1.25 * rise0;                // body length, and the length of the neck
+  const Lb0 = 1.7 * s0, rise0 = four ? 0.8 * s0 + 0.88 * R0 : 0, neck0 = 1.1 * rise0;                 // body length, and the length of the neck
   const D0 = 1.25 * s0 + 0.95 * R0, hip0 = 1.3 * s0;                                                  // two legs: hips to the head, floor to the hips
   const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
   const N = 320, spot = (list, d, size) => { const f = Math.min(Math.max(d / size, 0), N), i = Math.min(N - 1, Math.floor(f)); return add(list[i], mul(sub(list[i + 1], list[i]), f - i)); };
@@ -63,9 +63,9 @@ function look(withBody) {
     const bow = u => kind === 's' ? 1.5 * Math.cos(2 * Math.PI * u) : 1 - 2 * u;                      // C: one bend. S: a bend, then a bend back
     const heading = d => {
       const u = Math.min(1, d / Lh);
-      // four legs: along the back, then up the neck at about 58 degrees, eased in so there is no corner. The back is level in the calm pose
+      // four legs: along the back, then up the neck at about 68 degrees, eased in so there is no corner. The back is level in the calm pose
       // (the calm C curve is taken out of it), so hips and shoulders stand equally high; Curve, Lean and the S shape tip it from there
-      return four ? Math.PI / 2 - rad(58) * smooth((d - Lb0 + 0.5 * s0) / (0.5 * s0 + 0.55 * neck)) - 0.5 * (amount * bow(u) - POSE.curve / 100 * (1 - 2 * u)) : 0.8 * amount * bow(u);
+      return four ? Math.PI / 2 - rad(68) * smooth((d - Lb0 + 0.5 * s0) / (0.5 * s0 + 0.55 * neck)) - 0.5 * (amount * bow(u) - POSE.curve / 100 * (1 - 2 * u)) : 0.8 * amount * bow(u);
     };
     const walk = [[0, 0, 0]];
     for (let i = 0; i < N; i++) { const w = heading((i + 0.5) * step0), [, y, z] = walk[i]; walk.push([0, y + step0 * Math.cos(w), z + step0 * Math.sin(w)]); }
@@ -87,10 +87,10 @@ function look(withBody) {
   // the head tips a little with the end of the curve, at most 15 degrees, and not at all in the calm pose
   const slope = m => { const [, y0, z0] = spot(m.pose, m.Lh - 0.3 * R0, m.step0), [, y1, z1] = spot(m.pose, m.Lh, m.step0); return Math.atan2(z1 - z0, y1 - y0); };
   nod = withBody ? Math.max(-rad(15), Math.min(rad(15), 0.5 * (slope(made) - slope(calm)))) : 0;
-  const floor0 = four ? -1.44 * s0 : 0;                                                                // the floor: under the feet
-  // Joint bend on four legs: the legs keep their lengths, so the body goes down instead (the same at the front and the back). A leg is 1.02 balls long
-  // of the body, hanging 0.25 below the back to the ankle 0.17 above the floor; the front leg bends by twice 25 degrees at most, the hind leg more (its foot tips)
-  const drop0 = four && withBody ? 1.02 * s0 * (1 - Math.cos(value('bend') / 100 * rad(25))) : 0;
+  const floor0 = four ? -1.7 * s0 : 0;                                                                 // the floor: under the feet
+  // Joint bend on four legs: the legs keep their lengths, so the body goes down instead (the same at the front and the back). A leg is 1.28 balls long
+  // of the body, hanging 0.25 below the back to the ankle 0.17 above the floor; the front leg bends by twice 22 degrees at most, the hind leg more (its foot tips, 20 degrees at most)
+  const drop0 = four && withBody ? 1.28 * s0 * (1 - Math.cos(value('bend') / 100 * rad(22))) : 0;
   // never let the belly sink into the floor: raise the body if a strong curve would
   const from = four ? 0 : Math.round(hip0 / step0), to = Math.round((four ? Lb0 : hip0 + 0.86 * D0) / step0);
   const lift = withBody ? Math.max(0, floor0 + 0.92 * s0 - (Math.min(...pose.slice(from, to + 1).map(p => p[1])) - drop0)) : 0;
@@ -259,7 +259,7 @@ function forms(a, show, fresh) {
       if (a.four) a.standZ.forEach((z, i) => {                                                    // hind legs under the rump, front legs under the chest
         const at = a.at([0.12, 0.8][i] * a.Lbody);
         const id = `${['hind', 'front'][i]}-${SIDE[side]}-leg`, label = `${['Hind', 'Front'][i]} ${SIDE[side]} leg`;
-        const pitch = bend && i === 0 ? bend * rad(25) : 0, stand = bend ? standing(x, z + 0.1 * a.s, [0.2, 0.14, 0.3], 0.1, pitch) : null;      // hind feet tip, front feet stay flat
+        const pitch = bend && i === 0 ? bend * rad(20) : 0, stand = bend ? standing(x, z + 0.1 * a.s, [0.2, 0.14, 0.3], 0.1, pitch) : null;      // hind feet tip, front feet stay flat
         legOf([x, at[1] - 0.25 * a.s, at[2]], bend ? stand.ankle : null, [x, foot + 0.03 * a.s, z], id, label, i === 0 ? 0.6 : 0.5);
         round(bend ? stand.c : [x, foot, z + 0.1 * a.s], [0.2, 0.14, 0.3], 'foot', `${id}-foot`, `${['Hind', 'Front'][i]} ${SIDE[side]} foot`, label, pitch);
       }); else {
