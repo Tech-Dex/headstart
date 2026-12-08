@@ -4,7 +4,7 @@
   // the head is the same head on the head and torso pages, so these settings are shared between them
   const HEAD = ['yaw', 'up', 'roll', 'body', 'open', 'gazeX', 'gazeY', 'expr', 'mouthStyle', 'type', 'stance', 'browStyle', 'hair', 'eyeStyle', 'eyeAct', 'lightAround', 'lightUp', 'values',
     'eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl',
-    'earSize', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim', 'earStyle',
+    'chinH', 'chinPt', 'jawW', 'cheekRound', 'earSize', 'earUp', 'earFwd', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim', 'earStyle',
     'noseStyle', 'noseLong', 'noseOut', 'noseWide', 'noseAnime',
     'mouthWide', 'lipUpper', 'lipLower', 'mouthBow', 'mouthCorner', 'mouthOpen'];
   const page = (location.pathname.match(/(\w+)-guide/) || [])[1];
@@ -13,7 +13,7 @@
   // head and torso also share what is shown or hidden; the Asaro page keeps its own show/hide state (its parts differ)
   const parts = id => (page === 'head' || page === 'torso') && id.startsWith('show-');
   const bucket = id => (headPage && HEAD.includes(id)) || parts(id) ? 'shared' : page;
-  const controls = () => [...document.querySelectorAll('input[id], select[id]')];
+  const controls = () => [...document.querySelectorAll('input[id]:not([type=file]), select[id]')];
   const get = el => el.type === 'checkbox' ? el.checked : el.value;
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   const write = state => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage blocked */ } };

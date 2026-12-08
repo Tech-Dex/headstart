@@ -23,10 +23,10 @@ function earPoint(side, t, k) {
   u -= 0.09 * tip; v += 0.16 * tip;
   v -= (earSet('earLobe', 100) / 100 - 1) * 0.09 * k ** 2 * near(4.9, 0.55);       // longer or shorter lobe
   [u, v] = [u * Math.cos(tilt) - v * Math.sin(tilt), u * Math.sin(tilt) + v * Math.cos(tilt)];    // top leans back
-  const y = -0.35 + size * v;
+  const y = -0.35 + earSet('earUp', 0) / 100 + size * v;                 // earUp: whole ear higher or lower on the head
   // a tilted flat plate: touches the head in front, stands off at the back (no crease for the light to catch)
   const out = size * earSet('earOut', 100) / 100 * 0.15 * k * (1 - c) / 2 * (1 + 0.25 * Math.sin(t));
-  return [side * (widthAt(y) + out), y, -0.18 + size * u];
+  return [side * (widthAt(y) + out), y, -0.18 + earSet('earFwd', 0) / 100 + size * u];
 }
 
 // the lines inside the ear, as [t, k] points, used for drawing and for the lesson

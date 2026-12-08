@@ -11,11 +11,16 @@
   <label>Body turn <input id="body" type="range" min="-180" max="180" value="0"> <output></output></label>
   <label>Lens for the perspective lines (0 = off) <input id="lens" type="range" min="0" max="100" value="0"> <output></output></label>
   <label>Eyes open <input id="open" type="range" min="0" max="100" value="100"> <output></output></label>
+  <label><input id="lookAt" type="checkbox"> Eyes look at the viewer (follow the head turn)</label>
   <label>Eyes look left / right <input id="gazeX" type="range" min="-35" max="35" value="0"> <output></output></label>
   <label>Eyes look up / down <input id="gazeY" type="range" min="-25" max="25" value="0"> <output></output></label>
   <label>Mouth <select id="expr"><option value="neutral">Neutral</option><option value="smile">Smile</option><option value="grin">Open smile</option><option value="laugh">Laugh</option><option value="shout">Shout</option><option value="pout">Pout</option><option value="surprised">Surprised</option><option value="frown">Frown</option><option value="smirk">Smirk</option><option value="cat">Cat mouth (anime)</option></select></label>
   <label>Mouth style <select id="mouthStyle"><option value="real">Realistic: flat shapes</option><option value="form">Realistic: 3D forms</option><option value="soft">Semi-anime: soft lips</option><option value="gap">Anime: broken line</option><option value="line">Anime: simple line</option><option value="cute">Anime: tiny, cute</option><option value="big">Anime: wide, lively</option><option value="fang">Anime: with fang</option></select></label>
   <label>Head type <select id="type"><option value="neutral">Neutral</option><option value="woman">Woman</option><option value="man">Man</option><option value="animeWoman">Anime woman</option><option value="animeMan">Anime man</option></select></label>
+  <label>Chin height (longer / shorter) <input id="chinH" type="range" min="-30" max="30" value="0"> <output></output></label>
+  <label>Chin point (round / pointed) <input id="chinPt" type="range" min="50" max="150" value="100"> <output></output></label>
+  <label>Cheek roundness (corner / round) <input id="cheekRound" type="range" min="0" max="100" value="45"> <output></output></label>
+  <label>Jaw width <input id="jawW" type="range" min="60" max="140" value="100"> <output></output></label>
   <label>Eyebrow style <select id="browStyle"><option value="flat">Cartoon: solid shape</option><option value="soft">Semi-real: shape and some hairs</option><option value="hair">Realistic: hairs</option></select></label>
   <label>Eyebrows <select id="stance"><option value="relaxed">Relaxed</option><option value="raised">Raised</option><option value="angry">Angry</option><option value="worried">Worried / sad</option><option value="surprised">Surprised</option><option value="flat">Flat, serious</option><option value="doubt">One raised (doubt)</option></select></label>
   <label>Eye style <select id="eyeStyle"><option value="real">Realistic</option><option value="calm">Anime: calm half-lid (Frieren-like)</option><option value="cat">Anime: cat-like (Maomao-like)</option><option value="star">Anime: big star eyes (Oshi no Ko-like)</option></select></label>
@@ -41,12 +46,24 @@
   <label>Nose width <input id="noseWide" type="range" min="70" max="140" value="100"> <output></output></label>
   <label><input id="noseAnime" type="checkbox"> Simplify the nose to anime</label>
   <label>Ear style <select id="earStyle"><option value="real">Realistic</option><option value="anime">Anime: simplified</option><option value="minimal">Anime: two strokes</option><option value="chibi">Chibi: round, one curve</option><option value="elf">Elf: pointed</option></select></label>
-  <label>Ear size <input id="earSize" type="range" min="70" max="140" value="100"> <output></output></label>
+  <label>Ear size <input id="earSize" type="range" min="50" max="200" value="100"> <output></output></label>
+  <label>Ear up / down on the head <input id="earUp" type="range" min="-60" max="40" value="0"> <output></output></label>
+  <label>Ear forward / back on the head <input id="earFwd" type="range" min="-30" max="30" value="0"> <output></output></label>
   <label>Ear sticks out <input id="earOut" type="range" min="20" max="220" value="100"> <output></output></label>
   <label>Ear leans back <input id="earTilt" type="range" min="-10" max="30" value="0"> <output></output></label>
   <label>Lobe length <input id="earLobe" type="range" min="0" max="200" value="100"> <output></output></label>
   <label>Pointed tip <input id="earTip" type="range" min="0" max="100" value="0"> <output></output></label>
   <label>Rim width <input id="earRim" type="range" min="50" max="160" value="100"> <output></output></label>
+  <label>Reference image <input id="refFile" type="file" accept="image/*"></label>
+  <label>Image size <input id="refSize" type="range" min="10" max="300" value="100"> <output></output></label>
+  <label>Image opacity <input id="refOpacity" type="range" min="10" max="100" value="50"> <output></output></label>
+  <label>Dragging <select id="refMode"><option value="turn">Turns the head</option><option value="move">Moves the image (drag) and sizes it (wheel)</option></select></label>
+  <label><input id="angleLock" type="checkbox"> Lock head angle (sliders and dragging cannot turn it)</label>
+  <label><input id="refFlip" type="checkbox"> Flip image left / right</label>
+  <button id="refCentre" type="button">Centre image on the head</button>
+  <label><input id="refPng" type="checkbox" checked> Include image in saved PNG</label>
+  <input id="refX" type="hidden" value="0"><input id="refY" type="hidden" value="0">
+  <button id="refRemove" type="button">Remove image</button>
   <label>Zoom <input id="zoom" type="range" min="60" max="300" value="100"> <output></output></label>
   <button id="zoomReset" style="margin-right:16px">Reset zoom</button>
   <button id="reset">Reset</button>
@@ -144,18 +161,29 @@ const SOLID = SMOOTH.map(([y, w, front, back]) => ring(t => {
 // The jaw uses the same points as the drawn jaw line, so the outline can never cross it.
 const UPPER = SOLID.filter((r, i) => SMOOTH[i][0] >= -0.701);
 // two pieces so the edge runs back of skull, jaw corner, chin: neck block above the corners, then the jaw wedge
-const CORNERS = [[-0.68, -0.9, 0.15], [0.68, -0.9, 0.15], [0, -0.9, 0.94], [-0.4, -0.9, 0.88], [0.4, -0.9, 0.88]];
-const NECKBLOCK = UPPER[UPPER.length - 1].concat(CORNERS);
-const WEDGE = CORNERS.concat([-1, 1].flatMap(s => [[s * 0.22, -1.4, 0.82], [s * 0.41, -1.15, 0.9]]));
-const PIECES = UPPER.slice(1).map((r, i) => r.concat(UPPER[i])).concat([NECKBLOCK, WEDGE])
+// round: 0..1 (the slider's default is 0.45). On the far side(s) the front of the jaw (the points that make the step between cheek and chin) moves
+// outward, so the far cheek runs down in a curve. The near side keeps the jaw line exactly, so there is no double chin.
+const makePieces = (round, sides = [-1, 1]) => {
+  const out = s => sides.includes(s) ? 0.22 * round : 0;
+  const corners = [[-0.68, -0.9, 0.15], [0.68, -0.9, 0.15], [0, -0.9, 0.94], [-(0.4 + out(-1)), -0.9, 0.88], [0.4 + out(1), -0.9, 0.88]];
+  const neck = UPPER[UPPER.length - 1].concat(corners);
+  const wedge = corners.concat([-1, 1].flatMap(s => [[s * 0.22, -1.4, 0.82], [s * (0.31 + 0.6 * out(s)), -1.3, 0.86], [s * (0.41 + out(s)), -1.15, 0.9]]));
+  return UPPER.slice(1).map((r, i) => r.concat(UPPER[i])).concat([neck, wedge])
   .concat([[[0, -0.2, 0.95], [0, -0.7, 1.14], [-0.13, -0.7, 0.92], [0.13, -0.7, 0.92], [0, -0.74, 0.9]]]);
+};
+let PIECES, NECKBLOCK, WEDGE;                       // shade.js reads NECKBLOCK and WEDGE, so they follow the rounded cheek too
+const setPieces = (round, sides) => { PIECES = makePieces(round, sides); NECKBLOCK = PIECES[PIECES.length - 3]; WEDGE = PIECES[PIECES.length - 2]; };
+setPieces(0.45);
 
 // jaw: width and chin length of the lower face; eye: upper / lower opening; brow thickness and arch; lips; neck width
 let type = TYPES.neutral;
 function shape([x, y, z], plain) {          // plain: skip the small nose and mouth squeeze (for shading)
   const low = Math.max(0, Math.min(1, (-0.45 - y) / 0.6));
   x *= 1 + (type.jaw - 1) * low;
-  if (!type.eyeY) return [x, y < -0.9 ? -0.9 + (y + 0.9) * type.chin : y, z];
+  if (!type.eyeY) {
+    if (y < -0.9) x *= 1 + (type.pointK - 1) * Math.min(1, (-0.9 - y) / 0.5);   // chin point slider (1 = as before)
+    return [x, y < -0.9 ? -0.9 + (y + 0.9) * type.chin : y, z];
+  }
   if (!plain && z > 0.97 && y < -0.4 && y > -0.8 && Math.abs(x) < 0.2) z = 0.97 + (z - 0.97) * type.nose;   // small nose
   if (!plain && z > 0.8 && y < -0.84 && y > -1.08 && Math.abs(x) < 0.36) x *= type.mouth;                    // small mouth
   if (y < -1.1) x *= type.point;                                                                   // pointed chin
@@ -397,14 +425,28 @@ function draw() {
   });
   $('open').nextElementSibling.value = $('open').value + '%';
   for (const id of MOUTH_IDS) $(id).nextElementSibling.value = $(id).value + '%';
+  for (const id of ['earUp', 'earFwd']) $(id).nextElementSibling.value = $(id).value;
   for (const id of EAR_IDS) $(id).nextElementSibling.value = $(id).value + (id === 'earTilt' ? '°' : '%');
   for (const id of ['eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl']) $(id).nextElementSibling.value = $(id).value + '%';
+  for (const id of ['gazeX', 'gazeY']) $(id).nextElementSibling.value = $(id).value + '°';
+  if ($('lookAt').checked) {                                  // eyes aim back at the viewer, whatever the head does
+    const clamp = (v, m) => Math.max(-m, Math.min(m, v));
+    $('gazeX').value = clamp(-yaw, 35); $('gazeY').value = clamp(up, 25);
+  }
+  for (const id of ['gazeX', 'gazeY']) $(id).disabled = $('lookAt').checked;
+  for (const id of IDS) $(id).disabled = $('angleLock').checked;
   for (const id of ['gazeX', 'gazeY']) $(id).nextElementSibling.value = $(id).value + '°';
   const ang = [yaw, up, roll], torso = [body, 0, 0];
   const wide = 1200;
   cv.style.width = `${48 * wide / 1200 * $('zoom').value / 100}vh`;             // zoom only changes the size on screen
   $('zoom').nextElementSibling.value = $('zoom').value + '%';
-  type = TYPES[$('type').value];
+  {                                                           // the chin and jaw sliders adjust a copy of the chosen head type (100% / 0 = as before)
+    const base = TYPES[$('type').value], h = +$('chinH').value / 100, pt = +$('chinPt').value / 100, jw = +$('jawW').value / 100;
+    type = { ...base, jaw: base.jaw * jw, pointK: pt, point: base.point * pt, chin: base.chin * (1 + h), chinY: base.chinY - h };
+  }
+  const farZ = rot([1, 0, 0], ...ang)[2];                       // only the far cheek is rounded: the near one has the jaw line
+  setPieces(+$('cheekRound').value / 100, Math.abs(farZ) < 0.1 ? [-1, 1] : [farZ < 0 ? 1 : -1]);
+  for (const [id, unit] of [['chinH', '%'], ['chinPt', '%'], ['jawW', '%'], ['cheekRound', '%']]) $(id).nextElementSibling.value = $(id).value + unit;
   wearNose(PIECES);
   const R = 340, cx = cv.width / 2, cy = 480;
   g.clearRect(0, 0, cv.width, cv.height);   // transparent, so the PNG overlays a drawing
@@ -1174,13 +1216,60 @@ function draw() {
   }
   if (before && STEPS[step][3] === 'compare' && !composing) compare();
   if (!before) drawHair(ang, flat);
+  drawRef();
 }
+
+
+// Reference image: the user's own file, kept as it is (any format, PNG keeps its transparency), drawn behind the head
+let refImg = null, noRef = false;
+const refDB = () => new Promise((ok, no) => {
+  const r = indexedDB.open('headstart-ref', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('img');
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+const refSave = async blob => {           // null removes. Storage can be blocked: the image then lasts until the page closes
+  try {
+    const store = (await refDB()).transaction('img', 'readwrite').objectStore('img');
+    blob ? store.put(blob, 'head') : store.delete('head');
+  } catch { /* private mode */ }
+};
+const refShow = blob => {
+  const url = URL.createObjectURL(blob), img = new Image();
+  img.onload = () => { URL.revokeObjectURL(url); refImg = img; $('refRemove').hidden = false; draw(); };
+  img.onerror = () => URL.revokeObjectURL(url);
+  img.src = url;
+};
+function drawRef() {
+  $('refSize').nextElementSibling.value = $('refSize').value + '%';
+  $('refOpacity').nextElementSibling.value = $('refOpacity').value + '%';
+  if (!refImg || noRef || composing) return;
+  const w = cv.width * $('refSize').value / 100, h = w * refImg.naturalHeight / refImg.naturalWidth;   // original ratio
+  g.save();
+  g.globalCompositeOperation = 'destination-over';     // behind the head and the hair
+  g.globalAlpha = $('refOpacity').value / 100;
+  const mid = cv.width / 2 + +$('refX').value;
+  if ($('refFlip').checked) { g.translate(2 * mid, 0); g.scale(-1, 1); }
+  g.drawImage(refImg, mid - w / 2, 480 + +$('refY').value - h / 2, w, h);
+  g.restore();
+}
+$('refCentre').onclick = () => { $('refX').value = $('refY').value = 0; draw(); };
+$('refFile').onchange = () => {
+  const file = $('refFile').files[0];
+  if (!file || !file.type.startsWith('image/')) return;
+  $('refX').value = $('refY').value = 0;
+  $('refMode').value = 'move';                         // a new image is ready to be placed
+  refSave(file); refShow(file);
+};
+$('refRemove').onclick = () => { refImg = null; $('refRemove').hidden = true; $('refFile').value = ''; refSave(null); draw(); };
+$('refRemove').hidden = true;
+refDB().then(db => { const r = db.transaction('img').objectStore('img').get('head'); r.onsuccess = () => r.result && refShow(r.result); }).catch(() => {});
 
 for (const el of document.querySelectorAll('input, select')) el.oninput = draw;
 $('type').oninput = () => {
   $('noseAnime').checked = $('type').value.startsWith('anime');
   $('mouthStyle').value = $('type').value.startsWith('anime') ? 'line' : 'real';
   const wanted = { animeWoman: 'cat', animeMan: 'calm' }[$('type').value];
+  $('chinH').value = 0; $('chinPt').value = $('jawW').value = 100; $('cheekRound').value = 45;      // each head type starts from its own chin and jaw
   if (wanted) $('eyeStyle').value = wanted;
   else if (TYPES[$('type').value].sex || $('type').value === 'neutral') $('eyeStyle').value = 'real';
   draw();
@@ -1190,10 +1279,23 @@ for (const id of ['lightAround', 'lightUp', 'values'])          // moving the li
 $('noseStyle').onchange = () => { setNoseStyle(); draw(); };
 $('earStyle').onchange = () => { $('earTip').value = EAR_STYLES[$('earStyle').value].tip || 0; draw(); };
 $('zoomReset').onclick = () => { $('zoom').value = 100; draw(); };
-$('reset').onclick = () => { $("lens").value = 0; $('browStyle').value = 'flat'; for (const id of MOUTH_IDS) $(id).value = mouthDefault(id); $('noseStyle').value = 'straight'; setNoseStyle(); $('noseAnime').checked = false; $('earStyle').value = 'real'; for (const id of EAR_IDS) $(id).value = id === 'earTilt' || id === 'earTip' ? 0 : 100; for (const id of ['eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl']) $(id).value = 100; for (const id of IDS) $(id).value = 0; $('open').value = 100; $('zoom').value = 100; $('gazeX').value = $('gazeY').value = 0; $('expr').value = 'neutral'; $('type').value = 'neutral'; $('stance').value = 'relaxed'; $('browStyle').value = 'flat'; $('hair').value = 'none'; $('eyeStyle').value = 'real'; $('eyeAct').value = 'normal'; $('lightAround').value = -40; $('lightUp').value = 45; $('values').value = '2'; $('mouthStyle').value = 'real'; draw(); };
+$('reset').onclick = () => { $("lens").value = 0; $('browStyle').value = 'flat'; for (const id of MOUTH_IDS) $(id).value = mouthDefault(id); $('noseStyle').value = 'straight'; setNoseStyle(); $('noseAnime').checked = false; $('earStyle').value = 'real'; $('earUp').value = $('earFwd').value = $('chinH').value = 0; $('chinPt').value = $('jawW').value = 100; $('cheekRound').value = 45; for (const id of EAR_IDS) $(id).value = id === 'earTilt' || id === 'earTip' ? 0 : 100; for (const id of ['eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl']) $(id).value = 100; for (const id of IDS) $(id).value = 0; $('open').value = 100; $('zoom').value = 100; $('gazeX').value = $('gazeY').value = 0; $('expr').value = 'neutral'; $('type').value = 'neutral'; $('stance').value = 'relaxed'; $('browStyle').value = 'flat'; $('hair').value = 'none'; $('eyeStyle').value = 'real'; $('eyeAct').value = 'normal'; $('lightAround').value = -40; $('lightUp').value = 45; $('values').value = '2'; $('mouthStyle').value = 'real'; draw(); };
+cv.onwheel = e => {
+  if (!refImg || $('refMode').value !== 'move') return;
+  e.preventDefault();
+  $('refSize').value = Math.max(10, Math.min(300, +$('refSize').value - Math.sign(e.deltaY) * 3));
+  draw();
+};
 cv.onpointerdown = e => cv.setPointerCapture(e.pointerId);
 cv.onpointermove = e => {
   if (!cv.hasPointerCapture(e.pointerId)) return;
+  if (refImg && $('refMode').value === 'move') {
+    const k = cv.width / cv.clientWidth;
+    $('refX').value = +$('refX').value + e.movementX * k;
+    $('refY').value = +$('refY').value + e.movementY * k;
+    return draw();
+  }
+  if ($('angleLock').checked) return;
   $('yaw').value = +$('yaw').value + e.movementX / 2;
   $('up').value = +$('up').value - e.movementY / 2;
   draw();
@@ -1201,7 +1303,9 @@ cv.onpointermove = e => {
 $('save').onclick = () => {
   const a = document.createElement('a');
   a.download = `head_turn${$('yaw').value}_up${$('up').value}_tilt${$('roll').value}_body${$('body').value}.png`;
+  noRef = !$('refPng').checked; draw();                 // the saved PNG follows the checkbox
   a.href = cv.toDataURL('image/png');
+  noRef = false; draw();
   a.click();
 };
 $('build').onclick = () => {

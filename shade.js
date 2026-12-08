@@ -131,7 +131,7 @@ function earTriangles(ang) {
 }
 let headKept = {};
 function headTriangles(ang) {
-  const key = [rough, $('type').value, ...ang, earStyle(), ...NOSE_IDS.map(id => $(id).value), ...EAR_IDS.map(id => earSet(id, ''))].join();
+  const key = [rough, $('type').value, ...['chinH', 'chinPt', 'jawW', 'cheekRound'].map(id => $(id)?.value), ...ang, earStyle(), ...NOSE_IDS.map(id => $(id).value), ...EAR_IDS.map(id => earSet(id, ''))].join();
   if (headKept.key !== key) headKept = { key, tris: buildHead(ang).concat(earTriangles(ang)) };
   return headKept.tris;
 }
