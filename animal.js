@@ -1,64 +1,32 @@
-<!doctype html>
-<meta charset="utf-8">
-<title>Animal guide</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="style.css">
-<div>
-  <label>Animal <select id="preset"><option value="cat">Cat</option><option value="dog">Dog</option><option value="bear">Bear</option><option value="rabbit">Rabbit</option><option value="mouse">Mouse</option><option value="fox">Fox</option></select></label>
-  <label>Sweetness (bigger head and eyes, shorter snout) <input id="cute" type="range" min="0" max="100" value="0"></label>
-  <button id="reset">Reset</button>
-  <label>Snout shape <select id="snoutShape"><option value="ball">Ball</option><option value="cylinder">Cylinder</option><option value="cone">Cone</option></select></label>
-  <label>Snout length <input id="snoutLong" type="range" min="30" max="180" value="70"></label>
-  <label>Snout width <input id="snoutWide" type="range" min="60" max="150" value="80"></label>
-  <label>Teeth <select id="teeth"><option value="none">None</option><option value="buck">Buck teeth (rabbit, mouse)</option></select></label>
-  <label>Ear type <select id="earType"><option value="pointed">Pointed (cat, fox)</option><option value="round">Round (bear, mouse)</option><option value="long">Long (rabbit)</option><option value="hanging">Hanging (dog)</option></select></label>
-  <label>Ear size <input id="earSize" type="range" min="50" max="160" value="100"></label>
-  <label>Eye size <input id="eyeSize" type="range" min="60" max="160" value="110"></label>
-  <label>Distance between the eyes <input id="eyeApart" type="range" min="60" max="150" value="100"></label>
-  <label>Legs <select id="legs"><option value="two">Two legs (upright)</option><option value="four">Four legs</option></select></label>
-  <label>Tail <select id="tailType"><option value="none">None</option><option value="puff">Puff (rabbit)</option><option value="stub">Stub (dog, bear)</option><option value="long" selected>Long and thin (cat, mouse)</option><option value="bushy">Bushy (fox)</option></select></label>
-  <label>Curve of the line of action <input id="curve" type="range" min="-100" max="100" value="30"></label>
-  <label>Shape of the line <select id="curveKind"><option value="c">C curve</option><option value="s">S curve</option></select></label>
-  <label>Lean (back / forward) <input id="lean" type="range" min="-100" max="100" value="0"></label>
-  <label>Turn <input id="turn" type="range" min="-180" max="180" value="30"></label>
-  <label>Head down (right) / up (left) <input id="tilt" type="range" min="-70" max="70" value="8"></label>
-  <label><input id="centre" type="checkbox" checked> Centre line</label>
-  <label><input id="eyeline" type="checkbox" checked> Eye line</label>
-  <label><input id="place" type="checkbox"> Snout and ear placement</label>
-  <label><input id="bodyOn" type="checkbox" checked> Body</label>
-  <label><input id="loa" type="checkbox"> Line of action</label>
-  <label><input id="contours" type="checkbox"> Contour lines</label>
-  <label><input id="through" type="checkbox"> Draw through (hidden half)</label>
-  <label><input id="shade" type="checkbox" checked> Light and shadow</label>
-  <label>Light from left / right <input id="lightAround" type="range" min="-150" max="150" value="-45"></label>
-  <label>Light height <input id="lightUp" type="range" min="-20" max="85" value="45"></label>
-  <label>Values <select id="values"><option value="2">2: light and shadow</option><option value="3">3 values</option><option value="12">Smooth</option></select></label>
-  <label><input id="pbox" type="checkbox"> Perspective box</label>
-  <label><input id="vps" type="checkbox"> Lines to vanishing points</label>
-  <label>Lens (wider to the right) <input id="lens" type="range" min="0" max="100" value="55"></label>
-  <label>Zoom out to find the points <input id="pull" type="range" min="20" max="100" value="90"></label>
-  <button id="save">Save PNG</button>
-</div>
-<div><button id="start">▶ Play the steps</button> <button id="back" hidden>◀ Back</button> <button id="next" hidden>Next ▶</button> <button id="stop" hidden>✕ Close lesson</button> <span id="say" role="status"></span></div>
-<canvas id="c" width="1200" height="900"></canvas>
-<p id="explain" style="white-space:pre-line"></p>
-<script src="surface.js"></script>
-<script>
-// A cartoon animal from simple forms (Preston Blair's method): a ball for the head, a snout on it, ears on its surface,
-// a pear (two legs) or a barrel (four legs) for the body. The head faces +z. Presets only move the sliders; surface.js draws the forms.
-const PRESETS = {
-  cat: { snoutShape: 'ball', snoutLong: 70, snoutWide: 80, earType: 'pointed', earSize: 100, eyeSize: 110, eyeApart: 100, tailType: 'long', teeth: 'none' },
-  dog: { snoutShape: 'cylinder', snoutLong: 100, snoutWide: 90, earType: 'hanging', earSize: 110, eyeSize: 90, eyeApart: 95, tailType: 'stub', teeth: 'none' },
-  bear: { snoutShape: 'cylinder', snoutLong: 55, snoutWide: 125, earType: 'round', earSize: 85, eyeSize: 65, eyeApart: 115, tailType: 'stub', teeth: 'none' },
-  rabbit: { snoutShape: 'ball', snoutLong: 60, snoutWide: 85, earType: 'long', earSize: 120, eyeSize: 100, eyeApart: 130, tailType: 'puff', teeth: 'buck' },
-  mouse: { snoutShape: 'cone', snoutLong: 110, snoutWide: 80, earType: 'round', earSize: 150, eyeSize: 75, eyeApart: 80, tailType: 'long', teeth: 'buck' },
-  fox: { snoutShape: 'cone', snoutLong: 135, snoutWide: 90, earType: 'pointed', earSize: 115, eyeSize: 85, eyeApart: 90, tailType: 'bushy', teeth: 'none' },
-};
+// Cartoon animals from simple forms (Preston Blair's method), drawn with surface.js. animals.html is the page; this file is the engine.
+//
+// ---- The animal definition format. One file per animal in animals/, each registering itself in the shared window.ANIMALS
+// (animals.html loads them with script tags, so it works from file:// where fetch() of a local file is blocked), and the
+// dropdown is built from that register. A definition is { name, params } or { name, parts }:
+//
+//   (window.ANIMALS ||= {}).cat = { name: 'Cat', params: { snoutShape: 'ball', ... } };
+//
+// 1. params: a "standard animal": a head ball with a snout, ears, eyes and tail on it, and a pear (two legs) or barrel (four
+//    legs) for the body. The numbers only move the sliders of the same name (see usePreset()); the line of action,
+//    sweetness, the steps and the construction lines all belong to this kind.
+// 2. parts: any list of parts, for animals that are not a head and a body (insects, say). Each part is
+//      { id, shape: 'ellipsoid' | 'tube', size, at, rotate, parent, attach, colour }
+//    - ellipsoid: size [rx, ry, rz] are its three radii. tube: size [length, radius] (a round-ended cylinder along its own +y).
+//    - A part has its own frame: x right, y up, z forward (a tube's own up is its length). rotate [rx, ry, rz] turns that frame
+//      in degrees, about x, then y, then z.
+//    - Without parent, at [x, y, z] puts the part in the animal's space (y up, the head side is +z).
+//      With parent: the id of an earlier part, and attach [x, y, z] says where on it this one is fixed, in the PARENT's frame and
+//      in its own size: an ellipsoid's [0, 0, 1] is its front pole; on a tube y runs 0..1 along its length and x, z count radii.
+//      The child's frame starts as the parent's, then rotate is applied. So a leg fixed to a body follows when the body is turned.
+//    - The animal is scaled to fill the page. colour is optional ([r, g, b]).
+//    Every part also gets a perspective box (a small one, with its own vanishing points) like the standard animals.
 // how high above the middle of the ball (in balls) each kind of ear reaches
 const EAR_REACH = { pointed: size => 0.65 + 0.95 * size, round: size => 0.7 + 0.35 * size, long: size => 0.75 + 1.45 * size, hanging: () => 1 };
 // a preset and Reset both start from the same calm, light C curve, standing straight
 const POSE = { curve: 30, curveKind: 'c', lean: 0 };
-const usePreset = () => { for (const [id, v] of Object.entries({ ...PRESETS[$('preset').value], ...POSE })) $(id).value = v; };
+const definition = () => ANIMALS[$('preset').value];
+const usePreset = () => { for (const [id, v] of Object.entries({ ...definition().params, ...POSE })) $(id).value = v; };
+for (const [id, { name }] of Object.entries(ANIMALS)) $('preset').append(new Option(name, id));
 
 // a point on a ball (latitude up from the equator, longitude to the right of the face), and the ways along it
 // the head can tip (nod, in radians, set by look()): every direction on the head is turned about the sideways axis, so ears, eyes, snout and lines all follow
@@ -272,6 +240,41 @@ function forms(a, show, fresh) {
 }
 const mulLen = a => Math.hypot(...sub(a.tip, a.base));
 
+// ---- an animal made of a list of parts (format: top of this file). Returns the same { shapes, blockers } as forms()
+const ROT = ([rx, ry, rz]) => {                                                    // the frame turned about x, then y, then z (degrees)
+  const turn = (v, k, a) => { const c = Math.cos(rad(a)), s = Math.sin(rad(a)), [i, j] = [[1, 2], [2, 0], [0, 1]][k], w = [...v]; w[i] = v[i] * c - v[j] * s; w[j] = v[i] * s + v[j] * c; return w; };
+  return [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(v => turn(turn(turn(v, 0, rx), 1, ry), 2, rz));
+};
+function partsOf(def) {
+  const placed = {}, raw = [];
+  for (const p of def.parts) {
+    const up = p.parent ? placed[p.parent] : null, r = ROT(p.rotate || [0, 0, 0]);
+    if (p.parent && !up) throw new Error(`part ${p.id}: the parent ${p.parent} must come before it`);
+    // the frame of the part: its parent's, turned by rotate, at the fixed point (the parent's frame and size)
+    const base = up ? up.axes : [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    const axes = r.map(v => along(...v.map((k, i) => [base[i], k]))), tube = p.shape === 'tube';
+    const own = up && up.tube ? [up.size[1], up.size[0], up.size[1]] : up ? up.size : [1, 1, 1];
+    const local = up ? (p.attach || [0, 0, 0]).map((k, i) => k * own[i]) : [0, 0, 0];
+    const origin = up ? add(up.origin, along(...local.map((k, i) => [up.axes[i], k]))) : p.at || [0, 0, 0];
+    placed[p.id] = { origin, axes, tube, size: p.size };
+    raw.push({ ...p, origin, axes, tube });
+  }
+  // scale and centre to fill the page, whatever the units of the definition
+  const make = k => raw.map(p => {
+    const colour = p.colour || [226, 190, 160], o = mul(p.origin, k);
+    if (p.tube) {
+      const [length, radius] = p.size, path = t => add(o, mul(p.axes[1], length * k * t));
+      return { ...tube(path, () => radius * k, 1, () => p.axes[2], colour, [0.5], [14, 18]), name: p.id, blocker: [...sweep(path, () => radius * k * 0.95, p.id, 5)] };
+    }
+    const sh = ellipsoid([0, 0, 0], p.size.map(r => r * k), colour, [0.25, 0.5, 0.75]), at = sh.at;
+    return { ...sh, at: (u, v) => add(o, along(...at(u, v).map((c, i) => [p.axes[i], c]))), name: p.id, blocker: [[o, Math.min(...p.size) * k * 0.95, p.id]] };
+  });
+  const [low, high] = boundsOf(make(1));
+  const k = Math.min(1.6, 5 / (high[1] - low[1]), 7 / (high[2] - low[2]), 7 / (high[0] - low[0])), mid = mul(add(low, high), -0.5 * k);
+  const shapes = make(k).map(sh => ({ ...sh, at: (u, v) => add(sh.at(u, v), mid) }));
+  return { shapes, blockers: shapes.flatMap(sh => sh.blocker.map(([c, r, owner]) => [add(c, mid), r, owner])) };
+}
+
 // ---- what can be seen. The camera in the animal's own space, and a ray from it to the point
 const eyeAt = () => {
   const turn = rad(value('turn')), tilt = rad(value('tilt')), D = far(), z = D * Math.cos(tilt);
@@ -386,19 +389,28 @@ const STEPS = [
 const EXPLAIN = 'A cartoon animal starts as simple forms, as in Preston Blair\'s method: a ball for the head, a smaller form for the snout, ears fixed on the ball, a pear (two legs) or a barrel (four legs) for the body, with cylinder legs and, on two legs, arms.\n• Front view: the centre line is straight, the eye line is level and the eyes are the same width.\n• Turned: the centre line bends round the ball, the snout moves off it, and the far eye and ear get narrower.\n• Tipped up or down: the eye line curves like a smile or a frown, and the snout swings with it.\n• Line of action: one flowing C or S curve through the whole figure, from the feet or tail to the head. Draw it first when you pose a figure, then build the body along it. Curve bends it, Lean tips the figure forward or back, and the feet stay on the floor.\n• Sweetness: a bigger head on a smaller body, bigger eyes set a little lower, and a shorter snout. Young animals look like this.\n• Common mistakes: eyes and ears drawn flat on the page instead of on the ball, a snout above the eye line, and a stiff straight body.\nShapes and proportions are simplified cartoon conventions, not animal anatomy.';
 let step = 0, show = {};
 function draw() {
+  const parts = !!definition().parts;                                              // a list of parts: no head, no steps, only the forms
+  if (parts) step = 0;
   const prior = step > 1 ? STEPS[step - 2][1] : {}, fresh = key => !step || (!!show[key] && !prior[key]);
-  show = step ? { ...STEPS[step - 1][1], contours: true, shade: step === STEPS.length } : {
+  show = parts ? { head: true, snout: true, ears: true, body: true, contours: $('contours').checked, shade: $('shade').checked } : step ? { ...STEPS[step - 1][1], contours: true, shade: step === STEPS.length } : {
     head: true, snout: true, ears: true, eyes: true, nose: true, body: $('bodyOn').checked, centre: $('centre').checked, eyeline: $('eyeline').checked,
     snoutGuide: $('place').checked, earGuide: $('place').checked, loa: $('loa').checked && $('bodyOn').checked, contours: $('contours').checked, shade: $('shade').checked };
-  const a = look(show.body), made = forms(a, show, step ? fresh : null);
+  const a = parts ? null : look(show.body), made = parts ? partsOf(definition()) : forms(a, show, step ? fresh : null);
   blockers = made.blockers;
   const bounds = evened(boundsOf(made.shapes), [0]);
   clearPage();
   perspectiveBox(bounds, step > 1 ? 0.5 : 1);
   paint(made.shapes, show);
   perspectiveBox(bounds, 0.18);
+  if (!parts) guides(a, show, step, fresh);
+  $('start').hidden = parts || !!step;
+  for (const id of ['back', 'next', 'stop']) $(id).hidden = !step;
+  $('say').textContent = parts ? '' : step ? `${step} / ${STEPS.length}. ${STEPS[step - 1][0]}` : `${STEPS.length} steps.`;
+  $('explain').textContent = EXPLAIN;
+}
+// the lines and details on the animal: from earlier steps they stay on the page, faded; the new ones are named
+function guides(a, show, step, fresh) {
   const ears = show.ears ? [-1, 1].map(side => earOf(a, side)) : [];
-  // lines from earlier steps stay on the page, faded; the new ones are named
   const later = (key, paintIt) => { if (!show[key]) return; g.save(); g.globalAlpha = !step || fresh(key) ? 1 : 0.35; paintIt(!!step && fresh(key)); g.restore(); };
   later('centre', words => centreLine(a, words));
   later('eyeline', words => eyeLine(a, words));
@@ -407,10 +419,6 @@ function draw() {
   if (show.eyes) eyes(a);
   if (show.nose) nose(a);
   later('loa', words => lineOfAction(a, words));
-  $('explain').textContent = EXPLAIN;
-  $('start').hidden = !!step;
-  for (const id of ['back', 'next', 'stop']) $(id).hidden = !step;
-  $('say').textContent = step ? `${step} / ${STEPS.length}. ${STEPS[step - 1][0]}` : `${STEPS.length} steps.`;
 }
 $('preset').onchange = () => { usePreset(); draw(); };
 $('reset').onclick = () => { $('turn').value = 30; $('tilt').value = 8; $('cute').value = 0; usePreset(); draw(); };
@@ -438,7 +446,7 @@ $('save').onclick = () => cv.toBlob(blob => { const a = document.createElement('
 if (location.hash === '#test') {
   const a = look(true);
   console.assert(Math.abs(Math.hypot(...onBall(0.4, 1.1)) - 1) < 1e-9, 'a point on the ball is on the ball');
-  console.assert(Object.entries(PRESETS.cat).every(([id, v]) => String($(id).value) === String(v)), 'the page starts as the cat preset');
+  console.assert(Object.entries(ANIMALS.cat.params).every(([id, v]) => String($(id).value) === String(v)), 'the page starts as the cat preset');
   $('turn').value = 0; $('tilt').value = 0;
   const mirror = (p, q) => Math.abs(project(p)[0] + project(q)[0] - W) < 1e-6 && Math.abs(project(p)[1] - project(q)[1]) < 1e-6;
   const spot = lon => add(a.head, mul(onBall(a.eyeLat, lon), a.R));
@@ -448,7 +456,7 @@ if (location.hash === '#test') {
   $('turn').value = 60;
   const wide = lon => { const xs = ringOn(a.head, a.R, a.eyeLat, lon, a.eyeW, a.eyeH).map(p => project(p)[0]); return Math.max(...xs) - Math.min(...xs); };
   console.assert(Math.abs(wide(a.eyeLon) - wide(-a.eyeLon)) > 5, 'turned: the near eye is wider than the far one');
-  for (const preset of Object.keys(PRESETS)) {
+  for (const preset of Object.keys(ANIMALS)) {
     $('preset').value = preset; usePreset();
     for (const [turn, tilt] of [[0, 0], [90, 0], [30, -50], [180, 40]]) { $('turn').value = turn; $('tilt').value = tilt; step = 0; draw(); }
     $('turn').value = 30; $('tilt').value = 8;
@@ -466,9 +474,24 @@ if (location.hash === '#test') {
   }
   $('curve').value = 30; $('curveKind').value = 'c'; $('lean').value = 0;
   $('legs').value = 'two';
+  // the register: every animal is there, in the dropdown, and a definition has the parts it needs
+  console.assert(['cat', 'dog', 'bear', 'rabbit', 'mouse', 'fox'].every(id => ANIMALS[id]), 'all six animals are registered');
+  console.assert([...$('preset').options].map(o => o.value).join() === Object.keys(ANIMALS).join(), 'the dropdown is built from the register');
+  console.assert(Object.values(ANIMALS).every(d => d.name && (d.params || d.parts)), 'every definition has a name and params or parts');
+  // a list of parts: a child is fixed to its parent and follows it
+  const bug = { name: 'Bug', parts: [
+    { id: 'body', shape: 'ellipsoid', size: [1, 0.8, 1.6], at: [0, 1, 0] },
+    { id: 'head', shape: 'ellipsoid', size: [0.6, 0.6, 0.6], parent: 'body', attach: [0, 0.2, 1.1] },
+    { id: 'leg', shape: 'tube', size: [1.4, 0.08], parent: 'body', attach: [0.9, -0.3, 0], rotate: [0, 0, -120] },
+    { id: 'foot', shape: 'ellipsoid', size: [0.1, 0.1, 0.2], parent: 'leg', attach: [0, 1, 0] }] };
+  const made = partsOf(bug), nearest = (sh, to) => Math.min(...[...Array(21).keys()].flatMap(i => [...Array(17).keys()].map(j => Math.hypot(...sub(sh.at(i / 20, j / 16), to)))));
+  console.assert(made.shapes.length === 4 && made.shapes.every(sh => sh.at(0.3, 0.3).every(Number.isFinite)), 'a list of parts makes one shape per part');
+  console.assert(Math.hypot(...sub(made.shapes[1].at(0.5, 0), made.shapes[0].at(0.5, 0))) > 0, 'the head is somewhere else than the body');
+  const end = made.shapes[3].at(0.5, 0.25);
+  console.assert(nearest(made.shapes[2], end) < 0.3 * 5 / 3, 'a part fixed to the end of a tube sits at that end');
+  ANIMALS.bug = bug; $('preset').append(new Option('Bug', 'bug')); $('preset').value = 'bug';
+  for (const [turn, tilt] of [[0, 0], [90, 0], [30, -50]]) { $('turn').value = turn; $('tilt').value = tilt; draw(); }
+  $('preset').querySelector('option[value=bug]').remove(); delete ANIMALS.bug;
   $('preset').value = 'cat'; usePreset(); step = 0; $('turn').value = 30; $('tilt').value = 8;
 }
 draw();
-</script>
-<script src="store.js"></script>
-<script src="ui.js"></script>

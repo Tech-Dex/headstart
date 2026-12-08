@@ -1,6 +1,6 @@
 // Shared page layout for the guides. It only MOVES the existing controls, so their ids and events keep working.
 (() => {
-  const PAGES = [['perspective', 'Perspective'], ['organic', 'Organic'], ['cloth', 'Folds'], ['hair', 'Hair'], ['head', 'Head'], ['eye', 'Eyes'], ['nose', 'Nose'], ['ear', 'Ears'], ['mouth', 'Mouth'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['animal', 'Animal'], ['light', 'Light'], ['colour', 'Colour'], ['composition', 'Composition']];
+  const PAGES = [['perspective', 'Perspective'], ['organic', 'Organic'], ['cloth', 'Folds'], ['hair', 'Hair'], ['head', 'Head'], ['eye', 'Eyes'], ['nose', 'Nose'], ['ear', 'Ears'], ['mouth', 'Mouth'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['animal', 'Animals'], ['light', 'Light'], ['colour', 'Colour'], ['composition', 'Composition']];
   const FACE = ['type', 'hair', 'eyeStyle', 'eyeAct', 'browStyle', 'stance', 'gazeX', 'gazeY', 'open', 'mouthStyle', 'expr'];
   const EYE_SHAPE = ['eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl'];
   const EAR = ['earStyle', 'earSize', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim'];
@@ -142,7 +142,9 @@
     animal: ['Drag to turn and tip the animal. Press Play to be taught step by step.', [['Animal', ['preset', 'cute', 'reset']], ['Snout', ['snoutShape', 'snoutLong', 'snoutWide', 'teeth']], ['Ears', ['earType', 'earSize']], ['Eyes', ['eyeSize', 'eyeApart']], ['Body', ['legs', 'tailType']], ['Line of action', ['curve', 'curveKind', 'lean']], ['Angle', ['turn', 'tilt', 'save']], ['Perspective', ['pbox', 'vps', 'lens', 'pull']], ['Show', ['centre', 'eyeline', 'place', 'bodyOn', 'loa', 'contours', 'through', 'shade']], ['Light', ['lightAround', 'lightUp', 'values']]]],
     light: ['Light and shadow on simple forms.', [['Form', ['form', 'turn', 'tip', 'tilt', 'upright']], ['Light', ['around', 'height', 'steps']], ['View', ['eye', 'lens', 'lines', 'axes', 'arrow', 'save']]]],
   };
-  const page = PAGES.map(p => p[0]).find(p => location.pathname.includes(p + '-guide'));
+  // the animal and item pages are not called -guide: one page of animals, one of things
+  const FILE = { animal: 'animals.html' }, fileOf = id => FILE[id] || id + '-guide.html';
+  const page = PAGES.map(p => p[0]).find(p => location.pathname.endsWith('/' + fileOf(p)));
   if (!page) return;
   const [hint, groups] = CONFIG[page];
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -152,7 +154,7 @@
   // header
   const nav = el('nav', {}, el('a', { href: 'index.html', textContent: 'Home' }), el('a', { href: 'learn.html', textContent: 'Learn' }));
   for (const [id, name] of PAGES) {
-    const link = el('a', { href: id + '-guide.html', textContent: name });
+    const link = el('a', { href: fileOf(id), textContent: name });
     if (id === page) link.setAttribute('aria-current', 'page');
     nav.append(link);
   }

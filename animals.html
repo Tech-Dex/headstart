@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Animals guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<div>
+  <label>Animal <select id="preset"></select></label>
+  <label>Sweetness (bigger head and eyes, shorter snout) <input id="cute" type="range" min="0" max="100" value="0"></label>
+  <button id="reset">Reset</button>
+  <label>Snout shape <select id="snoutShape"><option value="ball">Ball</option><option value="cylinder">Cylinder</option><option value="cone">Cone</option></select></label>
+  <label>Snout length <input id="snoutLong" type="range" min="30" max="180" value="70"></label>
+  <label>Snout width <input id="snoutWide" type="range" min="60" max="150" value="80"></label>
+  <label>Teeth <select id="teeth"><option value="none">None</option><option value="buck">Buck teeth (rabbit, mouse)</option></select></label>
+  <label>Ear type <select id="earType"><option value="pointed">Pointed (cat, fox)</option><option value="round">Round (bear, mouse)</option><option value="long">Long (rabbit)</option><option value="hanging">Hanging (dog)</option></select></label>
+  <label>Ear size <input id="earSize" type="range" min="50" max="160" value="100"></label>
+  <label>Eye size <input id="eyeSize" type="range" min="60" max="160" value="110"></label>
+  <label>Distance between the eyes <input id="eyeApart" type="range" min="60" max="150" value="100"></label>
+  <label>Legs <select id="legs"><option value="two">Two legs (upright)</option><option value="four">Four legs</option></select></label>
+  <label>Tail <select id="tailType"><option value="none">None</option><option value="puff">Puff (rabbit)</option><option value="stub">Stub (dog, bear)</option><option value="long" selected>Long and thin (cat, mouse)</option><option value="bushy">Bushy (fox)</option></select></label>
+  <label>Curve of the line of action <input id="curve" type="range" min="-100" max="100" value="30"></label>
+  <label>Shape of the line <select id="curveKind"><option value="c">C curve</option><option value="s">S curve</option></select></label>
+  <label>Lean (back / forward) <input id="lean" type="range" min="-100" max="100" value="0"></label>
+  <label>Turn <input id="turn" type="range" min="-180" max="180" value="30"></label>
+  <label>Head down (right) / up (left) <input id="tilt" type="range" min="-70" max="70" value="8"></label>
+  <label><input id="centre" type="checkbox" checked> Centre line</label>
+  <label><input id="eyeline" type="checkbox" checked> Eye line</label>
+  <label><input id="place" type="checkbox"> Snout and ear placement</label>
+  <label><input id="bodyOn" type="checkbox" checked> Body</label>
+  <label><input id="loa" type="checkbox"> Line of action</label>
+  <label><input id="contours" type="checkbox"> Contour lines</label>
+  <label><input id="through" type="checkbox"> Draw through (hidden half)</label>
+  <label><input id="shade" type="checkbox" checked> Light and shadow</label>
+  <label>Light from left / right <input id="lightAround" type="range" min="-150" max="150" value="-45"></label>
+  <label>Light height <input id="lightUp" type="range" min="-20" max="85" value="45"></label>
+  <label>Values <select id="values"><option value="2">2: light and shadow</option><option value="3">3 values</option><option value="12">Smooth</option></select></label>
+  <label><input id="pbox" type="checkbox"> Perspective box</label>
+  <label><input id="vps" type="checkbox"> Lines to vanishing points</label>
+  <label>Lens (wider to the right) <input id="lens" type="range" min="0" max="100" value="55"></label>
+  <label>Zoom out to find the points <input id="pull" type="range" min="20" max="100" value="90"></label>
+  <button id="save">Save PNG</button>
+</div>
+<div><button id="start">▶ Play the steps</button> <button id="back" hidden>◀ Back</button> <button id="next" hidden>Next ▶</button> <button id="stop" hidden>✕ Close lesson</button> <span id="say" role="status"></span></div>
+<canvas id="c" width="1200" height="900"></canvas>
+<p id="explain" style="white-space:pre-line"></p>
+<script src="surface.js"></script>
+<script src="animals/cat.js"></script>
+<script src="animals/dog.js"></script>
+<script src="animals/bear.js"></script>
+<script src="animals/rabbit.js"></script>
+<script src="animals/mouse.js"></script>
+<script src="animals/fox.js"></script>
+<script src="animal.js"></script>
+<script src="store.js"></script>
+<script src="ui.js"></script>
