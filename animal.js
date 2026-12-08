@@ -122,7 +122,7 @@ function look(withBody) {
 // coarse while you drag or slide, full detail when you let go (as in the perspective guide)
 let rough = false;
 const detail = grid => rough ? grid.map(n => Math.ceil(n / 2)) : grid;
-const ellipsoid = (c, [rx, ry, rz], colour, rings = [0.25, 0.5, 0.75], grid = [44, 72]) => ({ nu: detail(grid)[0], nv: detail(grid)[1], closed: true, rings, colour,
+const ellipsoid = (c, [rx, ry, rz], colour, rings = [0.25, 0.5, 0.75], grid = [44, 72], axes) => ({ nu: detail(grid)[0], nv: detail(grid)[1], closed: true, rings, colour, axes,
   at: (u, v) => { const lat = Math.PI / 2 - u * Math.PI, lon = v * 2 * Math.PI; return add(c, [rx * Math.cos(lat) * Math.sin(lon), ry * Math.sin(lat), rz * Math.cos(lat) * Math.cos(lon)]); } });
 const CAP = 0.14;
 // a tube with round ends along path(t), radius(t) wide. flat < 1 squashes it along face(t): a flap of an ear
@@ -136,7 +136,9 @@ function tube(path, radius, flat, face, colour, rings = [0.3, 0.5, 0.7], grid = 
     const B = unit(sub(f, mul(T, dot(f, T)))), N = cross(T, B), turn = v * 2 * Math.PI;
     return along([path(t), 1], [T, shift], [N, r * Math.cos(turn)], [B, r * flat * Math.sin(turn)]);
   };
-  return { at, nu: detail(grid)[0], nv: detail(grid)[1], closed: true, rings, colour };
+  // the frame of the tube, for its box: across it (the way it is flattened), along it, and the third way
+  const T = unit(sub(path(1), path(0))), f0 = face(0.5), f = Math.abs(dot(f0, T)) > 0.99 ? [1, 0, 0] : f0, B = unit(sub(f, mul(T, dot(f, T))));
+  return { at, nu: detail(grid)[0], nv: detail(grid)[1], closed: true, rings, colour, axes: [B, T, cross(T, B)] };
 }
 // balls that stand in for a form, to tell what you can see: [centre, radius, owner]
 const sweep = (path, radius, owner, n = 8) => [...Array(n + 1).keys()].map(i => [path(i / n), radius(i / n), owner]);
@@ -172,7 +174,7 @@ function earOf(a, side) {
 // the forms that are shown, with the balls that tell what hides what
 function forms(a, show, fresh) {
   const out = [], blockers = [], rings = (key, list) => !fresh || fresh(key) ? list : [];
-  if (show.head) { out.push({ ...ellipsoid(a.head, [a.R, a.R, a.R], [226, 190, 160], rings('head', [0.25, 0.5, 0.75])), name: 'head' }); blockers.push([a.head, a.R, 'head']); }
+  if (show.head) { out.push({ ...ellipsoid(a.head, [a.R, a.R, a.R], [226, 190, 160], rings('head', [0.25, 0.5, 0.75]), undefined, [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(nodded)), name: 'head' }); blockers.push([a.head, a.R, 'head']); }
   if (show.snout) {
     const path = t => add(a.base, mul(a.dir, mulLen(a) * t)), radius = t => a.r0 + (a.r1 - a.r0) * t;
     out.push({ ...tube(path, radius, 1, () => [0, 1, 0], [238, 208, 182], rings('snout', [0.3, 0.5, 0.7])), name: 'snout' });
@@ -266,7 +268,7 @@ function partsOf(def) {
       const [length, radius] = p.size, path = t => add(o, mul(p.axes[1], length * k * t));
       return { ...tube(path, () => radius * k, 1, () => p.axes[2], colour, [0.5], [14, 18]), name: p.id, blocker: [...sweep(path, () => radius * k * 0.95, p.id, 5)] };
     }
-    const sh = ellipsoid([0, 0, 0], p.size.map(r => r * k), colour, [0.25, 0.5, 0.75]), at = sh.at;
+    const sh = ellipsoid([0, 0, 0], p.size.map(r => r * k), colour, [0.25, 0.5, 0.75], undefined, p.axes), at = sh.at;
     return { ...sh, at: (u, v) => add(o, along(...at(u, v).map((c, i) => [p.axes[i], c]))), name: p.id, blocker: [[o, Math.min(...p.size) * k * 0.95, p.id]] };
   });
   const [low, high] = boundsOf(make(1));
@@ -294,7 +296,7 @@ function seen(p, except) {
 function trace(points, colour, width = 3, dash = [], except) {
   const shown = points.map(p => seen(p, except));
   for (const wanted of [true, false]) {
-    if (!wanted && !$('through').checked) continue;
+    if (!wanted && !$('through').checked && !$('construct').checked) continue;
     let run = [];
     const flush = () => { if (run.length > 1) line(run.map(project), wanted ? colour : colour + '66', wanted ? width : 1.5, wanted ? dash : [6, 6]); run = []; };
     points.forEach((p, i) => { if (shown[i] === wanted) run.push(p); else flush(); });
@@ -363,7 +365,7 @@ function eyes(a) {
     const ring = ringOn(a.head, a.R * 1.004, a.eyeLat, side * a.eyeLon, a.eyeW, a.eyeH).filter(p => seen(p));
     if (ring.length < 3) continue;
     g.beginPath(); ring.map(project).forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.closePath();
-    g.fillStyle = '#212529'; g.fill();
+    g.fillStyle = '#212529'; if ($('construct').checked) { g.strokeStyle = '#212529'; g.lineWidth = 3; g.stroke(); continue; } g.fill();
     const shine = ringOn(a.head, a.R * 1.006, a.eyeLat + 0.35 * a.eyeH, side * a.eyeLon - side * 0.3 * a.eyeW, 0.3 * a.eyeW, 0.3 * a.eyeW, 16).filter(p => seen(p));
     if (shine.length > 3) { g.beginPath(); shine.map(project).forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.closePath(); g.fillStyle = '#fff'; g.fill(); }
   }
@@ -373,9 +375,123 @@ function nose(a) {                                                              
   if (!seen(add(c, mul(n, r)), 'snout')) return;
   const u = unit(cross(n, [0, 1, 0])), w = cross(n, u), mid = add(c, mul(n, r * r / d)), rr = r * Math.sqrt(1 - r * r / (d * d));
   const ring = [...Array(41).keys()].map(i => project(along([mid, 1], [u, rr * Math.cos(i / 40 * 2 * Math.PI)], [w, rr * Math.sin(i / 40 * 2 * Math.PI)])));
-  g.beginPath(); ring.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.closePath(); g.fillStyle = '#3a2a26'; g.fill();
+  g.beginPath(); ring.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.closePath(); g.fillStyle = '#3a2a26';
+  if ($('construct').checked) { g.strokeStyle = '#3a2a26'; g.lineWidth = 3; g.stroke(); return; }
+  g.fill();
   const [sx, sy] = project(add(add(c, mul(n, r * 0.7)), mul(w, r * 0.35)));
   g.fillStyle = '#ffffffaa'; g.beginPath(); g.arc(sx - 3, sy - 3, 5, 0, 2 * Math.PI); g.fill();
+}
+
+// ---- the horizon, as in the perspective guide: every direction that is level in the animal's space meets it
+const horizonLine = () => {
+  const k = g.getTransform().a, y = H / 2 - ZOOM * far() * Math.tan(rad(value('tilt')));
+  line([[-W * 5, y], [W * 6, y]], '#868e96', 2, [14, 8]);
+  g.fillStyle = '#868e96'; g.font = `${22 / k}px system-ui`; g.fillText('horizon (eye level)', W / 2 - W / (2 * k) + 14 / k, y + 26 / k);
+};
+
+// ---- a small perspective box round each form, each with its own vanishing points (the perspective guide: "each box its own points")
+// The box is fitted to the form in the form's own frame (axes), so it follows how the form is turned and tilted.
+const boxes = new WeakMap();                                     // a form's box is worked out once for each picture
+function boxOf(s) {
+  if (boxes.has(s)) return boxes.get(s);
+  const axes = s.axes || [[1, 0, 0], [0, 1, 0], [0, 0, 1]], low = [Infinity, Infinity, Infinity], high = low.map(v => -v), [nu, nv] = rough ? [16, 16] : [30, 32];
+  for (let u = 0; u <= nu; u++) for (let v = 0; v <= nv; v++) { const p = s.at(u / nu, v / nv); axes.forEach((a, i) => { const d = dot(p, a); low[i] = Math.min(low[i], d); high[i] = Math.max(high[i], d); }); }
+  const box = { name: s.name, axes, corner: n => along(...axes.map((a, i) => [a, (n & 1 << i ? high : low)[i]])) };
+  boxes.set(s, box);
+  return box;
+}
+// which forms a choice of "lines of" stands for (all = every form)
+const PART_GROUPS = { head: ['head'], snout: ['snout', 'tooth'], ears: ['ear'], body: ['body', 'neck'], legs: ['leg', 'arm'], feet: ['foot', 'hand'], tail: ['tail'] };
+// directions that agree (up to the sign) share a colour and a vanishing point. The animal's own three axes are red, green and blue as in the big box.
+const OWN_COLOURS = ['#e8590c', '#7048e8', '#0c8599', '#a61e4d', '#e67700', '#1864ab', '#5c940d', '#862e9c'];
+function smallBoxes(shapes, alpha, lines) {
+  if (!$('pparts').checked) return;
+  const focus = $('partFocus').value, only = focus === 'all' || !definition().params ? null : PART_GROUPS[focus];
+  const same = (a, b) => Math.abs(dot(a, b)) > 0.99996, world = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], found = [];
+  const kind = (d, name) => {
+    const w = world.findIndex(a => same(a, d));
+    if (w >= 0) return { colour: AXIS_COLOURS[w], word: AXIS_NAMES[w], name: 'the animal' };
+    let c = found.find(f => same(f.d, d));
+    if (!c) found.push(c = { d, colour: OWN_COLOURS[found.length % OWN_COLOURS.length], name, own: true });
+    return c;
+  };
+  const drawn = [];
+  g.save(); g.globalAlpha = alpha;
+  for (const s of shapes.filter(s => s.axes)) {
+    const box = boxOf(s), mine = !only || only.includes(s.name), corner = n => project(box.corner(n));
+    for (let axis = 0; axis < 3; axis++) {
+      const d = box.axes[axis], kd = kind(d, s.name), v = vanishing(d), froms = [];
+      for (const n of [0, 1, 2, 3, 4, 5, 6, 7].filter(n => !(n & 1 << axis))) {
+        const ends = [corner(n), corner(n | 1 << axis)];
+        if (v) froms.push(Math.hypot(ends[0][0] - v[0], ends[0][1] - v[1]) > Math.hypot(ends[1][0] - v[0], ends[1][1] - v[1]) ? ends[0] : ends[1]);
+        line(ends, kd.colour, mine ? 2.5 : 1.5);
+      }
+      if (lines && mine && v && $('vps').checked) drawn.push({ froms, v, kd });
+    }
+  }
+  g.restore();
+  // the lines to the points, over the figure, and one dot for each point (a point shared by several boxes is drawn once)
+  const done = [];
+  for (const { froms, v, kd } of drawn) {
+    g.save(); g.globalAlpha = Math.min(1, alpha * 2.2);
+    const few = only ? froms : froms.slice(0, 1);                                  // every form at once: one line each, or the page is all lines
+    for (const from of few) line([from, v], kd.colour + (only ? '99' : '66'), 1.5);
+    arrowsTo(few, v, kd.colour);
+    g.restore();
+    if (done.some(d => Math.hypot(d[0] - v[0], d[1] - v[1]) < 0.5)) continue;
+    done.push(v);
+    g.fillStyle = kd.colour; g.beginPath(); g.arc(...v, 8 / (+$('pull').value / 100), 0, 2 * Math.PI); g.fill();
+    if (only) note(kd.own ? `${kd.name} VP` : `${kd.word} VP`, [v[0] + 12, v[1] - 12], kd.colour);
+  }
+}
+// an arrowhead where lines to a point that is off the page leave it
+function arrowsTo(froms, v, colour) {
+  const k = g.getTransform().a;
+  for (const from of froms) {
+    const exit = leaves(from, v);
+    if (!exit) continue;
+    const long = Math.hypot(v[0] - from[0], v[1] - from[1]), d = [(v[0] - from[0]) / long, (v[1] - from[1]) / long], size = 14 / k;
+    g.fillStyle = colour; g.beginPath(); g.moveTo(...exit);
+    for (const side of [1, -1]) g.lineTo(exit[0] - d[0] * size - side * d[1] * size / 2, exit[1] - d[1] * size + side * d[0] * size / 2);
+    g.fill();
+  }
+}
+
+// ---- construction view: no shading, only lines. Every form is drawn through the others: its outline, and its contour lines, the near side
+// solid and the far side faint and dashed, as when you draw through a form in Drawabox.
+function construction(shapes) {
+  const D = far(), segments = [];
+  for (const s of shapes) {
+    const view3 = [...Array(s.nu + 1).keys()].map(i => [...Array(s.nv + 1).keys()].map(j => view(s.at(i / s.nu, j / s.nv))));
+    const flat = view3.map(row => row.map(screen));
+    // is a patch turned to the eye? Its sign (positive: towards you) changes along the outline of the form
+    const turned = [...Array(s.nu).keys()].map(i => [...Array(s.nv).keys()].map(j => {
+      const [a, b, c, d] = [view3[i][j], view3[i + 1][j], view3[i + 1][j + 1], view3[i][j + 1]];
+      return dot(cross(sub(c, a), sub(d, b)), sub([0, 0, D], mul(add(add(a, b), add(c, d)), 0.25)));
+    }));
+    // the sign of the middle patch of a closed form agrees with the rest (the same way round), so the outline is where it changes:
+    // march round the middles of the patches and cut each square where the sign changes
+    const mid = (i, j) => { const q = [flat[i][j], flat[i + 1][j], flat[i + 1][j + 1], flat[i][j + 1]]; return [q[0][0] + q[1][0] + q[2][0] + q[3][0], q[0][1] + q[1][1] + q[2][1] + q[3][1]].map(v => v / 4); };
+    const cols = s.closed ? s.nv : s.nv - 1;
+    for (let i = 0; i < s.nu - 1; i++) for (let j = 0; j < cols; j++) {
+      const j2 = (j + 1) % s.nv, ring = [[i, j], [i + 1, j], [i + 1, j2], [i, j2]];
+      const val = ring.map(([a, b]) => turned[a][b]), pos = ring.map(([a, b]) => mid(a, b)), cuts = [];
+      for (let k = 0; k < 4; k++) {
+        const m = (k + 1) % 4;
+        if ((val[k] > 0) !== (val[m] > 0)) { const t = val[k] / (val[k] - val[m]); cuts.push([pos[k][0] + (pos[m][0] - pos[k][0]) * t, pos[k][1] + (pos[m][1] - pos[k][1]) * t]); }
+      }
+      for (let k = 0; k + 1 < cuts.length; k += 2) segments.push({ l: [cuts[k], cuts[k + 1]], colour: '#222', width: 3 });
+    }
+    // contour lines: the rows of the form that carry a ring, whole, with the far half dashed
+    for (const u of s.rings) {
+      const row = Math.round(u * s.nu);
+      for (let j = 0; j < s.nv; j++) {
+        const near = (turned[Math.min(row, s.nu - 1)][j] + turned[Math.max(row - 1, 0)][j]) > 0;
+        segments.push({ l: [flat[row][j], flat[row][j + 1]], colour: near ? '#222' : '#22222266', width: near ? 2 : 1.5, dash: near ? [] : [6, 6] });
+      }
+    }
+  }
+  for (const f of segments) line(f.l, f.colour, f.width, f.dash || []);
 }
 
 const STEPS = [
@@ -385,23 +501,32 @@ const STEPS = [
   ['Fix the ears on the surface of the ball, the same distance either side of the centre line (purple rings). Pointed and long ears sit on top, round ones a little lower, hanging ones start high and lie along the ball.', { head: true, centre: true, eyeline: true, snout: true, snoutGuide: true, ears: true, earGuide: true }],
   ['Eyes go on the eye line, one each side of the centre line, the same distance from it. They sit on the ball, so the far one gets narrower as the head turns. The nose goes on the tip of the snout.', { head: true, centre: true, eyeline: true, snout: true, snoutGuide: true, ears: true, earGuide: true, eyes: true, nose: true }],
   ['Add the body. Start with the line of action (blue): one flowing C or S curve through the whole figure, from the feet (or the tail on four legs) up to the head. Build the body along it: a pear on two legs, a barrel and a neck on four, with legs as cylinders and round feet that stay on the floor. Curve bends the line, Lean tips the whole figure, and the more it flows, the more life the pose has. In real work you draw this line first, before any forms; this guide shows it last only because it begins with the head.', { head: true, centre: true, eyeline: true, snout: true, snoutGuide: true, ears: true, earGuide: true, eyes: true, nose: true, body: true, loa: true }],
+  ['Box it. Put the whole animal in one big perspective box (red, green and blue edges run to its three vanishing points), then a small box round each form. Every box has its own vanishing points, as in the perspective lesson "each box its own points". Boxes that are turned differently share the horizon and the upright point, but have different points on the horizon. A box that also leans (a slanting leg, the barrel along the line of action, a nodding head) leaves the horizon, like the tilted box in lesson 7. An edge that still points the same way keeps its colour and its point; an edge that has turned gets its own colour and its own point.', { head: true, centre: true, eyeline: true, snout: true, snoutGuide: true, ears: true, earGuide: true, eyes: true, nose: true, body: true, loa: true, boxes: true }],
 ];
-const EXPLAIN = 'A cartoon animal starts as simple forms, as in Preston Blair\'s method: a ball for the head, a smaller form for the snout, ears fixed on the ball, a pear (two legs) or a barrel (four legs) for the body, with cylinder legs and, on two legs, arms.\n• Front view: the centre line is straight, the eye line is level and the eyes are the same width.\n• Turned: the centre line bends round the ball, the snout moves off it, and the far eye and ear get narrower.\n• Tipped up or down: the eye line curves like a smile or a frown, and the snout swings with it.\n• Line of action: one flowing C or S curve through the whole figure, from the feet or tail to the head. Draw it first when you pose a figure, then build the body along it. Curve bends it, Lean tips the figure forward or back, and the feet stay on the floor.\n• Sweetness: a bigger head on a smaller body, bigger eyes set a little lower, and a shorter snout. Young animals look like this.\n• Common mistakes: eyes and ears drawn flat on the page instead of on the ball, a snout above the eye line, and a stiff straight body.\nShapes and proportions are simplified cartoon conventions, not animal anatomy.';
+const BODY_STEP = 6;
+const EXPLAIN = 'A cartoon animal starts as simple forms, as in Preston Blair\'s method: a ball for the head, a smaller form for the snout, ears fixed on the ball, a pear (two legs) or a barrel (four legs) for the body, with cylinder legs and, on two legs, arms.\n• Front view: the centre line is straight, the eye line is level and the eyes are the same width.\n• Turned: the centre line bends round the ball, the snout moves off it, and the far eye and ear get narrower.\n• Tipped up or down: the eye line curves like a smile or a frown, and the snout swings with it.\n• Line of action: one flowing C or S curve through the whole figure, from the feet or tail to the head. Draw it first when you pose a figure, then build the body along it. Curve bends it, Lean tips the figure forward or back, and the feet stay on the floor.\n• Perspective boxes: one big box round the whole animal and a small box round each form, every one with its own vanishing points ("each box its own points" in the perspective guide). Boxes turned differently share the horizon and the upright point but have different points on the horizon; a box that leans (a slanting leg, the barrel along the line of action, the nodding head) leaves the horizon, like the tilted box in the perspective guide. An edge that keeps pointing the same way keeps its colour and its point. Turn the animal and watch the points slide. Zoom out to find them.\n• Construction view: no shading, only lines, and every form drawn through the others with its contour lines, the way Drawabox builds forms. The animal stays a cartoon.\n• Sweetness: a bigger head on a smaller body, bigger eyes set a little lower, and a shorter snout. Young animals look like this.\n• Common mistakes: eyes and ears drawn flat on the page instead of on the ball, a snout above the eye line, and a stiff straight body.\nShapes and proportions are simplified cartoon conventions, not animal anatomy.';
 let step = 0, show = {};
 function draw() {
   const parts = !!definition().parts;                                              // a list of parts: no head, no steps, only the forms
   if (parts) step = 0;
   const prior = step > 1 ? STEPS[step - 2][1] : {}, fresh = key => !step || (!!show[key] && !prior[key]);
-  show = parts ? { head: true, snout: true, ears: true, body: true, contours: $('contours').checked, shade: $('shade').checked } : step ? { ...STEPS[step - 1][1], contours: true, shade: step === STEPS.length } : {
+  show = parts ? { head: true, snout: true, ears: true, body: true, contours: $('contours').checked, shade: $('shade').checked } : step ? { ...STEPS[step - 1][1], contours: true, shade: step >= BODY_STEP } : {
     head: true, snout: true, ears: true, eyes: true, nose: true, body: $('bodyOn').checked, centre: $('centre').checked, eyeline: $('eyeline').checked,
     snoutGuide: $('place').checked, earGuide: $('place').checked, loa: $('loa').checked && $('bodyOn').checked, contours: $('contours').checked, shade: $('shade').checked };
   const a = parts ? null : look(show.body), made = parts ? partsOf(definition()) : forms(a, show, step ? fresh : null);
   blockers = made.blockers;
   const bounds = evened(boundsOf(made.shapes), [0]);
+  // the box step shows the boxes whatever the toggles say (put back at the end, so nothing is saved by it)
+  const forced = !parts && step && STEPS[step - 1][1].boxes ? ['pbox', 'pparts', 'vps', 'horizon'].filter(id => !$(id).checked) : [];
+  for (const id of forced) $(id).checked = true;
+  const outlines = $('construct').checked, fade = step > 1 ? 0.5 : 1;
   clearPage();
-  perspectiveBox(bounds, step > 1 ? 0.5 : 1);
-  paint(made.shapes, show);
-  perspectiveBox(bounds, 0.18);
+  if ($('horizon').checked) horizonLine();
+  perspectiveBox(bounds, fade);
+  smallBoxes(made.shapes, outlines ? 1 : fade, outlines);
+  if (outlines) construction(made.shapes); else paint(made.shapes, show);
+  if (!outlines) { perspectiveBox(bounds, 0.18); smallBoxes(made.shapes, 0.3, true); }
+  for (const id of forced) $(id).checked = false;
   if (!parts) guides(a, show, step, fresh);
   $('start').hidden = parts || !!step;
   for (const id of ['back', 'next', 'stop']) $(id).hidden = !step;
@@ -426,7 +551,7 @@ $('start').onclick = () => { step = 1; draw(); };
 $('next').onclick = () => { step = Math.min(STEPS.length, step + 1); draw(); };
 $('back').onclick = () => { step = Math.max(1, step - 1); draw(); };
 $('stop').onclick = () => { step = 0; draw(); };
-for (const id of ['teeth', 'tailType', 'legs', 'cute', 'snoutShape', 'snoutLong', 'snoutWide', 'earType', 'earSize', 'eyeSize', 'eyeApart', 'curve', 'curveKind', 'lean', 'turn', 'tilt', 'centre', 'eyeline', 'place', 'bodyOn', 'loa', 'contours', 'through', 'shade', 'lightAround', 'lightUp', 'values', 'pbox', 'vps', 'lens', 'pull']) $(id).oninput = draw;
+for (const id of ['teeth', 'tailType', 'legs', 'cute', 'snoutShape', 'snoutLong', 'snoutWide', 'earType', 'earSize', 'eyeSize', 'eyeApart', 'curve', 'curveKind', 'lean', 'turn', 'tilt', 'centre', 'eyeline', 'place', 'bodyOn', 'loa', 'contours', 'through', 'shade', 'lightAround', 'lightUp', 'values', 'pbox', 'pparts', 'partFocus', 'horizon', 'construct', 'vps', 'lens', 'pull']) $(id).oninput = draw;
 let drag = null, waiting = false;
 cv.style.touchAction = 'none';
 cv.onpointerdown = e => { rough = true; drag = { x: e.clientX, y: e.clientY, turn: value('turn'), tilt: value('tilt') }; cv.setPointerCapture(e.pointerId); };
@@ -474,6 +599,47 @@ if (location.hash === '#test') {
   }
   $('curve').value = 30; $('curveKind').value = 'c'; $('lean').value = 0;
   $('legs').value = 'two';
+  // perspective boxes: every edge of every small box runs to the vanishing point of its direction, and the box sits close round its form
+  $('turn').value = 30; $('tilt').value = 8;
+  for (const legs of ['two', 'four']) for (const [turn, tilt, nodCurve] of [[30, 8, 30], [90, 0, 100], [-60, -30, -100]]) {
+    $('legs').value = legs; $('turn').value = turn; $('tilt').value = tilt; $('curve').value = nodCurve;
+    const shown = forms(look(true), { head: true, snout: true, ears: true, eyes: true, nose: true, body: true }, null).shapes;
+    for (const sh of shown.filter(sh => sh.axes)) {
+      const box = boxOf(sh);
+      box.axes.forEach((d, axis) => {
+        const v = vanishing(d);
+        for (const n of [0, 1, 2, 3, 4, 5, 6, 7].filter(n => !(n & 1 << axis))) {
+          const [p, q] = [box.corner(n), box.corner(n | 1 << axis)].map(project);
+          if (v) console.assert(Math.abs((q[0] - p[0]) * (v[1] - p[1]) - (q[1] - p[1]) * (v[0] - p[0])) < 1e-6 * Math.hypot(q[0] - p[0], q[1] - p[1]) * Math.hypot(v[0] - p[0], v[1] - p[1]), `${legs} legs, turn ${turn}: an edge of the ${sh.name} box runs to its vanishing point`);
+        }
+      });
+      const inside = [...Array(11).keys()].every(i => [...Array(9).keys()].every(j => { const p = sh.at(i / 10, j / 8); return box.axes.every(a => { const lo = dot(box.corner(0), a), hi = dot(box.corner(7), a); return dot(p, a) >= lo - 1e-9 && dot(p, a) <= hi + 1e-9; }); }));
+      console.assert(inside, `${sh.name}: the box holds the whole form`);
+    }
+    const head = shown.find(sh => sh.name === 'head'), hb = boxOf(head), R = look(true).R;
+    console.assert([0, 1, 2].every(i => Math.abs(dot(sub(hb.corner(7), hb.corner(0)), hb.axes[i]) - 2 * R) < 0.01 * R), 'the head box is as wide as the ball, all round');
+  }
+  $('curve').value = 30; $('legs').value = 'two'; $('turn').value = 30; $('tilt').value = 8;
+  // boxes that are only turned about the upright share the horizon and the upright point; each has its own point on the horizon
+  const turned = partsOf({ parts: [{ id: 'a', shape: 'ellipsoid', size: [1, 1, 2], at: [-2, 0, 0], rotate: [0, 20, 0] }, { id: 'b', shape: 'ellipsoid', size: [1, 1, 2], at: [2, 0, 0], rotate: [0, -35, 0] }] });
+  const [ta, tb] = turned.shapes.map(sh => boxOf(sh).axes);
+  const horizonY = H / 2 - ZOOM * far() * Math.tan(rad(value('tilt')));
+  console.assert([ta, tb].every(ax => [0, 2].every(i => Math.abs(vanishing(ax[i])[1] - horizonY) < 1e-6)), 'turned boxes: the level edges meet on the horizon');
+  console.assert(vanishing(ta[1]).every((c, i) => Math.abs(c - vanishing(tb[1])[i]) < 1e-6), 'turned boxes: the same upright point');
+  console.assert([0, 2].every(i => Math.hypot(...sub(vanishing(ta[i]), vanishing(tb[i]))) > 1), 'turned differently: different points on the horizon');
+  // construction view and every box, in every pose and step: draws without a fault, and the box step does not leave its toggles on
+  for (const id of ['construct', 'pparts', 'pbox', 'vps', 'horizon']) $(id).checked = true;
+  for (const preset of Object.keys(ANIMALS)) for (const legs of ['two', 'four']) {
+    $('preset').value = preset; usePreset(); $('legs').value = legs;
+    for (const [turn, tilt] of [[0, 0], [90, 0], [30, -50], [180, 40]]) { $('turn').value = turn; $('tilt').value = tilt; step = 0; draw(); }
+    for (const focus of [...$('partFocus').options].map(o => o.value)) { $('partFocus').value = focus; step = 0; draw(); }
+    $('partFocus').value = 'all';
+  }
+  for (const id of ['construct', 'pparts', 'pbox', 'vps', 'horizon']) $(id).checked = false;
+  step = 7; draw();
+  console.assert(['pbox', 'pparts', 'vps', 'horizon'].every(id => !$(id).checked), 'the box step puts the toggles back');
+  console.assert(BODY_STEP === 6 && STEPS.length === 7 && STEPS[6][1].boxes, 'the last step is the boxes, and shading starts at the body');
+  step = 0; $('legs').value = 'two'; $('turn').value = 30; $('tilt').value = 8;
   // the register: every animal is there, in the dropdown, and a definition has the parts it needs
   console.assert(['cat', 'dog', 'bear', 'rabbit', 'mouse', 'fox'].every(id => ANIMALS[id]), 'all six animals are registered');
   console.assert([...$('preset').options].map(o => o.value).join() === Object.keys(ANIMALS).join(), 'the dropdown is built from the register');
