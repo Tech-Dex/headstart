@@ -63,8 +63,9 @@ function look(withBody) {
     const bow = u => kind === 's' ? 1.5 * Math.cos(2 * Math.PI * u) : 1 - 2 * u;                      // C: one bend. S: a bend, then a bend back
     const heading = d => {
       const u = Math.min(1, d / Lh);
-      // four legs: along the back, then up the neck at about 58 degrees, eased in so there is no corner
-      return four ? Math.PI / 2 - rad(58) * smooth((d - Lb0 + 0.5 * s0) / (0.5 * s0 + 0.55 * neck)) - 0.5 * amount * bow(u) : 0.8 * amount * bow(u);
+      // four legs: along the back, then up the neck at about 58 degrees, eased in so there is no corner. The back is level in the calm pose
+      // (the calm C curve is taken out of it), so hips and shoulders stand equally high; Curve, Lean and the S shape tip it from there
+      return four ? Math.PI / 2 - rad(58) * smooth((d - Lb0 + 0.5 * s0) / (0.5 * s0 + 0.55 * neck)) - 0.5 * (amount * bow(u) - POSE.curve / 100 * (1 - 2 * u)) : 0.8 * amount * bow(u);
     };
     const walk = [[0, 0, 0]];
     for (let i = 0; i < N; i++) { const w = heading((i + 0.5) * step0), [, y, z] = walk[i]; walk.push([0, y + step0 * Math.cos(w), z + step0 * Math.sin(w)]); }
@@ -87,12 +88,15 @@ function look(withBody) {
   const slope = m => { const [, y0, z0] = spot(m.pose, m.Lh - 0.3 * R0, m.step0), [, y1, z1] = spot(m.pose, m.Lh, m.step0); return Math.atan2(z1 - z0, y1 - y0); };
   nod = withBody ? Math.max(-rad(15), Math.min(rad(15), 0.5 * (slope(made) - slope(calm)))) : 0;
   const floor0 = four ? -1.44 * s0 : 0;                                                                // the floor: under the feet
+  // Joint bend on four legs: the legs keep their lengths, so the body goes down instead (the same at the front and the back). A leg is 1.02 balls long
+  // of the body, hanging 0.25 below the back to the ankle 0.17 above the floor; the front leg bends by twice 25 degrees at most, the hind leg more (its foot tips)
+  const drop0 = four && withBody ? 1.02 * s0 * (1 - Math.cos(value('bend') / 100 * rad(25))) : 0;
   // never let the belly sink into the floor: raise the body if a strong curve would
   const from = four ? 0 : Math.round(hip0 / step0), to = Math.round((four ? Lb0 : hip0 + 0.86 * D0) / step0);
-  const lift = withBody ? Math.max(0, floor0 + 0.92 * s0 - Math.min(...pose.slice(from, to + 1).map(p => p[1]))) : 0;
-  for (const p of pose) p[1] += lift;
+  const lift = withBody ? Math.max(0, floor0 + 0.92 * s0 - (Math.min(...pose.slice(from, to + 1).map(p => p[1])) - drop0)) : 0;
+  for (const p of pose) p[1] += lift - drop0;
   const head0 = withBody ? spot(pose, Lh, step0) : [0, 0, 0];
-  const top = head0[1] + up0, bottom = withBody ? floor0 : -R0, backZ = Math.min(...pose.slice(0, Math.round(Lh / step0) + 1).map(p => p[2]));
+  const top = head0[1] + drop0 + up0, bottom = withBody ? floor0 : -R0, backZ = Math.min(...pose.slice(0, Math.round(Lh / step0) + 1).map(p => p[2]));
   const nose0 = head0[2] + 2.1 * R0, rear0 = four ? backZ - (0.8 + tail0) * s0 : backZ;                   // the page is filled by the animal, ears and feet too
   const fit = Math.min(1.6, 5 / (top - bottom), (four ? 7 : 9) / Math.max(0.01, nose0 - rear0));
   const R = R0 * fit, s = s0 * fit, step = step0 * fit;
@@ -114,7 +118,7 @@ function look(withBody) {
   const base = add(head, mul(dir, R * 0.75)), tip = add(base, mul(dir, len));
   const tt = shape === 'cone' ? 0.85 : 1, rr = Math.max(r0 + (r1 - r0) * tt, 0.09 * R);          // teeth hang from the front of the snout
   const mouth = add(add(base, mul(dir, len * tt)), mul(dir, shape === 'cone' ? 0.3 * rr : 0.8 * r1));
-  return { cute, R, s, hips, tailRoot, head, four, axis, at, bodyEnd, floor, standZ, hipLen: from0, Lbody, neckEnd: Lh * fit, mouth, rr, up: north(snoutLat, 0),
+  return { cute, R, s, drop: drop0 * fit, hips, tailRoot, head, four, axis, at, bodyEnd, floor, standZ, hipLen: from0, Lbody, neckEnd: Lh * fit, mouth, rr, up: north(snoutLat, 0),
     loa: [0, total * fit], eyeLat, eyeLon, eyeW: 0.1 * eyeSize, eyeH: 0.14 * eyeSize,
     snoutLat, dir, r0, r1, base, tip, nose: { c: add(tip, mul(dir, r1 * 0.85)), r: Math.max(0.05 * R, 0.36 * r1) * (shape === 'cone' ? 1.4 : 1) } };
 }
@@ -209,7 +213,7 @@ function forms(a, show, fresh) {
     // cylinders, the upper and the lower part, meeting in a knee or an elbow, and the foot tips about the ankle. The ends stay where they were (the hip, and
     // the foot on the floor), so nothing comes apart. forward: +1 the joint points forward (a knee), -1 backward (an elbow).
     const bend = value('bend') / 100;
-    const limb = (top, bottom, thick, kind, id, label, forward = 1) => {                                      // a cylinder with a round foot or hand
+    const limb = (top, bottom, thick, kind, id, label, forward = 1, share = 0.5) => {                                      // a cylinder with a round foot or hand
       if (bend) {
         const c = unit(sub(bottom, top)), way = unit(sub([0, 0, 1], mul(c, c[2]))), knee = add(mul(add(top, bottom), 0.5), mul(way, forward * 0.3 * bend * Math.hypot(...sub(bottom, top))));
         for (const [from, to, part] of [[top, knee, 'upper'], [knee, bottom, 'lower']]) {
@@ -220,8 +224,22 @@ function forms(a, show, fresh) {
         return;
       }
       const leg = t => add(top, mul(sub(bottom, top), t));
-      out.push({ ...tube(leg, () => thick * a.s, 1, () => [0, 0, 1], [206, 172, 146], rings('body', [0.5]), [12, 16]), name: kind, group: label, pieces: [{ id: `${id}-upper`, label: `${label}: upper`, u: [0, 0.5] }, { id: `${id}-lower`, label: `${label}: lower`, u: [0.5, 1] }] });
+      out.push({ ...tube(leg, () => thick * a.s, 1, () => [0, 0, 1], [206, 172, 146], rings('body', [0.5]), [12, 16]), name: kind, group: label, pieces: [{ id: `${id}-upper`, label: `${label}: upper`, u: [0, share] }, { id: `${id}-lower`, label: `${label}: lower`, u: [share, 1] }] });
       blockers.push(...sweep(leg, () => 0.92 * thick * a.s, 'body', 5));
+    };
+    // a leg on four legs: it keeps its length at every bend. The upper part is share of it (the hind leg: hip to hock, the front leg: shoulder to elbow);
+    // the joint (hock, elbow) points backward, off the line from the top to the ankle. `flat` is where the ankle is at bend 0, `top` is where the body now hangs it.
+    const legOf = (top, ankle, flat, id, label, share) => {
+      const L = Math.hypot(...sub(add(top, [0, a.drop, 0]), flat));
+      if (!bend) return limb(top, flat, 0.16, 'leg', id, label, 1, share);
+      const l1 = share * L, l2 = L - l1, D = Math.min(L, Math.max(Math.abs(l1 - l2) + 1e-6, Math.hypot(...sub(ankle, top))));
+      const c = unit(sub(ankle, top)), back = [0, 0, -1], n = unit(sub(back, mul(c, dot(back, c)))), p = (l1 * l1 - l2 * l2 + D * D) / (2 * D);
+      const joint = add(add(top, mul(c, p)), mul(n, Math.sqrt(Math.max(0, l1 * l1 - p * p))));
+      for (const [from, to, part] of [[top, joint, 'upper'], [joint, ankle, 'lower']]) {
+        const piece = t => add(from, mul(sub(to, from), t));
+        out.push({ ...tube(piece, () => 0.16 * a.s, 1, () => [0, 0, 1], [206, 172, 146], rings('body', [0.5]), [12, 16]), name: 'leg', id: `${id}-${part}`, label: `${label}: ${part}`, group: label });
+        blockers.push(...sweep(piece, () => 0.92 * 0.16 * a.s, 'body', 5));
+      }
     };
     const round = (c, radii, name, id, label, group, pitch = 0) => {
       const sh = ellipsoid(c, radii.map(r => r * a.s), [206, 172, 146], rings('body', [0.5]), [14, 20]);
@@ -242,7 +260,7 @@ function forms(a, show, fresh) {
         const at = a.at([0.12, 0.8][i] * a.Lbody);
         const id = `${['hind', 'front'][i]}-${SIDE[side]}-leg`, label = `${['Hind', 'Front'][i]} ${SIDE[side]} leg`;
         const pitch = bend && i === 0 ? bend * rad(25) : 0, stand = bend ? standing(x, z + 0.1 * a.s, [0.2, 0.14, 0.3], 0.1, pitch) : null;      // hind feet tip, front feet stay flat
-        limb([x, at[1] - 0.25 * a.s, at[2]], bend ? stand.ankle : [x, foot + 0.03 * a.s, z], 0.16, 'leg', id, label, i === 0 ? 1 : -1);
+        legOf([x, at[1] - 0.25 * a.s, at[2]], bend ? stand.ankle : null, [x, foot + 0.03 * a.s, z], id, label, i === 0 ? 0.6 : 0.5);
         round(bend ? stand.c : [x, foot, z + 0.1 * a.s], [0.2, 0.14, 0.3], 'foot', `${id}-foot`, `${['Hind', 'Front'][i]} ${SIDE[side]} foot`, label, pitch);
       }); else {
         const way = unit(sub(a.at(a.hipLen + 0.05 * a.s), a.at(a.hipLen - 0.05 * a.s))), top = sub(a.hips, mul(way, 0.35 * a.s));
@@ -757,6 +775,21 @@ if (location.hash === '#test') {
         console.assert(near < 0.2, `${foot.id}, bend ${bend}: the foot is joined to the lower leg`);
       }
     }
+  }
+  // four legs at the defaults: the body is level (hips and shoulders equally high), the legs keep their lengths whatever the bend, and the hock and the elbow point backward
+  $('legs').value = 'four'; $('curve').value = 30; $('curveKind').value = 'c'; $('lean').value = 0;
+  const levelAt = bend => { $('bend').value = bend; const a = look(true); return { a, hip: a.at(0.12 * a.Lbody)[1] - a.floor, shoulder: a.at(0.8 * a.Lbody)[1] - a.floor }; };
+  for (const bend of [0, 50, 100]) { const { hip, shoulder, a } = levelAt(bend); console.assert(Math.abs(hip - shoulder) < 0.03 * hip, `four legs, bend ${bend}: hips and shoulders are equally high (${(hip / a.s).toFixed(3)}, ${(shoulder / a.s).toFixed(3)})`); }
+  const legsAt = bend => { levelAt(bend); const a = look(true), parts = partsOfShapes(forms(a, { head: true, body: true }, null).shapes), r = 0.16 * a.s, pole = p => Math.hypot(...sub(p.shape.at(1, 0), p.shape.at(0, 0))) - 2 * r;
+    return Object.fromEntries(['hind', 'front'].map(end => { const up = parts.find(p => p.id === `${end}-left-leg-upper`), lo = parts.find(p => p.id === `${end}-left-leg-lower`);
+      return [end, { a, up, lo, total: up.piece ? pole(up) : pole(up) + pole(lo) }]; })); };
+  const straight = legsAt(0);
+  for (const bend of [50, 100]) for (const end of ['hind', 'front']) {
+    const now = legsAt(bend)[end], was = straight[end], top = now.up.shape.at(0, 0), joint = now.up.shape.at(1, 0), ankle = now.lo.shape.at(1, 0);
+    console.assert(Math.abs(now.total - was.total) < 0.01 * was.total, `${end} leg, bend ${bend}: the leg keeps its length (${now.total.toFixed(3)} against ${was.total.toFixed(3)})`);
+    console.assert(Math.abs((Math.hypot(...sub(now.up.shape.at(1, 0), now.up.shape.at(0, 0))) - 0.32 * now.a.s) - was.total * (end === 'hind' ? 0.6 : 0.5)) < 0.02 * was.total, `${end} leg, bend ${bend}: the upper part keeps its length`);
+    const line = unit(sub(ankle, top)), off = sub(sub(joint, top), mul(line, dot(sub(joint, top), line)));
+    console.assert(off[2] < -0.05 * now.a.s, `${end} leg, bend ${bend}: the ${end === 'hind' ? 'hock' : 'elbow'} points backward, behind the line from the top to the foot`);
   }
   $('bend').value = 0;
   $('curve').value = 30; $('curveKind').value = 'c'; $('lean').value = 0;
