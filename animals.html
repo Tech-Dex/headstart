@@ -35,9 +35,10 @@
   <label>Light height <input id="lightUp" type="range" min="-20" max="85" value="45"></label>
   <label>Values <select id="values"><option value="2">2: light and shadow</option><option value="3">3 values</option><option value="12">Smooth</option></select></label>
   <label><input id="pbox" type="checkbox"> Big perspective box (the whole animal)</label>
-  <label><input id="pparts" type="checkbox"> Small boxes (each form has its own vanishing points)</label>
+  <label><input id="pparts" type="checkbox"> Small boxes (own vanishing points)</label>
   <label><input id="vps" type="checkbox"> Lines to vanishing points</label>
-  <label>Lines of the small boxes for <select id="partFocus"><option value="all">All forms</option><option value="head">Head</option><option value="snout">Snout and teeth</option><option value="ears">Ears</option><option value="body">Body and neck</option><option value="legs">Legs and arms</option><option value="feet">Feet and hands</option><option value="tail">Tail</option></select></label>
+  <input id="vpParts" type="hidden" value="">
+  <details id="partList" open><summary>Parts with vanishing points</summary></details>
   <label><input id="horizon" type="checkbox"> Horizon (eye level)</label>
   <label>Lens (wider to the right) <input id="lens" type="range" min="0" max="100" value="55"></label>
   <label>Zoom out to find the points <input id="pull" type="range" min="20" max="100" value="90"></label>

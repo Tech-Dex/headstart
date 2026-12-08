@@ -33,6 +33,7 @@ For animals that are not a head and a body (insects, say). Each part is `{ id, s
 - No `parent`: `at: [x, y, z]` puts the part in the animal's space (y up, the head side is +z).
 - With `parent` (the `id` of an earlier part): `attach: [x, y, z]` says where on the parent this part is fixed, in the parent's frame and in its size. On an ellipsoid `[0, 0, 1]` is the front pole; on a tube `y` runs from 0 to 1 along its length, and `x` and `z` count radii. The child's frame starts as its parent's, so a leg fixed to a body follows when the body is turned.
 - `colour` is optional (`[r, g, b]`). The animal is scaled to fill the page.
+- `label` and `group` are optional. The list of parts (which parts show their vanishing points) is built from the parts of the chosen animal: `label` is the name in the list (default: the `id` with a capital), and parts with the same `group` get one quick-pick button, for example `group: 'Front left leg'` on its upper leg, lower leg and foot. Standard animals name their parts themselves: head, snout, ears, body, neck, tail, and for each leg its upper and lower half and its foot (on two legs also arms and hands).
 
 ```js
 (window.ANIMALS ||= {}).bug = { name: 'Bug', parts: [

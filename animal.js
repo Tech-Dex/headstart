@@ -19,6 +19,7 @@
 //      in its own size: an ellipsoid's [0, 0, 1] is its front pole; on a tube y runs 0..1 along its length and x, z count radii.
 //      The child's frame starts as the parent's, then rotate is applied. So a leg fixed to a body follows when the body is turned.
 //    - The animal is scaled to fill the page. colour is optional ([r, g, b]).
+//    - Optional label (the name in the list of parts; the id with a capital by default) and group (parts of one group get a quick pick button, e.g. 'Front left leg').
 //    Every part also gets a perspective box (a small one, with its own vanishing points) like the standard animals.
 // how high above the middle of the ball (in balls) each kind of ear reaches
 const EAR_REACH = { pointed: size => 0.65 + 0.95 * size, round: size => 0.7 + 0.35 * size, long: size => 0.75 + 1.45 * size, hanging: () => 1 };
@@ -122,7 +123,7 @@ function look(withBody) {
 // coarse while you drag or slide, full detail when you let go (as in the perspective guide)
 let rough = false;
 const detail = grid => rough ? grid.map(n => Math.ceil(n / 2)) : grid;
-const ellipsoid = (c, [rx, ry, rz], colour, rings = [0.25, 0.5, 0.75], grid = [44, 72], axes) => ({ nu: detail(grid)[0], nv: detail(grid)[1], closed: true, rings, colour, axes,
+const ellipsoid = (c, [rx, ry, rz], colour, rings = [0.25, 0.5, 0.75], grid = [44, 72], axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) => ({ nu: detail(grid)[0], nv: detail(grid)[1], closed: true, rings, colour, axes,
   at: (u, v) => { const lat = Math.PI / 2 - u * Math.PI, lon = v * 2 * Math.PI; return add(c, [rx * Math.cos(lat) * Math.sin(lon), ry * Math.sin(lat), rz * Math.cos(lat) * Math.cos(lon)]); } });
 const CAP = 0.14;
 // a tube with round ends along path(t), radius(t) wide. flat < 1 squashes it along face(t): a flap of an ear
@@ -171,57 +172,61 @@ function earOf(a, side) {
   return { shape: tube(path, radius, flat, face, colour, [0.35, 0.55, 0.75], [18, 20]), blockers: sweep(path, t => radius(t) * thin, 'ears', 6), lat, lon, ring };
 }
 
-// the forms that are shown, with the balls that tell what hides what
+// the animal's own sides: it faces +z, towards you, so its left is on your right (+x)
+const SIDE = { '-1': 'right', 1: 'left' }, SIDE_NAME = { '-1': 'Right', 1: 'Left' };
+// the forms that are shown, with the balls that tell what hides what. Each form says who it is (id, label, group) for the list of parts.
 function forms(a, show, fresh) {
   const out = [], blockers = [], rings = (key, list) => !fresh || fresh(key) ? list : [];
-  if (show.head) { out.push({ ...ellipsoid(a.head, [a.R, a.R, a.R], [226, 190, 160], rings('head', [0.25, 0.5, 0.75]), undefined, [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(nodded)), name: 'head' }); blockers.push([a.head, a.R, 'head']); }
+  if (show.head) { out.push({ ...ellipsoid(a.head, [a.R, a.R, a.R], [226, 190, 160], rings('head', [0.25, 0.5, 0.75]), undefined, [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(nodded)), name: 'head', id: 'head', label: 'Head', group: 'Head and face' }); blockers.push([a.head, a.R, 'head']); }
   if (show.snout) {
     const path = t => add(a.base, mul(a.dir, mulLen(a) * t)), radius = t => a.r0 + (a.r1 - a.r0) * t;
-    out.push({ ...tube(path, radius, 1, () => [0, 1, 0], [238, 208, 182], rings('snout', [0.3, 0.5, 0.7])), name: 'snout' });
+    out.push({ ...tube(path, radius, 1, () => [0, 1, 0], [238, 208, 182], rings('snout', [0.3, 0.5, 0.7])), name: 'snout', id: 'snout', label: 'Snout', group: 'Head and face' });
     blockers.push(...sweep(path, radius, 'snout'));
   }
   if (show.nose && $('teeth').value !== 'none') for (const side of [-1, 1]) {                 // two teeth, in front of the lower lip
     const x = [side * 0.24 * a.rr, 0, 0];
     const top = sub(add(a.mouth, x), mul(a.up, 0.5 * a.rr)), bottom = sub(top, mul(a.up, 0.75 * a.rr));
     const tooth = t => add(top, mul(sub(bottom, top), t));
-    out.push({ ...tube(tooth, () => 0.2 * a.rr, 0.45, () => a.dir, [250, 246, 236], [], [10, 12]), name: 'tooth' });
+    out.push({ ...tube(tooth, () => 0.2 * a.rr, 0.45, () => a.dir, [250, 246, 236], [], [10, 12]), name: 'tooth', id: `tooth-${SIDE[side]}`, label: `${SIDE_NAME[side]} tooth`, group: 'Head and face' });
   }
   if (show.ears) for (const side of [-1, 1]) {
     const ear = earOf(a, side);
-    out.push({ ...ear.shape, rings: rings('ears', ear.shape.rings), name: 'ear' }); blockers.push(...ear.blockers);
+    out.push({ ...ear.shape, rings: rings('ears', ear.shape.rings), name: 'ear', id: `ear-${SIDE[side]}`, label: `${SIDE_NAME[side]} ear`, group: 'Head and face' }); blockers.push(...ear.blockers);
   }
   if (show.body) {
     const path = t => a.axis(a.bodyEnd * t);
     // a pear on two legs; on four a round barrel, so the back stays level and the belly is gently rounded
     const radius = a.four ? t => 0.74 * a.s * (1 + 0.1 * Math.sin(Math.PI * t)) * (1 - 0.05 * t) : t => 0.78 * a.s * (1 - 0.45 * t ** 1.4);
-    out.push({ ...tube(path, radius, 1, () => a.four ? [0, 1, 0] : [0, 0, 1], [226, 190, 160], rings('body', [0.2, 0.4, 0.6, 0.8]), [48, 40]), name: 'body' });
+    out.push({ ...tube(path, radius, 1, () => a.four ? [0, 1, 0] : [0, 0, 1], [226, 190, 160], rings('body', [0.2, 0.4, 0.6, 0.8]), [48, 40]), name: 'body', id: 'body', label: 'Body', group: 'Body, neck and tail' });
     blockers.push(...sweep(path, t => radius(t) * 0.95, 'body', 12));
     if (a.four) {                                                                                    // a short neck: the same curve, from the chest up to the head
       const from = a.Lbody - 0.35 * a.s, to = a.neckEnd - 0.3 * a.R, r = 0.2 * (a.s + a.R);
       const neck = t => a.at(from + (to - from) * t);
-      out.push({ ...tube(neck, t => r * (1 - 0.1 * t), 1, () => [1, 0, 0], [226, 190, 160], rings('body', [0.3, 0.6]), [18, 24]), name: 'neck' });
+      out.push({ ...tube(neck, t => r * (1 - 0.1 * t), 1, () => [1, 0, 0], [226, 190, 160], rings('body', [0.3, 0.6]), [18, 24]), name: 'neck', id: 'neck', label: 'Neck', group: 'Body, neck and tail' });
       blockers.push(...sweep(neck, t => r * 0.9, 'body', 5));
     }
-    const limb = (top, bottom, thick, kind) => {                                                  // a cylinder with a round foot or hand
+    // a leg or an arm is one straight cylinder; its box is split in two halves, the upper and the lower part (and the foot or hand is its own form)
+    const limb = (top, bottom, thick, kind, id, label) => {                                                  // a cylinder with a round foot or hand
       const leg = t => add(top, mul(sub(bottom, top), t));
-      out.push({ ...tube(leg, () => thick * a.s, 1, () => [0, 0, 1], [206, 172, 146], rings('body', [0.5]), [12, 16]), name: kind });
+      out.push({ ...tube(leg, () => thick * a.s, 1, () => [0, 0, 1], [206, 172, 146], rings('body', [0.5]), [12, 16]), name: kind, group: label, pieces: [{ id: `${id}-upper`, label: `${label}: upper`, u: [0, 0.5] }, { id: `${id}-lower`, label: `${label}: lower`, u: [0.5, 1] }] });
       blockers.push(...sweep(leg, () => 0.92 * thick * a.s, 'body', 5));
     };
-    const round = (c, radii, name) => { out.push({ ...ellipsoid(c, radii.map(r => r * a.s), [206, 172, 146], rings('body', [0.5]), [14, 20]), name }); blockers.push([c, 0.17 * a.s, 'body']); };
+    const round = (c, radii, name, id, label, group) => { out.push({ ...ellipsoid(c, radii.map(r => r * a.s), [206, 172, 146], rings('body', [0.5]), [14, 20]), name, id, label, group }); blockers.push([c, 0.17 * a.s, 'body']); };
     for (const side of [-1, 1]) {
       const x = side * 0.3 * a.s, foot = a.floor + 0.14 * a.s;                                    // the feet stay planted on the floor: the legs slant to reach them
       if (a.four) a.standZ.forEach((z, i) => {                                                    // hind legs under the rump, front legs under the chest
         const at = a.at([0.12, 0.8][i] * a.Lbody);
-        limb([x, at[1] - 0.25 * a.s, at[2]], [x, foot + 0.03 * a.s, z], 0.16, 'leg');
-        round([x, foot, z + 0.1 * a.s], [0.2, 0.14, 0.3], 'foot');
+        const id = `${['hind', 'front'][i]}-${SIDE[side]}-leg`, label = `${['Hind', 'Front'][i]} ${SIDE[side]} leg`;
+        limb([x, at[1] - 0.25 * a.s, at[2]], [x, foot + 0.03 * a.s, z], 0.16, 'leg', id, label);
+        round([x, foot, z + 0.1 * a.s], [0.2, 0.14, 0.3], 'foot', `${id}-foot`, `${['Hind', 'Front'][i]} ${SIDE[side]} foot`, label);
       }); else {
         const way = unit(sub(a.at(a.hipLen + 0.05 * a.s), a.at(a.hipLen - 0.05 * a.s))), top = sub(a.hips, mul(way, 0.35 * a.s));
-        limb([x, top[1], top[2]], [x, foot + 0.03 * a.s, a.standZ[0]], 0.16, 'leg');
-        round([x, foot, a.standZ[0] + 0.14 * a.s], [0.22, 0.14, 0.34], 'foot');
+        limb([x, top[1], top[2]], [x, foot + 0.03 * a.s, a.standZ[0]], 0.16, 'leg', `${SIDE[side]}-leg`, `${SIDE_NAME[side]} leg`);
+        round([x, foot, a.standZ[0] + 0.14 * a.s], [0.22, 0.14, 0.34], 'foot', `${SIDE[side]}-foot`, `${SIDE_NAME[side]} foot`, `${SIDE_NAME[side]} leg`);
         // arms: a cylinder from the shoulder, hanging a little out from the pear, with a round hand
         const shoulder = add(path(0.72), [side * radius(0.72) * 0.85, 0, 0]), hand = add(shoulder, [side * 0.55 * a.s, -0.85 * a.s, 0.1 * a.s]);
-        limb(shoulder, hand, 0.12, 'arm');
-        round(hand, [0.15, 0.15, 0.15], 'hand');
+        limb(shoulder, hand, 0.12, 'arm', `${SIDE[side]}-arm`, `${SIDE_NAME[side]} arm`);
+        round(hand, [0.15, 0.15, 0.15], 'hand', `${SIDE[side]}-hand`, `${SIDE_NAME[side]} hand`, `${SIDE_NAME[side]} arm`);
       }
     }
   }
@@ -229,12 +234,12 @@ function forms(a, show, fresh) {
     const type = $('tailType').value, root = a.tailRoot, colour = [226, 190, 160];
     if (type === 'puff') {
       const c = add(root, [0, 0.05 * a.s, -0.2 * a.s]);
-      out.push({ ...ellipsoid(c, [0.3 * a.s, 0.3 * a.s, 0.3 * a.s], colour, rings('body', [0.5]), [16, 24]), name: 'tail' }); blockers.push([c, 0.28 * a.s, 'body']);
+      out.push({ ...ellipsoid(c, [0.3 * a.s, 0.3 * a.s, 0.3 * a.s], colour, rings('body', [0.5]), [16, 24]), name: 'tail', id: 'tail', label: 'Tail', group: 'Body, neck and tail' }); blockers.push([c, 0.28 * a.s, 'body']);
     } else {
       const [length, curl, radius] = { stub: [0.55, 0.3, t => a.s * (0.15 - 0.05 * t)], long: [1.6, 0.9, () => 0.09 * a.s],
         bushy: [1.5, 0.8, t => a.s * (0.15 + 0.17 * Math.sin(Math.PI * Math.min(1, t * 1.1)))] }[type];
       const path = t => add(root, [0, length * curl * a.s * t * t, -length * a.s * t * 0.9]);
-      out.push({ ...tube(path, radius, 1, () => [1, 0, 0], colour, rings('body', [0.5]), [20, 16]), name: 'tail' });
+      out.push({ ...tube(path, radius, 1, () => [1, 0, 0], colour, rings('body', [0.5]), [20, 16]), name: 'tail', id: 'tail', label: 'Tail', group: 'Body, neck and tail' });
       blockers.push(...sweep(path, t => radius(t) * 0.9, 'body', 6));
     }
   }
@@ -247,6 +252,7 @@ const ROT = ([rx, ry, rz]) => {                                                 
   const turn = (v, k, a) => { const c = Math.cos(rad(a)), s = Math.sin(rad(a)), [i, j] = [[1, 2], [2, 0], [0, 1]][k], w = [...v]; w[i] = v[i] * c - v[j] * s; w[j] = v[i] * s + v[j] * c; return w; };
   return [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(v => turn(turn(turn(v, 0, rx), 1, ry), 2, rz));
 };
+const who = p => ({ name: p.id, id: p.id, label: p.label || p.id[0].toUpperCase() + p.id.slice(1).replace(/[-_]+/g, ' '), group: p.group });
 function partsOf(def) {
   const placed = {}, raw = [];
   for (const p of def.parts) {
@@ -266,10 +272,10 @@ function partsOf(def) {
     const colour = p.colour || [226, 190, 160], o = mul(p.origin, k);
     if (p.tube) {
       const [length, radius] = p.size, path = t => add(o, mul(p.axes[1], length * k * t));
-      return { ...tube(path, () => radius * k, 1, () => p.axes[2], colour, [0.5], [14, 18]), name: p.id, blocker: [...sweep(path, () => radius * k * 0.95, p.id, 5)] };
+      return { ...tube(path, () => radius * k, 1, () => p.axes[2], colour, [0.5], [14, 18]), ...who(p), blocker: [...sweep(path, () => radius * k * 0.95, p.id, 5)] };
     }
     const sh = ellipsoid([0, 0, 0], p.size.map(r => r * k), colour, [0.25, 0.5, 0.75], undefined, p.axes), at = sh.at;
-    return { ...sh, at: (u, v) => add(o, along(...at(u, v).map((c, i) => [p.axes[i], c]))), name: p.id, blocker: [[o, Math.min(...p.size) * k * 0.95, p.id]] };
+    return { ...sh, at: (u, v) => add(o, along(...at(u, v).map((c, i) => [p.axes[i], c]))), ...who(p), blocker: [[o, Math.min(...p.size) * k * 0.95, p.id]] };
   });
   const [low, high] = boundsOf(make(1));
   const k = Math.min(1.6, 5 / (high[1] - low[1]), 7 / (high[2] - low[2]), 7 / (high[0] - low[0])), mid = mul(add(low, high), -0.5 * k);
@@ -391,58 +397,75 @@ const horizonLine = () => {
 
 // ---- a small perspective box round each form, each with its own vanishing points (the perspective guide: "each box its own points")
 // The box is fitted to the form in the form's own frame (axes), so it follows how the form is turned and tilted.
-const boxes = new WeakMap();                                     // a form's box is worked out once for each picture
-function boxOf(s) {
-  if (boxes.has(s)) return boxes.get(s);
-  const axes = s.axes || [[1, 0, 0], [0, 1, 0], [0, 0, 1]], low = [Infinity, Infinity, Infinity], high = low.map(v => -v), [nu, nv] = rough ? [16, 16] : [30, 32];
-  for (let u = 0; u <= nu; u++) for (let v = 0; v <= nv; v++) { const p = s.at(u / nu, v / nv); axes.forEach((a, i) => { const d = dot(p, a); low[i] = Math.min(low[i], d); high[i] = Math.max(high[i], d); }); }
-  const box = { name: s.name, axes, corner: n => along(...axes.map((a, i) => [a, (n & 1 << i ? high : low)[i]])) };
-  boxes.set(s, box);
-  return box;
+const boxes = new WeakMap();                                     // a form's boxes are worked out once for each picture
+// the box of a form, or of one piece of it (u from the start to the end of the form: the upper half of a leg is u 0 to 0.5)
+function boxOf(s, piece) {
+  const mine = boxes.get(s) || boxes.set(s, {}).get(s), key = piece ? piece.id : '';
+  if (mine[key]) return mine[key];
+  const axes = s.axes || [[1, 0, 0], [0, 1, 0], [0, 0, 1]], low = [Infinity, Infinity, Infinity], high = low.map(v => -v), [nu, nv] = rough ? [16, 16] : [30, 32], [u0, u1] = piece ? piece.u : [0, 1];
+  for (let u = 0; u <= nu; u++) for (let v = 0; v <= nv; v++) { const p = s.at(u0 + (u1 - u0) * u / nu, v / nv); axes.forEach((a, i) => { const d = dot(p, a); low[i] = Math.min(low[i], d); high[i] = Math.max(high[i], d); }); }
+  return mine[key] = { name: s.name, axes, corner: n => along(...axes.map((a, i) => [a, (n & 1 << i ? high : low)[i]])) };
 }
-// which forms a choice of "lines of" stands for (all = every form)
-const PART_GROUPS = { head: ['head'], snout: ['snout', 'tooth'], ears: ['ear'], body: ['body', 'neck'], legs: ['leg', 'arm'], feet: ['foot', 'hand'], tail: ['tail'] };
+// the parts of an animal that can have a box: one per form, or one per piece of a form (the two halves of a leg)
+const partsOfShapes = shapes => shapes.filter(s => s.axes && (s.id || s.pieces)).flatMap(s => s.pieces ? s.pieces.map(p => ({ ...p, group: s.group, shape: s, piece: p })) : [{ id: s.id, label: s.label, group: s.group, shape: s }]);
 // directions that agree (up to the sign) share a colour and a vanishing point. The animal's own three axes are red, green and blue as in the big box.
 const OWN_COLOURS = ['#e8590c', '#7048e8', '#0c8599', '#a61e4d', '#e67700', '#1864ab', '#5c940d', '#862e9c'];
+// the parts picked in the list: kept as one text in a hidden control, so that store.js saves it like the other settings
+const picked = () => new Set($('vpParts').value.split(',').filter(Boolean));
 function smallBoxes(shapes, alpha, lines) {
-  if (!$('pparts').checked) return;
-  const focus = $('partFocus').value, only = focus === 'all' || !definition().params ? null : PART_GROUPS[focus];
+  if (!$('pparts').checked) return [];
+  const chosen = step ? null : picked();                                    // the steps show every form; the full view only the parts picked
   const same = (a, b) => Math.abs(dot(a, b)) > 0.99996, world = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], found = [];
   const kind = (d, name) => {
     const w = world.findIndex(a => same(a, d));
-    if (w >= 0) return { colour: AXIS_COLOURS[w], word: AXIS_NAMES[w], name: 'the animal' };
+    if (w >= 0) return { key: 'w' + w, colour: AXIS_COLOURS[w], word: AXIS_NAMES[w] };
     let c = found.find(f => same(f.d, d));
-    if (!c) found.push(c = { d, colour: OWN_COLOURS[found.length % OWN_COLOURS.length], name, own: true });
+    if (!c) found.push(c = { d, key: 'o' + found.length, colour: OWN_COLOURS[found.length % OWN_COLOURS.length], own: true });
     return c;
   };
-  const drawn = [];
+  const points = new Map();                                                 // one entry for each vanishing point
   g.save(); g.globalAlpha = alpha;
-  for (const s of shapes.filter(s => s.axes)) {
-    const box = boxOf(s), mine = !only || only.includes(s.name), corner = n => project(box.corner(n));
+  for (const part of partsOfShapes(shapes)) {
+    const box = boxOf(part.shape, part.piece), mine = !chosen || chosen.has(part.id), corner = n => project(box.corner(n));
     for (let axis = 0; axis < 3; axis++) {
-      const d = box.axes[axis], kd = kind(d, s.name), v = vanishing(d), froms = [];
+      const d = box.axes[axis], kd = kind(d), v = vanishing(d), froms = [];
       for (const n of [0, 1, 2, 3, 4, 5, 6, 7].filter(n => !(n & 1 << axis))) {
         const ends = [corner(n), corner(n | 1 << axis)];
         if (v) froms.push(Math.hypot(ends[0][0] - v[0], ends[0][1] - v[1]) > Math.hypot(ends[1][0] - v[0], ends[1][1] - v[1]) ? ends[0] : ends[1]);
         line(ends, kd.colour, mine ? 2.5 : 1.5);
       }
-      if (lines && mine && v && $('vps').checked) drawn.push({ froms, v, kd });
+      if (lines && mine && v && $('vps').checked) {
+        // a point that two parts share (the same direction) is one point, and says so
+        const at = points.get(kd.key) || points.set(kd.key, { v, kd, froms: [], names: [] }).get(kd.key);
+        at.froms.push(...(chosen ? froms : froms.slice(0, 1))); at.names.push(part.label);
+      }
     }
   }
   g.restore();
-  // the lines to the points, over the figure, and one dot for each point (a point shared by several boxes is drawn once)
-  const done = [];
-  for (const { froms, v, kd } of drawn) {
+  // the lines to the points, over the figure, and each point once: a ring round it and "shared" when several parts meet in it
+  for (const { v, kd, froms, names } of points.values()) {
+    const k = +$('pull').value / 100;
     g.save(); g.globalAlpha = Math.min(1, alpha * 2.2);
-    const few = only ? froms : froms.slice(0, 1);                                  // every form at once: one line each, or the page is all lines
-    for (const from of few) line([from, v], kd.colour + (only ? '99' : '66'), 1.5);
-    arrowsTo(few, v, kd.colour);
+    for (const from of froms) line([from, v], kd.colour + (chosen ? '99' : '66'), 1.5);
+    arrowsTo(froms, v, kd.colour);
     g.restore();
-    if (done.some(d => Math.hypot(d[0] - v[0], d[1] - v[1]) < 0.5)) continue;
-    done.push(v);
-    g.fillStyle = kd.colour; g.beginPath(); g.arc(...v, 8 / (+$('pull').value / 100), 0, 2 * Math.PI); g.fill();
-    if (only) note(kd.own ? `${kd.name} VP` : `${kd.word} VP`, [v[0] + 12, v[1] - 12], kd.colour);
+    g.fillStyle = kd.colour; g.beginPath(); g.arc(...v, 8 / k, 0, 2 * Math.PI); g.fill();
+    const shared = [...new Set(names)].length > 1;
+    if (shared) { g.strokeStyle = kd.colour; g.lineWidth = 3 / k; g.beginPath(); g.arc(...v, 15 / k, 0, 2 * Math.PI); g.stroke(); }
+    if (chosen) {
+      const list = [...new Set(names)], heads = list.map(n => n.split(': ')[0]);
+      // parts of one limb are named once: "Front left leg: upper + lower"
+      const named = list.length > 1 && heads.every(h => h === heads[0]) && list.every(n => n.includes(': ')) ? `${heads[0]}: ${list.map(n => n.split(': ')[1]).join(' + ')}` : list.length > 3 ? `${list.slice(0, 3).join(' + ')} + ${list.length - 3} more` : list.join(' + ');
+      const text = `${shared ? 'shared: ' : ''}${named} VP`;
+      // the name sits at the point, or where the lines to it leave the page, and always inside the page
+      const exit = froms.map(f => leaves(f, v)).find(Boolean), at = exit || v;
+      g.save(); g.font = `bold ${20 / k}px system-ui, sans-serif`; const wide = g.measureText(text).width; g.restore();
+      const left = W / 2 - W / 2 / k + 14 / k, right = W / 2 + W / 2 / k - 14 / k - wide;
+      const x = exit ? exit[0] + (exit[0] > W / 2 ? -wide - 10 / k : 10 / k) : v[0] + 16 / k;
+      note(text, [Math.max(left, Math.min(right, x)), exit ? (exit[1] > H / 2 ? exit[1] - 14 / k : exit[1] + 34 / k) : at[1] - 14 / k], kd.colour);
+    }
   }
+  return [...points.values()];                                              // what was drawn, for the self-check
 }
 // an arrowhead where lines to a point that is off the page leave it
 function arrowsTo(froms, v, colour) {
@@ -455,6 +478,44 @@ function arrowsTo(froms, v, colour) {
     for (const side of [1, -1]) g.lineTo(exit[0] - d[0] * size - side * d[1] * size / 2, exit[1] - d[1] * size + side * d[0] * size / 2);
     g.fill();
   }
+}
+
+// ---- the list of parts: a check box for each part of this animal (as it stands now), and quick picks for None, All and each limb
+let listed = '';
+// the order of the list: head, body, then the limbs one by one (front before hind, left before right); other animals keep their own order
+const LIMB_ORDER = ['Head and face', 'Body, neck and tail', 'Front left leg', 'Front right leg', 'Hind left leg', 'Hind right leg', 'Left leg', 'Right leg', 'Left arm', 'Right arm'];
+const listOrder = parts => parts.map((p, i) => [p, i]).sort(([a, i], [b, j]) => (LIMB_ORDER.indexOf(a.group) + 1 || 99) - (LIMB_ORDER.indexOf(b.group) + 1 || 99) || i - j).map(([p]) => p);
+function syncPartList(shapes) {
+  const list = $('partList'), parts = step ? null : listOrder(partsOfShapes(shapes));
+  if (!parts) return;                                                               // the steps do not use the list
+  const key = parts.map(p => p.id).join();
+  const pick = ids => { $('vpParts').value = [...ids].join(','); draw(); };
+  if (key !== listed) {
+    listed = key;
+    list.querySelector('.partRows')?.remove();
+    const rows = document.createElement('div'), buttons = document.createElement('div'), grid = document.createElement('div');
+    rows.className = 'partRows'; buttons.className = 'viewkeep'; grid.className = 'shows';
+    const button = (text, change) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = change; buttons.append(b); };
+    button('None', () => pick([]));
+    button('All', () => pick([...picked(), ...parts.map(p => p.id)]));
+    // a quick pick for each group of several parts that has a name: a limb, the head and face, the body
+    const groups = new Map();
+    for (const p of parts) if (p.group) (groups.get(p.group) || groups.set(p.group, []).get(p.group)).push(p.id);
+    for (const [name, ids] of groups) if (ids.length > 1) button(name, () => { const now = picked(), all = ids.every(id => now.has(id)); for (const id of ids) all ? now.delete(id) : now.add(id); pick(now); });
+    let last;
+    for (const p of parts) {
+      if (p.group !== last && p.group) { const h = document.createElement('div'); h.textContent = p.group; h.style.cssText = 'grid-column:1/-1;font-size:12px;color:#666;margin:4px 0 3px'; grid.append(h); }
+      last = p.group;
+      const label = document.createElement('label'), box = document.createElement('input');
+      box.type = 'checkbox'; box.dataset.part = p.id;
+      box.onchange = () => { const now = picked(); box.checked ? now.add(p.id) : now.delete(p.id); pick(now); };
+      label.append(box, p.label); grid.append(label);
+    }
+    rows.append(buttons, grid); list.append(rows);
+  }
+  const now = picked();
+  for (const box of list.querySelectorAll('input[data-part]')) if (box.checked !== now.has(box.dataset.part)) box.checked = now.has(box.dataset.part);
+  list.querySelector('summary').textContent = `Parts with vanishing points (${parts.filter(p => now.has(p.id)).length} of ${parts.length})`;
 }
 
 // ---- construction view: no shading, only lines. Every form is drawn through the others: its outline, and its contour lines, the near side
@@ -523,6 +584,7 @@ function draw() {
   clearPage();
   if ($('horizon').checked) horizonLine();
   perspectiveBox(bounds, fade);
+  syncPartList(made.shapes);
   smallBoxes(made.shapes, outlines ? 1 : fade, outlines);
   if (outlines) construction(made.shapes); else paint(made.shapes, show);
   if (!outlines) { perspectiveBox(bounds, 0.18); smallBoxes(made.shapes, 0.3, true); }
@@ -551,7 +613,7 @@ $('start').onclick = () => { step = 1; draw(); };
 $('next').onclick = () => { step = Math.min(STEPS.length, step + 1); draw(); };
 $('back').onclick = () => { step = Math.max(1, step - 1); draw(); };
 $('stop').onclick = () => { step = 0; draw(); };
-for (const id of ['teeth', 'tailType', 'legs', 'cute', 'snoutShape', 'snoutLong', 'snoutWide', 'earType', 'earSize', 'eyeSize', 'eyeApart', 'curve', 'curveKind', 'lean', 'turn', 'tilt', 'centre', 'eyeline', 'place', 'bodyOn', 'loa', 'contours', 'through', 'shade', 'lightAround', 'lightUp', 'values', 'pbox', 'pparts', 'partFocus', 'horizon', 'construct', 'vps', 'lens', 'pull']) $(id).oninput = draw;
+for (const id of ['teeth', 'tailType', 'legs', 'cute', 'snoutShape', 'snoutLong', 'snoutWide', 'earType', 'earSize', 'eyeSize', 'eyeApart', 'curve', 'curveKind', 'lean', 'turn', 'tilt', 'centre', 'eyeline', 'place', 'bodyOn', 'loa', 'contours', 'through', 'shade', 'lightAround', 'lightUp', 'values', 'pbox', 'pparts', 'horizon', 'construct', 'vps', 'lens', 'pull']) $(id).oninput = draw;
 let drag = null, waiting = false;
 cv.style.touchAction = 'none';
 cv.onpointerdown = e => { rough = true; drag = { x: e.clientX, y: e.clientY, turn: value('turn'), tilt: value('tilt') }; cv.setPointerCapture(e.pointerId); };
@@ -627,13 +689,29 @@ if (location.hash === '#test') {
   console.assert([ta, tb].every(ax => [0, 2].every(i => Math.abs(vanishing(ax[i])[1] - horizonY) < 1e-6)), 'turned boxes: the level edges meet on the horizon');
   console.assert(vanishing(ta[1]).every((c, i) => Math.abs(c - vanishing(tb[1])[i]) < 1e-6), 'turned boxes: the same upright point');
   console.assert([0, 2].every(i => Math.hypot(...sub(vanishing(ta[i]), vanishing(tb[i]))) > 1), 'turned differently: different points on the horizon');
+  // only the parts picked draw their lines and points; a point that several picked parts share is drawn once, and named for all of them
+  for (const id of ['pparts', 'vps']) $(id).checked = true;
+  $('legs').value = 'four'; $('turn').value = 30; $('tilt').value = 8; step = 0;
+  const every = forms(look(true), { head: true, snout: true, ears: true, eyes: true, nose: true, body: true }, null).shapes, all = partsOfShapes(every);
+  const drawnFor = ids => { $('vpParts').value = ids.join(','); clearPage(); return smallBoxes(every, 1, true); };
+  console.assert(drawnFor([]).length === 0, 'no part picked: boxes, but no points');
+  console.assert(['front-left-leg-upper', 'front-left-leg-lower', 'front-left-leg-foot', 'hind-right-leg-upper', 'head', 'snout', 'neck', 'tail'].every(id => all.some(p => p.id === id)), 'the list has the upper and lower leg and the foot of each leg');
+  console.assert(new Set(all.map(p => p.id)).size === all.length, 'every part has its own name');
+  const upperLower = drawnFor(['front-left-leg-upper', 'front-left-leg-lower']);
+  console.assert(upperLower.every(p => p.names.every(n => n.startsWith('Front left leg'))), 'only the picked parts draw points');
+  console.assert(upperLower.every(p => p.names.length === 2) && new Set(upperLower.map(p => p.kd.key)).size === upperLower.length, 'the upper and lower leg point the same way: each point once, shared');
+  const headSnout = drawnFor(['head', 'snout']), headOnly = drawnFor(['head']);
+  console.assert(headSnout.every(p => p.names.every(n => ['Head', 'Snout'].includes(n))), 'head and snout: only their points');
+  console.assert(headSnout.length >= headOnly.length && headSnout.length <= 2 * headOnly.length + 3, 'head and snout: points they share are not drawn twice');
+  console.assert(drawnFor(all.map(p => p.id)).length < 3 * all.length, 'all parts: still one point for each direction');
+  $('vpParts').value = ''; for (const id of ['pparts', 'vps']) $(id).checked = false;
   // construction view and every box, in every pose and step: draws without a fault, and the box step does not leave its toggles on
   for (const id of ['construct', 'pparts', 'pbox', 'vps', 'horizon']) $(id).checked = true;
   for (const preset of Object.keys(ANIMALS)) for (const legs of ['two', 'four']) {
     $('preset').value = preset; usePreset(); $('legs').value = legs;
     for (const [turn, tilt] of [[0, 0], [90, 0], [30, -50], [180, 40]]) { $('turn').value = turn; $('tilt').value = tilt; step = 0; draw(); }
-    for (const focus of [...$('partFocus').options].map(o => o.value)) { $('partFocus').value = focus; step = 0; draw(); }
-    $('partFocus').value = 'all';
+    for (const ids of ['', ...partsOfShapes(forms(look(true), { head: true, snout: true, ears: true, body: true }, null).shapes).map(p => p.id).filter((_, i) => i % 3 === 0).map(id => id + ',nothing-like-this')]) { $('vpParts').value = ids; step = 0; draw(); }
+    $('vpParts').value = '';
   }
   for (const id of ['construct', 'pparts', 'pbox', 'vps', 'horizon']) $(id).checked = false;
   step = 7; draw();
