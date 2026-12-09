@@ -1350,6 +1350,7 @@ $('stepNext').onclick = () => { before.playing = false; showStep(step + 1); };
 ORA.page({
   file: 'head-guide.ora', size: [cv.width, cv.height],
   snap: (key, scale) => { only = key; try { draw(); } finally { only = undefined; } return ORA.upscale(cv, scale); },
+  end: () => draw(),                                      // the page is drawn again after the export, whatever happened
   reference: { name: 'Reference image', make: scale => refLayer(scale), opacity: () => $('refOpacity').value / 100, visible: () => $('refPng').checked },
   max: 1,
   guides: [

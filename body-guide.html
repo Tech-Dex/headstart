@@ -705,6 +705,7 @@ setPose('stand');
 ORA.page({
   file: 'body-guide.ora', size: [cv.width, cv.height],
   snap: (key, scale) => { only = key; try { draw(); } finally { only = undefined; } return ORA.upscale(cv, scale); },
+  end: () => draw(),                                      // the page is drawn again after the export, whatever happened
   max: 1,
   guides: [
     { name: 'Model', key: 'model', opacity: 0.4, keep: true },
