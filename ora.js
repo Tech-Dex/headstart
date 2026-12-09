@@ -1,0 +1,66 @@
+// OpenRaster (.ora) writer: a layered image that Krita, PhotoCraft, MyPaint and GIMP can open. No dependencies.
+// An .ora is a zip: "mimetype" first and stored, stack.xml (the layers, top first), data/*.png, mergedimage.png, Thumbnails/thumbnail.png.
+// Use: ORA.build({ width, height, layers: [{ name, canvas, visible, opacity }, { name, children: [...] }] }).then(blob => ...)
+// layers (and the children of a group) are listed bottom first, as they are painted. Every layer canvas is width x height.
+const ORA = (() => {
+  const TABLE = [...Array(256).keys()].map(n => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+  const crc32 = bytes => { let c = 0xFFFFFFFF; for (const b of bytes) c = TABLE[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const text = s => new TextEncoder().encode(s);
+  const le = (n, size) => Uint8Array.from({ length: size }, (_, i) => Math.floor(n / 2 ** (8 * i)) & 255);
+  const join = parts => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out; };
+
+  // a zip with every file stored (no compression). files: [{ name, data: Uint8Array }]
+  function zip(files) {
+    const DATE = 33, TIME = 0, local = [], central = [];                       // 1980-01-01 00:00: the same bytes every time
+    let at = 0;
+    for (const { name, data } of files) {
+      const n = text(name), crc = crc32(data);
+      const head = join([le(0x04034b50, 4), le(20, 2), le(0x0800, 2), le(0, 2), le(TIME, 2), le(DATE, 2), le(crc, 4), le(data.length, 4), le(data.length, 4), le(n.length, 2), le(0, 2), n]);
+      central.push(join([le(0x02014b50, 4), le(20, 2), le(20, 2), le(0x0800, 2), le(0, 2), le(TIME, 2), le(DATE, 2), le(crc, 4), le(data.length, 4), le(data.length, 4), le(n.length, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 4), le(at, 4), n]));
+      local.push(head, data);
+      at += head.length + data.length;
+    }
+    const dir = join(central);
+    return join([...local, dir, le(0x06054b50, 4), le(0, 2), le(0, 2), le(files.length, 2), le(files.length, 2), le(dir.length, 4), le(at, 4), le(0, 2)]);
+  }
+
+  const png = canvas => new Promise((ok, fail) => canvas.toBlob(b => b ? b.arrayBuffer().then(a => ok(new Uint8Array(a))) : fail(new Error('no PNG')), 'image/png'));
+  const escape = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
+
+  // items are layers { name, canvas, visible, opacity, selected } or groups { name, children: [items], visible, opacity }, all bottom first
+  const flatten = (items, to, alpha) => { for (const it of items) { if (it.visible === false) continue; const a = alpha * (it.opacity ?? 1); if (it.children) flatten(it.children, to, a); else { to.globalAlpha = a; to.drawImage(it.canvas, 0, 0); } } to.globalAlpha = 1; };
+
+  // layers: the items above; ppi: pixels per inch, written as xres and yres; merged: a canvas for mergedimage.png (left out: the layers laid on top of each other with their opacity)
+  async function build({ width, height, ppi, layers, merged }) {
+    const files = [{ name: 'mimetype', data: text('image/openraster') }];        // first, and not compressed
+    let n = 0;
+    const done = new Map();                                                      // a canvas used by several layers is stored as one PNG, which they all point to
+    const walk = async items => {                                                // the stack lists the top item first
+      const xml = [];
+      for (const it of items) {
+        const common = `name="${escape(it.name)}" visibility="${it.visible === false ? 'hidden' : 'visible'}" opacity="${it.opacity ?? 1}"`;
+        if (it.children) xml.push(`<stack ${common} x="0" y="0">\n${await walk(it.children)}\n</stack>`);
+        else {
+          if (!done.has(it.canvas)) {                                           // layers that share a canvas share one PNG file
+            const file = `data/layer${n++}.png`;
+            files.push({ name: file, data: await png(it.canvas) });
+            done.set(it.canvas, file);
+          }
+          const src = done.get(it.canvas);
+          xml.push(`<layer ${common} src="${src}" x="0" y="0"${it.selected ? ' selected="true"' : ''} composite-op="svg:src-over"/>`);
+        }
+      }
+      return xml.reverse().join('\n');
+    };
+    const body = await walk(layers);
+    files.splice(1, 0, { name: 'stack.xml', data: text(`<?xml version="1.0" encoding="UTF-8"?>\n<image version="0.0.3" w="${width}" h="${height}"${ppi ? ` xres="${ppi}" yres="${ppi}"` : ''}>\n<stack>\n${body}\n</stack>\n</image>\n`) });
+    if (!merged) { merged = Object.assign(document.createElement('canvas'), { width, height }); flatten(layers, merged.getContext('2d'), 1); }
+    files.push({ name: 'mergedimage.png', data: await png(merged) });
+    const k = Math.min(1, 256 / width, 256 / height), thumb = document.createElement('canvas');
+    thumb.width = Math.max(1, Math.round(width * k)); thumb.height = Math.max(1, Math.round(height * k));
+    thumb.getContext('2d').drawImage(merged, 0, 0, thumb.width, thumb.height);
+    files.push({ name: 'Thumbnails/thumbnail.png', data: await png(thumb) });
+    return new Blob([zip(files)], { type: 'image/openraster' });
+  }
+  return { build, zip, crc32 };
+})();

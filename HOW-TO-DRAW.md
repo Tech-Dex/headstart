@@ -88,6 +88,14 @@ The black line is the **horizon** (your eye height).
 4. In PhotoCraft, use File > Place and pick the PNG. Move and resize it, press Enter.
 5. Drag that layer into `5 Guides`, lower its opacity to about 40%, and draw on `Rough sketch`.
 
+### Layered export (ORA)
+On `animals.html`, press **Save ORA (layers)** instead of Save PNG.
+1. Open the `.ora` file in PhotoCraft (or Krita). The background is transparent.
+2. The groups are the ones in the template, in the same order: `2 Color` (`Flat color`, `Shadows`), `3 Line art (use black)` (`Lines`), `4 Sketch (use blue)` (`Rough sketch`, `Clean sketch`), `5 Guides (hide when done)` and `6 Reference` (`Paste references here`). Everything is empty except `5 Guides`. It holds an empty `My guide lines` at the bottom, as in the template, and over it `Model` (40% opacity), `Construction` and `Perspective` (only the ones you switched on). `Rough sketch`, `Clean sketch` and `My guide lines` start at the template's opacity (40%, 60%, 35%). The template's own perspective and thirds layers are left out, because the page has its own perspective.
+3. Hide `Model`, draw on `Rough sketch` (it is selected when the file opens), then show `Model` again to compare.
+4. **Size** sets the file size (3× is 3600 × 2700, about A4 at 300 ppi). Tick **White background layer** to get a white `Background` layer at the bottom.
+5. The blue and black are the Color Overlay effect of the template, a PhotoCraft feature that an `.ora` file cannot hold. Layers in the export paint in the color you pick. To get it back, add a Color Overlay effect to the layer in PhotoCraft (blue for `Rough sketch` and `Clean sketch`, black for `Lines`), or just pick the color yourself.
+
 ### Connecting the jaw to the skull
 Tick **Jaw helper (1-4)** in `head-guide.html`. Draw in this order:
 1. Point 1: just below the middle of the side oval (in front of the ear).

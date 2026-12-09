@@ -44,7 +44,9 @@
   <label><input id="horizon" type="checkbox"> Horizon (eye level)</label>
   <label>Lens (wider to the right) <input id="lens" type="range" min="0" max="100" value="55"></label>
   <label>Zoom out to find the points <input id="pull" type="range" min="20" max="100" value="90"></label>
-  <button id="save">Save PNG</button>
+  <label>Size of the ORA file <select id="oraSize"><option value="1">1× (1200 × 900, 100 ppi)</option><option value="2">2× (2400 × 1800, 200 ppi)</option><option value="3" selected>3× (3600 × 2700, 300 ppi)</option></select></label>
+  <label><input id="oraWhite" type="checkbox"> White background layer</label>
+  <button id="save">Save PNG</button> <button id="saveOra">Save ORA (layers)</button>
 </div>
 <div><button id="start">▶ Play the steps</button> <button id="back" hidden>◀ Back</button> <button id="next" hidden>Next ▶</button> <button id="stop" hidden>✕ Close lesson</button> <span id="say" role="status"></span></div>
 <canvas id="c" width="1200" height="900"></canvas>
@@ -56,6 +58,7 @@
 <script src="animals/rabbit.js"></script>
 <script src="animals/mouse.js"></script>
 <script src="animals/fox.js"></script>
+<script src="ora.js"></script>
 <script src="animal.js"></script>
 <script src="store.js"></script>
 <script src="ui.js"></script>

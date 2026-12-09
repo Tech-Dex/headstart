@@ -26,6 +26,7 @@ Interactive drawing guides (head, eyes, ears, nose, mouth, torso, body, hand, fo
 | `eyes.js`, `ears.js`, `noses.js`, `mouth.js` | Shared feature drawing used by head, torso and the feature guides, so a feature looks the same everywhere. |
 | `asaro-guide.html`, `asaro.js`, `asaro-face.js`, `asaro-mesh.js` | The Asaro head page and its own code (see Asaro head). |
 | `shade.js` | Light and shadow. |
+| `ora.js` | OpenRaster (.ora) writer (store-only zip, no dependencies). `animals.html` uses it for "Save ORA (layers)", with the group names of `templates/DrawingTemplate.pcraft` (`exportORA` in `animal.js`). |
 | `forms.js`, `surface.js`, `lessons.js`, `flat.js`, `gesture.js` | Shared 3D forms, surface drawing, the lesson runner (hair and cloth), flat helpers, body gesture poses (CMU mocap). |
 | `style.css` | Shared look. |
 | `HOW-TO-DRAW.md`, `templates/` | Written notes, drawing templates, brushes, warm-up sheet. |

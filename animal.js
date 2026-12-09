@@ -658,7 +658,10 @@ const STEPS = [
 const BODY_STEP = 6;
 const EXPLAIN = 'A cartoon animal starts as simple forms, as in Preston Blair\'s method: a ball for the head, a smaller form for the snout, ears fixed on the ball, a pear (two legs) or a barrel (four legs) for the body, with cylinder legs and, on two legs, arms.\n• Front view: the centre line is straight, the eye line is level and the eyes are the same width.\n• Turned: the centre line bends round the ball, the snout moves off it, and the far eye and ear get narrower.\n• Tipped up or down: the eye line curves like a smile or a frown, and the snout swings with it.\n• Line of action: one flowing C or S curve through the whole figure, from the feet or tail to the head. Draw it first when you pose a figure, then build the body along it. Curve bends it, Lean tips the figure forward or back, and the feet stay on the floor.\n• Perspective boxes: one big box round the whole animal and a small box round each form, every one with its own vanishing points ("each box its own points" in the perspective guide). Boxes turned differently share the horizon and the upright point but have different points on the horizon; a box that leans (a slanting leg, the barrel along the line of action, the nodding head) leaves the horizon, like the tilted box in the perspective guide. An edge that keeps pointing the same way keeps its colour and its point. Turn the animal and watch the points slide. Zoom out to find them.\n• Construction view: no shading, only lines, and every form drawn through the others with its contour lines, the way Drawabox builds forms. The animal stays a cartoon.\n• Sweetness: a bigger head on a smaller body, bigger eyes set a little lower, and a shorter snout. Young animals look like this.\n• Common mistakes: eyes and ears drawn flat on the page instead of on the ball, a snout above the eye line, and a stiff straight body.\nShapes and proportions are simplified cartoon conventions, not animal anatomy.';
 let step = 0, show = {};
-function draw() {
+// layer: undefined = the whole picture. For Save ORA one kind at a time, on a transparent page:
+// 'model' (forms, eyes, nose), 'construction' (the guide lines), 'behind' / 'front' (perspective: before the forms are painted, and over them)
+function draw(layer) {
+  const all = !layer, has = k => all || layer === k;
   const parts = !!definition().parts;                                              // a list of parts: no head, no steps, only the forms
   if (parts) step = 0;
   const prior = step > 1 ? STEPS[step - 2][1] : {}, fresh = key => !step || (!!show[key] && !prior[key]);
@@ -672,31 +675,34 @@ function draw() {
   const forced = !parts && step && STEPS[step - 1][1].boxes ? ['pbox', 'pparts', 'vps', 'horizon'].filter(id => !$(id).checked) : [];
   for (const id of forced) $(id).checked = true;
   const outlines = $('construct').checked, fade = step > 1 ? 0.5 : 1;
-  clearPage();
-  if ($('horizon').checked) horizonLine();
-  perspectiveBox(bounds, fade);
+  if (all) clearPage(); else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); zoomOut(); }
+  if ($('horizon').checked && has('behind')) horizonLine();
+  if (has('behind')) perspectiveBox(bounds, fade);
   syncPartList(made.shapes);
-  smallBoxes(made.shapes, outlines ? 1 : fade, outlines);
-  if (outlines) construction(made.shapes); else paint(made.shapes, show);
-  if (!outlines) { perspectiveBox(bounds, 0.18); smallBoxes(made.shapes, 0.3, true); }
+  if (has('behind')) smallBoxes(made.shapes, outlines ? 1 : fade, outlines);
+  if (has('model')) { if (outlines) construction(made.shapes); else paint(made.shapes, show); }
+  if (!outlines && has('front')) { perspectiveBox(bounds, 0.18); smallBoxes(made.shapes, 0.3, true); }
   for (const id of forced) $(id).checked = false;
-  if (!parts) guides(a, show, step, fresh);
+  if (!parts) guides(a, show, step, fresh, layer);
   $('start').hidden = parts || !!step;
   for (const id of ['back', 'next', 'stop']) $(id).hidden = !step;
   $('say').textContent = parts ? '' : step ? `${step} / ${STEPS.length}. ${STEPS[step - 1][0]}` : `${STEPS.length} steps.`;
   $('explain').textContent = EXPLAIN;
 }
 // the lines and details on the animal: from earlier steps they stay on the page, faded; the new ones are named
-function guides(a, show, step, fresh) {
+function guides(a, show, step, fresh, layer) {
   const ears = show.ears ? [-1, 1].map(side => earOf(a, side)) : [];
   const later = (key, paintIt) => { if (!show[key]) return; g.save(); g.globalAlpha = !step || fresh(key) ? 1 : 0.35; paintIt(!!step && fresh(key)); g.restore(); };
-  later('centre', words => centreLine(a, words));
-  later('eyeline', words => eyeLine(a, words));
-  later('snoutGuide', words => snoutGuide(a, words));
-  later('earGuide', words => earGuide(a, ears, words));
-  if (show.eyes) eyes(a);
-  if (show.nose) nose(a);
-  later('loa', words => lineOfAction(a, words));
+  const lines = !layer || layer === 'construction', features = !layer || layer === 'model';
+  if (lines) {
+    later('centre', words => centreLine(a, words));
+    later('eyeline', words => eyeLine(a, words));
+    later('snoutGuide', words => snoutGuide(a, words));
+    later('earGuide', words => earGuide(a, ears, words));
+  }
+  if (features && show.eyes) eyes(a);
+  if (features && show.nose) nose(a);
+  if (lines) later('loa', words => lineOfAction(a, words));
 }
 $('preset').onchange = () => { usePreset(); draw(); };
 $('reset').onclick = () => { $('bend').value = 0; $('turn').value = 30; $('tilt').value = 8; $('cute').value = 0; usePreset(); draw(); };
@@ -719,6 +725,61 @@ cv.onpointerup = cv.onpointercancel = () => { if (drag) { drag = null; rough = f
 addEventListener('input', e => { if (e.target.type === 'range') rough = true; }, true);
 addEventListener('change', e => { if (e.target.type === 'range') { rough = false; draw(); } }, true);
 $('save').onclick = () => cv.toBlob(blob => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'animal.png'; a.click(); URL.revokeObjectURL(a.href); });
+
+// Save ORA: the same picture in layers (see ora.js), stacked as in templates/DrawingTemplate.pcraft (names from its manifest.json): Background (if asked), 2 Color, 3 Line art, 4 Sketch,
+// 5 Guides and 6 Reference on top. Only 5 Guides has anything in it (Model, Construction, Perspective, over an empty My guide lines); every other layer is empty, ready to draw in.
+// A layer with nothing on it is left out. The perspective that sits behind the forms is cut where the forms are, so the layers add up to the picture.
+// The page is drawn straight onto the canvas at the size asked for (the canvas is made bigger for a moment and everything is scaled), so lines and words are sharp.
+const blank = () => Object.assign(document.createElement('canvas'), { width: cv.width, height: cv.height });
+const take = () => { const c = blank(); c.getContext('2d').putImageData(g.getImageData(0, 0, cv.width, cv.height), 0, 0); return c; };      // a copy of what is on the page now
+const empty = c => !c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v);
+const later = () => new Promise(done => setTimeout(done, 0));                      // let the page breathe between the big steps
+async function exportORA() {
+  const S = +$('oraSize').value || 1, wasRough = rough, plain = Object.getPrototypeOf(g), box = cv.getBoundingClientRect(), look = cv.style.cssText;
+  cv.style.width = box.width + 'px'; cv.style.height = box.height + 'px'; cv.style.opacity = '0.35';      // it keeps its size on the page while it works
+  rough = false;                                                                   // the fine mesh
+  cv.width = W * S; cv.height = H * S;
+  g.setTransform = (a, b, c, d, e, f) => plain.setTransform.call(g, a * S, b * S, c * S, d * S, e * S, f * S);
+  g.getTransform = () => { const m = plain.getTransform.call(g); return new DOMMatrix([m.a / S, m.b / S, m.c / S, m.d / S, m.e / S, m.f / S]); };   // the zoom the drawing code sees is the one on screen
+  try {
+    draw();                                                                        // a fresh canvas has fresh pen settings; one picture first, so every layer is drawn with the same ones
+    const layer = async part => { draw(part); await later(); return take(); };
+    const model = await layer('model'), construction = await layer('construction'), behind = await layer('behind'), front = await layer('front');
+    const perspective = blank(), p = perspective.getContext('2d');
+    p.drawImage(behind, 0, 0);
+    if (!$('construct').checked) { p.globalCompositeOperation = 'destination-out'; p.drawImage(model, 0, 0); p.globalCompositeOperation = 'source-over'; }   // the forms hide what is behind them
+    p.drawImage(front, 0, 0);
+    await later();
+    // Model is faint (40%) so it can be traced. The template's own perspective and thirds layers are left out: this page has its own perspective. Transparent page, like Save PNG.
+    const guides = [['Model', model, 0.4], ['Construction', construction, 1], ['Perspective', perspective, 1]]
+      .filter(([name, c]) => name === 'Model' || !empty(c)).map(([name, canvas, opacity]) => ({ name, canvas, visible: true, opacity }));
+    const empties = blank();                                                       // one empty canvas serves every empty layer (ora.js makes it into a PNG once)
+    // names, order and starting opacities as in the template's manifest.json (Rough sketch 0.4, Clean sketch 0.6, My guide lines 0.35)
+    const emptyLayers = (...list) => list.map(([name, opacity = 1]) => ({ name, canvas: empties, opacity, selected: name === 'Rough sketch' }));
+    const layers = [                                                               // bottom first, as in the template
+      { name: '2 Color', children: emptyLayers(['Flat color'], ['Shadows']) },
+      { name: '3 Line art (use black)', children: emptyLayers(['Lines']) },
+      { name: '4 Sketch (use blue)', children: emptyLayers(['Rough sketch', 0.4], ['Clean sketch', 0.6]) },     // Rough sketch is the selected layer
+      { name: '5 Guides (hide when done)', children: [...emptyLayers(['My guide lines', 0.35]), ...guides] },     // My guide lines at the bottom, as in the template
+      { name: '6 Reference', children: emptyLayers(['Paste references here']) }];
+    if ($('oraWhite').checked) {
+      const paper = blank(), b = paper.getContext('2d'); b.fillStyle = '#fff'; b.fillRect(0, 0, paper.width, paper.height);
+      layers.unshift({ name: 'Background', canvas: paper, visible: true });
+    }
+    return await ORA.build({ width: W * S, height: H * S, ppi: 100 * S, layers });
+  } finally {
+    delete g.setTransform; delete g.getTransform;
+    cv.width = W; cv.height = H; cv.style.cssText = look; rough = wasRough;
+    draw(); draw();                                                                // put the normal picture back (the first one sets the pen settings again)
+  }
+}
+$('saveOra').onclick = async () => {
+  const button = $('saveOra'), name = button.textContent;
+  button.disabled = true; button.textContent = 'Saving…';
+  await later();
+  try { const blob = await exportORA(), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `animal-${$('preset').value}.ora`; a.click(); URL.revokeObjectURL(a.href); }
+  finally { button.disabled = false; button.textContent = name; }
+};
 
 // self-checks: open the page with #test
 if (location.hash === '#test') {
