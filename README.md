@@ -24,4 +24,10 @@ Plain HTML, CSS and JavaScript with no dependencies and no build step. `style.cs
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/).
 
+## Thanks
+
+Thank you to everyone who believes in this project and helps it grow: the people who open issues, review the drawings, and send pull requests.
+
+- [Henrik Juhl (travisdk)](https://github.com/travisdk): animal guide
+
 [MIT License](LICENSE)
