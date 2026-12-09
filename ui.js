@@ -1,6 +1,6 @@
 // Shared page layout for the guides. It only MOVES the existing controls, so their ids and events keep working.
 (() => {
-  const PAGES = [['perspective', 'Perspective'], ['organic', 'Organic'], ['cloth', 'Folds'], ['hair', 'Hair'], ['head', 'Head'], ['asaro', 'Asaro head'], ['eye', 'Eyes'], ['nose', 'Nose'], ['ear', 'Ears'], ['mouth', 'Mouth'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['light', 'Light'], ['colour', 'Colour'], ['composition', 'Composition']];
+  const PAGES = [['perspective', 'Perspective'], ['organic', 'Organic'], ['cloth', 'Folds'], ['hair', 'Hair'], ['head', 'Head'], ['asaro', 'Asaro head'], ['eye', 'Eyes'], ['nose', 'Nose'], ['ear', 'Ears'], ['mouth', 'Mouth'], ['torso', 'Torso'], ['body', 'Body'], ['hand', 'Hand'], ['foot', 'Foot'], ['animal', 'Animals'], ['items', 'Items'], ['light', 'Light'], ['colour', 'Colour'], ['composition', 'Composition']];
   const FACE = ['type', 'hair', 'eyeStyle', 'eyeAct', 'browStyle', 'stance', 'gazeX', 'gazeY', 'open', 'mouthStyle', 'expr'];
   const EYE_SHAPE = ['eyeWide', 'eyeTilt', 'irisSize', 'lashLen', 'lashCurl'];
   const EAR = ['earStyle', 'earSize', 'earOut', 'earTilt', 'earLobe', 'earTip', 'earRim'];
@@ -116,6 +116,10 @@
       ['Proko: how to draw feet', 'https://www.proko.com/course-lesson/how-to-draw-feet/notes'],
       ['Creative Bloq: how to draw feet', 'https://www.creativebloq.com/illustration/how-draw-feet-61620980'],
     ],
+    animal: [
+      ['Preston Blair on Wikipedia: the animator behind the method (his book "Cartoon Animation", Walter Foster)', 'https://en.wikipedia.org/wiki/Preston_Blair'],
+      ['Wikipedia: line of action', 'https://en.wikipedia.org/wiki/Line_of_action'],
+    ],
     light: [
       ['Udemy: shading course', 'https://www.udemy.com/course/asfd-shading/'],
     ],
@@ -144,10 +148,13 @@
     body: ['Drag a dot to pose; drag empty space to turn the view.', [['View', ['mode', 'yaw', 'pitch', 'lens', 'reset', 'save']], ['Pose', ['[data-pose]', 'chestTwist', 'hipTwist', 'chestTilt', 'hipTilt']], ['Light', ['lightAround', 'lightUp', 'values']]]],
     hand: ['Drag to turn the hand.', [['View', ['yaw', 'pitch', 'roll', 'lens', 'left', 'reset', 'save']], ['Pose', ['[data-pose]', 'f0', 'f1', 'f2', 'f3', 'f4', 'spread']], ['Light', ['lightAround', 'lightUp', 'values']]]],
     foot: ['Drag to turn the foot.', [['View', ['yaw', 'pitch', 'roll', 'bend', 'lens', 'left', 'reset', 'save']], ['Light', ['lightAround', 'lightUp', 'values']]]],
+    animal: ['Drag to turn and tip the animal. Press Play to be taught step by step.', [['Animal', ['preset', 'cute', 'reset']], ['Snout', ['snoutShape', 'snoutLong', 'snoutWide', 'teeth']], ['Ears', ['earType', 'earSize']], ['Eyes', ['eyeSize', 'eyeApart']], ['Body', ['legs', 'bend', 'tailType']], ['Line of action', ['curve', 'curveKind', 'lean']], ['Angle', ['turn', 'tilt', 'save']], ['Perspective', ['pbox', 'pparts', 'vps', 'vpParts', 'partList', 'onlyBoxes', 'horizon', 'lens', 'pull']], ['Show', ['construct', 'centre', 'eyeline', 'place', 'bodyOn', 'loa', 'contours', 'through', 'shade']], ['Light', ['lightAround', 'lightUp', 'values']]]],
     light: ['Light and shadow on simple forms.', [['Form', ['form', 'turn', 'tip', 'tilt', 'upright']], ['Light', ['around', 'height', 'steps']], ['View', ['eye', 'lens', 'lines', 'axes', 'arrow', 'save']]]],
   };
   CONFIG.asaro = ['Drag the head, or use the sliders. This is the Asaro head, built from flat planes.', [['Angle', ['yaw', 'up', 'roll', 'body']], ['Light', ['lightAround', 'lightUp', 'values']], ['Eyes and brows', ['open', 'gazeX', 'gazeY', 'browLift']], ['Mouth', ['mouthCorner']], ['View', ['reset', 'save']]]];
-  const page = PAGES.map(p => p[0]).find(p => location.pathname.includes(p + '-guide'));
+  // the animal and item pages are not called -guide: one page of animals, one of things
+  const FILE = { animal: 'animals.html', items: 'items.html' }, fileOf = id => FILE[id] || id + '-guide.html';
+  const page = PAGES.map(p => p[0]).find(p => location.pathname.endsWith('/' + fileOf(p)));
   if (!page) return;
   const [hint, groups] = CONFIG[page];
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -157,7 +164,7 @@
   // header
   const nav = el('nav', {}, el('a', { href: 'index.html', textContent: 'Home' }), el('a', { href: 'learn.html', textContent: 'Learn' }));
   for (const [id, name] of PAGES) {
-    const link = el('a', { href: id + '-guide.html', textContent: name });
+    const link = el('a', { href: fileOf(id), textContent: name });
     if (id === page) link.setAttribute('aria-current', 'page');
     nav.append(link);
   }
@@ -245,7 +252,7 @@
     aside.append(box);
   }
   // Show groups look like the head's Show / hide list: two columns, each toggle in its own colour
-  const TINT = { helpers: '#2b8a3e', contours: '#1098ad', shade: '#5f3dc4', through: '#c92a2a', spine: '#e8590c', axesShow: '#7048e8', ellipses: '#1864ab', planes: '#a61e4d', vps: '#0b7285', deep: '#862e9c', guides: '#2b8a3e', hidden: '#868e96', grid: '#e67700', cone: '#c2255c', block: '#e8590c', balls: '#1864ab', squint: '#5f3dc4', outline: '#1098ad', values: '#5f3dc4' };
+  const TINT = { helpers: '#2b8a3e', contours: '#1098ad', shade: '#5f3dc4', through: '#c92a2a', spine: '#e8590c', axesShow: '#7048e8', ellipses: '#1864ab', planes: '#a61e4d', vps: '#0b7285', deep: '#862e9c', guides: '#2b8a3e', hidden: '#868e96', grid: '#e67700', cone: '#c2255c', block: '#e8590c', balls: '#1864ab', squint: '#5f3dc4', centre: '#2b8a3e', eyeline: '#d6336c', place: '#7048e8', bodyOn: '#e67700', loa: '#1971c2', outline: '#1098ad', values: '#5f3dc4' };
   const PALETTE = ['#1098ad', '#c92a2a', '#2b8a3e', '#7048e8', '#e8590c', '#1864ab', '#a61e4d', '#e67700'];
   for (const box of aside.querySelectorAll('details.group')) {
     if (box.firstChild.textContent !== 'Show') continue;
@@ -260,7 +267,7 @@
   const VIEW = {
     perspective: ['turn', 'tilt', 'orbit', 'pitch', 'eye', 'fov'], organic: ['turn', 'tilt'], cloth: ['turn', 'tilt'], hair: ['turn', 'tilt'], nose: ['turn', 'tilt'],
     head: ['yaw', 'up', 'roll', 'body'], asaro: ['yaw', 'up', 'roll', 'body'], ear: ['viewTurn', 'viewUp', 'viewTilt'], mouth: ['viewTurn', 'viewUp', 'viewTilt'], eye: ['viewTurn', 'viewUp', 'viewTilt'],
-    torso: ['body', 'bend', 'lean', 'eye', 'yaw', 'up', 'roll'], body: ['yaw', 'pitch'], hand: ['yaw', 'pitch', 'roll'], foot: ['yaw', 'pitch', 'roll'], light: ['turn', 'tip', 'tilt'],
+    torso: ['body', 'bend', 'lean', 'eye', 'yaw', 'up', 'roll'], body: ['yaw', 'pitch'], animal: ['turn', 'tilt'], hand: ['yaw', 'pitch', 'roll'], foot: ['yaw', 'pitch', 'roll'], light: ['turn', 'tip', 'tilt'],
   }[page];
   if (VIEW) {
     const ids = () => VIEW.filter(id => document.getElementById(id));   // the page is not attached yet
