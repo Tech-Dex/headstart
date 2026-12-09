@@ -705,13 +705,12 @@ setPose('stand');
 ORA.page({
   file: 'body-guide.ora', size: [cv.width, cv.height],
   snap: (key, scale) => { only = key; try { draw(); } finally { only = undefined; } return ORA.upscale(cv, scale); },
-  groups: [
-    { name: '4 Sketch (use blue)', children: [{ name: 'Rough sketch', empty: true, opacity: 0.4, selected: true }, { name: 'Clean sketch', empty: true, opacity: 0.6 }] },
-    { name: '5 Guides (hide when done)', children: [
-      { name: 'Model', key: 'model', opacity: 0.4 },
-      { name: 'Construction', key: 'construction' },
-      { name: 'Gesture', key: 'gesture' },
-      { name: 'Perspective', key: 'perspective' }] },
+  max: 1,
+  guides: [
+    { name: 'Model', key: 'model', opacity: 0.4, keep: true },
+    { name: 'Construction', key: 'construction' },
+    { name: 'Gesture', key: 'gesture' },
+    { name: 'Perspective', key: 'perspective' },
   ],
 });
 draw();

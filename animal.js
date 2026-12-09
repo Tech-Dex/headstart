@@ -752,23 +752,16 @@ ORA.page({
     draw(); draw();                                                                // put the normal picture back (the first one sets the pen settings again)
   },
   snap: part => { draw(part); return take(); },
-  groups: [
-    { name: '2 Color', children: [{ name: 'Flat color', empty: true }, { name: 'Shadows', empty: true }] },
-    { name: '3 Line art (use black)', children: [{ name: 'Lines', empty: true }] },
-    { name: '4 Sketch (use blue)', children: [{ name: 'Rough sketch', empty: true, opacity: 0.4, selected: true }, { name: 'Clean sketch', empty: true, opacity: 0.6 }] },     // Rough sketch is the selected layer
-    { name: '5 Guides (hide when done)', children: [                                  // My guide lines at the bottom, as in the template
-      { name: 'My guide lines', empty: true, opacity: 0.35 },
-      { name: 'Model', key: 'model', opacity: 0.4, keep: true },                    // faint (40%) so it can be traced
-      { name: 'Construction', key: 'construction' },
-      { name: 'Perspective', make: (S, shot) => {                                    // the template's own perspective and thirds layers are left out: this page has its own perspective
-        const behind = shot('behind'), model = shot('model'), front = shot('front'), p = Object.assign(document.createElement('canvas'), { width: W * S, height: H * S }).getContext('2d');
-        p.drawImage(behind, 0, 0);
-        if (!$('construct').checked) { p.globalCompositeOperation = 'destination-out'; p.drawImage(model, 0, 0); p.globalCompositeOperation = 'source-over'; }   // the forms hide what is behind them
-        p.drawImage(front, 0, 0);
-        return p.canvas;
-      } }] },
-    { name: '6 Reference', children: [{ name: 'Paste references here', empty: true }] },
-  ],
+  guides: [
+    { name: 'Model', key: 'model', opacity: 0.4, keep: true },                    // faint (40%) so it can be traced
+    { name: 'Construction', key: 'construction' },
+    { name: 'Perspective', make: (S, shot) => {                                    // the template's own perspective and thirds layers are left out: this page has its own perspective
+      const behind = shot('behind'), model = shot('model'), front = shot('front'), p = Object.assign(document.createElement('canvas'), { width: W * S, height: H * S }).getContext('2d');
+      p.drawImage(behind, 0, 0);
+      if (!$('construct').checked) { p.globalCompositeOperation = 'destination-out'; p.drawImage(model, 0, 0); p.globalCompositeOperation = 'source-over'; }   // the forms hide what is behind them
+      p.drawImage(front, 0, 0);
+      return p.canvas;
+    } }],
 });
 
 // self-checks: open the page with #test

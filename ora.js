@@ -68,11 +68,13 @@ const ORA = (() => {
   //   size: [width, height] of the page at 1x. file: the name, or a function returning it.
   //   snap(key, scale): a canvas of the page at that scale with one layer drawn (key = the page's own name for it).
   //   begin(scale) / end(): optional, around one export (for a page that draws straight at the big size).
-  //   groups: the layers, bottom first. An item is one of:
+  //   guides: the page's own layers for "5 Guides", bottom first. An item is one of:
   //     { name, key, opacity, keep }                 the page's layer `key`; left out when empty, unless keep
-  //     { name, empty: true, opacity, selected }     an empty layer, always kept, ready to draw in
   //     { name, make: (scale, shot) => canvas, ... } a canvas made from others (shot(key) = the layer at this scale; null = left out)
-  //     { name, children: [...] }                    a group, left out when nothing in it is kept
+  //   reference: optional, one item for a "6 Reference" group under everything (above Background), e.g. a picture the page draws under its drawing.
+  //   max: the largest size this page can draw (1, 2 or 3; default 3). Larger sizes are shown disabled.
+  //   The rest of the skeleton is the same on every page (the template): 2 Color, 3 Line art, 4 Sketch, 5 Guides with
+  //   "My guide lines", and 6 Reference with "Paste references here". Empty layers are always kept.
   //   opacity and visible may be functions, read at export time. Opacity is the layer's, the canvas itself is at full strength.
   const pause = () => new Promise(done => setTimeout(done, 0));            // let the page breathe between the big steps
   const isEmpty = c => !new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer).some(v => v);
@@ -83,6 +85,15 @@ const ORA = (() => {
     x.drawImage(src, 0, 0, c.width, c.height);
     return c;
   };
+  // the template's groups, bottom first; the page's own layers go into 5 Guides
+  const skeleton = spec => [
+    ...(spec.reference ? [{ name: '6 Reference', children: [spec.reference] }] : []),
+    { name: '2 Color', children: [{ name: 'Flat color', empty: true }, { name: 'Shadows', empty: true }] },
+    { name: '3 Line art (use black)', children: [{ name: 'Lines', empty: true }] },
+    { name: '4 Sketch (use blue)', children: [{ name: 'Rough sketch', empty: true, opacity: 0.4, selected: true }, { name: 'Clean sketch', empty: true, opacity: 0.6 }] },     // Rough sketch is the selected layer
+    { name: '5 Guides (hide when done)', children: [{ name: 'My guide lines', empty: true, opacity: 0.35 }, ...spec.guides] },
+    { name: '6 Reference', children: [{ name: 'Paste references here', empty: true }] },
+  ];
   async function exportPage(spec, scale, white) {
     const W = spec.size[0] * scale, H = spec.size[1] * scale, val = v => typeof v === 'function' ? v() : v;
     const blank = () => Object.assign(document.createElement('canvas'), { width: W, height: H });
@@ -98,7 +109,7 @@ const ORA = (() => {
         if (!canvas || (!item.keep && isEmpty(canvas))) return [];
         return [{ name: item.name, canvas, opacity: val(item.opacity) ?? 1, visible: val(item.visible) ?? true }];
       });
-      const layers = walk(spec.groups);
+      const layers = walk(skeleton(spec));
       if (white) {
         const paper = blank(), b = paper.getContext('2d');
         b.fillStyle = '#fff'; b.fillRect(0, 0, W, H);
@@ -110,13 +121,16 @@ const ORA = (() => {
     }
   }
   function page(spec) {
-    const [W, H] = spec.size, save = document.getElementById('save');
+    const [W, H] = spec.size, save = document.getElementById('save'), max = spec.max || 3;
     const size = Object.assign(document.createElement('select'), { id: 'oraSize' });
-    size.innerHTML = [1, 2, 3].map(s => `<option value="${s}"${s === 3 ? ' selected' : ''}>${s}× (${W * s} × ${H * s}, ${100 * s} ppi)</option>`).join('');
+    size.innerHTML = [1, 2, 3].map(s => `<option value="${s}"${s > max ? ' disabled' : ''}${s === max ? ' selected' : ''}>${s}× (${W * s} × ${H * s}, ${100 * s} ppi)${s > max ? ' — not on this page yet' : ''}</option>`).join('');
+    const note = document.createElement('small');
+    if (max < 3) note.textContent = ` ${max}× only on this page for now`;
     const white = Object.assign(document.createElement('input'), { id: 'oraWhite', type: 'checkbox' });
     const button = Object.assign(document.createElement('button'), { id: 'saveOra', textContent: 'Save ORA (layers)' });
     const sizeLabel = document.createElement('label'), whiteLabel = document.createElement('label');
-    sizeLabel.append('Size of the ORA file ', size);
+    sizeLabel.append('Size of the ORA file ', size, note);
+    if (max < 3) addEventListener('load', () => { size.value = String(max); });   // a size saved on another page can not be used here
     whiteLabel.append(white, ' White background layer');
     save.after(sizeLabel, whiteLabel, button);
     document.addEventListener('click', async e => {
@@ -125,7 +139,7 @@ const ORA = (() => {
       const name = b.textContent;
       b.disabled = true; b.textContent = 'Saving…';
       try {
-        const blob = await exportPage(spec, +size.value || 1, white.checked), a = document.createElement('a');
+        const blob = await exportPage(spec, Math.min(+size.value || 1, max), white.checked), a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = typeof spec.file === 'function' ? spec.file() : spec.file;
         a.click();
