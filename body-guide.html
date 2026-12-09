@@ -40,6 +40,7 @@ const range = n => [...Array(n + 1).keys()].map(i => i / n);
 </script>
 <script src="shade.js"></script>
 <script src="gesture.js"></script>
+<script src="ora.js"></script>
 <script>
 const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]);
 const mul = (a, k) => a.map(v => v * k), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -518,7 +519,11 @@ const PARTS = {   // name: [label, colour, on at start]
 for (const [id, [label, colour, checked]] of Object.entries(PARTS))
   $('parts').insertAdjacentHTML('beforeend',
     `<label style="color:${colour}"><input type="checkbox" id="show-${id}" ${checked ? 'checked' : ''}> ${label}</label>`);
-const on = id => { style(PARTS[id][1]); return $('show-' + id).checked; };
+// Save ORA: each part is drawn in exactly one layer. Save PNG draws them all (only is undefined).
+const LAYER_OF = { ground: 'perspective', frame: 'perspective', boxes: 'construction', cylinders: 'construction', skeleton: 'construction', muscles: 'model', outline: 'model', final: 'model', gesture: 'gesture', csi: 'gesture' };
+let only;                                   // the one layer being drawn for Save ORA (undefined = the whole picture)
+const inLayer = layer => !only || only === layer;
+const on = id => { style(PARTS[id][1]); return $('show-' + id).checked && inLayer(LAYER_OF[id]); };
 
 function draw() {
   const { P, chest, hips } = solve();
@@ -535,6 +540,7 @@ function draw() {
   }
   const mode = $('mode').value;
   if (mode !== 'build') {                               // the gesture views replace the construction layers
+    if (!inLayer('construction')) return;
     const parts = bodyParts(P, chest, hips);
     g.save(); g.globalAlpha = mode === 'sketch' ? 0.07 : 0.18; g.fillStyle = '#495057';    // a faint figure to compare with
     const figure = new Path2D();
@@ -555,7 +561,7 @@ function draw() {
     g.globalAlpha = 1;
   }
   const shading = $('show-shade').checked, parts = bodyParts(P, chest, hips), strands = $('show-muscles').checked ? fitMuscles(muscleStrands(P, chest, hips), parts) : [];
-  if (shading) {
+  if (shading && inLayer('model')) {
     const flat = ([x, y, z]) => { const { d } = camera(), f = d / (d - z); return [CX + S * x * f, CY - S * y * f]; };
     const surface = parts.flatMap(rings => rings.slice(1).flatMap((r, i) => hullTriangles(r.concat(rings[i]).map(view))));
     paintShade([], flat, surface, $('show-muscles').checked ? muscleRidges(strands) : [], [0, 3.6]);
@@ -695,7 +701,20 @@ setPose('stand');
   const fitted = fitMuscles(muscleStrands(solve().P, solve().chest, solve().hips), parts);
   console.assert(fitted.every(m => m.path.every((p, i) => !i || len(sub(p, m.path[i - 1])) < 0.45)), 'a muscle line jumps between body parts');
 }
+// Save ORA: each layer is drawn at the page's size and scaled up to the size asked for
+ORA.page({
+  file: 'body-guide.ora', size: [cv.width, cv.height],
+  snap: (key, scale) => { only = key; try { draw(); } finally { only = undefined; } return ORA.upscale(cv, scale); },
+  groups: [
+    { name: '4 Sketch (use blue)', children: [{ name: 'Rough sketch', empty: true, opacity: 0.4, selected: true }, { name: 'Clean sketch', empty: true, opacity: 0.6 }] },
+    { name: '5 Guides (hide when done)', children: [
+      { name: 'Model', key: 'model', opacity: 0.4 },
+      { name: 'Construction', key: 'construction' },
+      { name: 'Gesture', key: 'gesture' },
+      { name: 'Perspective', key: 'perspective' }] },
+  ],
+});
 draw();
 </script>
-<script src="ui.js"></script>
+<script src="ui.js"</script>
 <script src="store.js"></script>
