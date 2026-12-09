@@ -131,8 +131,9 @@ const ORA = (() => {
     const sizeLabel = document.createElement('label'), whiteLabel = document.createElement('label');
     sizeLabel.append('Size of the ORA file ', size, note);
     if (max < 3) addEventListener('load', () => { size.value = String(max); });   // a size saved on another page can not be used here
-    whiteLabel.append(white, ' White background layer (ORA only)');
-    save.after(sizeLabel, whiteLabel, button);
+    whiteLabel.append(white, ' White background layer');
+    const head = Object.assign(document.createElement('div'), { id: 'oraHead', className: 'ora-head', textContent: 'Layered file (ORA)' });
+    save.after(head, sizeLabel, whiteLabel, button);
     document.addEventListener('click', async e => {
       const b = e.target.closest?.('#saveOra');
       if (!b) return;
