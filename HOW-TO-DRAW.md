@@ -89,12 +89,14 @@ The black line is the **horizon** (your eye height).
 5. Drag that layer into `5 Guides`, lower its opacity to about 40%, and draw on `Rough sketch`.
 
 ### Layered export (ORA)
-On `animals.html`, press **Save ORA (layers)** instead of Save PNG.
+On `animals.html`, `head-guide.html`, `body-guide.html` and `hand-guide.html`, press **Save ORA (layers)** instead of Save PNG. The pages share one export (`ora.js`, `ORA.page`): each page only says which layers it has.
 1. Open the `.ora` file in PhotoCraft (or Krita). The background is transparent.
 2. The groups are the ones in the template, in the same order: `2 Color` (`Flat color`, `Shadows`), `3 Line art (use black)` (`Lines`), `4 Sketch (use blue)` (`Rough sketch`, `Clean sketch`), `5 Guides (hide when done)` and `6 Reference` (`Paste references here`). Everything is empty except `5 Guides`. It holds an empty `My guide lines` at the bottom, as in the template, and over it `Model` (40% opacity), `Construction` and `Perspective` (only the ones you switched on). `Rough sketch`, `Clean sketch` and `My guide lines` start at the template's opacity (40%, 60%, 35%). The template's own perspective and thirds layers are left out, because the page has its own perspective.
 3. Hide `Model`, draw on `Rough sketch` (it is selected when the file opens), then show `Model` again to compare.
 4. **Size** sets the file size (3× is 3600 × 2700, about A4 at 300 ppi). Tick **White background layer** to get a white `Background` layer at the bottom.
 5. The blue and black are the Color Overlay effect of the template, a PhotoCraft feature that an `.ora` file cannot hold. Layers in the export paint in the color you pick. To get it back, add a Color Overlay effect to the layer in PhotoCraft (blue for `Rough sketch` and `Clean sketch`, black for `Lines`), or just pick the color yourself.
+
+On head, body and hand the export has `4 Sketch (use blue)` and `5 Guides (hide when done)` with `Model` (40%), `Construction`, and on body `Gesture`, and `Perspective` when it has something. Empty layers are left out, except in `4 Sketch`. On head, a reference image you loaded goes into `6 Reference`, under `5 Guides`, with the place, size, flip and opacity it has on the page; it is hidden when *Include image in saved PNG* is off, and the group is left out without an image. Head, body and hand are drawn at their normal size and scaled up, so lines are softer at 2× and 3× than on `animals.html`, which draws at the big size.
 
 ### Connecting the jaw to the skull
 Tick **Jaw helper (1-4)** in `head-guide.html`. Draw in this order:
