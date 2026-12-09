@@ -62,5 +62,76 @@ const ORA = (() => {
     files.push({ name: 'Thumbnails/thumbnail.png', data: await png(thumb) });
     return new Blob([zip(files)], { type: 'image/openraster' });
   }
-  return { build, zip, crc32 };
+  // ---- Save ORA for a page -------------------------------------------------------------
+  // A page calls ORA.page() once with what it draws. This code adds the size and white-background controls and the
+  // Save ORA (layers) button after the page's Save PNG button (ui.js moves them into the Save group), and writes the file.
+  //   size: [width, height] of the page at 1x. file: the name, or a function returning it.
+  //   snap(key, scale): a canvas of the page at that scale with one layer drawn (key = the page's own name for it).
+  //   begin(scale) / end(): optional, around one export (for a page that draws straight at the big size).
+  //   groups: the layers, bottom first. An item is one of:
+  //     { name, key, opacity, keep }                 the page's layer `key`; left out when empty, unless keep
+  //     { name, empty: true, opacity, selected }     an empty layer, always kept, ready to draw in
+  //     { name, make: (scale, shot) => canvas, ... } a canvas made from others (shot(key) = the layer at this scale; null = left out)
+  //     { name, children: [...] }                    a group, left out when nothing in it is kept
+  //   opacity and visible may be functions, read at export time. Opacity is the layer's, the canvas itself is at full strength.
+  const pause = () => new Promise(done => setTimeout(done, 0));            // let the page breathe between the big steps
+  const isEmpty = c => !new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer).some(v => v);
+  // a copy of a canvas at a bigger size, smoothed. For pages that draw at their own size and scale each layer up.
+  const upscale = (src, scale) => {
+    const c = Object.assign(document.createElement('canvas'), { width: src.width * scale, height: src.height * scale }), x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(src, 0, 0, c.width, c.height);
+    return c;
+  };
+  async function exportPage(spec, scale, white) {
+    const W = spec.size[0] * scale, H = spec.size[1] * scale, val = v => typeof v === 'function' ? v() : v;
+    const blank = () => Object.assign(document.createElement('canvas'), { width: W, height: H });
+    const empties = blank(), taken = new Map();                                 // one empty canvas serves every empty layer (ora.js makes it into a PNG once)
+    const shot = key => { if (!taken.has(key)) taken.set(key, spec.snap(key, scale)); return taken.get(key); };   // a layer is drawn once per export
+    if (spec.begin) await spec.begin(scale);
+    try {
+      await pause();
+      const walk = items => items.flatMap(item => {
+        if (item.children) { const kids = walk(item.children); return kids.length ? [{ name: item.name, children: kids }] : []; }
+        if (item.empty) return [{ name: item.name, canvas: empties, opacity: val(item.opacity) ?? 1, visible: true, selected: !!item.selected }];
+        const canvas = item.make ? item.make(scale, shot) : shot(item.key);
+        if (!canvas || (!item.keep && isEmpty(canvas))) return [];
+        return [{ name: item.name, canvas, opacity: val(item.opacity) ?? 1, visible: val(item.visible) ?? true }];
+      });
+      const layers = walk(spec.groups);
+      if (white) {
+        const paper = blank(), b = paper.getContext('2d');
+        b.fillStyle = '#fff'; b.fillRect(0, 0, W, H);
+        layers.unshift({ name: 'Background', canvas: paper, visible: true });
+      }
+      return await build({ width: W, height: H, ppi: 100 * scale, layers });
+    } finally {
+      if (spec.end) spec.end();
+    }
+  }
+  function page(spec) {
+    const [W, H] = spec.size, save = document.getElementById('save');
+    const size = Object.assign(document.createElement('select'), { id: 'oraSize' });
+    size.innerHTML = [1, 2, 3].map(s => `<option value="${s}"${s === 3 ? ' selected' : ''}>${s}× (${W * s} × ${H * s}, ${100 * s} ppi)</option>`).join('');
+    const white = Object.assign(document.createElement('input'), { id: 'oraWhite', type: 'checkbox' });
+    const button = Object.assign(document.createElement('button'), { id: 'saveOra', textContent: 'Save ORA (layers)' });
+    const sizeLabel = document.createElement('label'), whiteLabel = document.createElement('label');
+    sizeLabel.append('Size of the ORA file ', size);
+    whiteLabel.append(white, ' White background layer');
+    save.after(sizeLabel, whiteLabel, button);
+    document.addEventListener('click', async e => {
+      const b = e.target.closest?.('#saveOra');
+      if (!b) return;
+      const name = b.textContent;
+      b.disabled = true; b.textContent = 'Saving…';
+      try {
+        const blob = await exportPage(spec, +size.value || 1, white.checked), a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = typeof spec.file === 'function' ? spec.file() : spec.file;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      } finally { b.disabled = false; b.textContent = name; }
+    });
+  }
+  return { build, zip, crc32, page, upscale };
 })();

@@ -730,56 +730,46 @@ $('save').onclick = () => cv.toBlob(blob => { const a = document.createElement('
 // 5 Guides and 6 Reference on top. Only 5 Guides has anything in it (Model, Construction, Perspective, over an empty My guide lines); every other layer is empty, ready to draw in.
 // A layer with nothing on it is left out. The perspective that sits behind the forms is cut where the forms are, so the layers add up to the picture.
 // The page is drawn straight onto the canvas at the size asked for (the canvas is made bigger for a moment and everything is scaled), so lines and words are sharp.
-const blank = () => Object.assign(document.createElement('canvas'), { width: cv.width, height: cv.height });
-const take = () => { const c = blank(); c.getContext('2d').putImageData(g.getImageData(0, 0, cv.width, cv.height), 0, 0); return c; };      // a copy of what is on the page now
-const empty = c => !c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v);
-const later = () => new Promise(done => setTimeout(done, 0));                      // let the page breathe between the big steps
-async function exportORA() {
-  const S = +$('oraSize').value || 1, wasRough = rough, plain = Object.getPrototypeOf(g), box = cv.getBoundingClientRect(), look = cv.style.cssText;
-  cv.style.width = box.width + 'px'; cv.style.height = box.height + 'px'; cv.style.opacity = '0.35';      // it keeps its size on the page while it works
-  rough = false;                                                                   // the fine mesh
-  cv.width = W * S; cv.height = H * S;
-  g.setTransform = (a, b, c, d, e, f) => plain.setTransform.call(g, a * S, b * S, c * S, d * S, e * S, f * S);
-  g.getTransform = () => { const m = plain.getTransform.call(g); return new DOMMatrix([m.a / S, m.b / S, m.c / S, m.d / S, m.e / S, m.f / S]); };   // the zoom the drawing code sees is the one on screen
-  try {
+const take = () => { const c = Object.assign(document.createElement('canvas'), { width: cv.width, height: cv.height }); c.getContext('2d').putImageData(g.getImageData(0, 0, cv.width, cv.height), 0, 0); return c; };      // a copy of what is on the page now
+let oraState = null;                                                               // the page as it was, put back after the export
+ORA.page({
+  size: [W, H],
+  file: () => `animal-${$('preset').value}.ora`,
+  begin(S) {
+    const plain = Object.getPrototypeOf(g), box = cv.getBoundingClientRect(), look = cv.style.cssText;
+    oraState = { plain, look, wasRough: rough };
+    cv.style.width = box.width + 'px'; cv.style.height = box.height + 'px'; cv.style.opacity = '0.35';      // it keeps its size on the page while it works
+    rough = false;                                                                 // the fine mesh
+    cv.width = W * S; cv.height = H * S;
+    g.setTransform = (a, b, c, d, e, f) => plain.setTransform.call(g, a * S, b * S, c * S, d * S, e * S, f * S);
+    g.getTransform = () => { const m = plain.getTransform.call(g); return new DOMMatrix([m.a / S, m.b / S, m.c / S, m.d / S, m.e / S, m.f / S]); };   // the zoom the drawing code sees is the one on screen
     draw();                                                                        // a fresh canvas has fresh pen settings; one picture first, so every layer is drawn with the same ones
-    const layer = async part => { draw(part); await later(); return take(); };
-    const model = await layer('model'), construction = await layer('construction'), behind = await layer('behind'), front = await layer('front');
-    const perspective = blank(), p = perspective.getContext('2d');
-    p.drawImage(behind, 0, 0);
-    if (!$('construct').checked) { p.globalCompositeOperation = 'destination-out'; p.drawImage(model, 0, 0); p.globalCompositeOperation = 'source-over'; }   // the forms hide what is behind them
-    p.drawImage(front, 0, 0);
-    await later();
-    // Model is faint (40%) so it can be traced. The template's own perspective and thirds layers are left out: this page has its own perspective. Transparent page, like Save PNG.
-    const guides = [['Model', model, 0.4], ['Construction', construction, 1], ['Perspective', perspective, 1]]
-      .filter(([name, c]) => name === 'Model' || !empty(c)).map(([name, canvas, opacity]) => ({ name, canvas, visible: true, opacity }));
-    const empties = blank();                                                       // one empty canvas serves every empty layer (ora.js makes it into a PNG once)
-    // names, order and starting opacities as in the template's manifest.json (Rough sketch 0.4, Clean sketch 0.6, My guide lines 0.35)
-    const emptyLayers = (...list) => list.map(([name, opacity = 1]) => ({ name, canvas: empties, opacity, selected: name === 'Rough sketch' }));
-    const layers = [                                                               // bottom first, as in the template
-      { name: '2 Color', children: emptyLayers(['Flat color'], ['Shadows']) },
-      { name: '3 Line art (use black)', children: emptyLayers(['Lines']) },
-      { name: '4 Sketch (use blue)', children: emptyLayers(['Rough sketch', 0.4], ['Clean sketch', 0.6]) },     // Rough sketch is the selected layer
-      { name: '5 Guides (hide when done)', children: [...emptyLayers(['My guide lines', 0.35]), ...guides] },     // My guide lines at the bottom, as in the template
-      { name: '6 Reference', children: emptyLayers(['Paste references here']) }];
-    if ($('oraWhite').checked) {
-      const paper = blank(), b = paper.getContext('2d'); b.fillStyle = '#fff'; b.fillRect(0, 0, paper.width, paper.height);
-      layers.unshift({ name: 'Background', canvas: paper, visible: true });
-    }
-    return await ORA.build({ width: W * S, height: H * S, ppi: 100 * S, layers });
-  } finally {
+  },
+  end() {
+    const { plain, look, wasRough } = oraState;
     delete g.setTransform; delete g.getTransform;
     cv.width = W; cv.height = H; cv.style.cssText = look; rough = wasRough;
     draw(); draw();                                                                // put the normal picture back (the first one sets the pen settings again)
-  }
-}
-$('saveOra').onclick = async () => {
-  const button = $('saveOra'), name = button.textContent;
-  button.disabled = true; button.textContent = 'Saving…';
-  await later();
-  try { const blob = await exportORA(), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `animal-${$('preset').value}.ora`; a.click(); URL.revokeObjectURL(a.href); }
-  finally { button.disabled = false; button.textContent = name; }
-};
+  },
+  snap: part => { draw(part); return take(); },
+  groups: [
+    { name: '2 Color', children: [{ name: 'Flat color', empty: true }, { name: 'Shadows', empty: true }] },
+    { name: '3 Line art (use black)', children: [{ name: 'Lines', empty: true }] },
+    { name: '4 Sketch (use blue)', children: [{ name: 'Rough sketch', empty: true, opacity: 0.4, selected: true }, { name: 'Clean sketch', empty: true, opacity: 0.6 }] },     // Rough sketch is the selected layer
+    { name: '5 Guides (hide when done)', children: [                                  // My guide lines at the bottom, as in the template
+      { name: 'My guide lines', empty: true, opacity: 0.35 },
+      { name: 'Model', key: 'model', opacity: 0.4, keep: true },                    // faint (40%) so it can be traced
+      { name: 'Construction', key: 'construction' },
+      { name: 'Perspective', make: (S, shot) => {                                    // the template's own perspective and thirds layers are left out: this page has its own perspective
+        const behind = shot('behind'), model = shot('model'), front = shot('front'), p = Object.assign(document.createElement('canvas'), { width: W * S, height: H * S }).getContext('2d');
+        p.drawImage(behind, 0, 0);
+        if (!$('construct').checked) { p.globalCompositeOperation = 'destination-out'; p.drawImage(model, 0, 0); p.globalCompositeOperation = 'source-over'; }   // the forms hide what is behind them
+        p.drawImage(front, 0, 0);
+        return p.canvas;
+      } }] },
+    { name: '6 Reference', children: [{ name: 'Paste references here', empty: true }] },
+  ],
+});
 
 // self-checks: open the page with #test
 if (location.hash === '#test') {
