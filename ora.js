@@ -30,29 +30,53 @@ const ORA = (() => {
   // items are layers { name, canvas, visible, opacity, selected } or groups { name, children: [items], visible, opacity }, all bottom first
   const flatten = (items, to, alpha) => { for (const it of items) { if (it.visible === false) continue; const a = alpha * (it.opacity ?? 1); if (it.children) flatten(it.children, to, a); else { to.globalAlpha = a; to.drawImage(it.canvas, 0, 0); } } to.globalAlpha = 1; };
 
+  // PhotoCraft's OpenRaster reader (crates/io/src/ora.rs) decodes every <layer> PNG and charges w x h x 8 bytes (RGBA16) against
+  // a 1 GiB budget, counting a PNG once per layer that uses it. Save ORA stays under CAP_BYTES, 900 MiB, to keep a margin.
+  const DECODED_PER_PIXEL = 8, CAP_BYTES = 900 * 2 ** 20;
+  // the smallest rectangle holding every pixel with alpha > 0 ({ x, y, w, h }), or null when the canvas is empty
+  const contentBox = c => {
+    const w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0, i = y * w * 4 + 3; x < w; x++, i += 4) if (d[i]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
+    return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  };
+
   // layers: the items above; ppi: pixels per inch, written as xres and yres; merged: a canvas for mergedimage.png (left out: the layers laid on top of each other with their opacity)
   async function build({ width, height, ppi, layers, merged }) {
     const files = [{ name: 'mimetype', data: text('image/openraster') }];        // first, and not compressed
-    let n = 0;
-    const done = new Map();                                                      // a canvas used by several layers is stored as one PNG, which they all point to
+    let n = 0, charged = 0;                                                      // charged: the decoded size PhotoCraft will count (see DECODED_PER_PIXEL)
+    const stored = new Map();                                                    // canvas -> { full, crop }: one PNG per canvas and mode, which every layer using it points to
+    const place = async (canvas, full) => {                                      // the PNG of a layer: its whole canvas, or cropped to its pixels (x, y = where it starts)
+      const cache = stored.get(canvas) ?? {}, key = full ? 'full' : 'crop';
+      stored.set(canvas, cache);
+      if (!cache[key]) {
+        let src = canvas, x = 0, y = 0;
+        if (!full) {
+          const box = contentBox(canvas);
+          src = Object.assign(document.createElement('canvas'), { width: box ? box.w : 1, height: box ? box.h : 1 });   // an empty layer is a 1x1 transparent PNG
+          if (box) { src.getContext('2d').drawImage(canvas, -box.x, -box.y); x = box.x; y = box.y; }
+        }
+        const file = `data/layer${n++}.png`;
+        files.push({ name: file, data: await png(src) });
+        cache[key] = { file, x, y, w: src.width, h: src.height };
+      }
+      return cache[key];
+    };
     const walk = async items => {                                                // the stack lists the top item first
       const xml = [];
       for (const it of items) {
         const common = `name="${escape(it.name)}" visibility="${it.visible === false ? 'hidden' : 'visible'}" opacity="${it.opacity ?? 1}"`;
         if (it.children) xml.push(`<stack ${common} x="0" y="0">\n${await walk(it.children)}\n</stack>`);
         else {
-          if (!done.has(it.canvas)) {                                           // layers that share a canvas share one PNG file
-            const file = `data/layer${n++}.png`;
-            files.push({ name: file, data: await png(it.canvas) });
-            done.set(it.canvas, file);
-          }
-          const src = done.get(it.canvas);
-          xml.push(`<layer ${common} src="${src}" x="0" y="0"${it.selected ? ' selected="true"' : ''} composite-op="svg:src-over"/>`);
+          const p = await place(it.canvas, !!it.full);
+          charged += p.w * p.h * DECODED_PER_PIXEL;
+          xml.push(`<layer ${common} src="${p.file}" x="${p.x}" y="${p.y}"${it.selected ? ' selected="true"' : ''} composite-op="svg:src-over"/>`);
         }
       }
       return xml.reverse().join('\n');
     };
     const body = await walk(layers);
+    if (charged > CAP_BYTES) throw new Error(`ORA would decode to ${Math.round(charged / 2 ** 20)} MiB, over the ${CAP_BYTES / 2 ** 20} MiB limit`);
     files.splice(1, 0, { name: 'stack.xml', data: text(`<?xml version="1.0" encoding="UTF-8"?>\n<image version="0.0.3" w="${width}" h="${height}"${ppi ? ` xres="${ppi}" yres="${ppi}"` : ''}>\n<stack>\n${body}\n</stack>\n</image>\n`) });
     if (!merged) { merged = Object.assign(document.createElement('canvas'), { width, height }); flatten(layers, merged.getContext('2d'), 1); }
     files.push({ name: 'mergedimage.png', data: await png(merged) });
@@ -74,7 +98,9 @@ const ORA = (() => {
   //   reference: optional, one item for a "6 Reference" group under everything (above Background), e.g. a picture the page draws under its drawing.
   //   max: the largest size this page can draw (1, 2 or 3; default 3). Larger sizes are shown disabled.
   //   The rest of the skeleton is the same on every page (the template): 2 Color, 3 Line art, 4 Sketch, 5 Guides with
-  //   "My guide lines", and 6 Reference with "Paste references here". Empty layers are always kept.
+  //   "My guide lines", and 6 Reference with "Paste references here". Empty layers are always kept. The drawing layers (draw: 2 Color,
+  //   3 Line art, 4 Sketch) keep their full canvas; every other layer is cropped to its pixels (an empty one is a 1x1 PNG).
+  //   Sizes whose expected decoded size would pass CAP_BYTES are disabled, and build() refuses to write a file over it.
   //   opacity and visible may be functions, read at export time. Opacity is the layer's, the canvas itself is at full strength.
   const pause = () => new Promise(done => setTimeout(done, 0));            // let the page breathe between the big steps
   const isEmpty = c => !new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer).some(v => v);
@@ -88,9 +114,10 @@ const ORA = (() => {
   // the template's groups, bottom first; the page's own layers go into 5 Guides
   const skeleton = spec => [
     ...(spec.reference ? [{ name: '6 Reference', children: [spec.reference] }] : []),
-    { name: '2 Color', children: [{ name: 'Flat color', empty: true }, { name: 'Shadows', empty: true }] },
-    { name: '3 Line art (use black)', children: [{ name: 'Lines', empty: true }] },
-    { name: '4 Sketch (use blue)', children: [{ name: 'Rough sketch', empty: true, opacity: 0.4, selected: true }, { name: 'Clean sketch', empty: true, opacity: 0.6 }] },     // Rough sketch is the selected layer
+    // draw: a layer the user paints on, kept at full canvas size; the other empty layers are helpers and are written as 1x1
+    { name: '2 Color', children: [{ name: 'Flat color', empty: true, draw: true }, { name: 'Shadows', empty: true, draw: true }] },
+    { name: '3 Line art (use black)', children: [{ name: 'Lines', empty: true, draw: true }] },
+    { name: '4 Sketch (use blue)', children: [{ name: 'Rough sketch', empty: true, draw: true, opacity: 0.4, selected: true }, { name: 'Clean sketch', empty: true, draw: true, opacity: 0.6 }] },     // Rough sketch is the selected layer
     { name: '5 Guides (hide when done)', children: [{ name: 'My guide lines', empty: true, opacity: 0.35 }, ...spec.guides] },
     { name: '6 Reference', children: [{ name: 'Paste references here', empty: true }] },
   ];
@@ -104,7 +131,7 @@ const ORA = (() => {
       await pause();
       const walk = items => items.flatMap(item => {
         if (item.children) { const kids = walk(item.children); return kids.length ? [{ name: item.name, children: kids }] : []; }
-        if (item.empty) return [{ name: item.name, canvas: empties, opacity: val(item.opacity) ?? 1, visible: true, selected: !!item.selected }];
+        if (item.empty) return [{ name: item.name, canvas: empties, full: !!item.draw, opacity: val(item.opacity) ?? 1, visible: true, selected: !!item.selected }];
         const canvas = item.make ? item.make(scale, shot) : shot(item.key);
         if (!canvas || (!item.keep && isEmpty(canvas))) return [];
         return [{ name: item.name, canvas, opacity: val(item.opacity) ?? 1, visible: val(item.visible) ?? true }];
@@ -122,15 +149,26 @@ const ORA = (() => {
   }
   function page(spec) {
     const [W, H] = spec.size, save = document.getElementById('save'), max = spec.max || 3;
+    const leaves = items => items.reduce((n, it) => n + (it.children ? leaves(it.children) : 1), 0);
+    // the expected decoded size, before anything is drawn: every layer counted at full canvas size (an upper bound: cropping only makes it smaller)
+    const layerCount = leaves(skeleton(spec)) + 1;                                // + the optional white background
+    const decoded = s => layerCount * (W * s) * (H * s) * DECODED_PER_PIXEL;
+    const fits = s => decoded(s) <= CAP_BYTES;
+    const top = Math.max(1, ...[1, 2, 3].filter(s => s <= max && fits(s)));       // the largest size allowed here
     const size = Object.assign(document.createElement('select'), { id: 'oraSize' });
-    size.innerHTML = [1, 2, 3].map(s => `<option value="${s}"${s > max ? ' disabled' : ''}${s === max ? ' selected' : ''}>${s}× (${W * s} × ${H * s}, ${100 * s} ppi)${s > max ? ' — not on this page yet' : ''}</option>`).join('');
+    const why = s => s > max ? '' : !fits(s) ? `Too large to open in PhotoCraft: about ${Math.round(decoded(s) / 2 ** 20)} MiB decoded, the limit is ${CAP_BYTES / 2 ** 20} MiB` : '';
+    size.innerHTML = [1, 2, 3].map(s => {
+      const off = s > max || !fits(s), tip = why(s), label = s > max ? ' — not on this page yet' : off ? ' — too large for PhotoCraft' : '';
+      return `<option value="${s}"${off ? ' disabled' : ''}${s === top ? ' selected' : ''}${tip ? ` title="${tip}"` : ''}>${s}× (${W * s} × ${H * s}, ${100 * s} ppi)${label}</option>`;
+    }).join('');
     const note = document.createElement('small');
-    if (max < 3) note.textContent = ` ${max}× only on this page for now`;
+    const big = [1, 2, 3].filter(s => s <= max && !fits(s));
+    note.textContent = (max < 3 ? ` ${max}× only on this page for now` : '') + (big.length ? ` ${big.map(s => s + '×').join(', ')} too large for PhotoCraft` : '');
     const white = Object.assign(document.createElement('input'), { id: 'oraWhite', type: 'checkbox' });
     const button = Object.assign(document.createElement('button'), { id: 'saveOra', textContent: 'Save ORA (layers)' });
     const sizeLabel = document.createElement('label'), whiteLabel = document.createElement('label');
     sizeLabel.append('Size of the ORA file ', size, note);
-    if (max < 3) addEventListener('load', () => { size.value = String(max); });   // a size saved on another page can not be used here
+    if (top < 3) addEventListener('load', () => { size.value = String(top); });   // a size saved on another page can not be used here
     whiteLabel.append(white, ' White background layer');
     const head = Object.assign(document.createElement('div'), { id: 'oraHead', className: 'ora-head', textContent: 'Layered file (ORA)' });
     save.after(head, sizeLabel, whiteLabel, button);
@@ -140,12 +178,13 @@ const ORA = (() => {
       const name = b.textContent;
       b.disabled = true; b.textContent = 'Saving…';
       try {
-        const blob = await exportPage(spec, Math.min(+size.value || 1, max), white.checked), a = document.createElement('a');
+        const blob = await exportPage(spec, Math.min(+size.value || 1, top), white.checked), a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = typeof spec.file === 'function' ? spec.file() : spec.file;
         a.click();
         URL.revokeObjectURL(a.href);
-      } finally { b.disabled = false; b.textContent = name; }
+      } catch (err) { alert(`Save ORA: ${err.message}`); }
+      finally { b.disabled = false; b.textContent = name; }
     });
   }
   return { build, zip, crc32, page, upscale };
