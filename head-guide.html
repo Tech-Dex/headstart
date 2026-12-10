@@ -107,6 +107,7 @@
 <script src="noses.js"></script>
 <script src="mouth.js"></script>
 <script src="shade.js"></script>
+<script src="ora.js"></script>
 <script>
 const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
 const rad = d => d * Math.PI / 180;
@@ -136,6 +137,14 @@ const PARTS = {   // name: [label, colour]
 for (const [id, [label, colour]] of Object.entries(PARTS))
   $('parts').insertAdjacentHTML('beforeend',
     `<label style="color:${colour}"><input type="checkbox" id="show-${id}" ${id === 'persp' || id === 'shade' || id === 'planes' || id === 'link' || id === 'aim' || id === 'cheek' || id === 'socket' || id === 'eyeball' || id === 'axes' || id === 'lids' || id === 'outline' || id === 'muscle' || id === 'vein' ? '' : 'checked'}> ${label}</label>`);
+// Save ORA: each part is drawn in exactly one layer. Save PNG draws them all (only is undefined).
+const LAYER_OF = {
+  persp: 'perspective',
+  body: 'model', neck: 'model', muscle: 'model', vein: 'model', hair: 'model', eyes: 'model', socket: 'model', eyeball: 'model', brows: 'model', lashes: 'model', lids: 'model', nose: 'model', mouth: 'model', outline: 'model',
+  skull: 'construction', brow: 'construction', centre: 'construction', side: 'construction', ears: 'construction', jaw: 'construction', link: 'construction', aim: 'construction', cheek: 'construction', planes: 'construction', axes: 'construction',
+};
+let only;                                   // the one layer being drawn for Save ORA (undefined = the whole picture)
+const inLayer = layer => !only || only === layer;
 const IDS = ['yaw', 'up', 'roll', 'body'];
 $('open').nextElementSibling.value = '100%';
 
@@ -455,11 +464,11 @@ function draw() {
   const on = part => {
     g.strokeStyle = PARTS[part][1];
     g.setLineDash(growing.parts.includes(part) && growing.t < 1 ? [Math.max(0.1, growing.t * (GROW[part] || 900)), 1e5] : []);
-    return $('show-' + part).checked;
+    return $('show-' + part).checked && inLayer(LAYER_OF[part]);
   };
   const flat = ([x, y]) => [cx + R * x, cy - R * y];
   for (const id of ['lightAround', 'lightUp']) $(id).nextElementSibling.value = $(id).value + '°';
-  if ($('show-shade').checked) paintShade(headTriangles(ang), flat);          // first, so all the lines sit on top
+  if ($('show-shade').checked && inLayer('model')) paintShade(headTriangles(ang), flat);          // first, so all the lines sit on top
   const path = pts => {
     g.beginPath();
     pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...flat(p)));
@@ -633,7 +642,7 @@ function draw() {
     }
     g.lineWidth = 5;
   }
-  if (before && step >= 3 && step < 14) {      // 14 = final outline          // reference lines that stay while building
+  if (before && step >= 3 && step < 14 && inLayer('construction')) {      // 14 = final outline          // reference lines that stay while building
     const at = p => flat(rot(p, ...ang));
     const seg = (a, b, colour, width, dash = []) => {
       g.strokeStyle = colour; g.lineWidth = width; g.setLineDash(dash);
@@ -1041,7 +1050,7 @@ function draw() {
     g.restore();
   };
   if (on('persp')) vanishing({ x: true, z: true, y: true });
-  else if (before && step >= 3 && step < 14) vanishing({ x: true, z: step >= 7, y: false });
+  else if (before && step >= 3 && step < 14 && inLayer('perspective')) vanishing({ x: true, z: step >= 7, y: false });
   if (on('aim')) {
     const q = rot([0, 0, 1], ...ang);
     if (q[2] > -0.02) {
@@ -1055,7 +1064,7 @@ function draw() {
     }
   }
   // while building, only the axes belonging to the current step are shown
-  const wanted = before ? STEPS[step][2] : $('show-axes').checked && ['brow', 'centre', 'side'];
+  const wanted = inLayer('construction') && (before ? STEPS[step][2] : $('show-axes').checked && ['brow', 'centre', 'side']);
   if (wanted) {
     // a circle seen at an angle: short axis points along its normal, long axis is square to it
     const axes = (centre, normal, r, colour) => {
@@ -1200,7 +1209,7 @@ function draw() {
     }
   }
   if (on('mouth')) drawMouth({ g, line, fill, colour: PARTS.mouth[1], depth: q => rot(q, ...ang)[2] });
-  if (before && STEPS[step][3] && STEPS[step][3] !== 'compare' && STEPS[step][3] !== 'asaro') {   // where each head's lines go, against the neutral ones
+  if (before && STEPS[step][3] && STEPS[step][3] !== 'compare' && STEPS[step][3] !== 'asaro' && inLayer('construction')) {   // where each head's lines go, against the neutral ones
     const real = [-0.23, -0.7, -0.94, -1.4], mine = type.eyeY ? [type.eyeY, type.noseY, type.mouthY, type.chinY] : [-0.23, -0.7, -0.94, -0.9 - 0.5 * type.chin];
     ['eyes', 'nose', 'mouth', 'chin'].forEach((name, i) => {
       for (const [y, colour, dash] of [[real[i], '#868e96', [10, 10]], [mine[i], '#0b7285', []]]) {
@@ -1215,9 +1224,9 @@ function draw() {
       }
     });
   }
-  if (before && STEPS[step][3] === 'compare' && !composing) compare();
-  if (!before) drawHair(ang, flat);
-  drawRef();
+  if (before && STEPS[step][3] === 'compare' && !composing && !only) compare();
+  if (!before && inLayer('model')) drawHair(ang, flat);
+  if (!only) drawRef();                        // the reference is its own layer when saving
 }
 
 
@@ -1244,14 +1253,28 @@ function drawRef() {
   $('refSize').nextElementSibling.value = $('refSize').value + '%';
   $('refOpacity').nextElementSibling.value = $('refOpacity').value + '%';
   if (!refImg || noRef || composing) return;
-  const w = cv.width * $('refSize').value / 100, h = w * refImg.naturalHeight / refImg.naturalWidth;   // original ratio
   g.save();
   g.globalCompositeOperation = 'destination-over';     // behind the head and the hair
   g.globalAlpha = $('refOpacity').value / 100;
-  const mid = cv.width / 2 + +$('refX').value;
-  if ($('refFlip').checked) { g.translate(2 * mid, 0); g.scale(-1, 1); }
-  g.drawImage(refImg, mid - w / 2, 480 + +$('refY').value - h / 2, w, h);
+  paintRef(g);
   g.restore();
+}
+// the picture where it sits on the page: size, centre, flip. ctx is the page, or a layer (scaled by the caller)
+function paintRef(ctx) {
+  const w = cv.width * $('refSize').value / 100, h = w * refImg.naturalHeight / refImg.naturalWidth;   // original ratio
+  const mid = cv.width / 2 + +$('refX').value;
+  ctx.save();
+  if ($('refFlip').checked) { ctx.translate(2 * mid, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(refImg, mid - w / 2, 480 + +$('refY').value - h / 2, w, h);
+  ctx.restore();
+}
+// Save ORA: the reference as its own layer, drawn from the original file at the size asked for (null = no picture)
+function refLayer(scale) {
+  if (!refImg) return null;
+  const c = Object.assign(document.createElement('canvas'), { width: cv.width * scale, height: cv.height * scale }), x = c.getContext('2d');
+  x.scale(scale, scale);
+  paintRef(x);
+  return c;
 }
 $('refCentre').onclick = () => { $('refX').value = $('refY').value = 0; draw(); };
 $('refFile').onchange = () => {
@@ -1323,6 +1346,19 @@ $('build').onclick = () => {
 $('stop').onclick = () => stopBuilding();
 $('stepBack').onclick = () => { before.playing = false; showStep(step - 1); };
 $('stepNext').onclick = () => { before.playing = false; showStep(step + 1); };
+// Save ORA: each layer is drawn at the page's size and scaled up to the size asked for
+ORA.page({
+  file: 'head-guide.ora', size: [cv.width, cv.height],
+  snap: (key, scale) => { only = key; try { draw(); } finally { only = undefined; } return ORA.upscale(cv, scale); },
+  end: () => draw(),                                      // the page is drawn again after the export, whatever happened
+  reference: { name: 'Reference image', make: scale => refLayer(scale), opacity: () => $('refOpacity').value / 100, visible: () => $('refPng').checked },
+  max: 1,
+  guides: [
+    { name: 'Model', key: 'model', opacity: 0.4, keep: true },
+    { name: 'Construction', key: 'construction' },
+    { name: 'Perspective', key: 'perspective' },
+  ],
+});
 draw();
 </script>
 <script src="ui.js"></script>
