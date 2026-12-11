@@ -1,0 +1,599 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Spike: realistic head built in code</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; font: 14px system-ui, sans-serif; display: flex; height: 100vh; }
+  aside { width: 260px; padding: 16px; border-right: 1px solid #ccc; overflow: auto; }
+  aside label { display: block; margin-bottom: 8px; }
+  aside input[type=range], aside select { width: 100%; }
+  main { flex: 1; min-width: 0; cursor: grab; position: relative; overflow: hidden; }
+  .name { position: absolute; pointer-events: none; font-size: 13px; color: #a61e4d; background: #fffc; padding: 0 4px; border-radius: 3px; }
+  canvas { display: block; touch-action: none; }
+</style>
+<aside>
+  <p><b>Experiment.</b> A head made from code, no model file. Drag to turn, wheel to zoom.</p>
+  <div style="background:#f1f3f5; padding:8px; margin-bottom:12px">
+    <button id="play">▶ Build it step by step</button>
+    <button id="back" hidden>◀ Back</button> <button id="fwd" hidden>Next ▶</button> <button id="close" hidden>✕ Close lesson</button>
+    <p id="caption" role="status" style="margin:8px 0 0"></p>
+  </div>
+  <label>Turn <input id="yaw" type="range" min="-180" max="180" value="30"></label>
+  <label>Look up / down <input id="up" type="range" min="-80" max="80" value="0"></label>
+  <label>Tilt <input id="roll" type="range" min="-90" max="90" value="0"></label>
+  <label>Body turn <input id="body" type="range" min="-180" max="180" value="0"></label>
+  <label>Light from left / right <input id="lightAround" type="range" min="-180" max="180" value="-40"></label>
+  <label>Light height <input id="lightUp" type="range" min="-80" max="85" value="40"></label>
+  <label>Look <select id="values">
+    <option value="0">Studio</option>
+    <option value="3">3 values</option>
+    <option value="2">2 values</option>
+  </select></label>
+  <label><input id="guides" type="checkbox" checked> Centre and level lines</label>
+  <label><input id="muscle" type="checkbox" checked> Neck muscles and bones</label>
+  <label><input id="vein" type="checkbox"> Neck veins</label>
+  <label><input id="names" type="checkbox" checked> Names</label>
+  <hr>
+  <div id="shape">
+    <label>Jaw width <input id="jaw" type="range" min="70" max="130" value="100"></label>
+    <label>Chin length <input id="chin" type="range" min="75" max="130" value="100"></label>
+    <label>Brow ridge <input id="brow" type="range" min="0" max="180" value="100"></label>
+    <label>Cheekbones <input id="cheek" type="range" min="0" max="180" value="100"></label>
+    <label>Eye size <input id="eyeSize" type="range" min="80" max="125" value="100"></label>
+    <label>Eye spacing <input id="eyeGap" type="range" min="85" max="120" value="100"></label>
+    <label>Eyes open <input id="open" type="range" min="10" max="160" value="100"></label>
+    <label>Nose length <input id="noseLong" type="range" min="75" max="125" value="100"></label>
+    <label>Nose sticks out <input id="noseOut" type="range" min="50" max="160" value="100"></label>
+    <label>Nose width <input id="noseWide" type="range" min="65" max="150" value="100"></label>
+    <label>Mouth width <input id="mouthWide" type="range" min="70" max="140" value="100"></label>
+    <label>Lips <input id="lips" type="range" min="40" max="170" value="100"></label>
+  </div>
+</aside>
+<main></main>
+
+<!-- the shape and the mesher run in a background worker, so the page never freezes while it builds -->
+<script id="mesher" type="text/plain">
+const { abs, min, max, sqrt, floor } = Math;
+const hypot = (a, b, c) => sqrt(a * a + b * b + c * c);   // Math.hypot is several times slower, and this runs millions of times
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+// ---- the head as a distance field: negative inside, positive outside.
+// Skull and jaw: the same horizontal slices [height, half width, front, back] as head-guide.html.
+const SLICES = [[1, 0.02, 0.02, -0.02], [0.975, 0.25, 0.27, -0.26], [0.9, 0.44, 0.48, -0.46], [0.8, 0.57, 0.66, -0.61], [0.66, 0.68, 0.82, -0.74], [0.3, 0.76, 1.0, -0.95],
+  [0, 0.75, 1.08, -1], [-0.23, 0.71, 1.03, -0.97], [-0.45, 0.74, 1.07, -0.89], [-0.7, 0.66, 0.99, -0.6],
+  [-0.9, 0.58, 0.94, 0.05], [-1.15, 0.41, 0.9, 0.25], [-1.4, 0.22, 0.84, 0.55]];
+// two extra slices near the top round the crown
+// a smooth curve through the slices, looked up from a table (0.01 apart, from y = -1.4 to 1)
+const TABLE = Array.from({ length: 241 }, (_, n) => {
+  const y = -1.4 + n * 0.01;
+  let i = 0;
+  while (i < SLICES.length - 2 && SLICES[i + 1][0] > y) i++;
+  const b = SLICES[i], c = SLICES[i + 1], h = c[0] - b[0], t = clamp((y - b[0]) / h, 0, 1);
+  // slope at a slice from its two neighbours, measured per unit of height: unevenly spaced slices then join without a kink
+  const slope = (k, j) => { const p = SLICES[max(k - 1, 0)], q = SLICES[min(k + 1, SLICES.length - 1)]; return (q[j] - p[j]) / (q[0] - p[0]); };
+  return [1, 2, 3].map(j => (2 * t ** 3 - 3 * t * t + 1) * b[j] + (t ** 3 - 2 * t * t + t) * h * slope(i, j)
+    + (3 * t * t - 2 * t ** 3) * c[j] + (t ** 3 - t * t) * h * slope(i + 1, j));
+});
+
+const smin = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k / 4; };
+const smax = (a, b, k) => -smin(-a, -b, k);
+function ellipsoid(x, y, z, rx, ry, rz) {
+  const k0 = hypot(x / rx, y / ry, z / rz), k1 = hypot(x / rx / rx, y / ry / ry, z / rz / rz);
+  return k1 ? k0 * (k0 - 1) / k1 : -min(rx, ry, rz);
+}
+// a rod from a to b, radius r1 at a and r2 at b
+function rod(x, y, z, a, b, r1, r2) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  const t = clamp(((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz), 0, 1);
+  return hypot(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t) - (r1 + (r2 - r1) * t);
+}
+
+function skull(x, y, z) {
+  // blend between the two nearest rows: taking only the nearest one leaves steps that show as stripes in the light
+  const s = (clamp(y, -1.4, 1) - -1.4) * 100, i = min(floor(s), 239), t = s - i, a = TABLE[i], b = TABLE[i + 1];
+  const w = a[0] + (b[0] - a[0]) * t, front = a[1] + (b[1] - a[1]) * t, back = a[2] + (b[2] - a[2]) * t;
+  const c = (front + back) / 2, d = max((front - back) / 2, 0.02), n = 2.5;
+  const r = (abs(x / max(w, 0.02)) ** n + abs((z - c) / d) ** n) ** (1 / n);
+  return max(smax((r - 1) * min(max(w, 0.12), d), -1.4 - y, 0.1), y - 1);   // no rounding on top: it left a ridge round the crown
+}
+
+// P: the slider values as factors. Only one side is described; x is mirrored.
+function makeField(P) {
+  const ex = 0.31 * P.eyeGap, ey = -0.23, ez = 0.85, er = 0.135 * P.eyeSize;
+  const noseY = -0.23 - 0.43 * P.noseLong, out = 0.2 * P.noseOut;
+  const mw = 0.23 * P.mouthWide, lip = P.lips;
+  return (x, y, z) => {
+    const ax = abs(x);
+    // jaw width and chin length stretch the lower face only
+    const low = clamp((-0.45 - y) / 0.6, 0, 1);
+    const hx = ax / (1 + (P.jaw - 1) * low), hy = y < -0.95 ? -0.95 + (y + 0.95) / P.chin : y;
+    let d = skull(hx, hy, z);
+
+    d = smin(d, ellipsoid(hx, hy + 1.26, z - 0.8, 0.19, 0.13, 0.13), 0.12);                       // chin
+    if (P.bare) return d;                               // lesson step: head shape without features
+    d = smin(d, ellipsoid(ax - 0.48, y + 0.43, z - 0.73, 0.16, 0.1, 0.04 + 0.06 * P.cheek), 0.25);   // cheekbone
+    d = smin(d, rod(ax, y, z, [0, -0.04, 0.99], [0.45, -0.03, 0.84], 0.04 + 0.035 * P.brow, 0.03 + 0.02 * P.brow), 0.12);   // brow ridge
+
+    // eye: hollow socket, a space for the eyeball, then lids wrapped round it with an almond opening
+    d = smax(d, -ellipsoid(ax - ex, y - ey - 0.015, z - 1.08, 0.22, 0.145, 0.18), 0.09);
+    const ball = hypot(ax - ex, y - ey, z - ez);
+    d = max(d, -(ball - er + 0.01));
+    const u = (ax - ex) / (er * 1.08), half = er * 0.34 * P.open * max(0, 1 - u * u);
+    const opening = max(abs(ax - ex) - er * 1.08, abs(y - ey - u * 0.012) - half);
+    const lids = max(max(ball - er - 0.036, er - 0.012 - ball), -max(opening, ez - z));   // thicker than two grid cells, or the edge breaks up
+    d = smin(d, max(lids, ez - z), 0.03);
+
+    // nose: bridge, tip, wings, then nostrils cut from underneath
+    let nose = rod(ax, y, z, [0, -0.15, 0.97], [0, noseY + 0.06, 0.98 + out], 0.045, 0.065 * P.noseWide);
+    nose = smin(nose, hypot(ax, (y - noseY - 0.03) * 1.1, z - 0.98 - out) - 0.082, 0.05);
+    nose = smin(nose, ellipsoid(ax - 0.1 * P.noseWide, y - noseY, z - 1.04 - out * 0.15, 0.08 * P.noseWide, 0.062, 0.085), 0.05);
+    d = smin(d, nose, 0.07);
+    d = smax(d, -ellipsoid(ax - 0.062 * P.noseWide, y - noseY + 0.055, z - 1.02 - out * 0.5, 0.035 * P.noseWide, 0.03, 0.055), 0.02);
+
+    // lips: two upper halves meeting in a dip, a fuller lower lip, and the line between them
+    const mouthY = -0.945;
+    const upper = rod(ax, y, z, [0.035, mouthY + 0.045, 0.995], [mw, mouthY + 0.004, 0.9], 0.036 * lip, 0.008);
+    const middle = hypot(ax, (y - mouthY - 0.033) * 1.2, z - 1.0) - 0.034 * lip;
+    const lower = rod(ax, y, z, [0.02, mouthY - 0.052, 0.985], [mw * 0.85, mouthY - 0.022, 0.9], 0.048 * lip, 0.01);
+    d = smin(d, smin(upper, middle, 0.03), 0.035);
+    d = smin(d, lower, 0.035);
+    d = smax(d, -rod(ax, y, z, [0, mouthY, 1.06], [mw * 1.05, mouthY - 0.004, 0.93], 0.012, 0.006), 0.012);
+
+    // ear: a tilted disc on the side of the head with a bowl cut into it
+    const ey2 = y + 0.38, ez2 = z + 0.12, ec = 0.97, es = 0.24;
+    const ly = ey2 * ec - ez2 * es, lz = ey2 * es + ez2 * ec, lx = ax - 0.76 + lz * 0.35;
+    let ear = ellipsoid(lx, ly, lz, 0.07, 0.27, 0.17);
+    ear = smax(ear, -ellipsoid(lx - 0.07, ly + 0.01, lz - 0.01, 0.055, 0.19, 0.1), 0.03);
+    ear = smin(ear, ellipsoid(lx - 0.035, ly + 0.05, lz - 0.08, 0.035, 0.06, 0.035), 0.03);   // tragus
+    d = smin(d, ear, 0.04);
+
+    return d;                                           // the neck is a separate piece, so it can stay on the body
+  };
+}
+
+// ---- surface nets: walk a grid, put one vertex in every cell the surface passes through, join them into quads
+function mesh(f, h) {
+  const lo = [-1.15, -2.05, -1.25], hi = [1.15, 1.15, 1.6];
+  lo[0] = -Math.ceil(1.15 / h) * h;                     // grid symmetric about x = 0
+  const n = [Math.round(-2 * lo[0] / h) + 1, Math.ceil((hi[1] - lo[1]) / h) + 1, Math.ceil((hi[2] - lo[2]) / h) + 1];
+  const [nx, ny, nz] = n, v = new Float32Array(nx * ny * nz), at = (i, j, k) => i + nx * (j + ny * k);
+  // Most of the grid is far from the surface. Test the middle of each 4x4x4 block first, and only sample the blocks the surface can reach.
+  const B = 4, reach = h * B * 1.8 + 0.03, half = (nx - 1) / 2;
+  for (let bk = 0; bk < nz; bk += B) for (let bj = 0; bj < ny; bj += B) for (let bi = 0; bi <= half; bi += B) {
+    const mid = f(lo[0] + (bi + 1.5) * h, lo[1] + (bj + 1.5) * h, lo[2] + (bk + 1.5) * h), far = abs(mid) > reach;
+    for (let k = bk; k < min(bk + B, nz); k++) for (let j = bj; j < min(bj + B, ny); j++) for (let i = bi; i < bi + B && i <= half; i++)
+      v[at(i, j, k)] = v[at(nx - 1 - i, j, k)] = far ? mid : f(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h);
+  }
+
+  const pos = [], cell = new Int32Array(v.length).fill(-1);
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    let sx = 0, sy = 0, sz = 0, hits = 0;
+    for (let axis = 0; axis < 3; axis++) for (let e = 0; e < 4; e++) {
+      const a = [0, 0, 0];
+      a[(axis + 1) % 3] = e & 1;
+      a[(axis + 2) % 3] = e >> 1;
+      const b = a.slice();
+      b[axis] = 1;
+      const va = v[at(i + a[0], j + a[1], k + a[2])], vb = v[at(i + b[0], j + b[1], k + b[2])];
+      if ((va < 0) === (vb < 0)) continue;
+      const t = va / (va - vb);
+      sx += a[0] + (b[0] - a[0]) * t; sy += a[1] + (b[1] - a[1]) * t; sz += a[2] + (b[2] - a[2]) * t;
+      hits++;
+    }
+    if (!hits) continue;
+    cell[at(i, j, k)] = pos.length / 3;
+    pos.push(lo[0] + (i + sx / hits) * h, lo[1] + (j + sy / hits) * h, lo[2] + (k + sz / hits) * h);
+  }
+
+  const index = [], step = [1, nx, nx * ny];
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    const p = at(i, j, k);
+    for (let axis = 0; axis < 3; axis++) {
+      const inside = v[p] < 0;
+      if (inside === (v[p + step[axis]] < 0)) continue;
+      const b = step[(axis + 1) % 3], c = step[(axis + 2) % 3];
+      const q = [cell[p - b - c], cell[p - c], cell[p], cell[p - b]];
+      if (!inside) q.reverse();
+      index.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+    }
+  }
+
+  // normals from the field itself, so the shading is smooth whatever the grid
+  const normals = [], e = 0.006;
+  for (let i = 0; i < pos.length; i += 3) {
+    const [x, y, z] = [pos[i], pos[i + 1], pos[i + 2]];
+    const g = [f(x + e, y, z) - f(x - e, y, z), f(x, y + e, z) - f(x, y - e, z), f(x, y, z + e) - f(x, y, z - e)];
+    const l = hypot(...g) || 1;
+    normals.push(g[0] / l, g[1] / l, g[2] / l);
+  }
+  return { pos: new Float32Array(pos), normals: new Float32Array(normals), index: new Uint32Array(index) };
+}
+
+onmessage = ({ data: { P, h } }) => {
+  const t0 = performance.now(), m = mesh(makeField(P), h);
+  postMessage({ ...m, h, table: TABLE, ms: Math.round(performance.now() - t0) }, [m.pos.buffer, m.normals.buffer, m.index.buffer]);
+};
+</script>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+
+const $ = id => document.getElementById(id), rad = THREE.MathUtils.degToRad;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+// ---- scene
+const stage = document.querySelector('main');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.append(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera();
+camera.position.set(0, -0.7, 10);
+const head = new THREE.Group(), lines = new THREE.Group(), overlay = new THREE.Group();
+overlay.position.z = 0.04;
+overlay.add(lines);
+scene.add(head, overlay);
+
+const toon = new THREE.ShaderMaterial({
+  uniforms: { light: { value: new THREE.Vector3() }, steps: { value: 3 } },
+  polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+  vertexShader: `varying vec3 n;
+    void main() { n = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform vec3 light; uniform int steps; varying vec3 n;
+    void main() {
+      float lit = dot(normalize(n), light);
+      float t = steps == 2 ? step(0.25, lit) : (step(0.17, lit) + step(0.62, lit)) / 2.0;
+      gl_FragColor = vec4((vec3(150.0, 130.0, 128.0) + t * vec3(100.0, 102.0, 86.0)) / 255.0, 1.0);
+    }`,
+});
+const studio = new THREE.MeshStandardMaterial({ color: 0x9a9a9a, roughness: 0.65, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+const skin = new THREE.Mesh(new THREE.BufferGeometry(), studio);
+skin.castShadow = skin.receiveShadow = true;
+head.add(skin);
+
+// eyeballs: spheres with the iris and pupil painted round the front pole
+const ballGeo = new THREE.SphereGeometry(1, 64, 64).rotateX(Math.PI / 2);
+ballGeo.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: ballGeo.attributes.position.count }, (_, i) => {
+  const z = ballGeo.attributes.position.getZ(i), c = z > 0.985 ? 0.01 : z > 0.9 ? 0.12 : 0.62;
+  return [c, c, c];
+}).flat(), 3));
+const eyes = [-1, 1].map(() => new THREE.Mesh(ballGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3 })));
+for (const eye of eyes) { eye.receiveShadow = true; head.add(eye); }
+
+const sun = new THREE.DirectionalLight(0xffffff, 2.6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.5, near: 0.1, far: 12 });
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.04;
+scene.add(sun, new THREE.HemisphereLight(0xffffff, 0x222222, 0.8));
+
+// ---- guide lines: clean curves on the plain skull, without nose, eyes or ears, as you would draw them. The centre line first.
+// Each level line lies in a flat level plane, so they are parallel to each other.
+let table = null;                                       // skull width, front and back by height, sent by the worker
+const skullAt = y => table[Math.round((clamp(y, -1.4, 1) + 1.4) * 100)];
+// a level ring round the skull at height y: [point, direction it faces]
+function levelRing(y) {
+  const [w, front, back] = skullAt(y), c = (front + back) / 2, d = (front - back) / 2;
+  const jaw = 1 + ($('jaw').value / 100 - 1) * clamp((-0.45 - y) / 0.6, 0, 1);
+  return Array.from({ length: 145 }, (_, i) => {
+    const t = i / 144 * 2 * Math.PI, sin = Math.sin(t), cos = Math.cos(t);
+    // 0.8 = 2 / 2.5, the same roundness as the skull; 1.008 lifts the line just off it
+    const sx = Math.sign(sin) * Math.abs(sin) ** 0.8, cz = Math.sign(cos) * Math.abs(cos) ** 0.8;
+    return [V(w * jaw * sx * 1.008, y, c + d * cz * 1.008), V(sx / w, 0, cz / d)];
+  });
+}
+// the middle line: down the front of the skull, then up the back
+function middleRing() {
+  const chin = $('chin').value / 100, rows = Array.from({ length: 121 }, (_, i) => 1 - i * 0.02);
+  const point = (y, z, face) => [V(0, y < -0.95 ? -0.95 + (y + 0.95) * chin : y, z * 1.008), V(0, y + 0.2, face)];
+  // the front is averaged over a little height, which irons out the dip at eye level
+  const front = y => [-3, -2, -1, 0, 1, 2, 3].reduce((sum, k) => sum + skullAt(y + k * 0.05)[1], 0) / 7;
+  const blend = y => { const k = clamp((Math.abs(y + 0.1) - 0.6) / 0.2, 0, 1); return front(y) * (1 - k) + skullAt(y)[1] * k; };
+  return [...rows.map(y => point(y, blend(y), 1)), ...rows.reverse().map(y => point(y, skullAt(y)[2], -1))];
+}
+const GUIDES = [[middleRing, '#e0314b'], ...[[0, '#1c7ed6'], [-0.23, '#0ca678'], [-0.7, '#f08c00'], [-0.945, '#d6336c']].map(([y, c]) => [() => levelRing(y), c])]
+  .map(([points, color]) => ({
+    points,
+    // always drawn on top: solid on the side facing you, dashed on the far side
+    passes: [false, true].map(far => {
+      const m = new LineMaterial({ color, linewidth: far ? 1.4 : 2.4, depthTest: false, transparent: true, opacity: far ? 0.45 : 1,
+        ...(far && { dashed: true, dashSize: 0.03, gapSize: 0.03 }) });
+      const l = new LineSegments2(new LineSegmentsGeometry(), m);
+      l.renderOrder = far ? 3 : 4;
+      l.frustumCulled = false;
+      lines.add(l);
+      return l;
+    }),
+  }));
+function drawGuides() {
+  if (!table) return;
+  GUIDES.forEach(({ points, passes }, n) => {
+    const pts = step === 0 || step === 1 ? ballRing(n, step) : points(), split = [[], []];
+    for (let i = 1; i < pts.length; i++) {
+      const far = pts[i][1].clone().applyQuaternion(headQ).z < 0 ? 1 : 0;
+      split[far].push(...pts[i - 1][0].toArray(), ...pts[i][0].toArray());
+    }
+    passes.forEach((l, far) => {
+      l.visible = split[far].length > 0;
+      if (!l.visible) return;
+      l.geometry.dispose();
+      l.geometry = new LineSegmentsGeometry().setPositions(split[far]);
+      if (far) l.computeLineDistances();
+    });
+  });
+}
+
+// ---- a short lesson: each step shows its own shape and only the lines drawn so far
+const STEPS = [
+  { lines: [0], text: '1. Draw a ball. Cut it down the middle: that is the middle plane (red). Its edge is the centre line, and it shows which way the head faces.' },
+  { lines: [0, 1], text: '2. Slice a flat side off each side of the ball. Add the brow line (blue) round it, square to the middle plane.' },
+  { lines: [0, 1, 2, 3, 4], text: '3. Pull the jaw and chin down from the ball. Add the eye, nose and mouth rings, each parallel to the blue brow line.' },
+  { lines: [0, 1, 2, 3, 4], text: '4. Put the features on their lines: eyes in their sockets, nose, mouth, ears. Then the neck.' },
+];
+let step = -1;                                          // -1: no lesson running
+// the lines while the head is still a ball (centre line = 0, brow = 1); `sliced` flattens the sides
+function ballRing(n, sliced) {
+  return Array.from({ length: 145 }, (_, i) => {
+    const t = i / 144 * 2 * Math.PI, sin = Math.sin(t), cos = Math.cos(t);
+    return n === 0 ? [V(0, sin * 1.008, cos * 1.008), V(0, sin, cos)]
+      : [V((sliced ? clamp(sin, -SIDE, SIDE) : sin) * 1.008, 0, cos * 1.008), V(sin, 0, cos)];
+  });
+}
+const SIDE = 0.75;
+const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), studio);
+const slicedGeo = new THREE.SphereGeometry(1, 192, 128);
+{
+  const P = slicedGeo.attributes.position, N = slicedGeo.attributes.normal;
+  for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i)) > SIDE) {
+    N.setXYZ(i, Math.sign(P.getX(i)), 0, 0);
+    P.setX(i, Math.sign(P.getX(i)) * SIDE);
+  }
+}
+const sliced = new THREE.Mesh(slicedGeo, studio), bare = new THREE.Mesh(new THREE.BufferGeometry(), studio);
+const middle = new THREE.Mesh(new THREE.CircleGeometry(1, 96).rotateY(Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: '#e0314b', transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthTest: false, depthWrite: false }));
+middle.renderOrder = 2;
+head.add(ball, sliced, bare, middle);
+
+const meshUrl = URL.createObjectURL(new Blob([$('mesher').textContent], { type: 'text/javascript' }));
+const bareWorker = new Worker(meshUrl);                 // its own worker, so it never waits behind the full head
+const sliders = () => Object.fromEntries([...$('shape').querySelectorAll('input')].map(el => [el.id, el.value / 100]));
+const buildBare = () => bareWorker.postMessage({ P: { ...sliders(), bare: 1 }, h: 0.025 });
+function toGeometry(data) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(data.pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(data.normals, 3));
+  geo.setIndex(new THREE.BufferAttribute(data.index, 1));
+  return geo;
+}
+bareWorker.onmessage = ({ data }) => { bare.geometry.dispose(); bare.geometry = toGeometry(data); draw(); };
+bareWorker.onerror = e => console.error('mesher: ' + e.message);
+
+function show(n) {
+  step = n;
+  const on = n >= 0;
+  $('play').hidden = on;
+  for (const id of ['back', 'fwd', 'close']) $(id).hidden = !on;
+  $('back').disabled = n <= 0;
+  $('fwd').disabled = n === STEPS.length - 1;
+  $('caption').textContent = on ? STEPS[n].text : '';
+  draw();
+}
+$('play').onclick = () => show(0);
+$('back').onclick = () => show(step - 1);
+$('fwd').onclick = () => show(step + 1);
+$('close').onclick = () => show(-1);
+
+const worker = new Worker(meshUrl);
+let busy = false, wanted = null;
+function build(h) { wanted = h; next(); }
+function next() {
+  if (busy || wanted === null) return;
+  const P = {};
+  for (const el of $('shape').querySelectorAll('input')) P[el.id] = el.value / 100;
+  busy = true;
+  worker.postMessage({ P, h: wanted });
+  wanted = null;
+}
+worker.onerror = e => console.error('mesher: ' + e.message);
+worker.onmessage = ({ data }) => {
+  const geo = toGeometry(data);
+  console.assert(data.index.length > 1000, 'the mesher produced a surface');
+  console.log(`built in ${data.ms} ms at ${data.h}, ${data.pos.length / 3} vertices`);
+  skin.geometry.dispose();
+  skin.geometry = geo;
+  const gap = $('eyeGap').value / 100, size = $('eyeSize').value / 100;
+  eyes.forEach((eye, i) => {
+    eye.position.set((i ? 1 : -1) * 0.31 * gap, -0.23, 0.85);
+    eye.scale.setScalar(0.135 * size);
+  });
+  table = data.table;
+  draw();
+  busy = false;
+  next();
+};
+
+// ---- neck: its base belongs to the body, its top to the head. The same idea (and points) as head-guide.html.
+const headQ = new THREE.Quaternion(), bodyQ = new THREE.Quaternion();
+const V = (x, y, z) => new THREE.Vector3(x, y, z), mix = (a, b, t) => a.clone().lerp(b, t);
+const H = (x, y, z) => V(x, y, z).applyQuaternion(headQ);   // a point fixed on the head
+const T = (x, y, z) => V(x, y, z).applyQuaternion(bodyQ);   // a point fixed on the body
+const neckRadius = t => 0.41 + 0.07 * (1 - t) ** 2;         // t: 0 at the base, 1 inside the skull
+const neckEnds = () => [T(0, -2.05, -0.2), H(0, -0.75, -0.18)];
+
+const tube = new THREE.CylinderGeometry(1, 1, 1, 64, 32, true, Math.PI);
+const unit = tube.attributes.position.array.slice();
+const neck = new THREE.Mesh(tube, studio);
+neck.castShadow = neck.receiveShadow = true;
+neck.frustumCulled = false;
+scene.add(neck);
+function bendNeck() {
+  const [base, top] = neckEnds(), at = tube.attributes.position, q = new THREE.Quaternion();
+  for (let i = 0; i < at.count; i++) {
+    const t = unit[i * 3 + 1] + 0.5, around = Math.atan2(unit[i * 3], unit[i * 3 + 2]), r = neckRadius(t);
+    q.slerpQuaternions(bodyQ, headQ, t * t * (3 - 2 * t));  // each ring turns a bit more than the one below: that is the twist
+    const p = V(r * Math.sin(around), 0, r * Math.cos(around)).applyQuaternion(q).add(mix(base, top, t));
+    at.setXYZ(i, p.x, p.y, p.z);
+  }
+  at.needsUpdate = true;
+  tube.computeVertexNormals();
+}
+// a muscle runs over the neck, never through it: push any point that fell inside back out to the skin
+function onNeck(p) {
+  const [base, top] = neckEnds(), axis = top.clone().sub(base);
+  const t = p.clone().sub(base).dot(axis) / axis.lengthSq();
+  if (t < 0 || t > 1) return p;
+  const c = mix(base, top, t), out = p.clone().sub(c), r = neckRadius(t) + 0.015;
+  return out.length() < r ? c.add(out.setLength(r)) : p;
+}
+
+const anatomy = new THREE.Group(), muscles = new THREE.Group(), veins = new THREE.Group();
+anatomy.add(muscles, veins);
+overlay.add(anatomy);
+// a smooth curve through control points (Bezier)
+const curve = (...c) => Array.from({ length: 41 }, (_, i) => {
+  let p = c;
+  while (p.length > 1) p = p.slice(1).map((q, k) => mix(p[k], q, i / 40));
+  return p[0];
+});
+const anatomyMats = [], strands = [];
+// points: a function, so the strand can be worked out again whenever the head or body moves
+function strand(group, color, width, points) {
+  const geo = new LineSegmentsGeometry();
+  const passes = [false, true].map(hidden => {
+    const m = new LineMaterial({ color, linewidth: hidden ? width * 0.5 : width,
+      ...(hidden && { dashed: true, dashSize: 0.03, gapSize: 0.04, transparent: true, opacity: 0.4, depthFunc: THREE.GreaterDepth, depthWrite: false }) });
+    const l = new LineSegments2(geo, m);
+    l.renderOrder = hidden ? 1 : 2;
+    l.frustumCulled = false;
+    group.add(l);
+    anatomyMats.push(m);
+    return l;
+  });
+  strands.push({ geo, dashed: passes[1], points });
+}
+const names = [];
+const name = (text, frame, local) => {
+  const el = Object.assign(document.createElement('span'), { className: 'name', textContent: text });
+  stage.append(el);
+  names.push({ el, frame, local });
+};
+const RED = '#a61e4d', BLUE = '#1864ab';
+for (const x of [-1, 1]) {
+  const mastoid = () => H(x * 0.66, -0.6, -0.2), pit = () => T(x * 0.05, -2.1, 0.27);
+  const collar = () => T(x * 0.42, -2.14, 0.28), tip = () => T(x * 1.75, -2.38, -0.2);
+  strand(muscles, RED, 4.5, () => curve(mastoid(), mix(mastoid(), pit(), 0.5), pit()).map(onNeck));            // sternocleidomastoid
+  strand(muscles, RED, 2.5, () => curve(H(x * 0.7, -0.65, -0.35), mix(mix(mastoid(), pit(), 0.5), collar(), 0.35), collar()).map(onNeck));   // its second head
+  strand(muscles, RED, 3, () => curve(H(x * 0.22, -0.55, -0.85), H(x * 0.4, -0.9, -0.6), T(x * 0.5, -1.95, -0.3), tip()).map(onNeck));       // trapezius
+  strand(muscles, RED, 3, () => curve(T(x * 0.07, -2.17, 0.3), T(x * 0.8, -2.32, 0.42), tip()));               // collarbone
+  const from = () => H(x * 0.5, -1.0, 0.05), to = () => T(x * 0.43, -2.14, 0.2), via = () => mix(from(), to(), 0.45);
+  strand(veins, BLUE, 2.5, () => curve(from(), via(), to()).map(onNeck));                                      // external jugular
+  strand(veins, BLUE, 2, () => curve(mix(from(), to(), 0.55), mix(via(), to(), 0.6), T(x * 0.22, -2.1, 0.28)).map(onNeck));
+  strand(muscles, '#364fc7', 3, () => curve(T(x * 0.45, -2.05, -0.2), T(x * 1.2, -2.25, -0.2), T(x * 2, -2.55, -0.2)));   // shoulder
+  name('behind ear', 'head', [x * 0.66, -0.6, -0.2]);
+  name('collarbone', 'body', [x * 0.42, -2.14, 0.28]);
+  name('shoulder tip', 'body', [x * 1.75, -2.38, -0.2]);
+}
+strand(muscles, RED, 2.5, () => {                                                                              // voice box
+  const top = H(0, -1.12, 0.22), low = T(0, -2.1, 0.27);
+  return [mix(top, low, 0.25), mix(top, low, 0.36).add(T(0, 0, 0.1)), mix(top, low, 0.5)].map(onNeck);
+});
+name('pit of neck', 'body', [0.05, -2.1, 0.27]);
+
+function pose() {
+  headQ.setFromEuler(new THREE.Euler(rad(-$('up').value), rad($('yaw').value), rad($('roll').value), 'ZXY'));
+  bodyQ.setFromEuler(new THREE.Euler(0, rad($('body').value), 0));
+  head.quaternion.copy(headQ);
+  lines.quaternion.copy(headQ);
+  bendNeck();
+  drawGuides();
+  for (const { geo, dashed, points } of strands) {
+    const pts = points();
+    geo.setPositions(pts.slice(1).flatMap((p, i) => [...pts[i].toArray(), ...p.toArray()]));
+    dashed.computeLineDistances();
+  }
+}
+
+let zoom = 1;
+function draw() {
+  const w = stage.clientWidth, h = stage.clientHeight, half = 2.1 / zoom;
+  renderer.setSize(w, h);
+  Object.assign(camera, { left: -half * w / h, right: half * w / h, top: half, bottom: -half });
+  camera.updateProjectionMatrix();
+  pose();
+  const a = rad($('lightAround').value), e = rad($('lightUp').value);
+  toon.uniforms.light.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+  sun.position.copy(toon.uniforms.light.value).multiplyScalar(5);
+  const real = $('values').value === '0';
+  skin.material = neck.material = ball.material = sliced.material = bare.material = real ? studio : toon;
+  toon.uniforms.steps.value = +$('values').value;
+  renderer.setClearColor(real ? 0x141414 : 0xffffff);
+  const done = step < 0 || step === 3;                  // the finished head
+  skin.visible = neck.visible = anatomy.visible = done;
+  for (const eye of eyes) eye.visible = done;
+  ball.visible = step === 0;
+  sliced.visible = step === 1;
+  bare.visible = step === 2;
+  middle.visible = step === 0 || step === 1;
+  lines.visible = step >= 0 || $('guides').checked;
+  GUIDES.forEach((g, n) => {
+    const fresh = step > 0 && STEPS[step].lines.includes(n) && !STEPS[step - 1].lines.includes(n);   // bold what is new
+    for (const l of g.passes) l.visible &&= step < 0 || STEPS[step].lines.includes(n);
+    g.passes[0].material.linewidth = fresh ? 4.5 : 2.4;
+  });
+  for (const g of GUIDES) for (const l of g.passes) l.material.resolution.set(w, h);
+  muscles.visible = $('muscle').checked;
+  veins.visible = $('vein').checked;
+  for (const m of anatomyMats) m.resolution.set(w, h);
+  renderer.render(scene, camera);
+  for (const { el, frame, local } of names) {
+    const q = frame === 'head' ? headQ : bodyQ;
+    // hide a name when its point faces away: its direction from the neck's axis points backwards
+    const facing = V(local[0], 0, local[2] + 0.2).normalize().applyQuaternion(q).z;
+    const p = V(...local).applyQuaternion(q).add(overlay.position).project(camera);
+    el.hidden = !(anatomy.visible && muscles.visible && $('names').checked && facing > -0.2);
+    el.style.left = `${(p.x + 1) / 2 * w + 6}px`;
+    el.style.top = `${(1 - p.y) / 2 * h - 8}px`;
+  }
+}
+
+document.querySelector('aside').addEventListener('input', e => {
+  if (e.target.closest('#shape')) build(0.045);         // rough while dragging
+  draw();
+});
+$('shape').addEventListener('change', () => { build(0.022); buildBare(); });   // full detail on release
+let down = false;
+renderer.domElement.onpointerdown = e => { down = true; renderer.domElement.setPointerCapture(e.pointerId); };
+renderer.domElement.onpointerup = () => { down = false; };
+renderer.domElement.onpointermove = e => {
+  if (!down) return;
+  $('yaw').value = +$('yaw').value + e.movementX / 2;
+  $('up').value = +$('up').value - e.movementY / 2;
+  draw();
+};
+renderer.domElement.onwheel = e => { e.preventDefault(); zoom = clamp(zoom * (e.deltaY < 0 ? 1.1 : 0.9), 0.6, 4); draw(); };
+onresize = draw;
+
+// ?yaw=90&guides=0 for screenshots
+for (const [id, v] of new URLSearchParams(location.search)) {
+  const el = $(id);
+  if (el) el.type === 'checkbox' ? el.checked = v !== '0' : el.value = v;
+}
+build(0.022);
+buildBare();
+const asked = new URLSearchParams(location.search).get('step');     // ?step=2 for screenshots
+if (asked !== null) show(+asked);
+
+draw();
+</script>

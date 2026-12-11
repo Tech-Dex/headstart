@@ -1,0 +1,337 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Spike: Asaro head in Three.js</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; font: 14px system-ui, sans-serif; display: flex; height: 100vh; }
+  aside { width: 260px; padding: 16px; border-right: 1px solid #ccc; overflow: auto; }
+  aside label { display: block; margin-bottom: 10px; }
+  aside input[type=range], aside select { width: 100%; }
+  main { flex: 1; min-width: 0; cursor: grab; }
+  canvas { display: block; touch-action: none; }
+  #info { min-height: 5em; padding: 8px; background: #f1f3f5; }
+</style>
+<aside>
+  <p><b>Experiment.</b> Drag to turn, wheel to zoom, click a line.</p>
+  <p><small>Model: "Asaro-head" by <a href="https://sketchfab.com/3d-models/asaro-head-27a3328095ca412eaa5dde8a5da9ff3b">ivan4akir</a>, CC BY 4.0</small></p>
+  <p id="info" role="status">Click a line to see what it is parallel to.</p>
+  <label>Turn <input id="yaw" type="range" min="-180" max="180" value="30"></label>
+  <label>Look up / down <input id="up" type="range" min="-80" max="80" value="0"></label>
+  <label>Tilt <input id="roll" type="range" min="-90" max="90" value="0"></label>
+  <label>Light from left / right <input id="lightAround" type="range" min="-180" max="180" value="-40"></label>
+  <label>Light height <input id="lightUp" type="range" min="-80" max="85" value="45"></label>
+  <label>Values <select id="values">
+    <option value="2">2: light and shadow</option>
+    <option value="3" selected>3: light, half-tone, shadow</option>
+    <option value="12">Soft</option>
+    <option value="0">Studio (like Sketchfab)</option>
+  </select></label>
+  <label><input id="levels" type="checkbox" checked> Level lines</label>
+  <label><input id="uprights" type="checkbox" checked> Upright lines</label>
+  <label><input id="edges" type="checkbox" checked> Plane corners</label>
+  <label>Fewer planes <output id="sharpOut"></output> <input id="sharp" type="range" min="8" max="45" value="24"></label>
+  <label><input id="hidden" type="checkbox" checked> Dash the hidden parts</label>
+</aside>
+<main></main>
+
+<script src="asaro-mesh.js"></script>
+<script src="asaro.js"></script>
+<script src="asaro-face.js"></script>
+<!-- the original model, local only (gitignored). Without it the page falls back to the reduced mesh. -->
+<script src=".planning/asaro-ref/asaro-full.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+
+const $ = id => document.getElementById(id), rad = THREE.MathUtils.degToRad;
+const stage = document.querySelector('main');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setClearColor(0xffffff);
+stage.append(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera();
+camera.position.set(0, -0.45, 10);                      // head from y = 1 to the chin at -1.4, neck below
+
+const head = new THREE.Group(), lines = new THREE.Group(), overlay = new THREE.Group();
+overlay.position.z = 0.05;                              // lines sit a little toward the viewer, so they are not buried in the surface
+overlay.add(lines);
+scene.add(head, overlay);
+
+// ---- the mesh: the original glTF with its own normals (flat planes, soft bevels), else the reduced flat triangles
+async function loadMesh() {
+  if (typeof ASARO_GLTF === 'undefined') {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(TRIS.flat(2), 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(TRIS.flatMap((t, i) => [0, 1, 2].flatMap(() => NORMALS[i])), 3));
+    return g;
+  }
+  const gltf = await new GLTFLoader().parseAsync(ASARO_GLTF, '');
+  let source;
+  gltf.scene.traverse(o => { if (o.isMesh) source = o.geometry; });
+  const g = source.toNonIndexed();
+  // the model's axes to head units, the same numbers as .planning/tools/asaro/qem.js
+  const k = 2.4 / (32.06 - 11.7), x0 = (-10.87 + 8.66) / 2;
+  const P = g.attributes.position, N = g.attributes.normal;
+  for (let i = 0; i < P.count; i++) {
+    P.setXYZ(i, P.getY(i) * k, -1.4 + (P.getZ(i) - 11.7) * k, -(P.getX(i) - x0) * k);
+    N.setXYZ(i, N.getY(i), N.getZ(i), -N.getX(i));
+  }
+  // that mapping mirrors the model, so turn every triangle's winding back
+  for (const at of [P, N]) for (let i = 0; i < at.count; i += 3) {
+    const a = [at.getX(i + 1), at.getY(i + 1), at.getZ(i + 1)];
+    at.setXYZ(i + 1, at.getX(i + 2), at.getY(i + 2), at.getZ(i + 2));
+    at.setXYZ(i + 2, ...a);
+  }
+  return g;
+}
+const geo = await loadMesh();
+const tris = [], rimAt = new Map(), key = v => v.join();
+for (let i = 0; i < geo.attributes.position.count; i += 3) tris.push([0, 1, 2].map(j => new THREE.Vector3().fromBufferAttribute(geo.attributes.position, i + j).toArray()));
+tris.flat().forEach((v, i) => {
+  const n = rimAt.get(key(v)) || new THREE.Vector3();
+  rimAt.set(key(v), n.add(new THREE.Vector3().fromBufferAttribute(geo.attributes.normal, i)));
+});
+geo.setAttribute('rimNormal', new THREE.Float32BufferAttribute(tris.flat().flatMap(v => rimAt.get(key(v)).clone().normalize().toArray()), 3));
+
+const shade = new THREE.ShaderMaterial({
+  side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+  uniforms: { light: { value: new THREE.Vector3() }, steps: { value: 3 } },
+  vertexShader: `varying vec3 n;
+    void main() { n = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  // same thresholds and colours as paintShade() in asaro.js
+  fragmentShader: `uniform vec3 light; uniform int steps; varying vec3 n;
+    void main() {
+      float lit = dot(normalize(n), light), t;
+      if (steps == 2) t = step(0.25, lit);
+      else if (steps == 3) t = (step(0.17, lit) + step(0.62, lit)) / 2.0;
+      else t = smoothstep(-0.05, 0.95, lit);
+      gl_FragColor = vec4((vec3(150.0, 130.0, 128.0) + t * vec3(100.0, 102.0, 86.0)) / 255.0, 1.0);
+    }`,
+});
+// outline: the head pushed outward on screen and drawn first, so only the rim shows around the real one
+const outline = new THREE.ShaderMaterial({
+  side: THREE.DoubleSide, depthTest: false, depthWrite: false,
+  uniforms: { px: { value: new THREE.Vector2() } },
+  vertexShader: `attribute vec3 rimNormal; uniform vec2 px;
+    void main() {
+      vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      vec2 d = (normalMatrix * rimNormal).xy;
+      p.xy += d / max(length(d), 0.0001) * px;
+      gl_Position = p;
+    }`,
+  fragmentShader: `void main() { gl_FragColor = vec4(0.07, 0.07, 0.07, 1.0); }`,
+});
+const studio = new THREE.MeshStandardMaterial({ color: 0x9a9a9a, roughness: 0.65, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+const rim = new THREE.Mesh(geo, outline), skin = new THREE.Mesh(geo, shade);
+rim.renderOrder = -1;
+skin.castShadow = skin.receiveShadow = true;
+head.add(rim, skin);
+
+const sun = new THREE.DirectionalLight(0xffffff, 2.6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.5, near: 0.1, far: 12 });
+sun.shadow.bias = -0.0002;
+sun.shadow.normalBias = 0.02;
+scene.add(sun, new THREE.HemisphereLight(0xffffff, 0x222222, 0.7));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+// ---- lines as data
+// the mesh cut by the flat plane position[axis] = value: one segment per crossed triangle
+function cut(axis, value) {
+  const out = [];
+  for (const t of tris) {
+    const hit = [];
+    for (let i = 0; i < 3; i++) {
+      const a = t[i], b = t[(i + 1) % 3];
+      if ((a[axis] >= value) !== (b[axis] >= value)) {
+        const k = (value - a[axis]) / (b[axis] - a[axis]);
+        hit.push(a.map((v, j) => v + (b[j] - v) * k));
+      }
+    }
+    if (hit.length === 2) out.push(...hit[0], ...hit[1]);
+  }
+  return out;
+}
+// plane corners: split the mesh into planes, then draw only the borders between two planes (one line per corner).
+// A plane grows from a big triangle over its neighbours while they face within `angle` of it. Slivers join their closest neighbour.
+const faceN = [], faceA = [], edgeMap = new Map();
+tris.forEach((t, i) => {
+  const [a, b, c] = t.map(v => new THREE.Vector3(...v)), n = b.sub(a).cross(c.sub(a));
+  faceA.push(n.length() / 2);
+  faceN.push(n.normalize());
+  for (let k = 0; k < 3; k++) {
+    const ends = [t[k], t[(k + 1) % 3]], id = ends.map(v => v.map(x => x.toFixed(4)).join()).sort().join('|');
+    if (!edgeMap.has(id)) edgeMap.set(id, { ends, faces: [] });
+    edgeMap.get(id).faces.push(i);
+  }
+});
+const nbrs = tris.map(() => []);
+for (const { faces: [i, j] } of edgeMap.values()) if (j !== undefined) { nbrs[i].push(j); nbrs[j].push(i); }
+const bySize = tris.map((_, i) => i).sort((i, j) => faceA[j] - faceA[i]);
+
+function corners(angle) {
+  const min = Math.cos(rad(angle)), label = new Int32Array(tris.length).fill(-1), planes = [];
+  for (const seed of bySize) {
+    if (label[seed] >= 0) continue;
+    const id = planes.length, plane = { faces: [seed], area: 0, n: new THREE.Vector3() };
+    planes.push(plane);
+    label[seed] = id;
+    for (let k = 0; k < plane.faces.length; k++) {
+      const f = plane.faces[k];
+      plane.area += faceA[f];
+      plane.n.addScaledVector(faceN[f], faceA[f]);
+      for (const g of nbrs[f]) if (label[g] < 0 && faceN[g].dot(faceN[seed]) >= min) { label[g] = id; plane.faces.push(g); }
+    }
+  }
+  const order = planes.map((_, i) => i).sort((i, j) => planes[i].area - planes[j].area);
+  for (const id of order) {                              // smallest first
+    const p = planes[id];
+    if (!p.faces.length || p.area >= 0.006) continue;
+    let to = -1, best = -2;
+    for (const f of p.faces) for (const g of nbrs[f]) {
+      const o = label[g];
+      if (o === id) continue;
+      const alike = planes[o].n.clone().normalize().dot(p.n.clone().normalize());
+      if (alike > best) { best = alike; to = o; }
+    }
+    if (to < 0) continue;
+    for (const f of p.faces) label[f] = to;
+    planes[to].faces.push(...p.faces);
+    planes[to].area += p.area;
+    planes[to].n.add(p.n);
+    p.faces = [];
+  }
+  // growing from one seed overshoots and leaves zigzags: let every border triangle move to the neighbouring plane it faces most like
+  for (let pass = 0; pass < 20; pass++) {
+    const dir = planes.map(p => new THREE.Vector3());
+    label.forEach((l, f) => dir[l].addScaledVector(faceN[f], faceA[f]));
+    dir.forEach(d => d.normalize());
+    let moved = 0;
+    for (let f = 0; f < label.length; f++) {
+      let to = label[f], best = faceN[f].dot(dir[to]) + 1e-4;
+      for (const g of nbrs[f]) {
+        // a triangle with two neighbours in the other plane is a tooth of the zigzag, so give that plane a head start
+        const o = label[g], score = faceN[f].dot(dir[o]) + (nbrs[f].filter(h => label[h] === o).length > 1 ? 0.01 : 0);
+        if (o !== label[f] && score > best) { best = score; to = o; }
+      }
+      if (to !== label[f]) { label[f] = to; moved++; }
+    }
+    if (!moved) break;
+  }
+  return [...edgeMap.values()].filter(({ faces: [i, j] }) => j !== undefined && label[i] !== label[j]).flatMap(e => e.ends.flat());
+}
+
+const FAMILY = {
+  levels: 'Level lines are cuts through the head by flat planes that are parallel to each other (all square to the head’s up direction).',
+  uprights: 'Upright lines are cuts by flat planes parallel to the middle plane of the head.',
+};
+const LINES = [
+  ...[['brow', 'Brow line', 0.2, '#1c7ed6'], ['eye', 'Eye line', -0.13, '#0ca678'], ['nose', 'Nose base', -0.64, '#f08c00'], ['mouth', 'Mouth line', -0.865, '#d6336c']]
+    .map(([id, label, y, colour]) => ({ id, label, colour, family: 'levels', points: cut(1, y) })),
+  ...[['centre', 'Centre line (middle plane)', 0.001, '#e0314b'], ['right', 'Upright through the right eye', 0.38, '#7048e8'], ['left', 'Upright through the left eye', -0.38, '#7048e8']]
+    .map(([id, label, x, colour]) => ({ id, label, colour, family: 'uprights', points: cut(0, x) })),
+  { id: 'edges', label: 'Plane corner', colour: '#495057', family: 'edges', points: corners(+$('sharp').value) },
+];
+
+const materials = [], pickable = [];
+for (const line of LINES) {
+  const g = new LineSegmentsGeometry().setPositions(line.points);
+  const front = new LineSegments2(g, new LineMaterial({ color: line.colour, transparent: true }));
+  const back = new LineSegments2(g, new LineMaterial({ color: line.colour, transparent: true, dashed: true, dashSize: 0.03, gapSize: 0.03, depthFunc: THREE.GreaterDepth, depthWrite: false }));
+  back.computeLineDistances();
+  front.renderOrder = 2; back.renderOrder = 1;
+  front.userData.line = line;
+  lines.add(front, back);
+  materials.push(front.material, back.material);
+  pickable.push(front);
+  line.front = front; line.back = back;
+}
+
+$('sharp').addEventListener('input', () => {
+  const l = LINES.find(l => l.family === 'edges'), g = new LineSegmentsGeometry().setPositions(corners(+$('sharp').value));
+  l.front.geometry.dispose();
+  l.front.geometry = l.back.geometry = g;
+});
+
+let picked = null;
+function style() {
+  $('sharpOut').value = $('sharp').value + '°';
+  for (const l of LINES) {
+    const on = $(l.family).checked, same = picked && l.family === picked.family && l.family !== 'edges';
+    const dim = picked && l !== picked && !same;
+    const width = l === picked ? 7 : same ? 5 : l.family === 'edges' ? 1.8 : 2.5;
+    l.front.visible = on;
+    l.back.visible = on && $('hidden').checked && l.family !== 'edges';
+    l.front.material.linewidth = width; l.back.material.linewidth = width * 0.6;
+    l.front.material.opacity = dim ? 0.15 : 1; l.back.material.opacity = dim ? 0.08 : 0.55;
+  }
+  $('info').textContent = !picked ? 'Click a line to see what it is parallel to.'
+    : picked.family === 'edges' ? 'Plane corner: the surface changes direction here. No parallel claim for it.'
+    : `${picked.label}. Highlighted with it: ${LINES.filter(l => l.family === picked.family && l !== picked).map(l => l.label).join(', ')}. ${FAMILY[picked.family]}`;
+}
+
+let zoom = 1;
+function draw() {
+  const w = stage.clientWidth, h = stage.clientHeight, half = 1.8 / zoom;
+  renderer.setSize(w, h);
+  Object.assign(camera, { left: -half * w / h, right: half * w / h, top: half, bottom: -half });
+  camera.updateProjectionMatrix();
+  for (const g of [head, lines]) g.rotation.set(rad(-$('up').value), rad($('yaw').value), rad($('roll').value), 'ZXY');   // same order as rot() in asaro.js
+  const a = rad($('lightAround').value), e = rad($('lightUp').value);
+  shade.uniforms.light.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+  shade.uniforms.steps.value = +$('values').value;
+  const real = $('values').value === '0';
+  skin.material = real ? studio : shade;
+  rim.visible = !real;
+  renderer.setClearColor(real ? 0x0b0b0b : 0xffffff);
+  sun.position.copy(shade.uniforms.light.value).multiplyScalar(5);
+  outline.uniforms.px.value.set(5 / w, 5 / h);          // 2.5 screen pixels
+  for (const m of materials) m.resolution.set(w, h);
+  style();
+  renderer.render(scene, camera);
+}
+
+const ray = new THREE.Raycaster();
+ray.params.Line2 = { threshold: 6 };
+let down = null;
+renderer.domElement.onpointerdown = e => { down = { x: e.clientX, y: e.clientY, moved: 0 }; renderer.domElement.setPointerCapture(e.pointerId); };
+renderer.domElement.onpointermove = e => {
+  if (!down) return;
+  down.moved += Math.abs(e.movementX) + Math.abs(e.movementY);
+  $('yaw').value = +$('yaw').value + e.movementX / 2;
+  $('up').value = +$('up').value - e.movementY / 2;
+  draw();
+};
+renderer.domElement.onpointerup = e => {
+  if (down && down.moved < 5) {
+    const r = renderer.domElement.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera);
+    picked = ray.intersectObjects(pickable.filter(o => o.visible))[0]?.object.userData.line ?? null;
+    draw();
+  }
+  down = null;
+};
+renderer.domElement.onwheel = e => { e.preventDefault(); zoom = Math.min(4, Math.max(0.6, zoom * (e.deltaY < 0 ? 1.1 : 0.9))); draw(); };
+document.querySelector('aside').oninput = draw;
+onresize = draw;
+
+// ?yaw=90&pick=brow for screenshots
+const q = new URLSearchParams(location.search);
+for (const [id, v] of q) if ($(id)) $(id)[$(id).type === 'checkbox' ? 'checked' : 'value'] = $(id).type === 'checkbox' ? v !== '0' : v;
+$('sharp').dispatchEvent(new Event('input'));
+picked = LINES.find(l => l.id === q.get('pick')) ?? null;
+draw();
+</script>
