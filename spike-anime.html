@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experiment: anime head in Three.js</title>
+<style>
+  body { margin:0; display:flex; height:100vh; font:14px/1.4 system-ui, sans-serif; color:#212529; }
+  aside { width:260px; flex:none; padding:16px; overflow:auto; border-right:1px solid #dee2e6; }
+  main { flex:1; min-width:0; background:#e9ecef; touch-action:none; cursor:grab; }
+  canvas { display:block; }
+  label { display:block; margin:0 0 10px; }
+  input[type=range], select { width:100%; }
+  small { color:#868e96; }
+</style>
+</head>
+<body>
+<aside>
+  <p><b>Experiment.</b> Anime head: the head is 3D, the eyes, brows and mouth are painted flat on it. Drag to turn, wheel to zoom.</p>
+  <label>Proportions <select id="preset">
+    <option value="standard">Standard (tutorial rules)</option>
+    <option value="calm">Calm, half-closed eyes (Frieren-like)</option>
+    <option value="round">Young, round eyes (Maomao-like)</option>
+    <option value="refined">Longer face (Violet-like)</option>
+  </select></label>
+  <label>Turn <input id="yaw" type="range" min="-100" max="100" value="30"></label>
+  <label>Look up / down <input id="up" type="range" min="-40" max="40" value="0"></label>
+  <label>Tilt <input id="roll" type="range" min="-30" max="30" value="0"></label>
+  <label>Light from left / right <input id="light" type="range" min="-100" max="100" value="-35"></label>
+  <label><input id="guides" type="checkbox" checked> Centre and level lines</label>
+  <label><input id="elf" type="checkbox"> Elf ears</label>
+  <label>Eye colour <input id="iris" type="color"></label>
+  <hr>
+  <div id="shape">
+    <label>Chin length <input id="chinY" type="range" min="-150" max="-105"></label>
+    <label>Jaw width <input id="jaw" type="range" min="75" max="125"></label>
+    <label>Eye width <input id="eyeW" type="range" min="25" max="50"></label>
+    <label>Eye height <input id="eyeH" type="range" min="10" max="40"></label>
+    <label>Eye spacing <input id="eyeX" type="range" min="28" max="48"></label>
+    <label>Flat upper lid <input id="flat" type="range" min="25" max="100"></label>
+    <label>Eye tilt <input id="tilt" type="range" min="-6" max="10"></label>
+    <label>Nose tip <input id="noseOut" type="range" min="0" max="14"></label>
+    <label>Mouth width <input id="mouthW" type="range" min="6" max="30"></label>
+  </div>
+  <small>Proportions are rounded guesses from tutorials and one portrait per character. Face only, no hair.</small>
+</aside>
+<main></main>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const main = document.querySelector('main');
+
+// ---- proportions. Head units: brow line y = 0, top of the skull y = 1. Sliders hold these x 100.
+// Tutorials: eyes below the middle of the head, nose halfway from eye line to chin, mouth a third of the way from nose to chin,
+// about one eye between the eyes, ears from the top of the eyes to the nose.
+const EYE_Y = -0.32;
+const PRESETS = {
+  standard: { chinY: -128, jaw: 100, eyeW: 37, eyeH: 27, eyeX: 37, flat: 62, tilt: 2, noseOut: 6, mouthW: 15, iris: '#4c7fd0', elf: false },
+  calm:     { chinY: -128, jaw: 96,  eyeW: 40, eyeH: 19, eyeX: 38, flat: 35, tilt: 1, noseOut: 5, mouthW: 11, iris: '#2f9e83', elf: true },
+  round:    { chinY: -118, jaw: 100, eyeW: 40, eyeH: 31, eyeX: 37, flat: 75, tilt: 3, noseOut: 4, mouthW: 16, iris: '#6a5acd', elf: false },
+  refined:  { chinY: -135, jaw: 94,  eyeW: 36, eyeH: 27, eyeX: 35, flat: 65, tilt: 1, noseOut: 8, mouthW: 14, iris: '#3d8bd9', elf: false },
+};
+let P;
+function readShape() {
+  P = Object.fromEntries([...$('shape').querySelectorAll('input')].map(el => [el.id, el.value / 100]));
+  P.noseY = EYE_Y + (P.chinY - EYE_Y) * 0.5;
+  P.mouthY = P.noseY + (P.chinY - P.noseY) / 3;
+}
+
+// ---- the head surface: level slices [height, half width, front, back], smoothly joined
+function rows() {
+  const j = P.jaw, low = t => EYE_Y + (P.chinY - EYE_Y) * t;      // t: 0 eye line, 1 chin
+  return [
+    [1.00, 0.00, -0.05, -0.05], [0.975, 0.23, 0.22, -0.30], [0.90, 0.44, 0.45, -0.54], [0.78, 0.61, 0.64, -0.73],
+    [0.50, 0.81, 0.85, -0.94], [0.15, 0.88, 0.93, -1.01], [-0.10, 0.85, 0.92, -0.98],
+    [EYE_Y, 0.79, 0.87, -0.91], [low(0.25), 0.76, 0.88, -0.76], [low(0.5), 0.66 * j, 0.88, -0.55],
+    [low(0.68), 0.49 * j, 0.865, -0.30], [low(0.85), 0.28 * j, 0.845, 0.12], [low(0.96), 0.11 * j, 0.80, 0.50],
+    [P.chinY, 0.00, 0.73, 0.69],
+  ];
+}
+let TABLE;
+function slice(y) {                                               // [width, front, back] at a height
+  if (y >= 0.15) {                                                // the cranium is a true oval
+    const k = Math.sqrt(Math.max(0, 1 - ((y - 0.15) / 0.85) ** 2));
+    return [0.88 * k, -0.05 + 0.98 * k, -0.05 - 0.96 * k];
+  }
+  y = Math.max(y, TABLE[TABLE.length - 1][0]);                    // rounding can land a hair under the chin
+  const i = Math.max(TABLE.findIndex(r => r[0] <= y), 1);
+  const a = TABLE[i - 1], b = TABLE[i], h = b[0] - a[0], t = clamp((y - a[0]) / h, 0, 1);
+  return [1, 2, 3].map(k => {
+    const slope = j => {
+      const p = TABLE[Math.max(j - 1, 0)], q = TABLE[Math.min(j + 1, TABLE.length - 1)];
+      return (q[k] - p[k]) / (q[0] - p[0]);
+    };
+    const t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * a[k] + (t3 - 2 * t2 + t) * h * slope(i - 1) + (-2 * t3 + 3 * t2) * b[k] + (t3 - t2) * h * slope(i);
+  });
+}
+// the small pointed nose: rises gently from the eyes to the tip, then drops off sharply
+function nose(x, y) {
+  const rise = y > P.noseY ? clamp((EYE_Y - y) / (EYE_Y - P.noseY), 0, 1) ** 2.5 : Math.exp(-(((y - P.noseY) / 0.025) ** 2));
+  return P.noseOut * rise * Math.exp(-((x / (0.035 + 0.03 * rise)) ** 2));
+}
+// a shallow dish for each eye, so the eyes sit back from the profile line
+const socket = (x, y) => 0.075 * Math.exp(-(((Math.abs(x) - P.eyeX) / 0.17) ** 2) - ((y - EYE_Y) / 0.17) ** 2);
+// point on the surface at height y, angle a round the head (0 = straight ahead). smooth: without nose and eye dishes
+function surface(y, a, grow = 1, smooth = false) {
+  const [w, front, back] = slice(y), mid = (front + back) / 2;
+  const s = Math.sin(a), c = Math.cos(a), n = c > 0 ? 2.35 : 2;   // the face is a bit flatter than the back
+  const soft = v => Math.sign(v) * Math.abs(v) ** (2 / n);
+  const x = Math.max(w, 0) * soft(s);
+  const z = mid + (c > 0 ? front - mid : mid - back) * soft(c) + (c > 0 && !smooth ? nose(x, y) - socket(x, y) : 0);
+  return V(x * grow, y, mid + (z - mid) * grow);
+}
+
+function headGeometry() {
+  TABLE = rows();
+  const ROWS = 300, COLS = 256, pos = [], even = [], uv = [], face = [], index = [];
+  const top = 1, bottom = P.chinY;
+  for (let i = 0; i <= ROWS; i++) {
+    const y = top + (bottom - top) * i / ROWS;
+    for (let j = 0; j < COLS; j++) {
+      const a = j / COLS * 2 * Math.PI, p = surface(y, a);
+      pos.push(p.x, p.y, p.z);
+      even.push(...surface(y, a, 1, true).toArray());
+      uv.push((p.x + 1) / 2, (p.y + 1.6) / 2);                    // the painted face is projected from the front
+      face.push(Math.max(0, Math.cos(a)));
+    }
+  }
+  for (let i = 0; i < ROWS; i++) for (let j = 0; j < COLS; j++) {
+    const a = i * COLS + j, b = i * COLS + (j + 1) % COLS, c = a + COLS, d = b + COLS;
+    index.push(a, c, b, b, c, d);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('face', new THREE.Float32BufferAttribute(face, 1));
+  geo.setIndex(index);
+  // shade as if the nose and eye dishes were not there: anime shadows stay in clean shapes
+  const base = new THREE.BufferGeometry();
+  base.setAttribute('position', new THREE.Float32BufferAttribute(even, 3));
+  base.setIndex(index);
+  base.computeVertexNormals();
+  geo.setAttribute('normal', base.attributes.normal);
+  return geo;
+}
+
+// ---- the face, painted on a canvas covering x -1..1, y -1.6..0.4
+const paint = Object.assign(document.createElement('canvas'), { width: 2048, height: 2048 });
+const g = paint.getContext('2d');
+const texture = new THREE.CanvasTexture(paint);
+const X = x => (x + 1) * 1024, Y = y => (0.4 - y) * 1024;
+const LINE = '#2b2226';
+function path(points, close) {
+  g.beginPath();
+  points.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Y(y)));
+  if (close) g.closePath();
+}
+const steps = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
+function oval(x, y, rx, ry, colour) {
+  g.beginPath(); g.ellipse(X(x), Y(y), rx * 1024, ry * 1024, 0, 0, 2 * Math.PI); g.fillStyle = colour; g.fill();
+}
+
+function eye(s) {
+  const W = P.eyeW / 2, H = P.eyeH, cx = s * P.eyeX;
+  const bow = u => Math.max(0, 1 - u * u);
+  const base = u => EYE_Y + P.tilt * u;                           // u: -1 inner corner .. 1 outer corner
+  const upper = u => base(u) + H * 0.56 * bow(u) ** P.flat;
+  const lower = u => base(u) - H * 0.44 * bow(u) ** 0.65;
+  const at = (u, y) => [cx + s * u * W, y];
+  const edge = (f, from = -1, to = 1) => steps(40, t => { const u = from + (to - from) * t; return at(u, f(u)); });
+  const outline = edge(upper).concat(edge(lower).reverse());
+  g.save();
+  path(outline, true); g.fillStyle = '#ffffff'; g.fill(); g.clip();
+  const rx = Math.min(W * 0.62, H * 0.5), ry = Math.max(H * 0.54, rx), iy = EYE_Y + H * 0.02;
+  const grad = g.createLinearGradient(0, Y(iy + ry), 0, Y(iy - ry));
+  grad.addColorStop(0, '#161a2b'); grad.addColorStop(0.45, $('iris').value); grad.addColorStop(1, '#d9f2ee');
+  oval(cx, iy, rx, ry, grad);
+  g.lineWidth = 9; g.strokeStyle = LINE; g.stroke();
+  oval(cx, iy + ry * 0.05, rx * 0.4, ry * 0.45, '#12131c');
+  path(edge(upper).concat(edge(u => upper(u) - H * 0.17).reverse()), true); g.fillStyle = 'rgba(40,35,70,.32)'; g.fill();   // lid shadow
+  oval(cx - rx * 0.42, iy + ry * 0.35, rx * 0.26, ry * 0.2, '#ffffff');       // shine: same side on both eyes (one light)
+  oval(cx + rx * 0.4, iy - ry * 0.48, rx * 0.13, ry * 0.09, '#ffffff');
+  g.restore();
+  const thick = u => 0.008 + 0.034 * ((u + 1) / 2) ** 1.5;        // upper lid: thin at the nose, heavy outside
+  path(edge(upper).concat([at(1.17, upper(1) + 0.028)], edge(u => upper(u) + thick(u), -1, 0.98).reverse()), true);
+  g.fillStyle = LINE; g.fill();
+  g.strokeStyle = LINE; g.lineCap = 'round';
+  g.lineWidth = 8; path(edge(lower, 0.05, 0.9)); g.stroke();
+  g.lineWidth = 5; path(edge(u => upper(u) + thick(u) + 0.04, -0.55, 0.65)); g.stroke();      // fold above the lid
+  // brow: a thin tapered stroke
+  const by = u => EYE_Y + H * 0.56 + 0.15 + 0.035 * (1 - (u - 0.2) ** 2);
+  path(edge(u => by(u) + 0.007 * (1 - u * u) + 0.003, -0.85, 1.05).concat(edge(u => by(u) - 0.007 * (1 - u * u) - 0.001, -0.85, 1.05).reverse()), true);
+  g.fillStyle = '#4a3b40'; g.fill();
+}
+
+function paintFace() {
+  g.clearRect(0, 0, paint.width, paint.height);
+  for (const s of [-1, 1]) {
+    const blush = g.createRadialGradient(X(s * 0.45), Y(P.noseY + 0.07), 0, X(s * 0.45), Y(P.noseY + 0.07), 150);
+    blush.addColorStop(0, 'rgba(240,110,110,.28)'); blush.addColorStop(1, 'rgba(240,110,110,0)');
+    g.fillStyle = blush; g.fillRect(X(s * 0.45) - 150, Y(P.noseY + 0.07) - 150, 300, 300);
+    eye(s);
+  }
+  g.strokeStyle = LINE; g.lineCap = 'round';
+  g.lineWidth = 7; path([[0.004, P.noseY + 0.005], [-0.012, P.noseY - 0.018]]); g.stroke();       // nose: one short stroke
+  const m = P.mouthW;
+  g.lineWidth = 8; path(steps(24, t => { const u = 2 * t - 1; return [u * m / 2, P.mouthY + 0.12 * m * u * u]; })); g.stroke();
+  g.strokeStyle = 'rgba(150,80,80,.6)';
+  g.lineWidth = 6; path(steps(12, t => [(t - 0.5) * m * 0.4, P.mouthY - 0.06])); g.stroke();      // hint of the lower lip
+  texture.needsUpdate = true;
+}
+
+// ---- materials: two flat tones, plus an ink outline
+const uniforms = { light: { value: V(0, 0, 1) }, face: { value: texture }, paintOn: { value: 1 } };
+const skin = new THREE.ShaderMaterial({
+  uniforms, side: THREE.DoubleSide,
+  vertexShader: `attribute float face; varying vec3 n; varying vec2 st; varying float front;
+    void main() { n = normalize(mat3(modelMatrix) * normal); st = uv; front = face;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform vec3 light; uniform sampler2D face; uniform float paintOn; varying vec3 n; varying vec2 st; varying float front;
+    void main() {
+      vec3 normal = normalize(gl_FrontFacing ? n : -n);
+      float d = dot(normal, light) + 0.22, w = fwidth(d) + 0.004;
+      float lit = smoothstep(-w, w, d);
+      vec3 col = mix(vec3(0.925, 0.725, 0.675), vec3(1.0, 0.895, 0.835), lit);
+      vec4 ink = texture2D(face, st);
+      col = mix(col, ink.rgb * mix(vec3(0.88, 0.8, 0.82), vec3(1.0), lit), ink.a * paintOn * smoothstep(0.02, 0.2, front));
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+});
+const plain = skin.clone();                                       // ears and neck: same tones, no painted face
+plain.uniforms = { ...uniforms, paintOn: { value: 0 } };
+const size = new THREE.Vector2(1, 1);
+const ink = new THREE.ShaderMaterial({
+  uniforms: { size: { value: size } }, side: THREE.BackSide,
+  vertexShader: `uniform vec2 size;
+    void main() { vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      vec2 d = (projectionMatrix * vec4(normalize(normalMatrix * normal), 0.0)).xy * size;
+      p.xy += normalize(d + 1e-6) * 4.4 / size * p.w;
+      p.z += 0.002 * p.w;
+      gl_Position = p; }`,
+  fragmentShader: 'void main() { gl_FragColor = vec4(0.17, 0.12, 0.14, 1.0); }',
+});
+
+// ---- scene
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+main.appendChild(renderer.domElement);
+texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20);
+camera.position.set(0, -0.35, 6);
+const head = new THREE.Group();
+scene.add(head);
+const outlined = geo => { const group = new THREE.Group(); const m = new THREE.Mesh(geo, plain); group.add(m, new THREE.Mesh(geo, ink)); return group; };
+const skull = outlined(new THREE.BufferGeometry());
+skull.children[0].material = skin;
+const ears = new THREE.Group();
+head.add(skull, ears);
+
+const neckGeo = new THREE.CylinderGeometry(0.24, 0.27, 1.1, 48, 1, true);
+const neck = outlined(neckGeo);
+neck.position.set(0, -1.42, -0.12);
+neck.rotation.x = 0.12;
+head.add(neck);
+
+// ---- ears: a thin flat shape on each side, from the top of the eyes down to the nose
+const guideLines = new THREE.Group();
+function buildEars() {
+  for (const e of [...ears.children]) { e.traverse(o => o.geometry?.dispose()); ears.remove(e); }
+  const top = EYE_Y + P.eyeH * 0.5, h = top - P.noseY, elf = $('elf').checked;
+  // u: toward the back of the head, v: 0 lobe .. 1 top
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0.15 * h);
+  shape.bezierCurveTo(-0.02, 0.6 * h, -0.02, 0.95 * h, 0.09, h);
+  if (elf) { shape.quadraticCurveTo(0.28, 1.05 * h, 0.58, 1.38 * h); shape.quadraticCurveTo(0.38, 0.75 * h, 0.2, 0.52 * h); }
+  else shape.bezierCurveTo(0.26, 1.02 * h, 0.26, 0.65 * h, 0.17, 0.45 * h);
+  shape.bezierCurveTo(0.12, 0.2 * h, 0.1, -0.02, 0.05, 0);
+  shape.quadraticCurveTo(0.01, 0, 0, 0.15 * h);
+  for (const s of [-1, 1]) {
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.025, bevelThickness: 0.015, bevelSize: 0.012, bevelSegments: 3, curveSegments: 24 });
+    const pos = geo.attributes.position, z0 = -0.08, [w] = slice((top + P.noseY) / 2);
+    const place = (u, v, t) => [s * (w - 0.045 + 0.38 * Math.max(0, u) + t), P.noseY + v, z0 - u];
+    for (let i = 0; i < pos.count; i++) pos.setXYZ(i, ...place(pos.getX(i), pos.getY(i), pos.getZ(i)));
+    if (s < 0) for (let i = 0; i < pos.count; i += 3) {           // this side is a mirror image: turn the triangles back
+      const a = [pos.getX(i + 1), pos.getY(i + 1), pos.getZ(i + 1)];
+      pos.setXYZ(i + 1, pos.getX(i + 2), pos.getY(i + 2), pos.getZ(i + 2));
+      pos.setXYZ(i + 2, ...a);
+    }
+    geo.computeVertexNormals();
+    const ear = outlined(geo);
+    const inner = new THREE.CatmullRomCurve3([[0.025, 0.55 * h], [0.05, 0.84 * h], [0.12, 0.84 * h], [elf ? 0.24 : 0.14, (elf ? 0.92 : 0.6) * h], [0.07, 0.35 * h]]
+      .map(([u, v]) => V(...place(u, v, 0.046))));
+    ear.add(new THREE.Mesh(new THREE.TubeGeometry(inner, 48, 0.006, 6), new THREE.MeshBasicMaterial({ color: '#a8706c' })));
+    ears.add(ear);
+  }
+}
+
+// ---- construction lines: level cuts (all parallel to the brow line) and the centre line
+head.add(guideLines);
+const lineMats = [];
+function lineMat(color, width, far) {
+  const m = new LineMaterial({ color, linewidth: width, depthTest: false, transparent: true, opacity: far ? 0.45 : 1, dashed: far, dashSize: 0.04, gapSize: 0.03 });
+  lineMats.push(m);
+  return m;
+}
+const GUIDES = [
+  { color: '#e0314b', points: () => steps(240, t => {                        // centre line: down the face, back up behind
+    const front = t < 0.5, y = front ? 1 + (P.chinY - 1) * t * 2 : P.chinY + (1 - P.chinY) * (t - 0.5) * 2;
+    return [surface(y, front ? 0 : Math.PI, 1.006), V(0, y > 0.5 ? y : 0, front ? 1 : -1).normalize()];
+  }) },
+  ...[['#1c7ed6', () => 0], ['#0ca678', () => EYE_Y], ['#f08c00', () => P.noseY], ['#d6336c', () => P.mouthY]].map(([color, level]) => ({
+    color, points: () => steps(144, t => { const a = t * 2 * Math.PI; return [surface(level(), a, 1.008), V(Math.sin(a), 0, Math.cos(a))]; }),
+  })),
+];
+for (const guide of GUIDES) guide.passes = [false, true].map(far => {
+  const l = new LineSegments2(new LineSegmentsGeometry(), lineMat(guide.color, far ? 1.2 : 2.2, far));
+  l.renderOrder = 3;
+  guideLines.add(l);
+  return l;
+});
+function drawGuides() {
+  for (const { points, passes } of GUIDES) {
+    const pts = points(), split = [[], []];
+    for (let i = 1; i < pts.length; i++) {
+      const facing = pts[i][1].clone().applyQuaternion(head.quaternion).z;
+      split[facing > -0.05 ? 0 : 1].push(...pts[i - 1][0].toArray(), ...pts[i][0].toArray());
+    }
+    passes.forEach((l, far) => {
+      l.visible = split[far].length > 0;
+      if (!l.visible) return;
+      l.geometry.dispose();
+      l.geometry = new LineSegmentsGeometry().setPositions(split[far]);
+      if (far) l.computeLineDistances();
+    });
+  }
+}
+
+// ---- controls
+let zoom = 1;
+function resize() {
+  const w = main.clientWidth, h = main.clientHeight, half = 1.75 / zoom, a = w / h;
+  renderer.setSize(w, h);
+  Object.assign(camera, { left: -half * a, right: half * a, top: half, bottom: -half });
+  camera.updateProjectionMatrix();
+  renderer.getDrawingBufferSize(size);
+  for (const m of lineMats) m.resolution.set(w, h);
+  draw();
+}
+function draw() {
+  const rad = id => +$(id).value * Math.PI / 180;
+  head.rotation.set(-rad('up'), rad('yaw'), rad('roll'), 'ZXY');
+  const l = rad('light');
+  uniforms.light.value.set(Math.sin(l), 0.55, Math.cos(l)).normalize();
+  guideLines.visible = $('guides').checked;
+  if (guideLines.visible) drawGuides();
+  renderer.render(scene, camera);
+}
+function rebuild() {
+  readShape();
+  const geo = headGeometry();
+  skull.children[0].geometry.dispose();
+  for (const m of skull.children) m.geometry = geo;
+  paintFace();
+  buildEars();
+  draw();
+}
+function usePreset(name) {
+  for (const [id, v] of Object.entries(PRESETS[name])) $(id)[$(id).type === 'checkbox' ? 'checked' : 'value'] = v;
+  rebuild();
+}
+$('preset').onchange = () => usePreset($('preset').value);
+for (const id of ['yaw', 'up', 'roll', 'light', 'guides']) $(id).addEventListener('input', draw);
+for (const el of [...$('shape').querySelectorAll('input'), $('iris'), $('elf')]) el.addEventListener('input', rebuild);
+let from = null;
+main.onpointerdown = e => { from = [e.clientX, e.clientY, +$('yaw').value, +$('up').value]; main.setPointerCapture(e.pointerId); };
+main.onpointermove = e => {
+  if (!from) return;
+  $('yaw').value = from[2] + (e.clientX - from[0]) * 0.4;
+  $('up').value = from[3] - (e.clientY - from[1]) * 0.3;
+  draw();
+};
+main.onpointerup = main.onpointercancel = () => from = null;
+main.addEventListener('wheel', e => { e.preventDefault(); zoom = clamp(zoom * Math.exp(-e.deltaY * 0.001), 0.6, 4); resize(); }, { passive: false });
+addEventListener('resize', resize);
+
+const q = new URLSearchParams(location.search);                   // ?preset=calm&yaw=90&guides=0 for screenshots
+if (PRESETS[q.get('preset')]) $('preset').value = q.get('preset');
+usePreset($('preset').value);
+for (const [k, v] of q) if (k !== 'preset' && $(k)) $(k)[$(k).type === 'checkbox' ? 'checked' : 'value'] = $(k).type === 'checkbox' ? v !== '0' : v;
+rebuild();
+resize();
+console.assert(Math.abs(slice(EYE_Y)[0] - 0.79) < 1e-9, 'the surface passes through its slices');
+console.assert(slice(P.chinY - 1e-9)[0] === 0, 'nothing below the chin');
+console.log('ready');
+</script>
+</body>
+</html>
