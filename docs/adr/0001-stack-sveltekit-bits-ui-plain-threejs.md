@@ -8,6 +8,7 @@ The revamp is a SvelteKit (latest) app with Svelte 5 runes, built by adapter-sta
 - Bits UI covers Tabs, Popover, Command in Dialog and Toolbar. Ranges, radios and selects are native. The mobile bottom sheet and the light dial are built by hand (Bits UI has no drawer).
 - State is Svelte 5 runes in `.svelte.ts` classes, shared through context, never a module singleton. No `svelte/store`, no state library. The guide and lesson step live in the URL path; the learner's settings live in localStorage under a versioned key per guide, synced across tabs by the `storage` event; hover and selection live in component memory. Settings saved by the old pages are not read.
 - The layout is the official `sv create` scaffold (TypeScript), with `src/lib/components`, `src/lib/stage`, `src/lib/guides/<guide>`, `src/lib/state` and `src/lib/styles`.
+- `#lib` (the `package.json` subpath import) is the only import alias. SvelteKit 3 removed `$lib`; do not re-add it through the deprecated `alias` option.
 - The revamp is tested locally only and replaces the old site in one go, once every guide is rebuilt. Unknown URLs redirect to home.
 
 ## When to reopen

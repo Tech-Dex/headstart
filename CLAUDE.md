@@ -12,6 +12,7 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 - Confirm wording before anything public (issues, posts).
 - Conventional Commits. Use the repo's local git identity (noreply), not a global personal email.
 - Before adding or updating any tool or dependency, check its latest version (`npm view <pkg> version`, nodejs.org for Node) and use the latest stable release. Node is the latest LTS.
+- Comments in code and config: minimum to none. Write one only when the code cannot show why. No comments that restate the code.
 - Prefer mattpocock skills for every step they cover. Drop other workflow skills when they overlap.
 - When the next step is a user-invoked skill (`/to-spec`, `/to-tickets`, `/implement`, `/implement-spec`), say so and give the exact command; do not do its work inline.
 - Before asking the user to accept a ticket, post a Done report as [docs/definition-of-done.md](docs/definition-of-done.md) describes. Only the user sets a ticket to `resolved`.
