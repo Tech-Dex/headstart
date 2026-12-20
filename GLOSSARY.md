@@ -16,7 +16,7 @@ _Avoid_: sidebar, panel
 One of the fixed families of guides (forms, colour, face, body, beyond); each owns one pastel.
 
 **Claim**:
-A statement in a lesson that a drawn line is parallel to another line, or a number given in a caption. Every Claim must be true in the 3D form and drawn on the Stage.
+A statement in a lesson that a drawn line is parallel to another line, or a number given in a caption. Every Claim must be true in the 3D form and drawn on the Stage. Only straight lines can be parallel. A curve (the brow ellipse, the centre line) is never called parallel; on the head the true parallels are the symmetry pairs (brow, eye, nose base, mouth, jaw corners, ear axis), each perpendicular to the middle plane.
 _Avoid_: assertion, note
 
 **Done report**:
