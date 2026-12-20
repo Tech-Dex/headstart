@@ -42,3 +42,31 @@ _Avoid_: assertion, note
 **Done report**:
 The evidence an agent posts on a ticket before asking the user to accept it: check results, step screenshots, and a caption table.
 _Avoid_: proof of work, summary
+
+**Middle plane**:
+The plane that cuts the head into its left and right halves.
+_Avoid_: midline plane, sagittal plane
+
+**Centre line**:
+The curve where the middle plane meets the surface of the head. It runs down the middle of the face.
+_Avoid_: middle line, midline
+
+**Brow line**:
+The ellipse around the ball through the face point, square to the middle plane. The brow sits on it.
+_Avoid_: middle line, equator
+
+**Face point**:
+The one point on the ball where the learner decides the face looks. The centre line and the brow line cross there.
+_Avoid_: aim point
+
+**Head axes**:
+The three straight lines through the ball centre: the ear axis (left-right), the up-down axis and the front-back axis. Each is the Reference line of one Parallel family.
+_Avoid_: ear line, vertical axis
+
+**Parallel family**:
+A set of straight lines that are parallel in 3D. In perspective they converge to one vanishing point.
+_Avoid_: group, set
+
+**Reference line**:
+The one line of a Parallel family drawn through the form, against which every member is called parallel.
+_Avoid_: guide line, master line

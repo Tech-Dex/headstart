@@ -22,6 +22,7 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 - **Claim a line is parallel, converging or in a vanishing point only when it truly is.** Say what each drawn line is parallel to. Check every new caption against the drawing.
 - Read real tutorials (Drawabox, Proko and others) before building a guide for a new topic. Each page lists its sources.
 - Give every number in a caption a drawn reference (bar, bracket, labelled line).
+- A lesson step never sets the angle, lens, size or any learner setting. It draws on the head the learner set up, including settings added later, and its caption numbers come from that head.
 
 ## Legacy code
 
