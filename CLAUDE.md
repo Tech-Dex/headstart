@@ -11,6 +11,7 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 - The agent may run git commands (commit, push) on its own, except to `master`, which publishes the site: ask first.
 - Confirm wording before anything public (issues, posts).
 - Conventional Commits. Use the repo's local git identity (noreply), not a global personal email.
+- Before adding or updating any tool or dependency, check its latest version (`npm view <pkg> version`, nodejs.org for Node) and use the latest stable release. Node is the latest LTS.
 - Prefer mattpocock skills for every step they cover. Drop other workflow skills when they overlap.
 - When the next step is a user-invoked skill (`/to-spec`, `/to-tickets`, `/implement`, `/implement-spec`), say so and give the exact command; do not do its work inline.
 - End every session with a restart block: what is saved and pushed (`.work/` included) and what is not, then the exact commands to run next (`git -C .work pull`, `/clear`, the skill and its argument), so a fresh context loses nothing.
