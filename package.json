@@ -17,10 +17,12 @@
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
 		"test:unit": "vitest",
-		"test": "pnpm run test:unit --run"
+		"test": "pnpm run test:unit --run",
+		"check:all": "prettier --check . && eslint . && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && vitest run && vite build && node scripts/size-report.ts && playwright test"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
+		"@playwright/test": "^1.66.0",
 		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.5.2",
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",

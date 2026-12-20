@@ -1,0 +1,43 @@
+import { readdirSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+
+const pages = readdirSync('.svelte-kit/output/prerendered/pages', {
+	recursive: true,
+	encoding: 'utf8'
+})
+	.filter((file) => file.endsWith('.html'))
+	.map(
+		(file) =>
+			'/' +
+			file
+				.replaceAll('\\', '/')
+				.replace(/(^|\/)index\.html$/, '$1')
+				.replace(/\.html$/, '')
+	);
+
+test('the build prerenders at least one page', () => {
+	expect(pages).toContain('/');
+});
+
+for (const path of pages) {
+	test(`page ${path} loads without errors`, async ({ page }, testInfo) => {
+		const errors: string[] = [];
+		page.on('console', (message) => {
+			if (message.type() === 'error') errors.push(message.text());
+		});
+		page.on('pageerror', (error) => errors.push(error.message));
+
+		const response = await page.goto(path, { waitUntil: 'networkidle' });
+		expect(response?.ok()).toBe(true);
+		await page.screenshot({ path: testInfo.outputPath('page.png'), fullPage: true });
+		expect(errors).toEqual([]);
+	});
+}
+
+test('headless Chromium can create a WebGL context', async ({ page }) => {
+	await page.goto('/');
+	const hasWebGL = await page.evaluate(
+		() => document.createElement('canvas').getContext('webgl2') !== null
+	);
+	expect(hasWebGL).toBe(true);
+});
