@@ -4,7 +4,7 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 
 - Repo: `Tech-Dex/headstart`, MIT. Live site: GitHub Pages. **A push to `master` publishes the site.**
 - The README says a drawing beginner made this with AI help and asks professionals to open issues. Keep captions honest: a wrong line teaches the wrong thing.
-- Refactor work happens on branch `revamp`. The live pages keep working until each replacement is approved.
+- Refactor work happens on branch `revamp`. `master` and the live site stay untouched until `revamp` rebuilds every guide; it then ships as one drop-in replacement. Until then `revamp` runs and is tested locally only.
 
 ## Working rules
 
@@ -25,6 +25,8 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 ## Legacy code
 
 Before reading or changing any current page or shared script, read [docs/legacy.md](docs/legacy.md): file layout, per-page maths, guide conventions, past mistakes, screenshot testing. Porting a page counts.
+
+Legacy code is on `master`; read it in the `.legacy/` worktree (`git worktree add .legacy master`), never copy it into `revamp`.
 
 ## Refactor state
 
