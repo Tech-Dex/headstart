@@ -14,3 +14,7 @@ _Avoid_: sidebar, panel
 
 **Guide group**:
 One of the fixed families of guides (forms, colour, face, body, beyond); each owns one pastel.
+
+**Claim**:
+A statement in a lesson that a drawn line is parallel to another line, or a number given in a caption. Every Claim must be true in the 3D form and drawn on the Stage.
+_Avoid_: assertion, note
