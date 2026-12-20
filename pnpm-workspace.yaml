@@ -1,0 +1,2 @@
+# Wait 7 days before installing a newly published version.
+minimumReleaseAge: 10080
