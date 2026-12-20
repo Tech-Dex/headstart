@@ -21,7 +21,7 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm check:all
       - uses: actions/upload-artifact@v7.0.2
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           name: playwright-output
           path: test-results/

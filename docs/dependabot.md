@@ -1,8 +1,4 @@
-# CI and Dependabot
-
-## CI
-
-`.github/workflows/ci.yml` runs on every push and pull request. It installs with `--frozen-lockfile`, installs Playwright Chromium, runs `pnpm check:all` and uploads `test-results/` as the `playwright-output` artifact, also when a step fails. It deploys nothing and has only `contents: read`.
+# Dependabot
 
 ## Dependabot reads its config from the default branch
 
