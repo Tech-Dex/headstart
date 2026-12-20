@@ -14,37 +14,44 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 - Before adding or updating any tool or dependency, check its latest version (`npm view <pkg> version`, nodejs.org for Node) and use the latest stable release. Node is the latest LTS.
 - Prefer mattpocock skills for every step they cover. Drop other workflow skills when they overlap.
 - When the next step is a user-invoked skill (`/to-spec`, `/to-tickets`, `/implement`, `/implement-spec`), say so and give the exact command; do not do its work inline.
+- Before asking the user to accept a ticket, post a Done report as [docs/definition-of-done.md](docs/definition-of-done.md) describes. Only the user sets a ticket to `resolved`.
+- Every correction from the user becomes a rule in a repo file (this file, `GLOSSARY.md`, `docs/adr/` or a `docs/` topic file), never only in agent memory. Show the exact line and ask before writing it.
 - End every session with a restart block: what is saved and pushed (`.work/` included) and what is not, then the exact commands to run next (`git -C .work pull`, `/clear`, the skill and its argument), so a fresh context loses nothing.
 
-## Drawing rules (old pages and new code)
+## Drawing rules
 
-- Every lesson that builds a form teaches the **middle plane and centre line first** and keeps them visible, as the organic worm lesson does. Check each new or changed lesson's step list.
-- **Claim a line is parallel, converging or in a vanishing point only when it truly is.** Say what each drawn line is parallel to. Check every new caption against the drawing.
-- Read real tutorials (Drawabox, Proko and others) before building a guide for a new topic. Each page lists its sources.
+- Every Lesson that builds a form teaches the **Middle plane and Centre line first** and keeps them visible. Check each new or changed Lesson's Step list.
+- **Make a Claim (parallel, converging, vanishing point) only when it is true in the 3D form.** Say what each drawn line is parallel to.
+- Only straight lines can be parallel. Never call a curve (the Brow line, the Centre line) parallel.
+- The Claim test checks parallels and caption numbers in the lesson data. No test reads caption text: check it against the drawing by hand, in the Done report's caption table.
 - Give every number in a caption a drawn reference (bar, bracket, labelled line).
-- A lesson step never sets the angle, lens, size or any learner setting. It draws on the head the learner set up, including settings added later, and its caption numbers come from that head.
+- A Step never sets the angle, lens, size or any learner setting. It draws on the form the learner set up, including settings added later, and its caption numbers come from that form.
+- Read real tutorials (Drawabox, Proko and others) before building a Guide for a new topic. Each Guide lists its sources.
+
+## Revamp
+
+- The stack is fixed by [docs/adr/0001-stack-sveltekit-bits-ui-plain-threejs.md](docs/adr/0001-stack-sveltekit-bits-ui-plain-threejs.md).
+- Every revamp decision lives on the wayfinder map, `.scratch/headstart-revamp/map.md`, and its tickets.
+- `.planning/` is a read-only archive of earlier work. A phase that needs something from it promotes it into `docs/` and links it.
 
 ## Legacy code
 
-Before reading or changing any current page or shared script, read [docs/legacy.md](docs/legacy.md): file layout, per-page maths, guide conventions, past mistakes, screenshot testing. Porting a page counts.
+Before reading or porting any legacy page or shared script, read [docs/legacy.md](docs/legacy.md): file layout, per-page maths, guide conventions, past mistakes, screenshot testing.
 
 Legacy code is on `master`; read it in the `.legacy/` worktree (`git worktree add .legacy master`), never copy it into `revamp`.
-
-## Refactor state
-
-Every stack and phase decision is **open**, including SvelteKit, Three.js and Bits UI. The earlier plan and the Three.js spike results in `.planning/2026-12-11-headstart-revamp/` (spike code in `spikes/` there and on branch `experimental-threejs`) are evidence to weigh. The wayfinder map decides.
 
 ## How work is split
 
 | What | Skill | Lives in |
 |---|---|---|
 | Deciding: the map and its decision tickets | `wayfinder` | `.scratch/<effort>/` |
-| Doing: one multi-step task or ticket session | `planning-with-files` | `.planning/<date>-<slug>/` |
+| Building: one phase | `/to-spec`, `/to-tickets`, then `/clear` + `/implement` per ticket (`/implement-spec` when tickets run in parallel), on branch `revamp-<phase>` | `.scratch/<phase>/` |
 | Terms and lasting decisions | `domain-modeling` | `GLOSSARY.md`, `docs/adr/` |
 
-- A decision has one home: its wayfinder ticket. Planning files link to the ticket.
-- `.planning/` holds several plans. Set `PLAN_ID=<slug>` before resuming one.
-- `.planning/` and `.scratch/` are local and gitignored. Keep them uncommitted.
+- A decision has one home: its wayfinder ticket. A phase spec links to those tickets; it does not copy them.
+- Session notes go under `## Comments` in the ticket file. Progress is commits plus the ticket's `Status:` line.
+- Facts and pitfalls go in topic files under `docs/`, in the session that finds them.
+- `.scratch/` and `.planning/` are junctions into `.work/`, the private repo `Tech-Dex/headstart-work`. Never commit them to this repo.
 
 ## Agent skills
 
