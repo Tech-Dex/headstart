@@ -1,0 +1,35 @@
+# Definition of done
+
+An agent never calls a ticket done on its own. It posts a **Done report** (see `GLOSSARY.md`) and stops. The user accepts or rejects.
+
+## Evidence
+
+Collect the evidence that fits the change:
+
+| Change | Evidence |
+|---|---|
+| No UI or lesson change (docs, config, pure maths) | A |
+| UI change without lesson content | A + B |
+| Lesson change (steps, lines, captions) | A + B + C |
+
+- **A. Checks.** A full `pnpm check:all` run that passes. Quote its last lines. It covers format, lint, svelte-check, Vitest (with the Claim test), build and the Playwright smoke run. Playwright already fails on console errors, and the Claim test already checks 3D parallels, so neither needs a separate check.
+- **B. Screenshots.** For every lesson step the change touches, the Playwright screenshots at 1280x800 and 390x844. Open and view each one yourself before you write the report. Write one sentence per step on what it shows. A passing test does not prove that the drawing teaches the right thing.
+- **C. Caption table.** One row per caption added or changed: the caption text, the Claim it makes (what the line is parallel to, or the number and its drawn reference), and the screenshot that shows it. No test can check that the caption text matches the line data.
+
+## The Done report
+
+Post it under `## Comments` in the ticket file. It holds:
+
+- the commit SHA;
+- each command run and its result;
+- every step that failed or was skipped, stated plainly with its output;
+- screenshot paths (Playwright's output folder, gitignored, never committed; CI uploads them as an artifact when the branch is pushed);
+- for B, the local `pnpm preview` URL of each changed step, so the user can open the live Stage and rotate it;
+- for C, the caption table.
+
+## Acceptance
+
+- Do not set `Status: resolved` yourself. Set it only after the user accepts.
+- If the user rejects, turn the correction into a rule in a repo file (`CLAUDE.md`, `GLOSSARY.md` or `docs/adr/`). Show the exact line and ask before you write it. The ticket stays open.
+
+Decided in the wayfinder ticket "AI proof of work" (private tracker), 2026-12-20.

@@ -18,3 +18,7 @@ One of the fixed families of guides (forms, colour, face, body, beyond); each ow
 **Claim**:
 A statement in a lesson that a drawn line is parallel to another line, or a number given in a caption. Every Claim must be true in the 3D form and drawn on the Stage.
 _Avoid_: assertion, note
+
+**Done report**:
+The evidence an agent posts on a ticket before asking the user to accept it: check results, step screenshots, and a caption table.
+_Avoid_: proof of work, summary
