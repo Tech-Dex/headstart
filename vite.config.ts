@@ -10,7 +10,14 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter()
+			adapter: adapter({ fallback: '404.html' }),
+			prerender: {
+				// With no ready Guide, entries() is empty and the guide route is never seen.
+				handleUnseenRoutes: ({ routes, message }) => {
+					if (routes.some((route) => route !== '/[guide]/[...rest]')) throw new Error(message);
+				}
+			},
+			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}` }
 		})
 	],
 	test: {

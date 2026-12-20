@@ -1,0 +1,153 @@
+export type GroupId = 'forms' | 'colour' | 'face' | 'body' | 'beyond';
+
+export interface Group {
+	id: GroupId;
+	title: string;
+	pastel: `--tint-${GroupId}`;
+}
+
+export interface Guide {
+	id: string;
+	group: GroupId;
+	title: string;
+	blurb: string;
+	status: 'ready' | 'soon';
+}
+
+export const GROUPS: readonly Group[] = [
+	{ id: 'forms', title: 'Forms', pastel: '--tint-forms' },
+	{ id: 'colour', title: 'Light and colour', pastel: '--tint-colour' },
+	{ id: 'face', title: 'Face', pastel: '--tint-face' },
+	{ id: 'body', title: 'Body', pastel: '--tint-body' },
+	{ id: 'beyond', title: 'Beyond', pastel: '--tint-beyond' }
+];
+
+export const GUIDES: readonly Guide[] = [
+	{
+		id: 'perspective',
+		group: 'forms',
+		title: 'Perspective',
+		blurb: 'Vanishing points, turned and tilted boxes, spacing',
+		status: 'soon'
+	},
+	{
+		id: 'organic-forms',
+		group: 'forms',
+		title: 'Organic forms',
+		blurb: 'Contour lines, worms, leaves, flowers, mushrooms',
+		status: 'soon'
+	},
+	{
+		id: 'clothing-folds',
+		group: 'forms',
+		title: 'Clothing folds',
+		blurb: 'Pipe, drop, diaper, zigzag, spiral and half-lock folds',
+		status: 'soon'
+	},
+	{
+		id: 'hair',
+		group: 'forms',
+		title: 'Hair',
+		blurb: 'Ribbons, locks, hairline and flow, big shapes',
+		status: 'soon'
+	},
+	{
+		id: 'light-and-shadow',
+		group: 'colour',
+		title: 'Light and shadow',
+		blurb: 'Sphere, box and cylinder',
+		status: 'soon'
+	},
+	{
+		id: 'colour',
+		group: 'colour',
+		title: 'Colour',
+		blurb: 'Hue, saturation, value, warm light and cool shadow, limited palettes',
+		status: 'soon'
+	},
+	{
+		id: 'composition',
+		group: 'colour',
+		title: 'Composition',
+		blurb: 'Thumbnails, focal point, value groups, leading lines',
+		status: 'soon'
+	},
+	{
+		id: 'head',
+		group: 'face',
+		title: 'Head',
+		blurb: 'Construct the head step by step',
+		status: 'soon'
+	},
+	{
+		id: 'eyes',
+		group: 'face',
+		title: 'Eyes',
+		blurb: 'Build an eye step by step: ball, lids, lashes',
+		status: 'soon'
+	},
+	{
+		id: 'nose',
+		group: 'face',
+		title: 'Nose',
+		blurb: 'Block form, ball and wings, how it changes with the head angle',
+		status: 'soon'
+	},
+	{
+		id: 'ears',
+		group: 'face',
+		title: 'Ears',
+		blurb: 'Placement, rim, inner ridge and bowl, step by step',
+		status: 'soon'
+	},
+	{
+		id: 'mouth',
+		group: 'face',
+		title: 'Mouth',
+		blurb: 'Lips on the tooth cylinder, expressions, step by step',
+		status: 'soon'
+	},
+	{
+		id: 'torso',
+		group: 'body',
+		title: 'Torso',
+		blurb: 'Neck, shoulders and perspective',
+		status: 'soon'
+	},
+	{
+		id: 'body',
+		group: 'body',
+		title: 'Body',
+		blurb: 'Poses, muscles and gesture practice',
+		status: 'soon'
+	},
+	{ id: 'hand', group: 'body', title: 'Hand', blurb: 'Poses and finger controls', status: 'soon' },
+	{ id: 'foot', group: 'body', title: 'Foot', blurb: 'Wedge, arch and toes', status: 'soon' },
+	{
+		id: 'animals',
+		group: 'beyond',
+		title: 'Animals',
+		blurb: 'Cartoon animals from a ball, a snout, ears and a body',
+		status: 'soon'
+	},
+	{
+		id: 'items',
+		group: 'beyond',
+		title: 'Items',
+		blurb: 'Swords, chests and other things',
+		status: 'soon'
+	}
+];
+
+export const readyGuides = (list: readonly Guide[] = GUIDES) =>
+	list.filter((guide) => guide.status === 'ready');
+
+export const guidesInGroup = (group: GroupId, list: readonly Guide[] = GUIDES) =>
+	list.filter((guide) => guide.group === group);
+
+export function neighbours(id: string, list: readonly Guide[] = GUIDES) {
+	const ready = readyGuides(list);
+	const index = ready.findIndex((guide) => guide.id === id);
+	if (index === -1) return { previous: undefined, next: undefined };
+	return { previous: ready[index - 1], next: ready[index + 1] };
+}
