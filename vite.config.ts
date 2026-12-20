@@ -12,7 +12,7 @@ export default defineConfig({
 			},
 			adapter: adapter({ fallback: '404.html' }),
 			prerender: {
-				// With no ready Guide, entries() is empty and the guide route is never seen.
+				// shortcut: lets /[guide]/[...rest] go unseen while no Guide is ready; drop when the head phase ships head.
 				handleUnseenRoutes: ({ routes, message }) => {
 					if (routes.some((route) => route !== '/[guide]/[...rest]')) throw new Error(message);
 				}
