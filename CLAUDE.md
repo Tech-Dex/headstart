@@ -17,6 +17,9 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 - Before asking the user to accept a ticket, post a Done report as [docs/definition-of-done.md](docs/definition-of-done.md) describes. Only the user sets a ticket to `resolved`.
 - Every correction from the user becomes a rule in a repo file (this file, `GLOSSARY.md`, `docs/adr/` or a `docs/` topic file), never only in agent memory. Show the exact line and ask before writing it.
 - End every session with a restart block: what is saved and pushed (`.work/` included) and what is not, then the exact commands to run next (`git -C .work pull`, `/clear`, the skill and its argument), so a fresh context loses nothing.
+- Commit and push (code and `.work`) after each finished step of a ticket, and keep the ticket's `## Comments` current, so a session can stop at any point and resume with `/clear` and the same command.
+- Build tickets run one at a time with `/implement`. Propose `/implement-spec` only when tickets can run in parallel; the user decides.
+- Write `mattpocock-skills:code-review` in full: bare `/code-review` starts the built-in reviewer.
 
 ## Drawing rules
 
@@ -52,6 +55,13 @@ Legacy code is on `master`; read it in the `.legacy/` worktree (`git worktree ad
 - Session notes go under `## Comments` in the ticket file. Progress is commits plus the ticket's `Status:` line.
 - Facts and pitfalls go in topic files under `docs/`, in the session that finds them.
 - `.scratch/` and `.planning/` are junctions into `.work/`, the private repo `Tech-Dex/headstart-work`. Never commit them to this repo.
+
+## Agent roles
+
+- Implementer: `/implement` (calls `tdd`, then `mattpocock-skills:code-review`). Researcher: the `research` skill as a subagent. Planning: the user with `wayfinder`, `/to-spec`, `/to-tickets`.
+- `drawing-reviewer` (`.claude/agents/`, read-only): checks every Claim and caption number of a changed Lesson against the drawing and drafts the Done report's caption table. It never fixes.
+- Code rules live in `docs/code-design.md`, visual rules in `docs/design.md`. The Standards review reads both. All three files are written in the scaffold phase.
+- Plugins: `.claude/settings.json` enables mattpocock skills and turns off superpowers and planning-with-files.
 
 ## Agent skills
 

@@ -1,0 +1,7 @@
+{
+  "enabledPlugins": {
+    "mattpocock-skills@claude-plugins-official": true,
+    "superpowers@anthropic-plugin-directory": false,
+    "planning-with-files@planning-with-files": false
+  }
+}
