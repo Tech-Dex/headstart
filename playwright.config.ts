@@ -11,11 +11,11 @@ export default defineConfig({
 	use: { baseURL: 'http://localhost:4173' },
 	projects: [
 		{
-			name: 'desktop',
+			name: 'wide',
 			use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } }
 		},
 		{
-			name: 'mobile',
+			name: 'narrow',
 			use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } }
 		}
 	]

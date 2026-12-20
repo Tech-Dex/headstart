@@ -18,7 +18,7 @@
 		"format": "prettier --write .",
 		"test:unit": "vitest",
 		"test": "pnpm run test:unit --run",
-		"check:all": "prettier --check . && eslint . && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && vitest run && vite build && node scripts/size-report.ts && playwright test"
+		"check:all": "pnpm lint && pnpm check --fail-on-warnings && pnpm test && pnpm build && node scripts/size-report.ts && playwright test"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",

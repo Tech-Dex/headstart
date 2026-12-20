@@ -34,10 +34,10 @@ for (const path of pages) {
 	});
 }
 
-test('headless Chromium can create a WebGL context', async ({ page }) => {
+test('headless Chromium can create a WebGL2 context', async ({ page }) => {
 	await page.goto('/');
-	const hasWebGL = await page.evaluate(
+	const hasWebGL2 = await page.evaluate(
 		() => document.createElement('canvas').getContext('webgl2') !== null
 	);
-	expect(hasWebGL).toBe(true);
+	expect(hasWebGL2).toBe(true);
 });
