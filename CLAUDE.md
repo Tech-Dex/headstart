@@ -6,6 +6,12 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 - The README says a drawing beginner made this with AI help and asks professionals to open issues. Keep captions honest: a wrong line teaches the wrong thing.
 - Refactor work happens on branch `revamp`. `master` and the live site stay untouched until `revamp` rebuilds every guide; it then ships as one drop-in replacement. Until then `revamp` runs and is tested locally only.
 
+## Commands
+
+- `pnpm dev`: dev server with hot reload.
+- `pnpm preview`: serve the production build (run `pnpm build` first).
+- `pnpm check:all`: format, lint, svelte-check, unit tests, build, size report, Playwright smoke run. Stops at the first failure. Run it before every Done report.
+
 ## Working rules
 
 - The agent may run git commands (commit, push) on its own, except to `master`, which publishes the site: ask first.
