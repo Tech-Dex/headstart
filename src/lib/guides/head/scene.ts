@@ -22,7 +22,7 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import type { Show, View } from '#lib/guides/lesson.ts';
 import { headField, normal } from './field.ts';
 import type { Mesh as Built } from './mesher.ts';
-import { eyeDistance, FIT, type Camera, type Pose } from './projection.ts';
+import { eyeDistance, flatScale, type Camera, type Pose } from './projection.ts';
 
 const WIDTH: Record<Show, number> = { bold: 3.5, normal: 2, faint: 1.25 };
 const OPACITY: Record<Show, number> = { bold: 1, normal: 1, faint: 0.45 };
@@ -172,8 +172,8 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 	function makeCamera(camera: Camera, zoom: number) {
 		const aspect = size.width / size.height;
 		if (camera.kind === 'orthographic') {
-			const half = FIT / zoom;
-			const [x, y] = aspect >= 1 ? [half * aspect, half] : [half, half / aspect];
+			const scale = flatScale(size, zoom);
+			const [x, y] = [size.width / 2 / scale, size.height / 2 / scale];
 			const flat = new OrthographicCamera(-x, x, y, -y, 0.1, 20);
 			flat.position.set(0, 0, 10);
 			return flat;

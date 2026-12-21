@@ -13,7 +13,7 @@ export type PaperLines = {
 	level: readonly [ScreenPoint, ScreenPoint];
 };
 
-export const FIT = 1.35;
+const FIT = 1.35;
 
 const FAR = 2.5;
 
@@ -33,7 +33,7 @@ const fitAngle = (fov: number, { width, height }: StageSize) =>
 export const eyeDistance = (fov: number, size: StageSize, zoom: number) =>
 	FIT / Math.sin(fitAngle(fov, size) / 2) / zoom;
 
-const flatScale = (size: StageSize, zoom: number) =>
+export const flatScale = (size: StageSize, zoom: number) =>
 	(Math.min(size.width, size.height) / 2 / FIT) * zoom;
 
 const focal = (fov: number, size: StageSize) => size.height / 2 / Math.tan(rad(fov) / 2);
@@ -78,7 +78,7 @@ export function browEnds(
 	const reach = Math.sqrt(R ** 2 - depth ** 2);
 	const offset = (-nz * depth) / across;
 	const half = Math.sqrt(reach ** 2 - offset ** 2);
-	// NaN when the brow plane faces the eye (up ±90): no crossing either
+	// NaN also when the brow line lies wholly inside the outline: no crossing
 	if (!(half >= 0)) return undefined;
 	const [ux, uy] = [nx / across, ny / across];
 	const end = (side: number): Vec3 => [
