@@ -2,8 +2,11 @@
 	import { resolve } from '$app/paths';
 	import { GROUPS, GUIDES, guidesInGroup, type Guide } from '#lib/guides/index.ts';
 
-	let { guides = GUIDES, onchoose }: { guides?: readonly Guide[]; onchoose?: () => void } =
-		$props();
+	let {
+		guides = GUIDES,
+		forced,
+		onchoose
+	}: { guides?: readonly Guide[]; forced?: 'hover' | 'focus'; onchoose?: () => void } = $props();
 </script>
 
 <nav aria-label="Guides">
@@ -16,6 +19,7 @@
 						{#if guide.status === 'ready'}
 							<a
 								href="{resolve('/[guide]/[...rest]', { guide: guide.id, rest: '' })}/"
+								class={forced && `is-${forced}`}
 								onclick={onchoose}
 							>
 								{guide.title}<span class="small">{guide.blurb}</span>
@@ -71,7 +75,7 @@
 		text-decoration: none;
 	}
 
-	a:hover {
+	a:is(:hover, .is-hover) {
 		background: var(--sunk);
 	}
 

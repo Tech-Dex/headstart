@@ -5,7 +5,7 @@
 	import Button from './Button.svelte';
 	import GuideMenu from './GuideMenu.svelte';
 
-	let { crumb }: { crumb?: string } = $props();
+	let { crumb, forced }: { crumb?: string; forced?: 'hover' | 'focus' } = $props();
 
 	const pageNames: Record<string, string> = { '/': 'Home', '/learn': 'Learn' };
 	const theme = getTheme();
@@ -21,14 +21,14 @@
 	<span class="spacer"></span>
 	<GuideMenu />
 	<a
-		class="link"
+		class={['link', forced && `is-${forced}`]}
 		href="{resolve('/learn')}/"
 		aria-current={page.route.id === '/learn' ? 'page' : undefined}
 	>
 		Learn
 	</a>
 	<!-- shortcut: no /resources route until the head phase; use resolve('/resources') then. -->
-	<a class="link" href="{resolve('/')}resources/">Resources</a>
+	<a class={['link', forced && `is-${forced}`]} href="{resolve('/')}resources/">Resources</a>
 	<Button
 		variant="quiet"
 		icon
@@ -81,7 +81,7 @@
 		border-radius: var(--radius-sm);
 	}
 
-	.link:hover {
+	.link:is(:hover, .is-hover) {
 		background: var(--sunk);
 		border-color: var(--rule);
 	}

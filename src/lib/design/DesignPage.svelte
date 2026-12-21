@@ -120,6 +120,10 @@
 		<Header crumb="Home" />
 		<p class="small muted">On Learn</p>
 		<Header crumb="Learn" />
+		<p class="small muted">Links hover</p>
+		<Header crumb="Home" forced="hover" />
+		<p class="small muted">Links focus</p>
+		<Header crumb="Home" forced="focus" />
 	</div>
 {/snippet}
 
@@ -134,6 +138,10 @@
 		<GuideList />
 		<p class="small muted">Open: Head ready (sample)</p>
 		<GuideList guides={withReady} />
+		<p class="small muted">Ready row hover</p>
+		<GuideList guides={withReady} forced="hover" />
+		<p class="small muted">Ready row focus</p>
+		<GuideList guides={withReady} forced="focus" />
 	</div>
 {/snippet}
 
