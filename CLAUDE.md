@@ -27,6 +27,7 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 - Commit and push (code and `.work`) after each finished step of a ticket, and keep the ticket's `## Comments` current, so a session can stop at any point and resume with `/clear` and the same command.
 - Build tickets run one at a time with `/implement`. Propose `/implement-spec` only when tickets can run in parallel; the user decides.
 - Write `mattpocock-skills:code-review` in full: bare `/code-review` starts the built-in reviewer.
+- Merge a finished phase branch into `revamp` with `git merge --squash`, as one Conventional Commit for the phase. The phase branch keeps the step-by-step history.
 
 ## Drawing rules
 
