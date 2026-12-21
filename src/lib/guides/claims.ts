@@ -47,7 +47,7 @@ export function claimErrors(lesson: ResolvedLesson): string[] {
 		const family = lesson.families.find((f) => f.id === familyId);
 		const reference = lesson.lines.find((l) => l.id === family?.reference);
 		if (reference?.kind !== 'straight') {
-			at(`"${line.id}" has family "${familyId}" with no Reference line`);
+			at(`"${line.id}" has family "${familyId}" with no straight Reference line`);
 			continue;
 		}
 		const angle = angleBetween(direction(line.points), direction(reference.points));

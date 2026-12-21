@@ -106,6 +106,7 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 	}
 
 	// shortcut: every line shows at once; draw a Step's new lines in (docs/design.md, States) with the new head opening.
+	// shortcut: paper lines, the chord ticks and M's halo are not drawn; head ticket 07 draws them.
 	function setLines(view: View) {
 		clearLines();
 		for (const line of view.lines) {

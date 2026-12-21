@@ -47,6 +47,7 @@ export interface StepData {
 	caption: string;
 	onPaper: string;
 	show: ShowMap;
+	// shortcut: no Stage reads drawIn or lensNote yet; head tickets 08 and 10 wire them in.
 	drawIn: readonly string[];
 	lensNote?: string;
 	form: string;
