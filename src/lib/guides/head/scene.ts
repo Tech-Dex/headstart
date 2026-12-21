@@ -55,10 +55,10 @@ const END_DOTS: Readonly<Record<string, Vec3>> = {
 };
 
 const ELLIPSE_AXES: Readonly<
-	Record<string, { axis: Vec3; which: 'major' | 'minor'; tagAt: number }>
+	Record<string, { axis: Vec3; which: 'major' | 'minor'; tagAt: number | 'top' }>
 > = {
 	'brow-major': { axis: [0, 1, 0], which: 'major', tagAt: 0.55 },
-	'brow-minor': { axis: [0, 1, 0], which: 'minor', tagAt: 0.5 },
+	'brow-minor': { axis: [0, 1, 0], which: 'minor', tagAt: 'top' },
 	'centre-major': { axis: [1, 0, 0], which: 'major', tagAt: 0.38 },
 	'centre-minor': { axis: [1, 0, 0], which: 'minor', tagAt: 0.5 }
 };
@@ -345,9 +345,10 @@ export function createStage(
 				if (!ends) return;
 				onSegment(made, ends);
 				const [a, b] = ends;
+				const along = ellipse.tagAt === 'top' ? Number(b[1] < a[1]) : ellipse.tagAt;
 				tag.hidden = !revealed || Math.hypot(b[0] - a[0], b[1] - a[1]) < MIN_TAGGED_PX;
-				tag.style.left = `${a[0] + ellipse.tagAt * (b[0] - a[0])}px`;
-				tag.style.top = `${a[1] + ellipse.tagAt * (b[1] - a[1])}px`;
+				tag.style.left = `${a[0] + along * (b[0] - a[0])}px`;
+				tag.style.top = `${a[1] + along * (b[1] - a[1])}px`;
 			});
 			return;
 		}
