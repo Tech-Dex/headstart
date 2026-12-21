@@ -22,9 +22,8 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import type { Show, View } from '#lib/guides/lesson.ts';
 import { headField, normal } from './field.ts';
 import type { Mesh as Built } from './mesher.ts';
-import type { Camera, Pose } from './projection.ts';
+import { eyeDistance, FIT, type Camera, type Pose } from './projection.ts';
 
-const FIT = 1.35;
 const WIDTH: Record<Show, number> = { bold: 3.5, normal: 2, faint: 1.25 };
 const OPACITY: Record<Show, number> = { bold: 1, normal: 1, faint: 0.45 };
 const PLANE_OPACITY: Record<Show, number> = { bold: 0.25, normal: 0.18, faint: 0.1 };
@@ -179,9 +178,7 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 			flat.position.set(0, 0, 10);
 			return flat;
 		}
-		const fit =
-			aspect >= 1 ? rad(camera.fov) : 2 * Math.atan(Math.tan(rad(camera.fov) / 2) * aspect);
-		const distance = FIT / Math.sin(fit / 2) / zoom;
+		const distance = eyeDistance(camera.fov, size, zoom);
 		const lens = new PerspectiveCamera(
 			camera.fov,
 			aspect,

@@ -1,3 +1,4 @@
+import { BALL_RADIUS as R } from '#lib/guides/head/field.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
 export type Pose = { yaw: number; up: number; roll: number };
@@ -5,6 +6,14 @@ export type Camera = { kind: 'orthographic' } | { kind: 'perspective'; fov: numb
 export type StageSize = { width: number; height: number };
 export type Readout =
 	{ kind: 'parallel-on-screen' } | { kind: 'vanishing'; at: readonly [number, number] };
+export type ScreenPoint = readonly [number, number];
+export type PaperLines = {
+	circle: { centre: ScreenPoint; radius: number };
+	upright: readonly [ScreenPoint, ScreenPoint];
+	level: readonly [ScreenPoint, ScreenPoint];
+};
+
+export const FIT = 1.35;
 
 const FAR = 2.5;
 
@@ -18,11 +27,73 @@ function turn([x, y, z]: Vec3, { yaw, up, roll }: Pose): Vec3 {
 	return [x, y, z];
 }
 
+const fitAngle = (fov: number, { width, height }: StageSize) =>
+	width >= height ? rad(fov) : 2 * Math.atan((Math.tan(rad(fov) / 2) * width) / height);
+
+export const eyeDistance = (fov: number, size: StageSize, zoom: number) =>
+	FIT / Math.sin(fitAngle(fov, size) / 2) / zoom;
+
+const flatScale = (size: StageSize, zoom: number) =>
+	(Math.min(size.width, size.height) / 2 / FIT) * zoom;
+
+const focal = (fov: number, size: StageSize) => size.height / 2 / Math.tan(rad(fov) / 2);
+
+function screen([x, y, z]: Vec3, camera: Camera, size: StageSize, zoom: number): ScreenPoint {
+	const scale =
+		camera.kind === 'orthographic'
+			? flatScale(size, zoom)
+			: focal(camera.fov, size) / (eyeDistance(camera.fov, size, zoom) - z);
+	return [size.width / 2 + scale * x, size.height / 2 - scale * y];
+}
+
+export const project = (point: Vec3, pose: Pose, camera: Camera, size: StageSize, zoom: number) =>
+	screen(turn(point, pose), camera, size, zoom);
+
+export function paperLines(pose: Pose, camera: Camera, size: StageSize, zoom: number): PaperLines {
+	const centre = [size.width / 2, size.height / 2] as const;
+	const radius =
+		camera.kind === 'orthographic'
+			? flatScale(size, zoom) * R
+			: (focal(camera.fov, size) * R) /
+				Math.sqrt(eyeDistance(camera.fov, size, zoom) ** 2 - R ** 2);
+	const [c, s] = [Math.cos(rad(pose.roll)), Math.sin(rad(pose.roll))];
+	const at = (dx: number, dy: number) =>
+		[centre[0] + radius * dx, centre[1] - radius * dy] as const;
+	return {
+		circle: { centre, radius },
+		upright: [at(s, -c), at(-s, c)],
+		level: [at(-c, -s), at(c, s)]
+	};
+}
+
+export function browEnds(
+	pose: Pose,
+	camera: Camera,
+	size: StageSize,
+	zoom: number
+): readonly [ScreenPoint, ScreenPoint] | undefined {
+	const [nx, ny, nz] = turn([0, 1, 0], pose);
+	const depth = camera.kind === 'orthographic' ? 0 : R ** 2 / eyeDistance(camera.fov, size, zoom);
+	const across = Math.hypot(nx, ny);
+	const reach = Math.sqrt(R ** 2 - depth ** 2);
+	const offset = (-nz * depth) / across;
+	const half = Math.sqrt(reach ** 2 - offset ** 2);
+	// NaN when the brow plane faces the eye (up ±90): no crossing either
+	if (!(half >= 0)) return undefined;
+	const [ux, uy] = [nx / across, ny / across];
+	const end = (side: number): Vec3 => [
+		offset * ux + side * half * uy,
+		offset * uy - side * half * ux,
+		depth
+	];
+	return [screen(end(-1), camera, size, zoom), screen(end(1), camera, size, zoom)];
+}
+
 export function readout(direction: Vec3, pose: Pose, camera: Camera, size: StageSize): Readout {
 	if (camera.kind === 'orthographic') return { kind: 'parallel-on-screen' };
 	const [dx, dy, dz] = turn(direction, pose);
-	const focal = size.height / 2 / Math.tan(rad(camera.fov) / 2);
-	const [ox, oy] = [(-focal * dx) / dz, (focal * dy) / dz];
+	const f = focal(camera.fov, size);
+	const [ox, oy] = [(-f * dx) / dz, (f * dy) / dz];
 	// dz = 0 gives NaN or Infinity; both must read as parallel
 	if (!(Math.hypot(ox, oy) <= FAR * size.width)) return { kind: 'parallel-on-screen' };
 	return { kind: 'vanishing', at: [size.width / 2 + ox, size.height / 2 + oy] };
