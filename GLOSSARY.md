@@ -36,7 +36,7 @@ The single beginner order of all Guides. Previous and next guide follow it.
 _Avoid_: curriculum, roadmap
 
 **Claim**:
-A statement in a lesson that a drawn line is parallel to another line, or a number given in a caption. Every Claim must be true in the 3D form and drawn on the Stage. Only straight lines can be parallel. A curve (the brow ellipse, the centre line) is never called parallel; on the head the true parallels are the symmetry pairs (brow, eye, nose base, mouth, jaw corners, ear axis), each perpendicular to the middle plane.
+A statement in a lesson that a drawn line is parallel to another line, or a number given in a caption. Every Claim must be true in the 3D form and drawn on the Stage. Only straight lines can be parallel. A curve (the brow ellipse, the centre line) is never called parallel; on the head the true parallels are the symmetry pairs (brow, eye, nose base, mouth, jaw corners, ear-to-ear axis), each perpendicular to the middle plane.
 _Avoid_: assertion, note
 
 **Done report**:
@@ -60,8 +60,28 @@ The one point on the ball where the learner decides the face looks. The centre l
 _Avoid_: aim point
 
 **Head axes**:
-The three straight lines through the ball centre: the ear axis (left-right), the up-down axis and the front-back axis. Each is the Reference line of one Parallel family.
-_Avoid_: ear line, vertical axis
+The three straight lines through the ball centre: the ear-to-ear axis (left-right), the up-down axis and the front-back axis. Each is the Reference line of one Parallel family.
+_Avoid_: ear axis, ear line, vertical axis
+
+**Radius to F**:
+The straight line from the middle of the ball to the Face point. It is the front-back axis; its length is R, the unit for every length in a Lesson.
+_Avoid_: rod, face axis
+
+**Centre cross**:
+An upright line and a level line through the middle of the paper circle. They face the learner and tilt with the head's roll.
+_Avoid_: crosshair
+
+**Paper line**:
+A line drawn flat on the paper, facing the learner, not on the 3D form: the circle, the Centre cross, and the two dots where the Brow line meets the circle. A Paper line belongs to no Parallel family.
+_Avoid_: screen line, 2D line
+
+**Chord method**:
+Finding the ear-to-ear axis with a ruler: a chord inside the Brow line parallel to the Radius to F, its middle M, then the line from the middle of the ball through M. Exact on the 3D form; on paper exact in the flat view and close with a mild lens. See [docs/chord-method.md](docs/chord-method.md).
+_Avoid_: parallel-chord trick
+
+**M**:
+The middle of the chord in the Chord method.
+_Avoid_: midpoint
 
 **Parallel family**:
 A set of straight lines that are parallel in 3D. In perspective they converge to one vanishing point.
