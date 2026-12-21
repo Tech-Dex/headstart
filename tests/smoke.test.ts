@@ -42,7 +42,7 @@ test('headless Chromium can create a WebGL2 context', async ({ page }) => {
 	expect(hasWebGL2).toBe(true);
 });
 
-for (const path of ['/head-guide.html', '/no-such-page/', '/head/']) {
+for (const path of ['/head-guide.html', '/no-such-page/', '/head/', '/resources/']) {
 	test(`unknown URL ${path} ends on Home`, async ({ page }) => {
 		await page.goto(path);
 		await expect(page).toHaveURL('/');

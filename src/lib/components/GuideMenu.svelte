@@ -14,7 +14,17 @@
 	</Popover.Trigger>
 	<Popover.Portal>
 		<Popover.Content align="end" sideOffset={8} collisionPadding={16}>
-			<GuideList onchoose={() => (open = false)} />
+			<div class="panel">
+				<GuideList onchoose={() => (open = false)} />
+			</div>
 		</Popover.Content>
 	</Popover.Portal>
 </Popover.Root>
+
+<style>
+	.panel {
+		width: min(1000px, calc(100vw - 2 * var(--space-4)));
+		max-height: var(--bits-popover-content-available-height);
+		overflow: auto;
+	}
+</style>

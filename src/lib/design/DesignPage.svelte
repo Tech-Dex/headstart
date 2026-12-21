@@ -2,6 +2,9 @@
 	import type { Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import Button from '#lib/components/Button.svelte';
+	import GuideList from '#lib/components/GuideList.svelte';
+	import Header from '#lib/components/Header.svelte';
+	import { GUIDES } from '#lib/guides/index.ts';
 	import css from '#lib/styles/tokens.css?raw';
 	import { groupTokens } from './tokens.ts';
 
@@ -27,6 +30,10 @@
 		space: (token) => `width: var(--${token}); background: var(--ink); border: 0`,
 		radius: (token) => `border-radius: var(--${token}); border: 2px solid var(--ink)`
 	};
+
+	const withReady = GUIDES.map((guide) =>
+		guide.id === 'head' ? { ...guide, status: 'ready' as const } : guide
+	);
 
 	const value =
 		(token: string): Attachment<HTMLElement> =>
@@ -107,6 +114,29 @@
 	</div>
 {/snippet}
 
+{#snippet headerStates()}
+	<div class="states">
+		<p class="small muted">On Home</p>
+		<Header crumb="Home" />
+		<p class="small muted">On Learn</p>
+		<Header crumb="Learn" />
+	</div>
+{/snippet}
+
+{#snippet guideMenuStates()}
+	<div class="states">
+		<p class="small muted">Trigger closed and open</p>
+		<div class="row">
+			<Button variant="quiet" aria-expanded="false">Guides ▾</Button>
+			<Button variant="quiet" aria-expanded="true">Guides ▾</Button>
+		</div>
+		<p class="small muted">Open: every Guide soon</p>
+		<GuideList />
+		<p class="small muted">Open: Head ready (sample)</p>
+		<GuideList guides={withReady} />
+	</div>
+{/snippet}
+
 <main>
 	<p class="small muted">
 		Dev only: <code>/design</code> is served by <code>pnpm dev</code> and absent from the build.
@@ -129,6 +159,30 @@
 			</span>
 		</p>
 		{@render themes(buttonStates)}
+	</section>
+
+	<section>
+		<h2 class="title">Navigation</h2>
+		<h3 class="heading">Header</h3>
+		<p class="body muted">
+			Wordmark, page name, Guides, Learn, Resources, theme toggle far right. No Jump, no prev/next
+			on Home and Learn.
+			<span class="readout">
+				ground rule ink sunk size-header size-control space-3 space-4 radius-sm type-wordmark
+				type-ui-strong
+			</span>
+		</p>
+		{@render themes(headerStates)}
+		<h3 class="heading">GuideMenu</h3>
+		<p class="body muted">
+			Guides ▾ opens it. Five groups in order, each chip in its pastel. Soon Guides are greyed,
+			carry a Soon tag and are not links.
+			<span class="readout">
+				raised rule-strong shadow-float tint-* ink-muted sunk radius-md radius-pill space-2 space-4
+				space-5 type-label type-ui-strong type-small
+			</span>
+		</p>
+		{@render themes(guideMenuStates)}
 	</section>
 </main>
 

@@ -35,9 +35,8 @@
 <style>
 	nav {
 		display: grid;
-		grid-template-columns: repeat(5, minmax(0, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
 		gap: var(--space-5);
-		width: min(1000px, calc(100vw - 2 * var(--space-4)));
 		padding: var(--space-4);
 		background: var(--raised);
 		color: var(--ink);
