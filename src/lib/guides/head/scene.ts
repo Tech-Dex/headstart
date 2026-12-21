@@ -106,6 +106,7 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 		for (const { el } of marks.splice(0)) el.remove();
 	}
 
+	// shortcut: every line shows at once; draw a Step's new lines in (docs/design.md, States) with the new head opening.
 	function setLines(view: View) {
 		clearLines();
 		for (const line of view.lines) {

@@ -22,9 +22,10 @@ async function stageInk(page: Page) {
 	const stage = page.getByRole('region', { name: 'Stage' });
 	await expect(stage).toHaveAttribute('aria-busy', 'false');
 	const canvas = stage.locator('canvas');
-	expect(await canvas.evaluate((el: HTMLCanvasElement) => el.getContext('webgl2') !== null)).toBe(
-		true
-	);
+	expect(
+		await canvas.evaluate((el: HTMLCanvasElement) => el.getContext('2d') === null),
+		'a canvas that already holds a WebGL context refuses a 2d one'
+	).toBe(true);
 	const png = (await canvas.screenshot()).toString('base64');
 	return page.evaluate(async (data) => {
 		const image = new Image();
@@ -248,7 +249,7 @@ test('Close returns to the head Free view', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Start lesson' })).toBeVisible();
 });
 
-test('dragging the Stage turns the head; Start lesson, Close and a reload keep the pose', async ({
+test('dragging the Stage turns the head; Start lesson, every Step, Close and a reload keep the pose', async ({
 	page
 }) => {
 	await page.goto('/head/');
@@ -264,9 +265,22 @@ test('dragging the Stage turns the head; Start lesson, Close and a reload keep t
 
 	await page.getByRole('button', { name: 'Start lesson' }).click();
 	await expect(page).toHaveURL(`/head/construction/${STEPS[0]}/`);
+	for (const slug of STEPS.slice(1)) {
+		await page.getByRole('button', { name: 'Next' }).click();
+		await expect(page).toHaveURL(`/head/construction/${slug}/`);
+	}
+	expect(await storedPose(page)).toBe(pose);
 	await page.getByRole('button', { name: 'Close' }).click();
 	await expect(page).toHaveURL('/head/');
 	await page.reload();
 	await stageInk(page);
 	expect(await storedPose(page)).toBe(pose);
+});
+
+test('the arrow keys turn the head on a focused Stage', async ({ page }) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	await page.getByRole('region', { name: 'Stage' }).locator('canvas').focus();
+	await page.keyboard.press('ArrowRight');
+	expect(await storedPose(page)).not.toBeNull();
 });

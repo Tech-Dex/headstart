@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { headField, normal } from './field.ts';
+import { mesh } from './mesher.ts';
+
+describe('mesh', () => {
+	const h = 0.05;
+	const ball = mesh(headField, h, [-1.2, -1.2, -1.2], [1.2, 1.2, 1.2]);
+
+	it('puts every vertex of the bare ball within one grid step of its surface', () => {
+		expect(ball.positions.length).toBeGreaterThan(0);
+		for (let n = 0; n < ball.positions.length; n += 3) {
+			const r = Math.hypot(ball.positions[n]!, ball.positions[n + 1]!, ball.positions[n + 2]!);
+			expect(Math.abs(r - 1)).toBeLessThan(h);
+		}
+	});
+
+	it('faces every triangle outward', () => {
+		const p = (i: number) => [0, 1, 2].map((k) => ball.positions[3 * i + k]!);
+		for (let t = 0; t < ball.index.length; t += 3) {
+			const [a, b, c] = [p(ball.index[t]!), p(ball.index[t + 1]!), p(ball.index[t + 2]!)];
+			const [u, v] = [b.map((x, k) => x - a[k]!), c.map((x, k) => x - a[k]!)];
+			const cross = [
+				u[1]! * v[2]! - u[2]! * v[1]!,
+				u[2]! * v[0]! - u[0]! * v[2]!,
+				u[0]! * v[1]! - u[1]! * v[0]!
+			];
+			expect(cross[0]! * a[0]! + cross[1]! * a[1]! + cross[2]! * a[2]!).toBeGreaterThan(0);
+		}
+	});
+});
+
+describe('normal', () => {
+	it('points straight out of the ball', () => {
+		const [x, y, z] = normal(headField, [0.6, 0, 0.8]);
+		expect(x).toBeCloseTo(0.6, 4);
+		expect(y).toBeCloseTo(0, 4);
+		expect(z).toBeCloseTo(0.8, 4);
+	});
+});

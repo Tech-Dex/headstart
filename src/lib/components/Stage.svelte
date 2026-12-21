@@ -8,6 +8,13 @@
 
 	const settings = getHeadSettings();
 	const DEGREES_PER_PIXEL = 0.4;
+	const DEGREES_PER_KEY = 5;
+	const KEYS: Record<string, [number, number]> = {
+		ArrowLeft: [-1, 0],
+		ArrowRight: [1, 0],
+		ArrowUp: [0, 1],
+		ArrowDown: [0, -1]
+	};
 
 	let frame: HTMLDivElement;
 	let canvas: HTMLCanvasElement;
@@ -36,6 +43,13 @@
 
 	$effect(() => stage?.draw(view, settings.pose, settings.camera, settings.zoom));
 
+	function key(event: KeyboardEvent) {
+		const turn = KEYS[event.key];
+		if (!turn) return;
+		event.preventDefault();
+		settings.rotate(turn[0] * DEGREES_PER_KEY, turn[1] * DEGREES_PER_KEY);
+	}
+
 	function down(event: PointerEvent) {
 		canvas.setPointerCapture(event.pointerId);
 		drag = { x: event.clientX, y: event.clientY };
@@ -54,7 +68,9 @@
 <div class="frame" bind:this={frame}>
 	<canvas
 		bind:this={canvas}
-		aria-label="Head: drag to turn it"
+		tabindex="0"
+		aria-label="Head: drag or use the arrow keys to turn it"
+		onkeydown={key}
 		onpointerdown={down}
 		onpointermove={move}
 		onpointerup={() => (drag = undefined)}
@@ -78,6 +94,10 @@
 		height: 100%;
 		touch-action: none;
 		cursor: grab;
+	}
+
+	canvas:focus-visible {
+		outline-offset: -2px;
 	}
 
 	.labels {
