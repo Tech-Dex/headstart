@@ -116,9 +116,9 @@ describe('brow-line end dots', () => {
 		}
 	});
 
-	const DROP_TOLERANCE = 0.002;
+	const DROP_TOLERANCE = 0.001;
 
-	it('drop 0.037 R when looking down on the head and rise when looking up, with the lens', () => {
+	it('drop 0.039 R on a landscape canvas when looking down on the head and rise when looking up, with the lens', () => {
 		for (const [up, sign] of [
 			[-12, 1],
 			[12, -1]
@@ -132,7 +132,7 @@ describe('brow-line end dots', () => {
 					circle.radius,
 					9
 				);
-				expect(Math.abs((sign * (y - circle.centre[1])) / circle.radius - 0.037)).toBeLessThan(
+				expect(Math.abs((sign * (y - circle.centre[1])) / circle.radius - 0.0387)).toBeLessThan(
 					DROP_TOLERANCE
 				);
 			}
