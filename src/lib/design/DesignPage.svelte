@@ -46,15 +46,15 @@
 	</div>
 {/snippet}
 
-{#snippet tokens()}
+{#snippet tokenGroups()}
 	{#each groups as { group, tokens } (group)}
-		<h3 class="heading">{labels[group]}</h3>
+		<h3 class="heading">{labels[group] ?? group}</h3>
 		<ul class={['tokens', group]}>
 			{#each tokens as token (token)}
 				<li>
 					{#if group === 'type' || group === 'font'}
 						<span
-							class="sample"
+							class={['sample', group === 'type' && token.slice('type-'.length)]}
 							style:font={group === 'type' ? `var(--${token})` : undefined}
 							style:font-family={group === 'font' ? `var(--${token})` : undefined}
 						>
@@ -115,7 +115,7 @@
 
 	<section>
 		<h2 class="title">Tokens</h2>
-		{@render themes(tokens)}
+		{@render themes(tokenGroups)}
 	</section>
 
 	<section>
