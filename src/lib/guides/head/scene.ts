@@ -288,6 +288,19 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 				);
 				halo.renderOrder = 5;
 				dot.add(halo);
+			} else {
+				const behind = new Mesh(
+					dot.geometry,
+					new MeshBasicMaterial({
+						color: token('--line-ink'),
+						transparent: true,
+						opacity: HIDDEN.opacity,
+						depthFunc: GreaterDepth,
+						depthWrite: false
+					})
+				);
+				behind.renderOrder = 2;
+				dot.add(behind);
 			}
 			if (halved && halved.kind !== 'paper')
 				home.add(segments(halfTicks(halved.points, point.at), token(halved.colour), show));
