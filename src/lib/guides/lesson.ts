@@ -7,14 +7,16 @@ interface LineBase {
 	id: string;
 	label: string;
 	colour: `--line-${string}`;
-	points: readonly Vec3[];
 	why: string;
 	wrap?: readonly Vec3[];
 }
 
+type SpaceLine = LineBase & { points: readonly Vec3[] };
+
 export type Line =
-	| (LineBase & { kind: 'straight'; family?: string })
-	| (LineBase & { kind: 'curve' | 'plane'; family?: never });
+	| (SpaceLine & { kind: 'straight'; family?: string })
+	| (SpaceLine & { kind: 'curve' | 'plane'; family?: never })
+	| (LineBase & { kind: 'paper'; points?: never; family?: never });
 
 export interface Point {
 	id: string;
@@ -45,6 +47,8 @@ export interface StepData {
 	caption: string;
 	onPaper: string;
 	show: ShowMap;
+	drawIn: readonly string[];
+	lensNote?: string;
 	form: string;
 }
 

@@ -15,7 +15,15 @@ const pages = readdirSync('.svelte-kit/output/prerendered/pages', {
 				.replace(/\.html$/, '')
 	);
 
-const STEPS = ['ball', 'face-point', 'middle-plane', 'up-down-axis'];
+const STEPS = [
+	'circle',
+	'centre-cross',
+	'face-point',
+	'radius-to-f',
+	'brow-line',
+	'ear-to-ear-axis',
+	'centre-line'
+];
 const HEAD_SETTINGS = 'headstart:v1:head';
 
 async function stageInk(page: Page) {
@@ -224,7 +232,7 @@ test('Start lesson opens Step 1 of the construction', async ({ page }) => {
 	await expect(page).toHaveURL(`/head/construction/${STEPS[0]}/`);
 	const bar = page.getByRole('region', { name: 'Lesson' });
 	await expect(bar).toContainText(`Step 1 of ${STEPS.length}`);
-	await expect(bar.getByRole('heading')).toHaveText('Ball and R');
+	await expect(bar.getByRole('heading')).toHaveText('Circle');
 	await expect(bar).toContainText('On paper');
 });
 

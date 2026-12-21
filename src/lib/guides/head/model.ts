@@ -16,24 +16,104 @@ import { BALL_RADIUS, headField, surfaceDistance } from '#lib/guides/head/field.
 const R = BALL_RADIUS;
 const CENTRE: Vec3 = [0, 0, 0];
 const FACE_POINT: Vec3 = [0, 0, R];
-const ROD: Vec3 = [Math.SQRT1_2 * R, Math.SQRT1_2 * R, 0];
 const AXIS_OUT = 1.15 * R;
+const CHORD_X = 0.6 * R;
+const CHORD_HALF = Math.sqrt(R ** 2 - CHORD_X ** 2);
+const CHORD: [Vec3, Vec3] = [
+	[CHORD_X, 0, -CHORD_HALF],
+	[CHORD_X, 0, CHORD_HALF]
+];
+const CHORD_MIDDLE: Vec3 = [
+	(CHORD[0][0] + CHORD[1][0]) / 2,
+	(CHORD[0][1] + CHORD[1][1]) / 2,
+	(CHORD[0][2] + CHORD[1][2]) / 2
+];
+const EAR_POINT: Vec3 = [R, 0, 0];
+const FAR_EAR_POINT: Vec3 = [-R, 0, 0];
 
-const middleCircle = (): Vec3[] =>
-	Array.from({ length: 65 }, (_, i) => {
-		const a = (i / 64) * 2 * Math.PI;
-		return [0, R * Math.sin(a), R * Math.cos(a)];
+const ring = (at: (sin: number, cos: number) => Vec3): Vec3[] =>
+	Array.from({ length: 97 }, (_, i) => {
+		const a = (i / 96) * 2 * Math.PI;
+		return at(R * Math.sin(a), R * Math.cos(a));
 	});
+const browCircle = () => ring((sin, cos) => [sin, 0, cos]);
+const middleCircle = () => ring((sin, cos) => [0, sin, cos]);
 
 function records(): Records {
 	const lines: Line[] = [
 		{
-			id: 'radius',
-			label: 'R',
+			id: 'circle',
+			label: 'Circle',
+			colour: '--line-ink',
+			kind: 'paper',
+			why: 'The ball of the skull, seen flat: the first line on the paper.'
+		},
+		{
+			id: 'cross-upright',
+			label: 'Upright line',
+			colour: '--line-ink',
+			kind: 'paper',
+			why: 'One half of the centre cross. It crosses the level line at the middle of the circle.'
+		},
+		{
+			id: 'cross-level',
+			label: 'Level line',
+			colour: '--line-ink',
+			kind: 'paper',
+			why: 'One half of the centre cross. It crosses the upright line at the middle of the circle.'
+		},
+		{
+			id: 'radius-to-f',
+			label: 'Radius to F',
+			colour: '--line-axes',
+			kind: 'straight',
+			family: 'front-back',
+			points: [CENTRE, FACE_POINT],
+			why: 'From the middle of the ball to F: the front-back axis, where the head points. Its length is R, the unit for every length in the lesson.'
+		},
+		{
+			id: 'brow-ends',
+			label: 'Brow line ends',
+			colour: '--line-brow',
+			kind: 'paper',
+			why: 'The two dots where the brow line meets the circle. The brow line runs from one to the other through F.'
+		},
+		{
+			id: 'brow-line',
+			label: 'Brow line',
+			colour: '--line-brow',
+			kind: 'curve',
+			points: browCircle(),
+			why: 'The ellipse round the ball through F, square to the middle plane. The brow sits on it.'
+		},
+		{
+			id: 'brow-plane',
+			label: 'Brow plane',
+			colour: '--line-brow',
+			kind: 'plane',
+			points: browCircle(),
+			why: 'The flat cut through the ball that holds the brow line, the radius to F and the chord.'
+		},
+		{
+			id: 'chord',
+			label: 'Chord',
 			colour: '--line-ink',
 			kind: 'straight',
-			points: [CENTRE, ROD],
-			why: 'The radius of the ball: the unit for every length in the lesson.'
+			family: 'front-back',
+			points: CHORD,
+			why: 'A straight line inside the brow line, parallel to the radius to F, with both ends on the brow line. Its middle is M.'
+		},
+		{
+			id: 'ear-to-ear-axis',
+			label: 'Ear-to-ear axis',
+			colour: '--line-axes',
+			kind: 'straight',
+			family: 'left-right',
+			points: [
+				[-AXIS_OUT, 0, 0],
+				[AXIS_OUT, 0, 0]
+			],
+			why: 'The line from the middle of the ball through M. It meets the brow line at E and E′.'
 		},
 		{
 			id: 'middle-plane',
@@ -41,7 +121,7 @@ function records(): Records {
 			colour: '--line-centre',
 			kind: 'plane',
 			points: middleCircle(),
-			why: 'Cuts the head into its left and right halves, through the face point.'
+			why: 'Cuts the head into its left and right halves, through F, square to the ear-to-ear axis.'
 		},
 		{
 			id: 'centre-line',
@@ -52,17 +132,8 @@ function records(): Records {
 			why: 'Where the middle plane meets the ball. It runs down the middle of the face.'
 		},
 		{
-			id: 'front-back-axis',
-			label: 'Front-back axis',
-			colour: '--line-axes',
-			kind: 'straight',
-			family: 'front-back',
-			points: [CENTRE, FACE_POINT],
-			why: 'From the ball centre to the face point: where the head points.'
-		},
-		{
 			id: 'up-down-tangent',
-			label: 'Tangent at the face point',
+			label: 'Tangent at F',
 			colour: '--line-ink',
 			kind: 'straight',
 			family: 'up-down',
@@ -70,7 +141,7 @@ function records(): Records {
 				[0, -0.5 * R, R],
 				[0, 0.5 * R, R]
 			],
-			why: 'Touches the centre line at the face point, so it shows the up-down direction there.'
+			why: 'Touches the centre line at F, so it shows the up-down direction there.'
 		},
 		{
 			id: 'up-down-axis',
@@ -82,7 +153,7 @@ function records(): Records {
 				[0, -AXIS_OUT, 0],
 				[0, AXIS_OUT, 0]
 			],
-			why: 'The tangent at the face point, copied through the ball centre.'
+			why: 'The tangent at F, copied through the middle of the ball.'
 		}
 	];
 	const points: Point[] = [
@@ -92,7 +163,31 @@ function records(): Records {
 			name: 'Face point',
 			why: 'Where the face looks. The centre line and the brow line cross here.',
 			at: FACE_POINT,
-			lines: ['centre-line']
+			lines: ['brow-line', 'centre-line']
+		},
+		{
+			id: 'chord-middle',
+			label: 'M',
+			name: 'Middle of the chord',
+			why: 'Halfway along the chord. The ear-to-ear axis runs from the middle of the ball through it.',
+			at: CHORD_MIDDLE,
+			lines: ['chord']
+		},
+		{
+			id: 'ear-point',
+			label: 'E',
+			name: 'Ear point',
+			why: 'Where the ear-to-ear axis meets the brow line on one side.',
+			at: EAR_POINT,
+			lines: ['ear-to-ear-axis', 'brow-line']
+		},
+		{
+			id: 'far-ear-point',
+			label: 'E′',
+			name: 'Far ear point',
+			why: 'Where the ear-to-ear axis meets the brow line on the other side.',
+			at: FAR_EAR_POINT,
+			lines: ['ear-to-ear-axis', 'brow-line']
 		}
 	];
 	const families: Family[] = [
@@ -100,7 +195,13 @@ function records(): Records {
 			id: 'front-back',
 			label: 'Front-back',
 			why: 'Lines that run from the back of the head to the face.',
-			reference: 'front-back-axis'
+			reference: 'radius-to-f'
+		},
+		{
+			id: 'left-right',
+			label: 'Left-right',
+			why: 'Lines that run from one ear to the other.',
+			reference: 'ear-to-ear-axis'
 		},
 		{
 			id: 'up-down',
@@ -114,69 +215,142 @@ function records(): Records {
 			id: 'radius',
 			value: R,
 			unit: 'R',
-			ref: 'radius',
+			ref: 'radius-to-f',
 			source: 'measured',
-			measure: () => surfaceDistance(headField, CENTRE, ROD)
+			measure: () => surfaceDistance(headField, CENTRE, FACE_POINT)
 		}
 	];
 	return { lines, points, families, numbers };
 }
 
+const paper = { circle: 'normal', 'cross-upright': 'faint', 'cross-level': 'faint' } as const;
+const browKept = {
+	...paper,
+	'face-point': 'normal',
+	'radius-to-f': 'normal',
+	'brow-line': 'normal'
+} as const;
+
 const CONSTRUCTION: LessonData = {
 	id: 'construction',
 	title: 'Construction',
-	middle: { plane: 'middle-plane', centre: 'centre-line', allowedBefore: ['radius', 'face-point'] },
+	middle: {
+		plane: 'middle-plane',
+		centre: 'centre-line',
+		allowedBefore: [
+			'circle',
+			'cross-upright',
+			'cross-level',
+			'face-point',
+			'radius-to-f',
+			'brow-ends',
+			'brow-line',
+			'brow-plane',
+			'chord',
+			'chord-middle',
+			'ear-to-ear-axis',
+			'ear-point',
+			'far-ear-point'
+		]
+	},
 	steps: [
 		{
-			slug: 'ball',
-			title: 'Ball and R',
+			slug: 'circle',
+			title: 'Circle',
 			caption:
-				'Draw a ball: the head starts as this round form. The rod from its centre to its edge is the radius, R. Every length in this lesson is measured in R, so this rod is {radius}.',
-			onPaper: 'Draw a circle, mark its centre, and draw one rod from the centre to the edge.',
-			show: { radius: 'bold' },
+				'Draw a circle. It is the ball of the skull, seen flat. The whole head grows from it.',
+			onPaper: 'Draw a circle.',
+			show: { circle: 'bold' },
+			drawIn: ['circle'],
+			form: 'none'
+		},
+		{
+			slug: 'centre-cross',
+			title: 'Centre cross',
+			caption:
+				'Draw an upright line and a level line through the middle of the circle: the centre cross. Where they cross is the middle of the ball. From here on the circle is a ball you can turn; the circle and the cross stay flat on the paper, facing you.',
+			onPaper: 'Draw an upright line and a level line that cross at the middle of the circle.',
+			show: { circle: 'normal', 'cross-upright': 'bold', 'cross-level': 'bold' },
+			drawIn: ['cross-upright', 'cross-level'],
 			form: 'ball'
 		},
 		{
 			slug: 'face-point',
 			title: 'Face point',
 			caption:
-				'Mark one point on the ball where the face looks: the face point (F). Here it sits at the front of the ball; turn the head to aim it. The centre line and the brow line will cross there.',
+				'Mark the face point, F: the one point on the ball where the face looks. Turn the head to aim it. The brow line and the centre line will cross at F.',
 			onPaper: 'Mark one dot on the ball where you want the face to look.',
-			show: { radius: 'faint', 'face-point': 'bold' },
+			show: { ...paper, 'face-point': 'bold' },
+			drawIn: ['face-point'],
 			form: 'ball'
 		},
 		{
-			slug: 'middle-plane',
-			title: 'Middle plane and centre line',
+			slug: 'radius-to-f',
+			title: 'Radius to F',
 			caption:
-				'Cut the ball in half through F and the ball centre: the cut is the middle plane, which splits the head into left and right. Where the plane meets the ball is the centre line; it runs down the middle of the face. Draw the front-back axis from the ball centre to F. It lies in the middle plane.',
-			onPaper:
-				'Draw the centre line round the ball through F, then a straight line from the centre to F.',
+				'Draw a straight line from the middle of the ball to F: the radius to F. On the ball it is {radius} long; every length in this lesson is measured in R. It shows where the head points: it is the front-back axis.',
+			onPaper: 'Draw a straight line from the middle of the cross to F.',
+			show: { ...paper, 'face-point': 'normal', 'radius-to-f': 'bold' },
+			drawIn: ['radius-to-f'],
+			form: 'ball'
+		},
+		{
+			slug: 'brow-line',
+			title: 'Brow line',
+			caption:
+				'Mark the two dots where the brow line meets the circle. Then draw the brow line: an ellipse from dot to dot through F, round the ball like an equator. The radius to F lies in its plane.',
+			onPaper: 'Mark the two dots on the circle, then draw an ellipse from dot to dot through F.',
 			show: {
-				radius: 'faint',
+				...paper,
 				'face-point': 'normal',
+				'radius-to-f': 'normal',
+				'brow-ends': 'bold',
+				'brow-line': 'bold'
+			},
+			drawIn: ['brow-ends', 'brow-line'],
+			lensNote:
+				'In the flat view the two dots sit on the ends of the level line. With a lens they sit a little lower when you look down on the head and a little higher when you look up.',
+			form: 'ball'
+		},
+		{
+			slug: 'ear-to-ear-axis',
+			title: 'Ear-to-ear axis',
+			caption:
+				'Draw a chord inside the brow line, parallel to the radius to F: a straight line with both ends on the brow line. Mark its middle, M; the ticks show the two halves are equal. Draw a line from the middle of the ball through M: that is the ear-to-ear axis. It meets the brow line at E and E′. This chord method is exact on the ball; on paper it is exact in the flat view and close with a mild lens.',
+			onPaper:
+				'Draw a chord parallel to the radius to F, mark its middle M, then draw a line from the middle of the cross through M to the brow line on both sides.',
+			show: {
+				...browKept,
+				'brow-plane': 'faint',
+				chord: 'bold',
+				'chord-middle': 'bold',
+				'ear-to-ear-axis': 'bold',
+				'ear-point': 'bold',
+				'far-ear-point': 'bold'
+			},
+			drawIn: ['chord', 'chord-middle', 'ear-to-ear-axis', 'ear-point', 'far-ear-point'],
+			lensNote:
+				'In the flat view the middle you measure on paper is M. With a lens the near half of the chord looks longer, so the middle you measure moves a little away from M; the ticks mark the true halves.',
+			form: 'ball'
+		},
+		{
+			slug: 'centre-line',
+			title: 'Centre line and middle plane',
+			caption:
+				'Draw the centre line: an ellipse round the ball through F, square to the ear-to-ear axis. It lies in the middle plane, which cuts the head into its left and right halves. Draw a short straight line that touches the centre line at F, then copy it through the middle of the ball: that copy is the up-down axis, parallel to the short line.',
+			onPaper:
+				'Draw an ellipse through F square to the ear-to-ear axis, then a short line touching it at F and a parallel line through the middle of the cross.',
+			show: {
+				...browKept,
+				'ear-to-ear-axis': 'normal',
+				'ear-point': 'normal',
+				'far-ear-point': 'normal',
 				'middle-plane': 'faint',
 				'centre-line': 'bold',
-				'front-back-axis': 'bold'
-			},
-			form: 'ball'
-		},
-		{
-			slug: 'up-down-axis',
-			title: 'Up-down axis',
-			caption:
-				'Draw a short straight line that touches the centre line at F: the tangent. Copy it, parallel, through the ball centre: that is the up-down axis. Both lie in the middle plane, square to the front-back axis.',
-			onPaper:
-				'Draw a short line that touches the centre line at F, then a parallel line through the centre.',
-			show: {
-				radius: 'faint',
-				'face-point': 'normal',
-				'middle-plane': 'faint',
-				'centre-line': 'normal',
-				'front-back-axis': 'normal',
 				'up-down-tangent': 'bold',
 				'up-down-axis': 'bold'
 			},
+			drawIn: ['centre-line', 'up-down-tangent', 'up-down-axis'],
 			form: 'ball'
 		}
 	]

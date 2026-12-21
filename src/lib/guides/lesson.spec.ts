@@ -25,6 +25,7 @@ describe('resolveLesson', () => {
 			caption: 'Split R in 3.',
 			onPaper: '',
 			show: {},
+			drawIn: [],
 			form: 'f'
 		};
 		const records = { lines: [], points: [], families: [], numbers: [] };

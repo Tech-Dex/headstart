@@ -56,13 +56,15 @@ const one: StepData = {
 	caption: '',
 	onPaper: '',
 	show: { axis: 'bold' },
+	drawIn: ['axis'],
 	form: 'f'
 };
 const two: StepData = {
 	...one,
 	slug: 'two',
 	caption: 'The member is {len}.',
-	show: { axis: 'normal', plane: 'faint', centre: 'bold', member: 'bold' }
+	show: { axis: 'normal', plane: 'faint', centre: 'bold', member: 'bold' },
+	drawIn: ['centre', 'member']
 };
 
 const lesson = (steps: StepData[] = [one, two]): LessonData => ({
@@ -108,8 +110,35 @@ describe('Claim test', () => {
 		]);
 	});
 
+	it('fails when a plane or paper line has a family', () => {
+		const flat = { ...plane, family: 'up' } as unknown as Line;
+		const paper = {
+			id: 'cross',
+			label: 'Cross',
+			colour: '--line-ink',
+			kind: 'paper',
+			family: 'up',
+			why: ''
+		} as unknown as Line;
+		expect(errors(lesson(), records({ lines: [flat, centre, axis, member, paper] }))).toEqual([
+			'fixture: "plane" is not straight but has family "up"',
+			'fixture: "cross" is not straight but has family "up"'
+		]);
+	});
+
+	it('fails when a draw-in order names a line that is not bold in its Step', () => {
+		const late = { ...two, drawIn: ['axis', 'member'] };
+		expect(errors(lesson([one, late]))).toEqual([
+			'fixture: Step "two" draws in "axis", which is not bold there'
+		]);
+	});
+
 	it('fails when a caption number has no drawn reference shown in its Step', () => {
-		const hidden = { ...two, show: { axis: 'normal', plane: 'faint', centre: 'bold' } } as const;
+		const hidden = {
+			...two,
+			show: { axis: 'normal', plane: 'faint', centre: 'bold' },
+			drawIn: ['centre']
+		} as const;
 		expect(errors(lesson([one, hidden]))).toEqual([
 			'fixture: Step "two" uses number "len" but does not show its reference "member"'
 		]);
@@ -126,7 +155,8 @@ describe('Claim test', () => {
 		const three = {
 			...two,
 			slug: 'three',
-			show: { axis: 'normal', plane: 'faint', member: 'normal' }
+			show: { axis: 'normal', plane: 'faint', member: 'normal' },
+			drawIn: []
 		} as const;
 		expect(errors(lesson([one, two, three]))).toEqual(['fixture: Step "three" hides "centre"']);
 	});

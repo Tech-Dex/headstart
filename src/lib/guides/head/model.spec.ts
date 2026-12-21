@@ -1,27 +1,126 @@
 import { describe, expect, it } from 'vitest';
 import { resolveHead } from '#lib/guides/head/model.ts';
+import type { Line, Vec3 } from '#lib/guides/lesson.ts';
+
+const lesson = resolveHead().lessons[0]!;
+const line = (id: string) => lesson.lines.find((l) => l.id === id)!;
+const point = (id: string) => lesson.points.find((p) => p.id === id)!.at;
+const step = (slug: string) => lesson.steps.find((s) => s.slug === slug)!;
+
+const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const degrees = (u: Vec3, v: Vec3) =>
+	(Math.acos(Math.min(1, Math.abs(dot(u, v)) / Math.hypot(...u) / Math.hypot(...v))) * 180) /
+	Math.PI;
+const ends = (l: Line): Vec3 => sub(l.points!.at(-1)!, l.points![0]!);
+
+function distanceToPolyline(p: Vec3, points: readonly Vec3[]) {
+	return Math.min(
+		...points.slice(1).map((b, i) => {
+			const a = points[i]!;
+			const ab = sub(b, a);
+			const t = Math.max(0, Math.min(1, dot(sub(p, a), ab) / dot(ab, ab)));
+			return Math.hypot(...sub(p, [a[0] + t * ab[0], a[1] + t * ab[1], a[2] + t * ab[2]]));
+		})
+	);
+}
 
 describe('head model', () => {
-	it('builds the construction lesson from the ball', () => {
-		const lesson = resolveHead().lessons[0]!;
+	it('opens the construction lesson the way a beginner draws on paper', () => {
 		expect(lesson.id).toBe('construction');
-		expect(lesson.steps.map((step) => step.slug)).toEqual([
-			'ball',
+		expect(lesson.steps.map((s) => s.slug)).toEqual([
+			'circle',
+			'centre-cross',
 			'face-point',
-			'middle-plane',
-			'up-down-axis'
+			'radius-to-f',
+			'brow-line',
+			'ear-to-ear-axis',
+			'centre-line'
 		]);
 	});
 
-	it('fills caption numbers from the ball and names their drawn reference', () => {
-		const ball = resolveHead().lessons[0]!.steps[0]!;
-		expect(ball.caption).toContain('this rod is 1 R.');
-		expect(ball.numbers).toMatchObject([{ id: 'radius', source: 'measured', ref: 'radius' }]);
+	it('starts flat: no form at Step 1, the bare ball from Step 2', () => {
+		expect(lesson.steps.map((s) => s.form)).toEqual([
+			'none',
+			'ball',
+			'ball',
+			'ball',
+			'ball',
+			'ball',
+			'ball'
+		]);
+		expect(step('circle').show).toEqual({ circle: 'bold' });
+	});
+
+	it('keeps the circle and the centre cross as paper lines with no points in head space', () => {
+		for (const id of ['circle', 'cross-upright', 'cross-level']) {
+			expect(line(id).kind).toBe('paper');
+			expect(line(id).points).toBeUndefined();
+		}
+	});
+
+	it('lets only the opening construction show before the middle plane', () => {
+		expect([...lesson.middle!.allowedBefore].sort()).toEqual(
+			[
+				'circle',
+				'cross-upright',
+				'cross-level',
+				'face-point',
+				'radius-to-f',
+				'brow-ends',
+				'brow-line',
+				'brow-plane',
+				'chord',
+				'chord-middle',
+				'ear-to-ear-axis',
+				'ear-point',
+				'far-ear-point'
+			].sort()
+		);
+	});
+
+	it('gives the radius to F as 1 R and names its drawn reference', () => {
+		const radius = step('radius-to-f');
+		expect(radius.caption).toContain('1 R');
+		expect(radius.numbers).toMatchObject([
+			{ id: 'radius', source: 'measured', ref: 'radius-to-f' }
+		]);
+	});
+
+	it('starts the brow line with its end dots, then draws the ellipse', () => {
+		expect(step('brow-line').drawIn).toEqual(['brow-ends', 'brow-line']);
+	});
+
+	it('puts the chord in the front-back family', () => {
+		const chord = line('chord');
+		expect(chord.kind === 'straight' && chord.family).toBe('front-back');
+	});
+
+	it('finds the ear-to-ear axis through M within 0.5°', () => {
+		expect(degrees(point('chord-middle'), ends(line('ear-to-ear-axis')))).toBeLessThan(0.5);
+	});
+
+	it('puts E and E′ on the brow line', () => {
+		for (const id of ['ear-point', 'far-ear-point'])
+			expect(distanceToPolyline(point(id), line('brow-line').points!)).toBeLessThan(1e-6);
+	});
+
+	it('carries a lens note on the brow line and the chord Steps only', () => {
+		expect(lesson.steps.filter((s) => s.lensNote).map((s) => s.slug)).toEqual([
+			'brow-line',
+			'ear-to-ear-axis'
+		]);
+	});
+
+	it('says the chord method is exact in the flat view and close with a mild lens', () => {
+		expect(step('ear-to-ear-axis').caption).toMatch(
+			/exact in the flat view.*close with a mild lens/
+		);
 	});
 
 	it('shows the finished construction in the Free view', () => {
 		const { free } = resolveHead();
-		expect(free.lines.map((line) => line.id)).toContain('up-down-axis');
+		expect(free.lines.map((l) => l.id)).toContain('up-down-axis');
 		expect(Object.values(free.show)).not.toContain('bold');
 	});
 });

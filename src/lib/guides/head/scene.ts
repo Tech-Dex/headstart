@@ -109,6 +109,7 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 	function setLines(view: View) {
 		clearLines();
 		for (const line of view.lines) {
+			if (line.kind === 'paper') continue;
 			const show = view.show[line.id]!;
 			const color = token(line.colour);
 			if (line.kind === 'plane') {

@@ -11,6 +11,9 @@ export function claimErrors(lesson: ResolvedLesson): string[] {
 		slugs.add(step.slug);
 		for (const id of Object.keys(step.show))
 			if (!ids.has(id)) at(`Step "${step.slug}" shows "${id}", which is no line or point`);
+		for (const id of step.drawIn)
+			if (step.show[id] !== 'bold')
+				at(`Step "${step.slug}" draws in "${id}", which is not bold there`);
 		for (const number of step.numbers)
 			if (!(number.ref in step.show))
 				at(
@@ -43,7 +46,7 @@ export function claimErrors(lesson: ResolvedLesson): string[] {
 		}
 		const family = lesson.families.find((f) => f.id === familyId);
 		const reference = lesson.lines.find((l) => l.id === family?.reference);
-		if (!reference) {
+		if (reference?.kind !== 'straight') {
 			at(`"${line.id}" has family "${familyId}" with no Reference line`);
 			continue;
 		}
