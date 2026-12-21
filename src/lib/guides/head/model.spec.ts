@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveHead } from '#lib/guides/head/model.ts';
-import type { Line, Vec3 } from '#lib/guides/lesson.ts';
+import { drawnPoints, type Line, type Vec3 } from '#lib/guides/lesson.ts';
 
 const lesson = resolveHead().lessons[0]!;
 const line = (id: string) => lesson.lines.find((l) => l.id === id)!;
@@ -26,6 +26,16 @@ function distanceToPolyline(p: Vec3, points: readonly Vec3[]) {
 }
 
 describe('head model', () => {
+	it('draws the ear-to-ear axis straight in both chord displays', () => {
+		const axis = line('ear-to-ear-axis');
+		if (axis.kind === 'paper') throw new Error('expected a line in head space');
+		for (const chords of ['wrap', 'straight'] as const)
+			expect(drawnPoints(axis, chords)).toEqual([
+				[-1.15, 0, 0],
+				[1.15, 0, 0]
+			]);
+	});
+
 	it('opens the construction lesson the way a beginner draws on paper', () => {
 		expect(lesson.id).toBe('construction');
 		expect(lesson.steps.map((s) => s.slug)).toEqual([

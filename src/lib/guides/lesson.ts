@@ -2,12 +2,15 @@ export type Vec3 = readonly [number, number, number];
 
 export type Show = 'bold' | 'normal' | 'faint';
 export type ShowMap = Readonly<Record<string, Show>>;
+export type ChordDisplay = 'wrap' | 'straight';
+export type Layers = Readonly<Record<string, boolean>>;
 
 interface LineBase {
 	id: string;
 	label: string;
 	colour: `--line-${string}`;
 	why: string;
+	// the curve round the face with the same two ends, for a face chord only
 	wrap?: readonly Vec3[];
 	// the Stage mirrors it to the side of the ball facing the learner
 	facing?: true;
@@ -65,6 +68,7 @@ export interface View {
 	families: Family[];
 	drawIn: readonly string[];
 	fadeIn: boolean;
+	chords: ChordDisplay;
 }
 
 export interface ResolvedStep extends StepData, View {
@@ -101,6 +105,7 @@ export interface ResolvedLesson extends Records {
 export interface ResolvedGuide {
 	lessons: ResolvedLesson[];
 	free: View;
+	records: Records;
 }
 
 export interface Setting {
@@ -125,8 +130,32 @@ export function view(show: ShowMap, form: string, records: Records): View {
 			family.reference in show ||
 			lines.some((line) => line.kind === 'straight' && line.family === family.id)
 	);
-	return { show, form, lines, points, families, drawIn: [], fadeIn: false };
+	return { show, form, lines, points, families, drawIn: [], fadeIn: false, chords: 'wrap' };
 }
+
+export function learnerView(
+	base: View,
+	records: Records,
+	layers: Layers,
+	chords: ChordDisplay
+): View {
+	const show: Record<string, Show> = { ...base.show };
+	for (const { id } of records.lines) {
+		if (layers[id] === false) delete show[id];
+		else if (layers[id]) show[id] ??= 'normal';
+	}
+	for (const { id, middleOf } of records.points)
+		if (middleOf && !(middleOf in show)) delete show[id];
+	return {
+		...view(show, base.form, records),
+		drawIn: base.drawIn.filter((id) => id in show),
+		fadeIn: base.fadeIn,
+		chords
+	};
+}
+
+export const drawnPoints = (line: Exclude<Line, { kind: 'paper' }>, chords: ChordDisplay) =>
+	chords === 'wrap' && line.wrap ? line.wrap : line.points;
 
 export function resolveLesson(data: LessonData, records: Records): ResolvedLesson {
 	const steps = data.steps.map((step, index) => {

@@ -1,0 +1,378 @@
+<script lang="ts">
+	// shortcut: head-only (head settings and their ranges); split per guide when a second guide gets a Rail.
+	import type { Snippet } from 'svelte';
+	import { Tabs } from 'bits-ui';
+	import type { Records, View } from '#lib/guides/lesson.ts';
+	import {
+		getHeadSettings,
+		VIEW_RANGES,
+		type HeadSettings,
+		type HeadView
+	} from '#lib/state/head.svelte.ts';
+	import Button from './Button.svelte';
+	import Field from './Field.svelte';
+	import LayerList from './LayerList.svelte';
+	import RangeField from './RangeField.svelte';
+
+	let {
+		records,
+		base,
+		view,
+		inLesson,
+		top,
+		onsave,
+		tab = 'pose',
+		settings = getHeadSettings()
+	}: {
+		records: Records;
+		base: View;
+		view: View;
+		inLesson: boolean;
+		top: Snippet;
+		onsave?: () => void;
+		tab?: 'pose' | 'layers';
+		settings?: HeadSettings;
+	} = $props();
+
+	const degrees = (value: number) => `${Math.round(value)}°`;
+	const FIELDS: { name: keyof HeadView; label: string; readout: (value: number) => string }[] = [
+		{ name: 'yaw', label: 'Yaw', readout: degrees },
+		{ name: 'up', label: 'Up', readout: degrees },
+		{ name: 'roll', label: 'Roll', readout: degrees },
+		{ name: 'lens', label: 'Lens', readout: (value) => (value === 0 ? 'Flat' : degrees(value)) },
+		{ name: 'zoom', label: 'Zoom', readout: (value) => `${Math.round(value * 100)}%` }
+	];
+	const CHORDS = [
+		{ value: 'wrap', label: 'Wrap' },
+		{ value: 'straight', label: 'Straight' }
+	] as const;
+
+	const tabs = $derived([
+		{ value: 'pose', label: 'Pose', changed: settings.viewChanged },
+		{
+			value: 'layers',
+			label: 'Layers',
+			changed: settings.layersChanged || settings.chords !== 'wrap' || settings.box
+		}
+	]);
+	const hasFaceChords = $derived(view.lines.some((line) => line.wrap));
+</script>
+
+<aside class="rail" aria-label="Controls">
+	<div class="top">{@render top()}</div>
+	<Tabs.Root value={tab}>
+		{#snippet child({ props })}
+			<div class="tabs" {...props}>
+				<Tabs.List>
+					{#snippet child({ props })}
+						<div class="list" {...props}>
+							{#each tabs as { value, label, changed } (value)}
+								<Tabs.Trigger {value}>
+									{#snippet child({ props })}
+										<button class="tab" {...props}>
+											{label}
+											{#if changed}<i class="dot" role="img" aria-label="changed"></i>{/if}
+										</button>
+									{/snippet}
+								</Tabs.Trigger>
+							{/each}
+						</div>
+					{/snippet}
+				</Tabs.List>
+				<Tabs.Content value="pose">
+					{#snippet child({ props })}
+						<div class="body" {...props}>
+							{#each FIELDS as { name, label, readout } (name)}
+								<RangeField
+									{label}
+									readout={readout(settings.view[name])}
+									range={VIEW_RANGES[name]}
+									value={settings.view[name]}
+									changed={settings.changed(name)}
+									onvalue={(value: number) => settings.adjust({ [name]: value })}
+									onreset={() => settings.reset(name)}
+								/>
+								{#if name === 'lens'}
+									<div class="row">
+										<Button
+											aria-pressed={settings.view.lens === 0}
+											onclick={() => settings.adjust({ lens: 0 })}
+										>
+											Flat
+										</Button>
+										<Button
+											aria-pressed={!settings.changed('lens')}
+											onclick={() => settings.reset('lens')}
+										>
+											Default
+										</Button>
+									</div>
+								{/if}
+							{/each}
+							<div class="row">
+								<Button onclick={() => settings.storeView()}>Store view</Button>
+								<Button disabled={!settings.stored} onclick={() => settings.restoreView()}>
+									Back to stored view
+								</Button>
+							</div>
+							{#if !settings.stored}<p class="small muted">No stored view yet.</p>{/if}
+						</div>
+					{/snippet}
+				</Tabs.Content>
+				<Tabs.Content value="layers">
+					{#snippet child({ props })}
+						<div class="body" {...props}>
+							<Field
+								label="Show"
+								role="group"
+								changed={settings.layersChanged}
+								onreset={() => settings.resetLayers()}
+							>
+								<LayerList
+									lines={records.lines}
+									step={inLesson ? base.show : undefined}
+									show={view.show}
+									ontoggle={(id: string, shown: boolean) =>
+										settings.setLayer(id, shown, id in base.show)}
+								/>
+							</Field>
+							<Field
+								label="Box"
+								role="group"
+								hint="Not ready yet: the box around the head is still being built."
+							>
+								{#snippet children({ describedby })}
+									<label class="check ui">
+										<input
+											type="checkbox"
+											disabled
+											checked={settings.box}
+											aria-describedby={describedby}
+										/>
+										Show the box
+									</label>
+								{/snippet}
+							</Field>
+							<Field
+								label="Face chords"
+								role="radiogroup"
+								changed={settings.chords !== 'wrap'}
+								onreset={() => (settings.chords = 'wrap')}
+								hint={hasFaceChords ? undefined : 'No line across the face is drawn here yet.'}
+							>
+								{#snippet children({ id, describedby })}
+									<div class="segments">
+										{#each CHORDS as { value, label } (value)}
+											<label class="ui">
+												<input
+													type="radio"
+													name={id}
+													{value}
+													checked={settings.chords === value}
+													disabled={!hasFaceChords}
+													aria-describedby={describedby}
+													onchange={() => (settings.chords = value)}
+												/>
+												{label}
+											</label>
+										{/each}
+									</div>
+								{/snippet}
+							</Field>
+							<section>
+								<h3 class="label">Points</h3>
+								<dl class="ui">
+									{#each records.points as point (point.id)}
+										<dt>{point.label}</dt>
+										<dd>{point.name}</dd>
+									{/each}
+								</dl>
+							</section>
+						</div>
+					{/snippet}
+				</Tabs.Content>
+			</div>
+		{/snippet}
+	</Tabs.Root>
+	<div class="foot">
+		<Button disabled={!settings.viewChanged} onclick={() => settings.resetView()}>
+			Reset view
+		</Button>
+		<Button disabled={!onsave} onclick={onsave}>Save PNG</Button>
+	</div>
+</aside>
+
+<style>
+	.rail {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		height: 100%;
+		min-height: 0;
+		background: var(--panel);
+	}
+
+	.top {
+		display: grid;
+		gap: var(--space-3);
+		padding: var(--space-4);
+	}
+
+	.tabs {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-height: 0;
+	}
+
+	.list {
+		display: flex;
+		gap: var(--space-1);
+		padding: 0 var(--space-2);
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.tab {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		height: var(--size-hit);
+		padding: 0 var(--space-3);
+		font: var(--type-ui);
+		color: var(--ink-muted);
+		background: transparent;
+		border: 0;
+		border-bottom: 2px solid transparent;
+		cursor: pointer;
+	}
+
+	.tab:hover {
+		background: var(--sunk);
+	}
+
+	.tab:focus-visible {
+		outline-offset: -2px;
+	}
+
+	.tab[data-state='active'] {
+		font: var(--type-ui-strong);
+		color: var(--ink);
+		border-bottom-color: var(--ink);
+	}
+
+	.dot {
+		width: var(--space-2);
+		height: var(--space-2);
+		background: var(--ink);
+		border-radius: var(--radius-round);
+	}
+
+	.body {
+		display: grid;
+		flex: 1;
+		align-content: start;
+		gap: var(--space-2);
+		min-height: 0;
+		padding: var(--space-3) var(--space-4);
+		overflow: auto;
+	}
+
+	.body[hidden] {
+		display: none;
+	}
+
+	.row,
+	.foot {
+		display: flex;
+		gap: var(--space-2);
+	}
+
+	.foot {
+		padding: var(--space-3) var(--space-4);
+		border-top: 1px solid var(--rule);
+	}
+
+	.foot :global(button) {
+		flex: 1;
+	}
+
+	.muted {
+		color: var(--ink-muted);
+	}
+
+	.check {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+
+	.check input {
+		width: var(--space-4);
+		height: var(--space-4);
+		margin: 0;
+		accent-color: var(--ink);
+	}
+
+	.check:has(:disabled),
+	.segments:has(:disabled) {
+		opacity: 0.45;
+	}
+
+	.segments {
+		display: flex;
+		background: var(--raised);
+		border: 1px solid var(--rule-strong);
+		border-radius: var(--radius-sm);
+	}
+
+	.segments label {
+		position: relative;
+		flex: 1;
+		padding: var(--space-1) var(--space-2);
+		text-align: center;
+		border-radius: var(--radius-sm);
+	}
+
+	.segments label:not(:has(:disabled)) {
+		cursor: pointer;
+	}
+
+	.segments label:not(:has(:disabled)):hover {
+		background: var(--sunk);
+	}
+
+	.segments label:has(:checked),
+	.segments label:has(:checked):hover {
+		font: var(--type-ui-strong);
+		color: var(--on-ink);
+		background: var(--ink);
+	}
+
+	.segments label:has(:focus-visible) {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
+	}
+
+	.segments input {
+		position: absolute;
+		inset: 0;
+		margin: 0;
+		opacity: 0;
+		cursor: inherit;
+	}
+
+	dl {
+		display: grid;
+		grid-template-columns: var(--space-5) 1fr;
+		gap: var(--space-1) var(--space-2);
+		margin: var(--space-2) 0 0;
+	}
+
+	dt {
+		font: var(--type-ui-strong);
+	}
+
+	dd {
+		margin: 0;
+	}
+</style>

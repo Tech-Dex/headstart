@@ -21,7 +21,7 @@ import {
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
-import type { Line, Show, Vec3, View } from '#lib/guides/lesson.ts';
+import { drawnPoints, type Line, type Show, type Vec3, type View } from '#lib/guides/lesson.ts';
 import { headField, normal } from './field.ts';
 import { grow } from './grow.ts';
 import type { Mesh as Built } from './mesher.ts';
@@ -341,7 +341,8 @@ export function createStage(
 				addReveal(line.id, (t) => (plane.material.opacity = PLANE_OPACITY[show] * t));
 				continue;
 			}
-			const pairs = line.points.slice(1).flatMap((p, i) => [...line.points[i]!, ...p]);
+			const points = drawnPoints(line, view.chords);
+			const pairs = points.slice(1).flatMap((p, i) => [...points[i]!, ...p]);
 			for (const pass of ['hidden', 'visible'] as const)
 				lines.add(segments(line.id, pairs, color, show, pass));
 		}
@@ -466,9 +467,33 @@ export function createStage(
 		render();
 	}
 
+	function png() {
+		render();
+		const sheet = document.createElement('canvas');
+		sheet.width = canvas.width;
+		sheet.height = canvas.height;
+		const ink = sheet.getContext('2d')!;
+		ink.fillStyle = token('--canvas-paper');
+		ink.fillRect(0, 0, sheet.width, sheet.height);
+		ink.drawImage(canvas, 0, 0);
+		ink.scale(sheet.width / size.width, sheet.height / size.height);
+		ink.textBaseline = 'middle';
+		const origin = canvas.getBoundingClientRect();
+		for (const { el } of marks) {
+			if (el.hidden) continue;
+			const box = el.getBoundingClientRect();
+			const style = getComputedStyle(el);
+			ink.font = style.font;
+			ink.fillStyle = style.color;
+			ink.fillText(el.textContent, box.left - origin.left, box.top - origin.top + box.height / 2);
+		}
+		return new Promise<Blob | null>((done) => sheet.toBlob(done));
+	}
+
 	return {
 		draw,
 		play,
+		png,
 		resize(width: number, height: number) {
 			size = { width: Math.max(1, width), height: Math.max(1, height) };
 			renderer.setSize(size.width, size.height, false);

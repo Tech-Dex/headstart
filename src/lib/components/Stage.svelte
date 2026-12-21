@@ -55,14 +55,22 @@
 		};
 	});
 
-	$effect(() => stage?.draw(view, settings.pose, settings.camera, settings.zoom));
+	$effect(() => stage?.draw(view, settings.pose, settings.camera, settings.view.zoom));
 
 	$effect(() => {
 		if (!stage) return;
 		const forward = at !== undefined && (previousStep === undefined || at > previousStep);
 		previousStep = at;
-		if (forward && view.drawIn.length > 0) stage.play();
+		if (forward && (view.fadeIn || view.drawIn.length > 0)) stage.play();
 	});
+
+	export async function savePng(name: string) {
+		const png = await stage?.png();
+		if (!png) return;
+		const url = URL.createObjectURL(png);
+		Object.assign(document.createElement('a'), { href: url, download: name }).click();
+		setTimeout(() => URL.revokeObjectURL(url));
+	}
 
 	function key(event: KeyboardEvent) {
 		const turn = KEYS[event.key];

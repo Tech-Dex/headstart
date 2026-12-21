@@ -362,7 +362,7 @@ export function resolveHead(): ResolvedGuide {
 	const free = Object.fromEntries(
 		Object.entries(last.show).map(([id, show]) => [id, show === 'bold' ? 'normal' : show])
 	);
-	return { lessons: [lesson], free: view(free, last.form, all) };
+	return { lessons: [lesson], free: view(free, last.form, all), records: all };
 }
 
 export const HEAD_MODEL: GuideModel = { settings: [], resolve: resolveHead };

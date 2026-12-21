@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 const pages = readdirSync('.svelte-kit/output/prerendered/pages', {
@@ -24,7 +24,7 @@ const STEPS = [
 	'ear-to-ear-axis',
 	'centre-line'
 ];
-const HEAD_SETTINGS = 'headstart:v1:head';
+const HEAD_SETTINGS = 'headstart:v2:head';
 
 async function stageInk(page: Page) {
 	const stage = page.getByRole('region', { name: 'Stage' });
@@ -230,6 +230,7 @@ test('the head Free view shows Start lesson beside the Stage', async ({ page }) 
 
 test('Start lesson opens Step 1 of the construction', async ({ page }) => {
 	await page.goto('/head/');
+	await stageInk(page);
 	await page.getByRole('button', { name: 'Start lesson' }).click();
 	await expect(page).toHaveURL(`/head/construction/${STEPS[0]}/`);
 	const bar = page.getByRole('region', { name: 'Lesson' });
@@ -240,20 +241,22 @@ test('Start lesson opens Step 1 of the construction', async ({ page }) => {
 
 test('Next and Back walk every Step slug in order', async ({ page }) => {
 	await page.goto(`/head/construction/${STEPS[0]}/`);
-	await expect(page.getByRole('button', { name: 'Back' })).toBeDisabled();
+	await stageInk(page);
+	await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeDisabled();
 	for (const slug of STEPS.slice(1)) {
 		await page.getByRole('button', { name: 'Next' }).click();
 		await expect(page).toHaveURL(`/head/construction/${slug}/`);
 	}
 	await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
 	for (const slug of STEPS.slice(0, -1).reverse()) {
-		await page.getByRole('button', { name: 'Back' }).click();
+		await page.getByRole('button', { name: 'Back', exact: true }).click();
 		await expect(page).toHaveURL(`/head/construction/${slug}/`);
 	}
 });
 
 test('Close returns to the head Free view', async ({ page }) => {
 	await page.goto(`/head/construction/${STEPS[2]}/`);
+	await stageInk(page);
 	await page.getByRole('button', { name: 'Close' }).click();
 	await expect(page).toHaveURL('/head/');
 	await expect(page.getByRole('button', { name: 'Start lesson' })).toBeVisible();
@@ -314,7 +317,7 @@ test('Next and Replay draw the new lines in; Back shows the Step at once', async
 	await stageInk(page);
 
 	let drewIn = await watchDrawIn(page);
-	await page.getByRole('button', { name: 'Back' }).click();
+	await page.getByRole('button', { name: 'Back', exact: true }).click();
 	await expect(page).toHaveURL(`/head/construction/${STEPS[1]}/`);
 	expect(await drewIn()).toBe(false);
 
@@ -329,4 +332,90 @@ test('Next and Replay draw the new lines in; Back shows the Step at once', async
 		.getByRole('button', { name: 'Replay' })
 		.click();
 	expect(await drewIn()).toBe(true);
+});
+
+const rail = (page: Page) => page.getByRole('complementary', { name: 'Controls' });
+
+test('the Rail settings survive a reload and no Step changes them', async ({ page }) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const controls = rail(page);
+	await expect(controls.getByRole('tab')).toHaveText(['Pose', 'Layers']);
+	await controls.getByRole('slider', { name: 'Yaw' }).fill('-50');
+	await controls.getByRole('slider', { name: 'Roll' }).fill('15');
+	await controls.getByRole('slider', { name: 'Zoom' }).fill('1.5');
+	await controls.getByRole('button', { name: 'Store view' }).click();
+	await controls.getByRole('button', { name: 'Flat' }).click();
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	await controls.getByRole('checkbox', { name: 'Brow line', exact: true }).uncheck();
+	await expect(controls.getByRole('checkbox', { name: 'Show the box' })).toBeDisabled();
+	const saved = await storedPose(page);
+
+	await page.getByRole('button', { name: 'Start lesson' }).click();
+	for (const slug of STEPS.slice(1)) {
+		await page.getByRole('button', { name: 'Next' }).click();
+		await expect(page).toHaveURL(`/head/construction/${slug}/`);
+	}
+	expect(await storedPose(page)).toBe(saved);
+
+	await page.reload();
+	await stageInk(page);
+	expect(await storedPose(page)).toBe(saved);
+	await expect(controls.getByRole('slider', { name: 'Yaw' })).toHaveValue('-50');
+	await expect(controls.getByRole('slider', { name: 'Roll' })).toHaveValue('15');
+	await expect(controls.getByRole('slider', { name: 'Zoom' })).toHaveValue('1.5');
+	await expect(controls.getByRole('slider', { name: 'Lens' })).toHaveAttribute(
+		'aria-valuetext',
+		'Flat'
+	);
+
+	await controls.getByRole('button', { name: 'Reset view' }).click();
+	await expect(controls.getByRole('slider', { name: 'Yaw' })).toHaveValue('35');
+	await controls.getByRole('button', { name: 'Back to stored view' }).click();
+	await expect(controls.getByRole('slider', { name: 'Yaw' })).toHaveValue('-50');
+	await expect(controls.getByRole('slider', { name: 'Lens' })).toHaveValue('28');
+});
+
+test('the Layers tab puts the lines of this Step first and hides or shows a line', async ({
+	page
+}) => {
+	await page.goto(`/head/construction/${STEPS[0]}/`);
+	const inked = await stageInk(page);
+	const controls = rail(page);
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	const show = controls.getByRole('group', { name: 'Show' });
+	await expect(show.getByRole('checkbox')).toHaveCount(1);
+	const circle = show.getByRole('checkbox', { name: 'Circle' });
+	await expect(circle).toBeChecked();
+	await circle.uncheck();
+	expect(await stageInk(page)).toBeLessThan(inked - 0.002);
+	await show.getByRole('button', { name: 'Reset Show' }).click();
+	expect(await stageInk(page)).toBeCloseTo(inked, 4);
+
+	await show.getByText('All layers').click();
+	await show.getByRole('checkbox', { name: 'Middle plane' }).check();
+	expect(await stageInk(page)).toBeGreaterThan(inked);
+});
+
+test('Save PNG downloads the drawing', async ({ page }) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const waiting = page.waitForEvent('download');
+	await rail(page).getByRole('button', { name: 'Save PNG' }).click();
+	const download = await waiting;
+	expect(download.suggestedFilename()).toBe('head.png');
+	const png = readFileSync(await download.path()).toString('base64');
+	const [corner, inked] = await page.evaluate(async (data) => {
+		const image = new Image();
+		image.src = `data:image/png;base64,${data}`;
+		await image.decode();
+		const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+		context.drawImage(image, 0, 0);
+		const pixels = context.getImageData(0, 0, image.width, image.height).data;
+		let dark = 0;
+		for (let i = 0; i < pixels.length; i += 4) if (pixels[i]! < 235) dark++;
+		return [[...pixels.slice(0, 4)], dark / (pixels.length / 4)] as const;
+	}, png);
+	expect(corner).toEqual([255, 255, 255, 255]);
+	expect(inked).toBeGreaterThan(0.05);
 });

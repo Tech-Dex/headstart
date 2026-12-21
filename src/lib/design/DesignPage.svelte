@@ -2,16 +2,22 @@
 	import type { Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import Button from '#lib/components/Button.svelte';
+	import ControlPanel from '#lib/components/ControlPanel.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
+	import Field from '#lib/components/Field.svelte';
 	import GuideCard from '#lib/components/GuideCard.svelte';
 	import GuideList from '#lib/components/GuideList.svelte';
 	import Header from '#lib/components/Header.svelte';
+	import LayerList from '#lib/components/LayerList.svelte';
+	import LessonBar from '#lib/components/LessonBar.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PathItem from '#lib/components/PathItem.svelte';
+	import RangeField from '#lib/components/RangeField.svelte';
 	import Stage from '#lib/components/Stage.svelte';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import { resolveHead } from '#lib/guides/head/model.ts';
-	import { HeadSettings, setHeadSettings } from '#lib/state/head.svelte.ts';
+	import { learnerView } from '#lib/guides/lesson.ts';
+	import { HeadSettings, setHeadSettings, VIEW_RANGES } from '#lib/state/head.svelte.ts';
 	import { GUIDES } from '#lib/guides/index.ts';
 	import css from '#lib/styles/tokens.css?raw';
 	import { groupTokens } from './tokens.ts';
@@ -40,7 +46,26 @@
 	};
 
 	setHeadSettings(new HeadSettings());
-	const free = resolveHead().free;
+	const { free, lessons, records } = resolveHead();
+	const steps = lessons[0]!.steps;
+	const step = steps[4]!;
+
+	const demoSettings = () =>
+		new HeadSettings({
+			storage: { getItem: () => null, setItem: () => {} },
+			target: new EventTarget()
+		});
+	const asFound = demoSettings();
+	const changed = demoSettings();
+	changed.adjust({ yaw: -50, lens: 0 });
+	changed.storeView();
+	changed.setLayer('brow-line', false, true);
+	const panels = [
+		{ label: 'Pose, defaults, no stored view', settings: asFound, tab: 'pose' },
+		{ label: 'Pose, changed, with a stored view', settings: changed, tab: 'pose' },
+		{ label: 'Layers, defaults, in a Lesson', settings: asFound, tab: 'layers' },
+		{ label: 'Layers, a line hidden', settings: changed, tab: 'layers' }
+	] as const;
 
 	const soonGuide = GUIDES.find((guide) => guide.status === 'soon')!;
 	const readyGuide = GUIDES.find((guide) => guide.id === 'head')!;
@@ -152,6 +177,81 @@
 	</div>
 {/snippet}
 
+{#snippet fieldStates()}
+	<div class="states narrow">
+		{#each [{ label: 'Default' }, { label: 'Changed: dot and reset arrow', value: -50, changed: true }, { label: 'Focus', class: 'is-focus' }, { label: 'Disabled', disabled: true }] as { label, value = 35, ...rest } (label)}
+			<p class="small muted">{label}</p>
+			<RangeField
+				label="Yaw"
+				readout="{value}°"
+				range={VIEW_RANGES.yaw}
+				{value}
+				onvalue={() => {}}
+				onreset={() => {}}
+				{...rest}
+			/>
+		{/each}
+		<p class="small muted">With a hint</p>
+		<Field label="Box" role="group" hint="One line that says why the control is off.">
+			<Button disabled>Show the box</Button>
+		</Field>
+	</div>
+{/snippet}
+
+{#snippet panelStates()}
+	<div class="cards">
+		{#each panels as { label, settings, tab } (label)}
+			<div class="states">
+				<p class="small muted">{label}</p>
+				<div class="panel-sample">
+					<ControlPanel
+						{records}
+						base={step}
+						view={learnerView(step, records, settings.layers, settings.chords)}
+						inLesson
+						{settings}
+						{tab}
+						onsave={() => {}}
+					>
+						{#snippet top()}
+							<div class="row">
+								<Button>Back</Button>
+								<Button variant="primary">Next</Button>
+								<Button variant="quiet">Close</Button>
+							</div>
+						{/snippet}
+					</ControlPanel>
+				</div>
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet layerListStates()}
+	<div class="states narrow">
+		{#each [{ label: 'In a Lesson', step: step.show, show: step.show }, { label: 'Free view', show: free.show }, { label: 'Row hover', step: step.show, show: step.show, forced: 'hover' }, { label: 'Row focus', step: step.show, show: step.show, forced: 'focus' }] as const as { label, ...rest } (label)}
+			<p class="small muted">{label}</p>
+			<LayerList lines={records.lines} ontoggle={() => {}} {...rest} />
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet lessonBarStates()}
+	<div class="states">
+		{#each [['First Step', 0], ['Middle Step', 4], ['Last Step', steps.length - 1]] as const as [label, index] (label)}
+			<p class="small muted">{label}</p>
+			<LessonBar
+				number={index + 1}
+				count={steps.length}
+				title={steps[index]!.title}
+				caption={steps[index]!.caption}
+				onPaper={steps[index]!.onPaper}
+				pastel="--tint-face"
+			/>
+		{/each}
+	</div>
+{/snippet}
+
 {#snippet headerStates()}
 	<div class="states">
 		<p class="small muted">On Home</p>
@@ -243,6 +343,35 @@
 			</span>
 		</p>
 		{@render themes(buttonStates)}
+		<h3 class="heading">Field</h3>
+		<p class="body muted">
+			A label, the live value with its unit, and the control. The tick on the track is the default.
+			A changed value shows a dot and a reset arrow.
+			<span class="readout">
+				ink ink-muted rule-strong radius-round size-control space-2 space-3 space-5 type-ui
+				type-small type-readout
+			</span>
+		</p>
+		{@render themes(fieldStates)}
+		<h3 class="heading">ControlPanel</h3>
+		<p class="body muted">
+			The Rail. Lesson buttons on top, one tab open at a time, Reset view and Save PNG at the foot.
+			Only the tab body scrolls. A tab shows a dot when a setting in it is changed.
+			<span class="readout">
+				panel rule rule-strong ink on-ink sunk size-hit space-1 space-2 space-3 space-4 type-ui
+				type-ui-strong
+			</span>
+		</p>
+		{@render themes(panelStates)}
+		<h3 class="heading">LayerList</h3>
+		<p class="body muted">
+			The lines of this Step first and bold, the rest folded under All layers. The swatch carries
+			the line colour, the words stay ink.
+			<span class="readout">
+				line-* sunk ink size-swatch radius-sm space-1 space-2 space-4 type-label type-ui
+			</span>
+		</p>
+		{@render themes(layerListStates)}
 	</section>
 
 	<section>
@@ -287,6 +416,16 @@
 			<span class="readout">raised rule shadow-float radius-md space-1 space-3</span>
 		</p>
 		{@render themes(toolbarStates)}
+		<h3 class="heading">LessonBar</h3>
+		<p class="body muted">
+			Docked under the Stage: one tick per Step (done in ink, the current one in the group's
+			pastel), the title, the caption and the On paper sentence.
+			<span class="readout">
+				rule sunk ink ink-muted tint-* size-measure space-2 space-4 type-readout type-heading
+				type-body
+			</span>
+		</p>
+		{@render themes(lessonBarStates)}
 	</section>
 
 	<section>
@@ -432,6 +571,17 @@
 		flex-wrap: wrap;
 		gap: var(--space-2);
 		margin-bottom: var(--space-2);
+	}
+
+	.narrow {
+		max-width: var(--size-rail);
+	}
+
+	.panel-sample {
+		width: var(--size-rail);
+		max-width: 100%;
+		height: 640px;
+		border: 1px solid var(--rule);
 	}
 
 	.stage-sample {
