@@ -283,6 +283,31 @@ describe('drawn ellipse axes', () => {
 		}
 	});
 
+	it.each([
+		['brow line', [0, 1, 0], (turn: number) => ({ yaw: 35, up: -turn, roll: 0 })],
+		['centre line', [1, 0, 0], (turn: number) => ({ yaw: turn, up: -12, roll: 0 })]
+	] as const)(
+		'move the major axis of the %s the same way as the dots but less, with a gap that grows',
+		(_, axis, poseAt) => {
+			const { centre, radius } = paperLines(front, mild, size, 1).circle;
+			let last = 0;
+			for (const turn of [15, 30, 45, 60]) {
+				const pose = poseAt(turn);
+				const [dots, major] = [
+					endDots(axis, pose, mild, size, 1)!,
+					ellipseAxes(axis, pose, mild, size, 1)!.major
+				].map(([a, b]) => [(a[0] + b[0]) / 2 - centre[0], (a[1] + b[1]) / 2 - centre[1]] as const);
+				const along = (major![0] * dots![0] + major![1] * dots![1]) / Math.hypot(...dots!);
+				expect(along).toBeCloseTo(Math.hypot(...major!), 6);
+				expect(along).toBeGreaterThan(0);
+				const gap = (Math.hypot(...dots!) - along) / radius;
+				expect(gap).toBeGreaterThan(last);
+				last = gap;
+			}
+			expect(last).toBeGreaterThan(0.1);
+		}
+	);
+
 	it('are absent when the ellipse is seen as a full circle', () => {
 		expect(ellipseAxes([1, 0, 0], { yaw: 90, up: 0, roll: 0 }, flat, size, 1)).toBeUndefined();
 	});

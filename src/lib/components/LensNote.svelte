@@ -1,4 +1,5 @@
 <script lang="ts">
+	// shortcut: head-only (head settings); split per guide when a second guide gets a lens note.
 	import type { LensNote } from '#lib/guides/lesson.ts';
 	import { getHeadSettings, LENSES, type HeadSettings } from '#lib/state/head.svelte.ts';
 	import Button from './Button.svelte';
@@ -23,13 +24,14 @@
 	</div>
 	<div class="row">
 		{#each LENSES as { label, fov } (label)}
+			{@const wayOut = !flat && fov === 0}
 			<Button
-				variant={!flat && fov === 0 ? 'primary' : 'plain'}
+				variant={wayOut ? 'primary' : 'plain'}
 				class={forced && `is-${forced}`}
 				aria-pressed={flat ? fov === 0 : undefined}
 				onclick={() => settings.adjust({ lens: fov })}
 			>
-				{!flat && fov === 0 ? 'Switch to flat view' : label}
+				{wayOut ? 'Switch to flat view' : label}
 			</Button>
 		{/each}
 	</div>
@@ -49,6 +51,12 @@
 
 	.alert {
 		border: 2px solid var(--ink);
+	}
+
+	@media (width < 720px) {
+		aside {
+			box-shadow: none;
+		}
 	}
 
 	.text {

@@ -18,7 +18,7 @@ The middle plane is square to the ear-to-ear axis and cuts the ball in a circle 
 
 ## Major and minor axis
 
-In the flat view both axes of each ellipse lie on lines the learner has already drawn. The Stage draws and labels both axes before the ellipse (`ellipseAxes`); with a lens they follow the true ellipse, so the major axis moves off its line. `projection.spec.ts` checks this.
+In the flat view both axes of each ellipse lie on lines the learner has already drawn. The Stage draws and labels both axes before the ellipse (`ellipseAxes`); with a lens they follow the true ellipse, so the major axis moves off its line. It moves less than the two dots do: the dots mark where the ellipse meets the circle, the major axis where the ellipse is widest. In the flat view these are the same place. The gap grows as the learner looks further up or down (brow line) or turns the head to the side (centre line). `projection.spec.ts` checks this.
 
 | Ellipse | Major axis (long) | Minor axis (short) |
 |---|---|---|
