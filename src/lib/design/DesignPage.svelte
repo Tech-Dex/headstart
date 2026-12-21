@@ -1,0 +1,392 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
+	import Button from '#lib/components/Button.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import GuideCard from '#lib/components/GuideCard.svelte';
+	import GuideList from '#lib/components/GuideList.svelte';
+	import Header from '#lib/components/Header.svelte';
+	import Notice from '#lib/components/Notice.svelte';
+	import PathItem from '#lib/components/PathItem.svelte';
+	import { GUIDES } from '#lib/guides/index.ts';
+	import css from '#lib/styles/tokens.css?raw';
+	import { groupTokens } from './tokens.ts';
+
+	const labels: Record<string, string> = {
+		chrome: 'Chrome and state',
+		tint: 'Guide group tints',
+		line: 'Drawing lines',
+		shadow: 'Shadow',
+		type: 'Type ramp',
+		font: 'Font',
+		space: 'Space',
+		radius: 'Radius',
+		size: 'Size'
+	};
+	const order = Object.keys(labels);
+	const groups = groupTokens(css).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+
+	const preview: Record<string, (token: string) => string> = {
+		chrome: (token) => `background: var(--${token})`,
+		tint: (token) => `background: var(--${token})`,
+		line: (token) => `background: var(--${token})`,
+		shadow: (token) => `box-shadow: var(--${token}); background: var(--raised)`,
+		space: (token) => `width: var(--${token}); background: var(--ink); border: 0`,
+		radius: (token) => `border-radius: var(--${token}); border: 2px solid var(--ink)`
+	};
+
+	const withReady = GUIDES.map((guide) =>
+		guide.id === 'head' ? { ...guide, status: 'ready' as const } : guide
+	);
+	const soonGuide = GUIDES.find((guide) => guide.id === 'head')!;
+	const readyGuide = withReady.find((guide) => guide.id === 'head')!;
+	const cardStates = [
+		{ label: 'Soon', guide: soonGuide },
+		{ label: 'Ready (sample)', guide: readyGuide },
+		{ label: 'Ready hover', guide: readyGuide, forced: 'hover' },
+		{ label: 'Ready focus', guide: readyGuide, forced: 'focus' }
+	] as const;
+
+	const value =
+		(token: string): Attachment<HTMLElement> =>
+		(node) => {
+			node.textContent = getComputedStyle(node).getPropertyValue(`--${token}`).trim();
+		};
+</script>
+
+{#snippet themes(content: Snippet)}
+	<div class="themes">
+		{#each ['light', 'dark'] as theme (theme)}
+			<div class="theme" data-theme={theme}>
+				<p class="label muted">{theme === 'light' ? 'Light' : 'Dark'}</p>
+				{@render content()}
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet tokenGroups()}
+	{#each groups as { group, tokens } (group)}
+		<h3 class="heading">{labels[group] ?? group}</h3>
+		<ul class={['tokens', group]}>
+			{#each tokens as token (token)}
+				<li>
+					{#if group === 'type' || group === 'font'}
+						<span
+							class={['sample', group === 'type' && token.slice('type-'.length)]}
+							style:font={group === 'type' ? `var(--${token})` : undefined}
+							style:font-family={group === 'font' ? `var(--${token})` : undefined}
+						>
+							The eye line sits halfway down the head. 45°
+						</span>
+					{:else if preview[group]}
+						<i style={preview[group](token)}></i>
+					{/if}
+					<span>
+						<b class="small">{token}</b> <code class="readout muted" {@attach value(token)}></code>
+					</span>
+				</li>
+			{/each}
+		</ul>
+	{/each}
+{/snippet}
+
+{#snippet buttonStates()}
+	<div class="states">
+		<p class="small muted">Default</p>
+		<div class="row">
+			<Button variant="primary">▶ Play the steps</Button>
+			<Button>Save PNG</Button>
+			<Button variant="quiet">Reset view</Button>
+			<Button variant="quiet" icon aria-label="Zoom in">+</Button>
+		</div>
+		<p class="small muted">Hover</p>
+		<div class="row">
+			<Button variant="primary" class="is-hover">▶ Play the steps</Button>
+			<Button class="is-hover">Save PNG</Button>
+			<Button variant="quiet" class="is-hover">Reset view</Button>
+		</div>
+		<p class="small muted">Focus</p>
+		<div class="row">
+			<Button class="is-focus">Save PNG</Button>
+			<Button variant="quiet" icon class="is-focus" aria-label="Zoom in">+</Button>
+		</div>
+		<p class="small muted">Pressed</p>
+		<div class="row">
+			<Button aria-pressed="true">Pan</Button>
+			<Button aria-pressed="false">Pan</Button>
+			<Button variant="quiet" aria-pressed="true">Pan</Button>
+		</div>
+		<p class="small muted">Disabled</p>
+		<div class="row">
+			<Button variant="primary" disabled>Next ▶</Button>
+			<Button disabled>◀ Back</Button>
+			<Button variant="quiet" disabled>Reset view</Button>
+		</div>
+	</div>
+{/snippet}
+
+{#snippet headerStates()}
+	<div class="states">
+		<p class="small muted">On Home</p>
+		<Header route="/" />
+		<p class="small muted">On Learn</p>
+		<Header route="/learn" />
+		<p class="small muted">Links hover</p>
+		<Header route="/" forced="hover" />
+		<p class="small muted">Links focus</p>
+		<Header route="/" forced="focus" />
+	</div>
+{/snippet}
+
+{#snippet guideMenuStates()}
+	<div class="states">
+		<p class="small muted">Trigger closed and open</p>
+		<div class="row">
+			<Button variant="quiet" aria-expanded="false">Guides ▾</Button>
+			<Button variant="quiet" aria-expanded="true">Guides ▾</Button>
+		</div>
+		<p class="small muted">Open: every Guide soon</p>
+		<GuideList />
+		<p class="small muted">Open: Head ready (sample)</p>
+		<GuideList guides={withReady} />
+		<p class="small muted">Ready row hover</p>
+		<GuideList guides={withReady} forced="hover" />
+		<p class="small muted">Ready row focus</p>
+		<GuideList guides={withReady} forced="focus" />
+	</div>
+{/snippet}
+
+{#snippet guideCardStates()}
+	<div class="cards">
+		{#each cardStates as { label, guide, ...rest } (label)}
+			<div class="states">
+				<p class="small muted">{label}</p>
+				<GuideCard {guide} {...rest} />
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet pathItemStates()}
+	<div class="states">
+		{#each cardStates as { label, guide, ...rest } (label)}
+			<p class="small muted">{label}</p>
+			<PathItem {guide} number={8} {...rest} />
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet noticeStates()}
+	<div class="states">
+		<p class="small muted">Default</p>
+		<Notice />
+		<p class="small muted">Links hover</p>
+		<Notice forced="hover" />
+		<p class="small muted">Links focus</p>
+		<Notice forced="focus" />
+	</div>
+{/snippet}
+
+{#snippet emptyStates()}
+	<div class="states">
+		<p class="small muted">With arrow</p>
+		<EmptyState title="No stored view yet" hint="Turn the head, then press Store view." arrow />
+		<p class="small muted">Without arrow</p>
+		<EmptyState title="No stored view yet" hint="Turn the head, then press Store view." />
+	</div>
+{/snippet}
+
+<main>
+	<p class="small muted">
+		Dev only: <code>/design</code> is served by <code>pnpm dev</code> and absent from the build.
+	</p>
+	<h1 class="display">headstart design system</h1>
+
+	<section>
+		<h2 class="title">Tokens</h2>
+		{@render themes(tokenGroups)}
+	</section>
+
+	<section>
+		<h2 class="title">Controls</h2>
+		<h3 class="heading">Button</h3>
+		<p class="body muted">
+			A verb of one to three words. Primary, plain, quiet; pressed toggles are ink.
+			<span class="readout">
+				ink on-ink raised sunk rule rule-strong focus radius-sm size-control space-1 space-3
+				type-ui-strong
+			</span>
+		</p>
+		{@render themes(buttonStates)}
+	</section>
+
+	<section>
+		<h2 class="title">Navigation</h2>
+		<h3 class="heading">Header</h3>
+		<p class="body muted">
+			Wordmark, page name, Guides, Learn, Resources, theme toggle far right. The link to the current
+			page is underlined. No Jump, no prev/next on Home and Learn.
+			<span class="readout">
+				ground rule ink sunk size-header size-control space-3 space-4 radius-sm type-wordmark
+				type-ui-strong
+			</span>
+		</p>
+		{@render themes(headerStates)}
+		<h3 class="heading">GuideMenu</h3>
+		<p class="body muted">
+			Guides ▾ opens it. Five groups in order, each chip in its pastel. Soon Guides are greyed,
+			carry a Soon tag and are not links.
+			<span class="readout">
+				raised rule-strong shadow-float tint-* ink-muted sunk radius-md radius-pill space-2 space-4
+				space-5 type-label type-ui-strong type-small
+			</span>
+		</p>
+		{@render themes(guideMenuStates)}
+	</section>
+
+	<section>
+		<h2 class="title">Pages</h2>
+		<h3 class="heading">GuideCard</h3>
+		<p class="body muted">
+			Ready: the whole card is a link. Soon: greyed, a Soon tag, not a link.
+			<span class="readout">
+				raised panel rule rule-strong ink ink-muted radius-md radius-pill space-2 space-4
+				type-heading type-ui type-small
+			</span>
+		</p>
+		{@render themes(guideCardStates)}
+		<h3 class="heading">PathItem</h3>
+		<p class="body muted">
+			One row of the Learn path: its number, title and blurb. Ready: the title is a link. Soon:
+			greyed, a Soon tag, not a link.
+			<span class="readout">
+				rule rule-strong ink ink-muted focus radius-sm radius-pill space-1 space-2 space-3 space-6
+				type-readout type-heading type-ui type-small
+			</span>
+		</p>
+		{@render themes(pathItemStates)}
+		<h3 class="heading">Notice</h3>
+		<p class="body muted">
+			The honest beginner notice on Home. A pencil underline in ink sits under its heading.
+			<span class="readout">
+				sunk rule-strong ink radius-md space-3 space-4 size-measure type-label type-ui
+			</span>
+		</p>
+		{@render themes(noticeStates)}
+		<h3 class="heading">EmptyState</h3>
+		<p class="body muted">
+			Shown when a list is empty: a title, one hint line and an optional pencil arrow in ink-muted.
+			<span class="readout">
+				rule-strong ink ink-muted radius-md space-2 space-5 type-ui-strong type-small
+			</span>
+		</p>
+		{@render themes(emptyStates)}
+	</section>
+</main>
+
+<style>
+	main {
+		max-width: 1400px;
+		margin: 0 auto;
+		padding: var(--space-6) var(--space-5) var(--space-8);
+	}
+
+	section {
+		margin-top: var(--space-7);
+	}
+
+	h2 + h3,
+	h3 + p {
+		margin-top: var(--space-3);
+	}
+
+	h3 + p {
+		margin-bottom: var(--space-3);
+	}
+
+	.muted {
+		color: var(--ink-muted);
+	}
+
+	.themes {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		border: 1px solid var(--rule);
+		border-radius: var(--radius-md);
+		overflow: hidden;
+		margin-top: var(--space-4);
+	}
+
+	.theme {
+		min-width: 0;
+		padding: var(--space-4);
+		background: var(--ground);
+		color: var(--ink);
+	}
+
+	.theme + .theme {
+		border-left: 1px solid var(--rule);
+	}
+
+	.theme > .heading {
+		margin: var(--space-5) 0 var(--space-2);
+	}
+
+	.tokens {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+		gap: var(--space-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.tokens.type,
+	.tokens.font {
+		grid-template-columns: 1fr;
+	}
+
+	.tokens li {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+
+	.tokens.type li,
+	.tokens.font li {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0;
+	}
+
+	.tokens i {
+		flex: none;
+		width: 28px;
+		height: 28px;
+		border: 1px solid var(--rule);
+		border-radius: var(--radius-sm);
+	}
+
+	.tokens.space i {
+		height: 12px;
+		border-radius: 0;
+	}
+
+	.states {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(var(--size-card-min), 1fr));
+		gap: var(--space-3);
+	}
+
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin-bottom: var(--space-2);
+	}
+</style>

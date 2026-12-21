@@ -6,12 +6,19 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 - The README says a drawing beginner made this with AI help and asks professionals to open issues. Keep captions honest: a wrong line teaches the wrong thing.
 - Refactor work happens on branch `revamp`. `master` and the live site stay untouched until `revamp` rebuilds every guide; it then ships as one drop-in replacement. Until then `revamp` runs and is tested locally only.
 
+## Commands
+
+- `pnpm dev`: dev server with hot reload.
+- `pnpm preview`: serve the production build (run `pnpm build` first).
+- `pnpm check:all`: format, lint, svelte-check, unit tests, build, size report, Playwright smoke run. Stops at the first failure. Run it before every Done report.
+
 ## Working rules
 
 - The agent may run git commands (commit, push) on its own, except to `master`, which publishes the site: ask first.
 - Confirm wording before anything public (issues, posts).
 - Conventional Commits. Use the repo's local git identity (noreply), not a global personal email.
 - Before adding or updating any tool or dependency, check its latest version (`npm view <pkg> version`, nodejs.org for Node) and use the latest stable release. Node is the latest LTS.
+- Comments in code and config: minimum to none. Write one only when the code cannot show why. No comments that restate the code.
 - Prefer mattpocock skills for every step they cover. Drop other workflow skills when they overlap.
 - When the next step is a user-invoked skill (`/to-spec`, `/to-tickets`, `/implement`, `/implement-spec`), say so and give the exact command; do not do its work inline.
 - Before asking the user to accept a ticket, post a Done report as [docs/definition-of-done.md](docs/definition-of-done.md) describes. Only the user sets a ticket to `resolved`.

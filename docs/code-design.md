@@ -1,0 +1,99 @@
+# Code design
+
+The Standard that `mattpocock-skills:code-review` checks code against. Terms (module, interface, depth, seam, adapter) are those of the `codebase-design` skill. Visual rules are in [design.md](design.md).
+
+## Modules
+
+- Build deep modules: much behaviour behind a small interface. Before adding a module, apply the deletion test: if deleting it moves no complexity into its callers, do not add it.
+- One seam per concern. Add a seam only where two adapters vary across it; one adapter is a hypothetical seam.
+- Callers and tests cross the same interface. A test that has to reach past the interface means the module has the wrong shape.
+
+## State
+
+- Shared state lives in a runes class in a `.svelte.ts` file, shared by context (`createContext`), as `src/lib/state/theme.svelte.ts` does.
+- No module-level singleton holding state. No `svelte/store`.
+
+## Imports
+
+- Import from `src/lib` through `#lib` only (`#lib/guides/index.ts`, never `$lib` or a `../` path).
+- The one exception: `./` for a file in the same folder.
+
+## Three.js
+
+- Import `three` dynamically inside `onMount`, so it stays out of the first-load bundle and never runs during prerender.
+- Pin `three` to an exact version in `package.json` (no `^` or `~`).
+
+## Maths and tests
+
+- Pure maths (geometry, projection, Claims) lives in plain `.ts` files with no Svelte or DOM imports, and its tests sit next to it (`x.ts` and `x.spec.ts`).
+- Runes classes are tested through their public interface in `*.svelte.spec.ts`.
+- No component tests. Pages and components are covered by the Playwright smoke run.
+
+## Known limits
+
+- Every known limit gets a comment in the form `// shortcut: <the limit>, <when to upgrade>`. A limit without one is a review finding.
+
+## Design patterns
+
+Named as in the [refactoring.guru catalogue](https://refactoring.guru/design-patterns). Use a pattern when the problem it solves is already in the code, not in case it comes. A pattern that enters the code gets a row here in the same commit.
+
+### In use
+
+| Pattern | Where we use it | When to use it |
+|---|---|---|
+| Observer (behavioural) | Svelte runes: `$state` is the subject, `$derived`, `$effect` and the template are observers. `persisted()` also observes the `storage` event through `createSubscriber`, so another tab's change reaches this one; `Theme` observes `prefers-color-scheme` through `MediaQuery`. | Every value the UI must follow. Use runes, never a hand-written listener list or `svelte/store`. Wrap an outside event source (storage, media query, resize) with `createSubscriber` or a `svelte/reactivity` class. |
+| Facade (structural) | `Theme` hides `persisted`, `MediaQuery` and the `data-theme` write behind `current`, `next` and `toggle()`. `persisted()` hides key versioning, JSON parsing and cross-tab sync behind one `.value`. | When callers would otherwise have to know several browser APIs or an ordering rule. This is the deep-module rule in pattern terms. |
+| Strategy (behavioural) | `persisted()` takes a `Backend` (storage plus event target). The default is `localStorage` and `window`; tests pass an in-memory one. | When a module touches a browser API that tests cannot use, or when two real implementations exist. Not for a variation nobody needs yet. |
+| Composite (structural) | Components nest through `children` snippets (`Button.svelte`, the root layout), so a parent treats one child and a tree of children the same way. | Every component that wraps content. Pass content as a snippet, not as a string prop with markup in it. |
+
+### Decided, not built yet
+
+| Pattern | Where it will be | Why |
+|---|---|---|
+| Proxy, virtual (structural) | The Stage shows an empty frame and loads `three` with `await import('three')` in `onMount`; the real 3D view replaces it when the chunk arrives. | Keeps `three` out of the first-load bundle (Stage budget: 3D chunk at most 250 kB gzip, first frame within 2 s). |
+| Flyweight-style cache (structural) | Built meshes are cached per form state, so Back reuses the same geometry instead of meshing again. | Stage budget: Back is instant. |
+
+### Avoided
+
+| Pattern | Why not | Use instead |
+|---|---|---|
+| Singleton (creational) | A module-level instance is shared by every request during prerender and by every test, so state leaks between them. | A runes class created once in the root layout and shared by context (`setTheme(new Theme())`, `getTheme()`). |
+| Template Method (behavioural) | Needs class inheritance; a base class couples every subclass to its steps. No `extends` in this codebase. | Composition: pass a function or an object (Strategy). |
+| Observer through `svelte/store` | Two reactivity systems for one job. | Runes (see Observer above). |
+
+## House patterns
+
+The patterns this codebase uses. Reach for one of these before inventing a new one; a new pattern gets a row here in the same commit.
+
+| Pattern | How we use it | When to use it |
+|---|---|---|
+| Runes class shared by context | A class with `$state` fields and getters (`Theme` in `src/lib/state/theme.svelte.ts`). `createContext` gives a typed `[get, set]` pair; the root layout calls `setTheme(new Theme())` once, components call `getTheme()`. | State that more than one component reads or changes. Not for state one component owns: keep that in a local `$state`. |
+| Injected adapter with a real default | `persisted()` takes a `Backend` (storage plus event target) that defaults to `localStorage` and `window`; tests pass a fake. Keys are `headstart:v<version>:<scope>`, so a shape change bumps the version instead of reading old data. | A module that touches a browser API (storage, timers, workers). Not for a seam with only one adapter in sight. |
+| Data constants plus pure queries | `GUIDES` and `GROUPS` are `readonly` arrays in `src/lib/guides/index.ts`; queries (`readyGuides`, `guidesInGroup`, `neighbours`) are pure functions whose list argument defaults to `GUIDES`, so tests pass their own list. | Content that changes by editing data, not code: Guides now, Lessons and Steps later. |
+| Routes built from data | `[guide]/[...rest]/+page.ts` lists prerender `entries` from `readyGuides()` and its `load` throws `error(404)` for anything else. | Every route that depends on content. Never a hand-written page list. |
+| Thin components | Props with `$props()`, content through `children` snippets, extra attributes passed on with `...rest` (`Button.svelte`). Logic lives in `.ts` modules, not in the component. | Every component. When a component grows logic, move it to a `.ts` module with tests. |
+| Lazy 3D | `three` imported with `await import('three')` inside `onMount`. Decided, not built yet. | Any code that needs WebGL or is part of the 3D chunk. |
+| Worker for heavy work | The mesher runs in a Web Worker; the Stage keeps the old form until the new one arrives, and caches built forms per form state. Decided, not built yet. | Any work that can take longer than one frame (16 ms). |
+| `shortcut:` comment | `// shortcut: <the limit>, <when to upgrade>`, as in `src/routes/+layout.svelte` for the latin-only fonts. | Every known limit that ships. |
+
+## Stage budget
+
+Decided in the wayfinder ticket "Stage performance budget" (private tracker), 2026-12-20.
+
+| What | Budget |
+|---|---|
+| Target device | Mid-range laptop with integrated graphics, Chromium at 1280x800, device pixel ratio capped at 2 |
+| Rotate | Drag-to-rotate holds 60 fps |
+| Mesher | Always in a worker, never on the main thread |
+| Step change | The old form stays on screen until the new one is ready (never a blank Stage); the new form shows within 500 ms |
+| Back | Built forms are cached per form state, so Back is instant |
+| First frame | First Stage frame within 2 s of navigation (cold cache, fast connection) |
+| 3D chunk | `three` plus Stage code at most 250 kB gzip |
+| While loading | The Rail and caption show with an empty Stage frame; no spinner |
+
+How each number is measured:
+
+- **Size**: `pnpm check:all` runs `scripts/size-report.ts`, which prints the 3D chunk gzip size against 250 kB and marks it "over".
+- **Timings**: the Stage code sets `performance.mark`/`measure` for first frame and each mesh build. A local Playwright script runs real-GPU Chromium with CDP CPU throttling at 4x on the user's PC, prints those timings and the fps over a scripted drag, and names the machine. It is not part of `check:all` or CI, because CI WebGL is software. fps is a rough guide: the GPU cannot be throttled.
+
+A break never fails a check. It goes in the Done report's Budget line: which number, by how much, why, and what would fix it. The user accepts or rejects.

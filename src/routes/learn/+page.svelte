@@ -1,0 +1,40 @@
+<script lang="ts">
+	import GroupHeading from '#lib/components/GroupHeading.svelte';
+	import PathItem from '#lib/components/PathItem.svelte';
+	import { GUIDES, groupOf } from '#lib/guides/index.ts';
+</script>
+
+<main>
+	<h1 class="display">Learn</h1>
+
+	<ol>
+		{#each GUIDES as guide, index (guide.id)}
+			{@const starts = guide.group !== GUIDES[index - 1]?.group}
+			<li class={{ starts }}>
+				{#if starts}
+					<GroupHeading group={groupOf(guide)} />
+				{/if}
+				<PathItem {guide} number={index + 1} />
+			</li>
+		{/each}
+	</ol>
+</main>
+
+<style>
+	main {
+		display: grid;
+		gap: var(--space-5);
+		max-width: var(--size-measure);
+		margin: 0 auto;
+		padding: var(--space-7) var(--space-5) var(--space-8);
+	}
+
+	ol {
+		padding: 0;
+		list-style: none;
+	}
+
+	.starts:not(:first-child) {
+		margin-top: var(--space-6);
+	}
+</style>
