@@ -99,7 +99,7 @@
 	--size-measure: 62ch;
 	--size-dial: 104px;
 	--size-swatch: 14px;
-	--size-card: 240px;
+	--size-card-min: 240px;
 	--font-sans: 'Atkinson Hyperlegible', system-ui, 'Segoe UI', sans-serif;
 	--font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
 	--type-display: 700 36px/40px var(--font-sans);
@@ -142,6 +142,10 @@
 }
 .small {
 	font: var(--type-small);
+}
+.wordmark {
+	font: var(--type-wordmark);
+	letter-spacing: -0.02em;
 }
 .readout {
 	font: var(--type-readout);

@@ -45,7 +45,7 @@
 		grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
 		gap: var(--space-5);
 		padding: var(--space-4);
-		background: var(--raised);
+		background: var(--panel);
 		color: var(--ink);
 		border: 1px solid var(--rule-strong);
 		border-radius: var(--radius-md);

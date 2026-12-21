@@ -61,8 +61,6 @@
 	}
 
 	.wordmark {
-		font: var(--type-wordmark);
-		letter-spacing: -0.02em;
 		text-decoration: none;
 	}
 
@@ -84,7 +82,7 @@
 
 	.link:is(:hover, .is-hover) {
 		background: var(--sunk);
-		border-color: var(--rule);
+		border-color: var(--rule-strong);
 	}
 
 	.link[aria-current='page'] {

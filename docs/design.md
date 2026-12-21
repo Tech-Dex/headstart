@@ -7,7 +7,7 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 ## Tokens
 
 - `src/lib/styles/tokens.css` is the only source of colour, size, space, radius, shadow and type. Components use `var(--…)` and the type classes. No hex, `rgb()`, `font-family` or `font-size` outside `tokens.css`.
-- A raw size is allowed only where it belongs to one place and no token means the same thing: a page or panel max width, a grid column minimum, a gap, stroke or offset of 1 or 2px, and an inline SVG's own `width`, `height` and `viewBox`. Every other size is a token. A raw size that two components need becomes a `--size-*` token.
+- A raw size is allowed only where it belongs to one place and no token means the same thing: a page or panel max width, a grid column minimum, a gap, stroke or offset of 1 or 2px, an inline SVG's own `width`, `height` and `viewBox`, and a specimen swatch on `/design`. Every other size is a token. A raw size that two components need becomes a `--size-*` token.
 - A new token goes into `tokens.css`; `/design` shows it without further work.
 
 ## Type
@@ -15,6 +15,7 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 - One sans, Atkinson Hyperlegible (400 and 700), does all text. Titles are the same face at 700 (`display`, `title`, `heading`).
 - IBM Plex Mono only for numbers that change (`readout`: `-35°`, `Step 7 of 25`). Never for labels.
 - `body` for captions, `ui` for controls, `small` for hints (12px is the floor). Group labels use `label`: sentence case and bold, never uppercase, never tracked.
+- `lead` for the intro paragraph under a page title. `ui-strong` for control text, row titles and the EmptyState title.
 - Sentence case everywhere: `Store this view`, not `Store This View`.
 
 ## Colour
@@ -24,6 +25,7 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 - `ink` with `on-ink` text for every "on" state: the primary button, a selected segment, a pressed toggle, the current item. Every "on" state looks the same.
 - Each Guide group owns one pastel (`tint-forms`, `tint-colour`, `tint-face`, `tint-body`, `tint-beyond`). It marks which group you are in, in four places only: the group chip in the header crumb, the group chip on a card, the current Guide in the menu, the active tick of a Lesson. `tint-colour` also marks the new term in a caption. Never a page background, a button or a decoration. Text on a pastel is `ink`.
 - `tint-alert` is for a failed state and always comes with a word.
+- `done` and `danger` have no use yet; the first component that uses one adds its rule here. `canvas-paper` is the Stage background, white in both themes.
 - The 18 `line-*` colours are for drawn lines only: on the Stage, and as swatches next to the layer they name. Never an accent, a button, a link, text or a decoration. A `line-*` colour never changes meaning.
 
 ## Shape and depth
@@ -43,7 +45,7 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 
 - No icon font, no emoji. Controls are words first.
 - The only glyphs are typographic (`◀ ▶ ✕ ↺ − + ✓ ▾ →`), always next to a word or with an `aria-label`.
-- The wordmark is `headstart` set in `title`; there is no logo mark.
+- The wordmark is `headstart` set in `type-wordmark`; there is no logo mark.
 
 ## Styles in components
 
@@ -74,7 +76,7 @@ Every Guide page uses the same frame. The head phase builds it.
 These are banned. A "less AI" default is still a default.
 
 - Cream or beige backgrounds, a serif display face, an italic or accent-coloured word in a title. A drawing tool is a tool, not a magazine.
-- Purple or indigo accents, gradients, glass blur, glows, decorative shadows.
+- Purple or indigo accents and gradients, glass blur, glows, decorative shadows.
 - Uppercase tracked labels above headings, `A · B · C` meta strings, monospace on small labels, an arrow on every link, `01 / 02 / 03` numbering on anything that is not a true sequence.
 - Cards around everything, nested cards, one radius everywhere, a coloured stripe on one side of a box.
 - Colour as decoration. If you cannot name what a hue means in one word (a group, a line, a state), remove it.
