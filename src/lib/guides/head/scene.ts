@@ -51,7 +51,11 @@ const END_DOTS: Readonly<Record<string, Vec3>> = {
 	'centre-ends': [1, 0, 0]
 };
 
-type Place = (paper: PaperLines, dotsOf: (axis: Vec3) => ReturnType<typeof endDots>) => void;
+type Place = (
+	paper: PaperLines,
+	dotsOf: (axis: Vec3) => ReturnType<typeof endDots>,
+	side: 1 | -1
+) => void;
 
 const UNIT_RING = Array.from({ length: 96 }, (_, i) => {
 	const [a, b] = [(i / 96) * 2 * Math.PI, ((i + 1) / 96) * 2 * Math.PI];
@@ -296,11 +300,11 @@ export function createStage(
 			const made = segments(line.id, UNIT_SQUARE, color, show);
 			const holder = new Group().add(made);
 			paper.add(holder);
-			places.push(({ square }) => {
-				holder.visible = !!square;
-				if (!square) return;
-				onSegment(made, square);
-				made.scale.y *= near.scale.x;
+			places.push(({ squareLine }, _, side) => {
+				holder.visible = !!squareLine;
+				if (!squareLine) return;
+				onSegment(made, squareLine);
+				made.scale.y *= side;
 			});
 			return;
 		}
@@ -464,13 +468,15 @@ export function createStage(
 		if (!last) return;
 		const [, pose, camera, zoom] = last;
 		head.rotation.set(-rad(pose.up), rad(pose.yaw), rad(pose.roll), 'ZXY');
-		near.scale.x = facingSide(pose);
+		const side = facingSide(pose);
+		near.scale.x = side;
 		head.updateMatrixWorld();
 		const eye = makeCamera(camera, zoom);
 		renderer.clear();
 		renderer.render(scene, eye);
 		const sheet = paperLines(pose, camera, size, zoom);
-		for (const place of places) place(sheet, (axis) => endDots(axis, pose, camera, size, zoom));
+		for (const place of places)
+			place(sheet, (axis) => endDots(axis, pose, camera, size, zoom), side);
 		renderer.render(paper, flat);
 		for (const { el, revealed, home, inside, at, normal } of marks) {
 			const p = at.clone().applyMatrix4(home.matrixWorld);

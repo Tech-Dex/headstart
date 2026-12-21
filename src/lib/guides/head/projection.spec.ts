@@ -158,7 +158,7 @@ describe('brow-line end dots', () => {
 describe('centre-line end dots', () => {
 	const strong = { kind: 'perspective', fov: 60 } as const;
 	const dots = (pose: Pose, camera: Camera) => {
-		const { circle, square } = paperLines(pose, camera, size, 1);
+		const { circle, squareLine: square } = paperLines(pose, camera, size, 1);
 		const ends = endDots([1, 0, 0], pose, camera, size, 1);
 		if (!ends || !square) throw new Error('expected two dots and a square line');
 		return { circle, square, ends };
@@ -220,11 +220,20 @@ describe('centre-line end dots', () => {
 		}
 	);
 
+	it.each([
+		['mild', mild, 75, 80],
+		['strong', strong, 65, 70]
+	] as const)('are absent close to a side view with a lens: %s', (_, camera, seen, gone) => {
+		const at = (yaw: number) => endDots([1, 0, 0], { yaw, up: 0, roll: 0 }, camera, size, 1);
+		expect(at(seen)).toBeDefined();
+		expect(at(gone)).toBeUndefined();
+	});
+
 	it('are absent, with the square line, when the ear-to-ear axis points straight at the learner', () => {
 		const side = { yaw: 90, up: 0, roll: 0 };
 		for (const camera of [flat, mild]) {
 			expect(endDots([1, 0, 0], side, camera, size, 1)).toBeUndefined();
-			expect(paperLines(side, camera, size, 1).square).toBeUndefined();
+			expect(paperLines(side, camera, size, 1).squareLine).toBeUndefined();
 		}
 	});
 });

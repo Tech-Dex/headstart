@@ -350,7 +350,7 @@ const CONSTRUCTION: LessonData = {
 			slug: 'centre-line',
 			title: 'Centre line and middle plane',
 			caption:
-				'Draw a line through the middle of the circle, at a right angle on the paper to the ear-to-ear axis (see the corner mark). Mark the two dots where it meets the circle. Then draw the centre line: an ellipse from dot to dot through F. This is exact in the flat view; with a lens the true dots can slide off the line. The centre line lies in the middle plane (shown faint), which is square to the ear-to-ear axis and cuts the head into its left and right halves. Last, draw a short straight line that touches the centre line at F and copy it through the middle of the ball: the up-down axis, parallel to the short line.',
+				'Draw the square line: through the middle of the circle, at a right angle on the paper to the ear-to-ear axis (see the corner mark). Mark the two dots where it meets the circle. Then draw the centre line: an ellipse from dot to dot through F. This is exact in the flat view; with a lens the true dots can slide off the line or vanish. The centre line lies in the middle plane (shown faint), which is square to the ear-to-ear axis and cuts the head into its left and right halves. Last, draw a short straight line that touches the centre line at F and copy it through the middle of the ball: the up-down axis, parallel to the short line.',
 			onPaper:
 				'Draw a line through the middle of the cross, square to the ear-to-ear axis, and mark two dots where it meets the circle. Draw an ellipse from dot to dot through F, then a short line touching it at F and a parallel line through the middle of the cross.',
 			show: {
@@ -367,7 +367,7 @@ const CONSTRUCTION: LessonData = {
 			},
 			drawIn: ['square-line', 'centre-ends', 'centre-line', 'up-down-tangent', 'up-down-axis'],
 			lensNote:
-				'In the flat view the two dots sit on the ends of the square line. With a lens, when the head is turned, they slide off it, away from the ear nearer to you. The line through the two dots still makes a right angle with the ear-to-ear axis on the paper.',
+				'In the flat view the two dots sit on the ends of the square line. With a lens, when the head is turned, they slide off it, away from the ear nearer to you. The line through the two dots still makes a right angle with the ear-to-ear axis on the paper. Close to a side view a lens leaves no dots: the whole centre line lies inside the circle.',
 			form: 'ball'
 		}
 	]

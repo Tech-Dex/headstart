@@ -18,9 +18,10 @@ The middle plane is square to the ear-to-ear axis and cuts the ball in a circle 
 
 ## Where it holds
 
-- Flat view (orthographic): exact, for any pose.
+- Flat view (orthographic): the dots are exact for every pose where the ear-to-ear axis has a direction on paper.
+- Near a side view F comes close to one of the dots, so F says little about how wide the ellipse is. When F lies on the circle it says nothing.
 - With a lens: the line through the two true dots is still at a right angle to the drawn ear-to-ear axis, but it slides off the middle of the circle, away from the ear nearer to the learner. At the default pose the slide is 0.12 of the circle's radius with the Mild lens (28°) and 0.27 at 60°. With the head facing the learner straight on there is no slide.
-- A strong lens with the head turned far to the side shows the whole centre line inside the circle: there are no dots.
-- Full side view: the ear-to-ear axis points straight at the learner and has no angle on paper. In the flat view the centre line is then the circle itself. The method has no use, and the Stage hides the square line and the dots.
+- With a lens, close to a side view, the whole centre line lies inside the circle and there are no dots. With the head level this starts between 75° and 80° of yaw with the Mild lens, and between 65° and 70° at 60°.
+- Level side view (yaw 90°, up 0°): the ear-to-ear axis points straight at the learner and has no direction on paper. In the flat view the centre line is then the circle itself. The Stage hides the square line and the dots.
 
-The Stage always draws the true dots (`endDots` in `src/lib/guides/head/projection.ts`), so with a lens they sit off the square line. `projection.spec.ts` checks the right angle, the slide and the side view.
+Where the dots exist, the Stage draws the true ones (`endDots` in `src/lib/guides/head/projection.ts`), so with a lens they can sit off the square line. `projection.spec.ts` checks the right angle, the slide, the missing dots and the level side view.

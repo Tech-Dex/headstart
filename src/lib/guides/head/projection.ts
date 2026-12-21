@@ -11,14 +11,14 @@ export type PaperLines = {
 	circle: { centre: ScreenPoint; radius: number };
 	upright: readonly [ScreenPoint, ScreenPoint];
 	level: readonly [ScreenPoint, ScreenPoint];
-	square?: readonly [ScreenPoint, ScreenPoint];
+	squareLine?: readonly [ScreenPoint, ScreenPoint];
 };
 
 const FIT = 1.35;
 
 const FAR = 2.5;
 
-const END_ON = 1e-9;
+const MIN_ACROSS = 1e-9;
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
@@ -69,8 +69,10 @@ export function paperLines(pose: Pose, camera: Camera, size: StageSize, zoom: nu
 		circle: { centre, radius },
 		upright: [at(s, -c), at(-s, c)],
 		level: [at(-c, -s), at(c, s)],
-		square:
-			across < END_ON ? undefined : [at(-ey / across, ex / across), at(ey / across, -ex / across)]
+		squareLine:
+			across < MIN_ACROSS
+				? undefined
+				: [at(-ey / across, ex / across), at(ey / across, -ex / across)]
 	};
 }
 
@@ -84,7 +86,7 @@ export function endDots(
 	const [nx, ny, nz] = turn(axis, pose);
 	const depth = camera.kind === 'orthographic' ? 0 : R ** 2 / eyeDistance(camera.fov, size);
 	const across = Math.hypot(nx, ny);
-	if (across < END_ON) return undefined;
+	if (across < MIN_ACROSS) return undefined;
 	const reach = Math.sqrt(R ** 2 - depth ** 2);
 	const offset = (-nz * depth) / across;
 	const half = Math.sqrt(reach ** 2 - offset ** 2);
