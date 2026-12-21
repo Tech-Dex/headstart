@@ -21,6 +21,7 @@
 	<div class={['dock', { open }]}>
 		<Button
 			class="toggle"
+			variant={open ? 'quiet' : 'plain'}
 			aria-label={open ? 'Hide the lens drawing' : 'Show the lens drawing'}
 			onclick={() => (open = !open)}
 		>
@@ -58,7 +59,6 @@
 		right: 0;
 		z-index: 1;
 		width: 80px;
-		border-right: 0;
 		border-radius: var(--radius-sm) 0 0 var(--radius-sm);
 		pointer-events: auto;
 	}
@@ -68,7 +68,6 @@
 		visibility: hidden;
 		background: var(--raised);
 		border: 1px solid var(--rule);
-		border-right: 0;
 		border-radius: var(--radius-md) 0 0 var(--radius-md);
 		box-shadow: var(--shadow-float);
 		translate: calc(100% + var(--space-5)) 0;
@@ -92,6 +91,11 @@
 	.words {
 		min-height: 3lh;
 	}
+	@media (width >= 720px) {
+		.dock :global(.toggle) {
+			border-right-color: var(--rule);
+		}
+	}
 	@media (width < 720px) {
 		.edge {
 			position: static;
@@ -104,14 +108,12 @@
 		}
 		.dock :global(.toggle) {
 			right: var(--space-3);
-			border-right: 1px solid var(--rule-strong);
 			border-radius: var(--radius-sm);
 		}
 		aside {
 			display: grid;
 			grid-template-rows: auto 0fr;
 			visibility: visible;
-			border-right: 1px solid var(--rule);
 			border-radius: var(--radius-md);
 			box-shadow: none;
 			translate: none;
