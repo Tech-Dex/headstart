@@ -16,6 +16,15 @@ The learner has the circle, the ear-to-ear axis and the face point F. Guessing t
 
 The middle plane is square to the ear-to-ear axis and cuts the ball in a circle through its middle. Seen flat, a circle becomes an ellipse whose long axis is square to the drawn direction of the line that is square to the circle, here the ear-to-ear axis. The long axis is as long as the ball is wide, so it ends on the paper circle.
 
+## Major and minor axis
+
+In the flat view both axes of each ellipse lie on lines the learner has already drawn. `projection.spec.ts` checks this.
+
+| Ellipse | Major axis (long) | Minor axis (short) |
+|---|---|---|
+| Brow line (Step 5) | the level line, from dot to dot | on the upright line |
+| Centre line (Step 7) | the square line, from dot to dot | on the ear-to-ear axis |
+
 ## Where it holds
 
 - Flat view (orthographic): the dots are exact for every pose where the ear-to-ear axis has a direction on paper.

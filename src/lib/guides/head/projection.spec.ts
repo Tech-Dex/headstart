@@ -8,6 +8,7 @@ import {
 	type Camera,
 	type Pose
 } from '#lib/guides/head/projection.ts';
+import type { Vec3 } from '#lib/guides/lesson.ts';
 
 const size = { width: 800, height: 600 };
 const front = { yaw: 0, up: 0, roll: 0 };
@@ -236,6 +237,60 @@ describe('centre-line end dots', () => {
 			expect(paperLines(side, camera, size, 1).squareLine).toBeUndefined();
 		}
 	});
+});
+
+describe('ellipse axes in the flat view', () => {
+	const ring = (at: (c: number, s: number) => Vec3) =>
+		Array.from({ length: 3600 }, (_, i) =>
+			at(Math.cos((i * Math.PI) / 1800), Math.sin((i * Math.PI) / 1800))
+		);
+	const poses = [
+		{ yaw: 35, up: -12, roll: 0 },
+		{ yaw: -50, up: 30, roll: 25 }
+	];
+	const axes = (curve: Vec3[], pose: Pose) => {
+		const from = curve.map((p) => {
+			const [x, y] = project(p, pose, flat, size, 1);
+			return [x - 400, y - 300] as const;
+		});
+		from.sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
+		return { minor: from[0]!, major: from.at(-1)! };
+	};
+	const offLine = (
+		[x, y]: readonly [number, number],
+		[a, b]: readonly [readonly [number, number], readonly [number, number]]
+	) =>
+		Math.abs(x * (b[1] - a[1]) - y * (b[0] - a[0])) /
+		(Math.hypot(x, y) * Math.hypot(b[0] - a[0], b[1] - a[1]));
+
+	it.each(poses)(
+		'put the brow line on the level line (major) and upright line (minor): %o',
+		(pose) => {
+			const { major, minor } = axes(
+				ring((c, s) => [c, 0, s]),
+				pose
+			);
+			const { level, upright } = paperLines(pose, flat, size, 1);
+			expect(offLine(major, level)).toBeLessThan(0.01);
+			expect(offLine(minor, upright)).toBeLessThan(0.01);
+		}
+	);
+
+	it.each(poses)(
+		'put the centre line on the square line (major) and ear-to-ear axis (minor): %o',
+		(pose) => {
+			const { major, minor } = axes(
+				ring((c, s) => [0, c, s]),
+				pose
+			);
+			const ears = [
+				project([-1, 0, 0], pose, flat, size, 1),
+				project([1, 0, 0], pose, flat, size, 1)
+			] as const;
+			expect(offLine(major, paperLines(pose, flat, size, 1).squareLine!)).toBeLessThan(0.01);
+			expect(offLine(minor, ears)).toBeLessThan(0.01);
+		}
+	);
 });
 
 describe('facing side', () => {

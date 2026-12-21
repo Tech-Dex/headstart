@@ -311,7 +311,7 @@ const CONSTRUCTION: LessonData = {
 			slug: 'brow-line',
 			title: 'Brow line',
 			caption:
-				'Mark the two dots where the brow line meets the circle. Then draw the brow line: an ellipse from dot to dot through F, round the ball like an equator. The radius to F lies in its plane.',
+				'Mark the two dots where the brow line meets the circle. Then draw the brow line: an ellipse from dot to dot through F, round the ball like an equator. In the flat view its major axis (the long one) is the level line, from dot to dot, and its minor axis (the short one) lies on the upright line. The radius to F lies in its plane.',
 			onPaper: 'Mark the two dots on the circle, then draw an ellipse from dot to dot through F.',
 			show: {
 				...paperShown,
@@ -350,7 +350,7 @@ const CONSTRUCTION: LessonData = {
 			slug: 'centre-line',
 			title: 'Centre line and middle plane',
 			caption:
-				'Draw the square line: through the middle of the circle, at a right angle on the paper to the ear-to-ear axis (see the corner mark). Mark the two dots where it meets the circle. Then draw the centre line: an ellipse from dot to dot through F. This is exact in the flat view; with a lens the true dots can slide off the line or vanish. The centre line lies in the middle plane (shown faint), which is square to the ear-to-ear axis and cuts the head into its left and right halves. Last, draw a short straight line that touches the centre line at F and copy it through the middle of the ball: the up-down axis, parallel to the short line.',
+				'Draw the square line: through the middle of the circle, at a right angle on the paper to the ear-to-ear axis (corner mark). Mark the two dots where it meets the circle. Draw the centre line: an ellipse from dot to dot through F. Its major axis (the long one) is the square line; its minor axis (the short one) lies on the ear-to-ear axis. This is exact in the flat view; with a lens the true dots can slide off the line or vanish. The centre line lies in the middle plane (faint), which is square to the ear-to-ear axis and halves the head, left and right. Last, draw a short straight line touching the centre line at F, and a parallel one through the middle of the ball: the up-down axis.',
 			onPaper:
 				'In the flat view, draw a line through the middle of the cross, square to the ear-to-ear axis, and mark two dots where it meets the circle. Draw an ellipse from dot to dot through F, then a short line touching it at F and a parallel line through the middle of the cross. In a level side view the ear-to-ear axis is only a dot: turn the head a little first.',
 			show: {

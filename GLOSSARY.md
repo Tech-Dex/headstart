@@ -72,8 +72,12 @@ An upright line and a level line through the middle of the paper circle. They fa
 _Avoid_: crosshair
 
 **Paper line**:
-A line drawn flat on the paper, facing the learner, not on the 3D form: the circle, the Centre cross, and the two dots where the Brow line meets the circle. A Paper line belongs to no Parallel family.
+A line or mark drawn flat on the paper, facing the learner, not on the 3D form: the circle, the Centre cross, the Square line, and the dots where the Brow line and the Centre line meet the circle. A Paper line belongs to no Parallel family.
 _Avoid_: screen line, 2D line
+
+**Square line**:
+The Paper line through the middle of the circle, at a right angle on paper to the drawn ear-to-ear axis. In the flat view its ends are the ends of the Centre line. See [docs/centre-line-method.md](docs/centre-line-method.md).
+_Avoid_: perpendicular, ruler line
 
 **Chord method**:
 Finding the ear-to-ear axis with a ruler: a chord inside the Brow line parallel to the Radius to F, its middle M, then the line from the middle of the ball through M. Exact on the 3D form; on paper exact in the flat view and close with a mild lens. See [docs/chord-method.md](docs/chord-method.md).
