@@ -12,16 +12,12 @@ function memoryBackend() {
 }
 
 describe('HeadSettings defaults', () => {
-	it('give a three-quarter view with a mild lens', () => {
+	it('give a three-quarter view with no lens', () => {
 		const settings = new HeadSettings(memoryBackend());
 		expect(Math.abs(settings.pose.yaw)).toBeGreaterThanOrEqual(25);
 		expect(Math.abs(settings.pose.yaw)).toBeLessThanOrEqual(50);
 		expect(settings.pose.roll).toBe(0);
-		const camera = settings.camera;
-		expect(camera.kind).toBe('perspective');
-		const fov = camera.kind === 'perspective' ? camera.fov : 0;
-		expect(fov).toBeGreaterThan(10);
-		expect(fov).toBeLessThan(45);
+		expect(settings.camera).toEqual({ kind: 'orthographic' });
 		expect(settings.view.zoom).toBe(1);
 	});
 });
@@ -77,12 +73,12 @@ describe('HeadSettings view', () => {
 		const settings = new HeadSettings(memoryBackend());
 		const start = settings.view;
 		expect(settings.viewChanged).toBe(false);
-		settings.adjust({ yaw: -90, lens: 0 });
+		settings.adjust({ yaw: -90, lens: 50 });
 		expect(settings.changed('yaw')).toBe(true);
 		expect(settings.changed('zoom')).toBe(false);
 		expect(settings.viewChanged).toBe(true);
 		settings.reset('yaw');
-		expect(settings.view).toEqual({ ...start, lens: 0 });
+		expect(settings.view).toEqual({ ...start, lens: 50 });
 		settings.resetView();
 		expect(settings.view).toEqual(start);
 	});
@@ -91,7 +87,7 @@ describe('HeadSettings view', () => {
 		const backend = memoryBackend();
 		const settings = new HeadSettings(backend);
 		expect(settings.stored).toBeNull();
-		settings.adjust({ yaw: -60, lens: 0, zoom: 1.5 });
+		settings.adjust({ yaw: -60, lens: 28, zoom: 1.5 });
 		settings.storeView();
 		const liked = settings.view;
 		settings.rotate(33, 10);

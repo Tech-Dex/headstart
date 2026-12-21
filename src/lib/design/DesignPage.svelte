@@ -57,7 +57,7 @@
 		});
 	const asFound = demoSettings();
 	const changed = demoSettings();
-	changed.adjust({ yaw: -50, lens: 0 });
+	changed.adjust({ yaw: -50, lens: 50 });
 	changed.storeView();
 	changed.setLayer('brow-line', false, true);
 	const withFaceChord = {

@@ -345,7 +345,7 @@ test('the Rail settings survive a reload and no Step changes them', async ({ pag
 	await controls.getByRole('slider', { name: 'Roll' }).fill('15');
 	await controls.getByRole('slider', { name: 'Zoom' }).fill('1.5');
 	await controls.getByRole('button', { name: 'Store view' }).click();
-	await controls.getByRole('button', { name: 'Flat' }).click();
+	await controls.getByRole('button', { name: 'Strong' }).click();
 	await controls.getByRole('tab', { name: 'Layers' }).click();
 	await controls.getByRole('checkbox', { name: 'Brow line', exact: true }).uncheck();
 	await expect(controls.getByRole('checkbox', { name: 'Show the box' })).toBeDisabled();
@@ -366,14 +366,14 @@ test('the Rail settings survive a reload and no Step changes them', async ({ pag
 	await expect(controls.getByRole('slider', { name: 'Zoom' })).toHaveValue('1.5');
 	await expect(controls.getByRole('slider', { name: 'Lens' })).toHaveAttribute(
 		'aria-valuetext',
-		'Flat'
+		'50°'
 	);
 
 	await controls.getByRole('button', { name: 'Reset view' }).click();
 	await expect(controls.getByRole('slider', { name: 'Yaw' })).toHaveValue('35');
 	await controls.getByRole('button', { name: 'Back to stored view' }).click();
 	await expect(controls.getByRole('slider', { name: 'Yaw' })).toHaveValue('-50');
-	await expect(controls.getByRole('slider', { name: 'Lens' })).toHaveValue('28');
+	await expect(controls.getByRole('slider', { name: 'Lens' })).toHaveValue('0');
 });
 
 test('the Layers tab puts the lines of this Step first and hides or shows a line', async ({

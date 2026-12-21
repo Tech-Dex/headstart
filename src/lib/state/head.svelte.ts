@@ -19,9 +19,15 @@ export const VIEW_RANGES: Record<
 	yaw: { min: -180, max: 180, step: 1, default: 35 },
 	up: { min: -90, max: 90, step: 1, default: -12 },
 	roll: { min: -90, max: 90, step: 1, default: 0 },
-	lens: { min: 0, max: 60, step: 1, default: 28 },
+	lens: { min: 0, max: 60, step: 1, default: 0 },
 	zoom: { min: 0.6, max: 3, step: 0.1, default: 1 }
 };
+
+export const LENSES = [
+	{ label: 'Flat', fov: 0 },
+	{ label: 'Mild', fov: 28 },
+	{ label: 'Strong', fov: 50 }
+] as const;
 
 const NAMES = Object.keys(VIEW_RANGES) as (keyof HeadView)[];
 

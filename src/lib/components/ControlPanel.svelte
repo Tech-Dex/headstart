@@ -5,6 +5,7 @@
 	import type { Records, View } from '#lib/guides/lesson.ts';
 	import {
 		getHeadSettings,
+		LENSES,
 		VIEW_RANGES,
 		type HeadSettings,
 		type HeadView
@@ -96,18 +97,14 @@
 								/>
 								{#if name === 'lens'}
 									<div class="row">
-										<Button
-											aria-pressed={settings.view.lens === 0}
-											onclick={() => settings.adjust({ lens: 0 })}
-										>
-											Flat
-										</Button>
-										<Button
-											aria-pressed={!settings.changed('lens')}
-											onclick={() => settings.reset('lens')}
-										>
-											Default
-										</Button>
+										{#each LENSES as { label, fov } (label)}
+											<Button
+												aria-pressed={settings.view.lens === fov}
+												onclick={() => settings.adjust({ lens: fov })}
+											>
+												{label}
+											</Button>
+										{/each}
 									</div>
 								{/if}
 							{/each}
