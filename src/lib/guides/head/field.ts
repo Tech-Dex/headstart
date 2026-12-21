@@ -2,6 +2,13 @@ import type { Vec3 } from '#lib/guides/lesson.ts';
 
 export const BALL_RADIUS = 1;
 
+const ring = (at: (angle: number) => Vec3): Vec3[] =>
+	Array.from({ length: 97 }, (_, i) => at((i / 96) * 2 * Math.PI));
+export const browCircle = () =>
+	ring((a) => [BALL_RADIUS * Math.sin(a), 0, BALL_RADIUS * Math.cos(a)]);
+export const middleCircle = () =>
+	ring((a) => [0, BALL_RADIUS * Math.sin(a), BALL_RADIUS * Math.cos(a)]);
+
 export type Field = (p: Vec3) => number;
 
 export const headField: Field = ([x, y, z]) => Math.hypot(x, y, z) - BALL_RADIUS;

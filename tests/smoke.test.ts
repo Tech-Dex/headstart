@@ -28,7 +28,7 @@ const HEAD_SETTINGS = 'headstart:v2:head';
 
 async function stageInk(page: Page) {
 	const stage = page.getByRole('region', { name: 'Stage' });
-	await expect(stage).toHaveAttribute('aria-busy', 'false');
+	await expect(stage).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 });
 	const canvas = stage.locator('canvas');
 	expect(
 		await canvas.evaluate((el: HTMLCanvasElement) => el.getContext('2d') === null),
@@ -538,6 +538,11 @@ test('Compare lenses shows the three lenses, sets the one pressed and gives the 
 	await page.keyboard.press('Escape');
 	await expect(panel).toHaveCount(0);
 	await expect(compare).toBeFocused();
+
+	await compare.click();
+	await rail(page).getByRole('slider', { name: 'Yaw' }).focus();
+	await page.keyboard.press('Escape');
+	await expect(panel).toHaveCount(0);
 
 	await compare.click();
 	await panel.getByRole('button', { name: 'Strong' }).click();

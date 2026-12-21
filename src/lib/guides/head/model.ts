@@ -11,7 +11,13 @@ import {
 	type ResolvedGuide,
 	type Vec3
 } from '#lib/guides/lesson.ts';
-import { BALL_RADIUS, headField, surfaceDistance } from '#lib/guides/head/field.ts';
+import {
+	BALL_RADIUS,
+	browCircle,
+	headField,
+	middleCircle,
+	surfaceDistance
+} from '#lib/guides/head/field.ts';
 
 const R = BALL_RADIUS;
 const CENTRE: Vec3 = [0, 0, 0];
@@ -30,11 +36,6 @@ const CHORD_MIDDLE: Vec3 = [
 ];
 const EAR_POINT: Vec3 = [R, 0, 0];
 const FAR_EAR_POINT: Vec3 = [-R, 0, 0];
-
-const ring = (at: (angle: number) => Vec3): Vec3[] =>
-	Array.from({ length: 97 }, (_, i) => at((i / 96) * 2 * Math.PI));
-const browCircle = () => ring((a) => [R * Math.sin(a), 0, R * Math.cos(a)]);
-const middleCircle = () => ring((a) => [0, R * Math.sin(a), R * Math.cos(a)]);
 
 function records(): Records {
 	const lines: Line[] = [

@@ -183,7 +183,7 @@
 
 {#snippet lensDrawerStates()}
 	<div class="cards">
-		{#each [{ label: 'Open, flat view', settings: asFound }, { label: 'Open, Strong', settings: changed }, { label: 'Open, the eye beyond the drawing', settings: between }, { label: 'Hidden', settings: asFound, open: false }, { label: 'Hidden, hover', settings: asFound, open: false, forced: 'hover' }, { label: 'Buttons hover', settings: asFound, forced: 'hover' }, { label: 'Buttons focus', settings: asFound, forced: 'focus' }] as const as { label, ...rest } (label)}
+		{#each [{ label: 'Open, flat view', settings: asFound }, { label: 'Open, Strong', settings: changed }, { label: 'Open, the eye beyond the drawing', settings: between }, { label: 'Hidden', settings: asFound, open: false }, { label: 'Hidden, hover', settings: asFound, open: false, forced: 'hover' }, { label: 'Hidden, focus', settings: asFound, open: false, forced: 'focus' }, { label: 'Buttons hover', settings: asFound, forced: 'hover' }, { label: 'Buttons focus', settings: asFound, forced: 'focus' }] as const as { label, ...rest } (label)}
 			<div class="states">
 				<p class="small muted">{label}</p>
 				<div class="drawer-sample">
@@ -508,8 +508,9 @@
 			eye sees it, the side view and words for choosing. Pressing a lens sets it and closes the
 			panel.
 			<span class="readout">
-				raised sunk rule ink ink-muted canvas-paper line-ink line-brow line-centre radius-md space-3
-				space-4 space-5 type-heading type-small type-ui
+				raised sunk rule ink ink-muted canvas-paper line-ink line-brow line-centre rule-strong
+				radius-sm radius-md space-3 space-4 space-5 size-control type-heading type-small type-ui
+				type-ui-strong
 			</span>
 		</p>
 		{@render themes(lensCompareStates)}

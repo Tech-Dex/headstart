@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeLens, sideView } from '#lib/guides/head/lens.ts';
+import { describeLens, seenPath, sideView } from '#lib/guides/head/lens.ts';
 
 const landscape = { width: 800, height: 600 };
 const frame = { width: 214, height: 84, unit: 24 };
@@ -43,6 +43,31 @@ describe('side view of the lens', () => {
 		const weak = sideView(10, landscape, frame);
 		expect(weak.eye).toBeUndefined();
 		expect(weak.end).toBe(frame.width);
+	});
+});
+
+describe('curve on the ball as the eye sees it', () => {
+	const front = { yaw: 0, up: 0, roll: 0 };
+	const numbers = (path: string) => path.match(/-?[\d.]+/g)!.map((n) => Math.round(Number(n)));
+
+	it('leaves out the points behind the ball and starts again after them', () => {
+		const path = seenPath(
+			[
+				[0, 0, 1],
+				[1, 0, 0],
+				[0, 0, -1],
+				[0, 1, 0]
+			],
+			front,
+			0,
+			landscape
+		);
+		expect(path.replace(/[^ML]/g, '')).toBe('MLM');
+		expect(numbers(path)).toEqual([400, 300, 622, 300, 400, 78]);
+	});
+
+	it('hides the rim of the ball with a lens', () => {
+		expect(seenPath([[1, 0, 0]], front, 50, landscape)).toBe('');
 	});
 });
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	// shortcut: head-only (head projection); split per guide when a second guide gets a lens drawer.
 	import { sideView } from '#lib/guides/head/lens.ts';
 	import type { StageSize } from '#lib/guides/head/projection.ts';
 
@@ -72,7 +73,7 @@
 	}
 
 	.seen {
-		stroke-width: 3;
+		stroke-width: 2;
 	}
 
 	.thin {
@@ -96,6 +97,6 @@
 	.on {
 		paint-order: stroke;
 		stroke: var(--raised);
-		stroke-width: 6;
+		stroke-width: var(--space-2);
 	}
 </style>

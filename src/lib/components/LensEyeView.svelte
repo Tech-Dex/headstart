@@ -1,49 +1,30 @@
 <script lang="ts">
-	import { cameraOf } from '#lib/guides/head/lens.ts';
-	import {
-		facesEye,
-		paperLines,
-		project,
-		type Pose,
-		type StageSize
-	} from '#lib/guides/head/projection.ts';
-	import type { Vec3 } from '#lib/guides/lesson.ts';
+	// shortcut: head-only (head curves and head projection); split per guide when a second guide gets a lens drawer.
+	import { browCircle, middleCircle } from '#lib/guides/head/field.ts';
+	import { cameraOf, seenPath } from '#lib/guides/head/lens.ts';
+	import { paperLines, type Pose, type StageSize } from '#lib/guides/head/projection.ts';
 
 	let { fov, pose, stage, size }: { fov: number; pose: Pose; stage: StageSize; size: number } =
 		$props();
 
-	const RING = Array.from({ length: 91 }, (_, i) => (i * Math.PI) / 45);
-	const CURVES: { line: string; points: Vec3[] }[] = [
-		{ line: 'brow', points: RING.map((t) => [Math.sin(t), 0, Math.cos(t)]) },
-		{ line: 'centre', points: RING.map((t) => [0, Math.sin(t), Math.cos(t)]) }
+	const CURVES = [
+		{ line: 'brow', points: browCircle() },
+		{ line: 'centre', points: middleCircle() }
 	];
 
-	const camera = $derived(cameraOf(fov));
-	const { centre, radius } = $derived(paperLines(pose, camera, stage, 1).circle);
-	const side = $derived(Math.min(stage.width, stage.height));
-
-	function path(points: Vec3[]) {
-		let pen = 'M';
-		let d = '';
-		for (const point of points) {
-			if (facesEye(point, pose, camera, stage)) {
-				d += pen + project(point, pose, camera, stage, 1).join(' ');
-				pen = 'L';
-			} else pen = 'M';
-		}
-		return d;
-	}
+	const { centre, radius } = $derived(paperLines(pose, cameraOf(fov), stage, 1).circle);
+	const across = $derived(Math.min(stage.width, stage.height));
 </script>
 
 <svg
-	viewBox="{centre[0] - side / 2} {centre[1] - side / 2} {side} {side}"
+	viewBox="{centre[0] - across / 2} {centre[1] - across / 2} {across} {across}"
 	width={size}
 	height={size}
 	aria-hidden="true"
 >
 	<circle cx={centre[0]} cy={centre[1]} r={radius} />
 	{#each CURVES as { line, points } (line)}
-		<path d={path(points)} style:stroke="var(--line-{line})" />
+		<path d={seenPath(points, pose, fov, stage)} style:stroke="var(--line-{line})" />
 	{/each}
 </svg>
 

@@ -1,10 +1,14 @@
 import { BALL_RADIUS as R } from '#lib/guides/head/field.ts';
 import {
 	eyeDistance,
+	facesEye,
+	project,
 	type Camera,
+	type Pose,
 	type ScreenPoint,
 	type StageSize
 } from '#lib/guides/head/projection.ts';
+import type { Vec3 } from '#lib/guides/lesson.ts';
 
 export const LENSES = [
 	{
@@ -35,6 +39,19 @@ export function describeLens(fov: number): { name: string; words: string } {
 
 export const cameraOf = (fov: number): Camera =>
 	fov === 0 ? { kind: 'orthographic' } : { kind: 'perspective', fov };
+
+export function seenPath(points: Vec3[], pose: Pose, fov: number, stage: StageSize): string {
+	const camera = cameraOf(fov);
+	let pen = 'M';
+	let path = '';
+	for (const point of points) {
+		if (facesEye(point, pose, camera, stage)) {
+			path += pen + project(point, pose, camera, stage, 1).join(' ');
+			pen = 'L';
+		} else pen = 'M';
+	}
+	return path;
+}
 
 export type SideView = {
 	/** from the eye to the middle of the ball, in R */

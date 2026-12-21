@@ -24,12 +24,13 @@
 	} = $props();
 </script>
 
+<svelte:window onkeydown={(event: KeyboardEvent) => event.key === 'Escape' && onclose()} />
+
 <div
 	class="panel"
 	role="dialog"
 	aria-label="Compare lenses"
 	tabindex="-1"
-	onkeydown={(event) => event.key === 'Escape' && onclose()}
 	transition:fly={{ y: 16, duration: prefersReducedMotion.current ? 0 : 220 }}
 	{...rest}
 >
