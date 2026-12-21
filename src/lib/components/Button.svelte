@@ -37,6 +37,16 @@
 		cursor: default;
 	}
 
+	.quiet {
+		background: transparent;
+		border-color: transparent;
+	}
+
+	.quiet:hover:not(:disabled) {
+		background: var(--sunk);
+		border-color: var(--rule);
+	}
+
 	.primary,
 	[aria-pressed='true'] {
 		background: var(--ink);
@@ -48,16 +58,6 @@
 	[aria-pressed='true']:hover:not(:disabled) {
 		background: var(--ink);
 		filter: brightness(1.25);
-	}
-
-	.quiet {
-		background: transparent;
-		border-color: transparent;
-	}
-
-	.quiet:hover:not(:disabled) {
-		background: var(--sunk);
-		border-color: var(--rule);
 	}
 
 	.icon {

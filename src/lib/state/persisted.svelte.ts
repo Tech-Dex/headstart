@@ -20,7 +20,8 @@ class Persisted<T> {
 			() =>
 				backend &&
 				on(backend.target, 'storage', (event) => {
-					if ((event as StorageEvent).key === key) this.#value = read(key, initial, backend);
+					if ([key, null].includes((event as StorageEvent).key))
+						this.#value = read(key, initial, backend);
 				})
 		);
 	}

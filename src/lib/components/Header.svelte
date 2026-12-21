@@ -4,12 +4,16 @@
 	import Button from './Button.svelte';
 
 	const theme = getTheme();
-	const next = $derived(theme.current === 'dark' ? 'light' : 'dark');
 </script>
 
 <header>
 	<a class="wordmark" href={resolve('/')}>headstart</a>
-	<Button variant="quiet" icon aria-label="Switch to {next} theme" onclick={() => theme.toggle()}>
+	<Button
+		variant="quiet"
+		icon
+		aria-label="Switch to {theme.next} theme"
+		onclick={() => theme.toggle()}
+	>
 		<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
 			{#if theme.current === 'dark'}
 				<circle cx="10" cy="10" r="3.5" />

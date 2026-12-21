@@ -19,11 +19,17 @@ export class Theme {
 	}
 
 	get current(): ThemeName {
-		return this.#choice.value ?? (this.#prefersDark.current ? 'dark' : 'light');
+		const choice = this.#choice.value;
+		if (choice === 'light' || choice === 'dark') return choice;
+		return this.#prefersDark.current ? 'dark' : 'light';
+	}
+
+	get next(): ThemeName {
+		return this.current === 'dark' ? 'light' : 'dark';
 	}
 
 	toggle() {
-		this.#choice.value = this.current === 'dark' ? 'light' : 'dark';
+		this.#choice.value = this.next;
 	}
 }
 
