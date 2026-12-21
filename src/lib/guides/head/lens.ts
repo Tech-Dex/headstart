@@ -16,7 +16,7 @@ export const LENSES = [
 		fov: 0,
 		words: 'To learn the construction. Lines that are parallel on the head stay parallel on paper.'
 	},
-	{ label: 'Mild', fov: 28, words: 'A head seen from close by, about half a metre away.' },
+	{ label: 'Mild', fov: 28, words: 'A head seen from close by.' },
 	{
 		label: 'Strong',
 		fov: 50,
