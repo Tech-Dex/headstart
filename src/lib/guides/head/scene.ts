@@ -418,7 +418,7 @@ export function createStage(
 			flat.position.set(0, 0, 10);
 			return flat;
 		}
-		const distance = eyeDistance(camera.fov, size, zoom);
+		const distance = eyeDistance(camera.fov, size);
 		const lens = new PerspectiveCamera(
 			camera.fov,
 			aspect,
@@ -426,6 +426,8 @@ export function createStage(
 			distance + 3
 		);
 		lens.position.set(0, 0, distance);
+		lens.zoom = zoom;
+		lens.updateProjectionMatrix();
 		return lens;
 	}
 

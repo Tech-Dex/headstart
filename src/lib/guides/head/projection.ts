@@ -30,19 +30,20 @@ function turn([x, y, z]: Vec3, { yaw, up, roll }: Pose): Vec3 {
 const fitAngle = (fov: number, { width, height }: StageSize) =>
 	width >= height ? rad(fov) : 2 * Math.atan((Math.tan(rad(fov) / 2) * width) / height);
 
-export const eyeDistance = (fov: number, size: StageSize, zoom: number) =>
-	FIT / Math.sin(fitAngle(fov, size) / 2) / zoom;
+export const eyeDistance = (fov: number, size: StageSize) =>
+	FIT / Math.sin(fitAngle(fov, size) / 2);
 
 export const flatScale = (size: StageSize, zoom: number) =>
 	(Math.min(size.width, size.height) / 2 / FIT) * zoom;
 
-const focal = (fov: number, size: StageSize) => size.height / 2 / Math.tan(rad(fov) / 2);
+const focal = (fov: number, size: StageSize, zoom: number) =>
+	(size.height / 2 / Math.tan(rad(fov) / 2)) * zoom;
 
 function screen([x, y, z]: Vec3, camera: Camera, size: StageSize, zoom: number): ScreenPoint {
 	const scale =
 		camera.kind === 'orthographic'
 			? flatScale(size, zoom)
-			: focal(camera.fov, size) / (eyeDistance(camera.fov, size, zoom) - z);
+			: focal(camera.fov, size, zoom) / (eyeDistance(camera.fov, size) - z);
 	return [size.width / 2 + scale * x, size.height / 2 - scale * y];
 }
 
@@ -54,8 +55,8 @@ export function paperLines(pose: Pose, camera: Camera, size: StageSize, zoom: nu
 	const radius =
 		camera.kind === 'orthographic'
 			? flatScale(size, zoom) * R
-			: (focal(camera.fov, size) * R) /
-				Math.sqrt(eyeDistance(camera.fov, size, zoom) ** 2 - R ** 2);
+			: (focal(camera.fov, size, zoom) * R) /
+				Math.sqrt(eyeDistance(camera.fov, size) ** 2 - R ** 2);
 	const [c, s] = [Math.cos(rad(pose.roll)), Math.sin(rad(pose.roll))];
 	const at = (dx: number, dy: number) =>
 		[centre[0] + radius * dx, centre[1] - radius * dy] as const;
@@ -73,7 +74,7 @@ export function browEnds(
 	zoom: number
 ): readonly [ScreenPoint, ScreenPoint] | undefined {
 	const [nx, ny, nz] = turn([0, 1, 0], pose);
-	const depth = camera.kind === 'orthographic' ? 0 : R ** 2 / eyeDistance(camera.fov, size, zoom);
+	const depth = camera.kind === 'orthographic' ? 0 : R ** 2 / eyeDistance(camera.fov, size);
 	const across = Math.hypot(nx, ny);
 	const reach = Math.sqrt(R ** 2 - depth ** 2);
 	const offset = (-nz * depth) / across;
@@ -89,10 +90,16 @@ export function browEnds(
 	return [screen(end(-1), camera, size, zoom), screen(end(1), camera, size, zoom)];
 }
 
-export function readout(direction: Vec3, pose: Pose, camera: Camera, size: StageSize): Readout {
+export function readout(
+	direction: Vec3,
+	pose: Pose,
+	camera: Camera,
+	size: StageSize,
+	zoom: number
+): Readout {
 	if (camera.kind === 'orthographic') return { kind: 'parallel-on-screen' };
 	const [dx, dy, dz] = turn(direction, pose);
-	const f = focal(camera.fov, size);
+	const f = focal(camera.fov, size, zoom);
 	const [ox, oy] = [(-f * dx) / dz, (f * dy) / dz];
 	// dz = 0 gives NaN or Infinity; both must read as parallel
 	if (!(Math.hypot(ox, oy) <= FAR * size.width)) return { kind: 'parallel-on-screen' };

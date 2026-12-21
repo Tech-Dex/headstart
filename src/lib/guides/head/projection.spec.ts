@@ -6,19 +6,19 @@ const front = { yaw: 0, up: 0, roll: 0 };
 
 describe('projection readout', () => {
 	it('says parallel on screen for every family under an orthographic camera', () => {
-		expect(readout([0, 0, 1], front, { kind: 'orthographic' }, size)).toEqual({
+		expect(readout([0, 0, 1], front, { kind: 'orthographic' }, size, 1)).toEqual({
 			kind: 'parallel-on-screen'
 		});
 	});
 
 	it('gives an on-screen vanishing point for a family toward the viewer under a strong lens', () => {
 		const wide = { kind: 'perspective', fov: 90 } as const;
-		const turned = readout([0, 0, 1], { yaw: 30, up: 0, roll: 0 }, wide, size);
+		const turned = readout([0, 0, 1], { yaw: 30, up: 0, roll: 0 }, wide, size, 1);
 		if (turned.kind !== 'vanishing') throw new Error('expected a vanishing point');
 		expect(turned.at[0]).toBeCloseTo(226.795, 2);
 		expect(turned.at[1]).toBeCloseTo(300, 6);
 
-		const tipped = readout([0, 0, 1], { yaw: 0, up: 30, roll: 0 }, wide, size);
+		const tipped = readout([0, 0, 1], { yaw: 0, up: 30, roll: 0 }, wide, size, 1);
 		if (tipped.kind !== 'vanishing') throw new Error('expected a vanishing point');
 		expect(tipped.at[0]).toBeCloseTo(400, 6);
 		expect(tipped.at[1]).toBeCloseTo(473.205, 2);
@@ -26,20 +26,22 @@ describe('projection readout', () => {
 
 	it('says parallel on screen for a family square to the view axis', () => {
 		const wide = { kind: 'perspective', fov: 90 } as const;
-		expect(readout([1, 0, 0], front, wide, size)).toEqual({ kind: 'parallel-on-screen' });
-		expect(readout([0, 1, 0], front, wide, size)).toEqual({ kind: 'parallel-on-screen' });
-		expect(readout([1, 0, 0], { yaw: 1, up: 0, roll: 0 }, wide, size)).toEqual({
+		expect(readout([1, 0, 0], front, wide, size, 1)).toEqual({ kind: 'parallel-on-screen' });
+		expect(readout([0, 1, 0], front, wide, size, 1)).toEqual({ kind: 'parallel-on-screen' });
+		expect(readout([1, 0, 0], { yaw: 1, up: 0, roll: 0 }, wide, size, 1)).toEqual({
 			kind: 'parallel-on-screen'
 		});
 	});
 
 	it('draws the line at 2.5 Stage widths from the Stage centre', () => {
 		const wide = { kind: 'perspective', fov: 90 } as const;
-		const inside = readout([1990 / 300, 0, -1], front, wide, size);
+		const inside = readout([1990 / 300, 0, -1], front, wide, size, 1);
 		if (inside.kind !== 'vanishing') throw new Error('expected a vanishing point');
 		expect(inside.at[0]).toBeCloseTo(2390, 6);
 		expect(inside.at[1]).toBeCloseTo(300, 6);
-		expect(readout([2010 / 300, 0, -1], front, wide, size)).toEqual({ kind: 'parallel-on-screen' });
+		expect(readout([2010 / 300, 0, -1], front, wide, size, 1)).toEqual({
+			kind: 'parallel-on-screen'
+		});
 	});
 });
 
@@ -154,5 +156,36 @@ describe('facing side', () => {
 		[{ yaw: -150, up: 10, roll: -30 }, 1]
 	])('is the left-right side of the ball turned toward the learner: %o', (pose, side) => {
 		expect(facingSide(pose)).toBe(side);
+	});
+});
+
+describe('zoom', () => {
+	const pose = { yaw: 35, up: -12, roll: 20 };
+	const strong = { kind: 'perspective', fov: 60 } as const;
+
+	it.each([
+		['flat', flat],
+		['mild', mild],
+		['strong', strong]
+	])('only enlarges the drawing about the Stage centre: %s', (_, camera) => {
+		for (const point of [
+			[0, 0, 1],
+			[1, 0, 0],
+			[0.3, -0.8, 0.5]
+		] as const) {
+			const [x, y] = project(point, pose, camera, size, 1);
+			const [zx, zy] = project(point, pose, camera, size, 3);
+			expect(zx - 400).toBeCloseTo(3 * (x - 400), 6);
+			expect(zy - 300).toBeCloseTo(3 * (y - 300), 6);
+		}
+	});
+
+	it('moves a vanishing point out with the drawing', () => {
+		const at = (zoom: number) => {
+			const read = readout([0, 0, 1], { yaw: 30, up: 0, roll: 0 }, strong, size, zoom);
+			if (read.kind !== 'vanishing') throw new Error('expected a vanishing point');
+			return read.at[0] - 400;
+		};
+		expect(at(2)).toBeCloseTo(2 * at(1), 6);
 	});
 });
