@@ -55,9 +55,11 @@
 	.dock :global(.toggle) {
 		position: absolute;
 		top: var(--space-3);
-		right: var(--space-3);
+		right: 0;
 		z-index: 1;
 		width: 80px;
+		border-right: 0;
+		border-radius: var(--radius-sm) 0 0 var(--radius-sm);
 		pointer-events: auto;
 	}
 	aside {
@@ -99,6 +101,11 @@
 			position: relative;
 			bottom: 0;
 			width: auto;
+		}
+		.dock :global(.toggle) {
+			right: var(--space-3);
+			border-right: 1px solid var(--rule-strong);
+			border-radius: var(--radius-sm);
 		}
 		aside {
 			display: grid;
