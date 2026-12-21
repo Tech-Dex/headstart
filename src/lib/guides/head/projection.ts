@@ -2,8 +2,9 @@ import type { Vec3 } from '#lib/guides/lesson.ts';
 
 export type Pose = { yaw: number; up: number; roll: number };
 export type Camera = { kind: 'orthographic' } | { kind: 'perspective'; fov: number };
-export type Canvas = { width: number; height: number };
-export type Readout = { kind: 'parallel' } | { kind: 'vanishing'; at: readonly [number, number] };
+export type StageSize = { width: number; height: number };
+export type Readout =
+	{ kind: 'parallel-on-screen' } | { kind: 'vanishing'; at: readonly [number, number] };
 
 const FAR = 2.5;
 
@@ -17,11 +18,12 @@ function turn([x, y, z]: Vec3, { yaw, up, roll }: Pose): Vec3 {
 	return [x, y, z];
 }
 
-export function readout(direction: Vec3, pose: Pose, camera: Camera, canvas: Canvas): Readout {
-	if (camera.kind === 'orthographic') return { kind: 'parallel' };
+export function readout(direction: Vec3, pose: Pose, camera: Camera, size: StageSize): Readout {
+	if (camera.kind === 'orthographic') return { kind: 'parallel-on-screen' };
 	const [dx, dy, dz] = turn(direction, pose);
-	const focal = canvas.height / 2 / Math.tan(rad(camera.fov) / 2);
+	const focal = size.height / 2 / Math.tan(rad(camera.fov) / 2);
 	const [ox, oy] = [(-focal * dx) / dz, (focal * dy) / dz];
-	if (!(Math.hypot(ox, oy) <= FAR * canvas.width)) return { kind: 'parallel' };
-	return { kind: 'vanishing', at: [canvas.width / 2 + ox, canvas.height / 2 + oy] };
+	// dz = 0 gives NaN or Infinity; both must read as parallel
+	if (!(Math.hypot(ox, oy) <= FAR * size.width)) return { kind: 'parallel-on-screen' };
+	return { kind: 'vanishing', at: [size.width / 2 + ox, size.height / 2 + oy] };
 }
