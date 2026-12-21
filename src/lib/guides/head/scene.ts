@@ -26,6 +26,7 @@ import { headField, normal } from './field.ts';
 import { grow } from './grow.ts';
 import type { Mesh as Built } from './mesher.ts';
 import {
+	ellipseAxes,
 	endDots,
 	eyeDistance,
 	facingSide,
@@ -40,8 +41,8 @@ import {
 const WIDTH: Record<Show, number> = { bold: 3.5, normal: 2, faint: 1.25 };
 const OPACITY: Record<Show, number> = { bold: 1, normal: 1, faint: 0.45 };
 const PLANE_OPACITY: Record<Show, number> = { bold: 0.25, normal: 0.18, faint: 0.1 };
-// one weight down, so the centre line still shows where the square line covers it
-const SQUARE_LINE: Record<Show, Show> = { bold: 'normal', normal: 'faint', faint: 'faint' };
+// one weight down, so an ellipse still shows where its helper lines cover it
+const HELPER: Record<Show, Show> = { bold: 'normal', normal: 'faint', faint: 'faint' };
 const HIDDEN = { width: 0.7, opacity: 0.45 };
 const DOT: Record<Show, number> = { bold: 5, normal: 4, faint: 3 };
 const TICK = { half: 0.07, gap: 0.035 };
@@ -53,11 +54,22 @@ const END_DOTS: Readonly<Record<string, Vec3>> = {
 	'centre-ends': [1, 0, 0]
 };
 
-type Place = (
-	paper: PaperLines,
-	dotsOf: (axis: Vec3) => ReturnType<typeof endDots>,
-	side: 1 | -1
-) => void;
+const ELLIPSE_AXES: Readonly<
+	Record<string, { axis: Vec3; which: 'major' | 'minor'; tagAt: number }>
+> = {
+	'brow-major': { axis: [0, 1, 0], which: 'major', tagAt: 0.55 },
+	'brow-minor': { axis: [0, 1, 0], which: 'minor', tagAt: 0.5 },
+	'centre-major': { axis: [1, 0, 0], which: 'major', tagAt: 0.38 },
+	'centre-minor': { axis: [1, 0, 0], which: 'minor', tagAt: 0.5 }
+};
+const AXIS_TAG = {
+	major: { text: 'major (long)', translate: 'var(--space-2) -100%' },
+	minor: { text: 'minor (short)', translate: 'calc(-100% - var(--space-2)) -100%' }
+};
+const MIN_TAGGED_PX = 8;
+
+type Seen = Parameters<typeof paperLines>;
+type Place = (paper: PaperLines, seen: Seen) => void;
 
 const UNIT_RING = Array.from({ length: 96 }, (_, i) => {
 	const [a, b] = [(i / 96) * 2 * Math.PI, ((i + 1) / 96) * 2 * Math.PI];
@@ -141,6 +153,7 @@ export function createStage(
 		normal: Vector3;
 	}[] = [];
 	let places: Place[] = [];
+	const tags: HTMLElement[] = [];
 	const reveals = new Map<string, ((t: number) => void)[]>();
 	let playing: { items: ((t: number) => void)[][]; fade: boolean; start?: number } | undefined;
 	let frame = 0;
@@ -244,6 +257,7 @@ export function createStage(
 			});
 		}
 		for (const { el } of marks.splice(0)) el.remove();
+		for (const tag of tags.splice(0)) tag.remove();
 		places = [];
 	}
 
@@ -289,8 +303,8 @@ export function createStage(
 				return dot;
 			});
 			addReveal(line.id, (t) => dots.forEach((dot) => dot.scale.setScalar(t)));
-			places.push((_, dotsOf) => {
-				const ends = dotsOf(axis);
+			places.push((_, seen) => {
+				const ends = endDots(axis, ...seen);
 				dots.forEach((dot, i) => {
 					dot.visible = !!ends;
 					if (ends) dot.position.set(ends[i]![0], -ends[i]![1], 0);
@@ -299,14 +313,41 @@ export function createStage(
 			return;
 		}
 		if (line.id === 'square-line') {
-			const made = segments(line.id, UNIT_SQUARE, color, SQUARE_LINE[show]);
+			const made = segments(line.id, UNIT_SQUARE, color, HELPER[show]);
 			const holder = new Group().add(made);
 			paper.add(holder);
-			places.push(({ squareLine }, _, side) => {
+			places.push(({ squareLine }, [pose]) => {
 				holder.visible = !!squareLine;
 				if (!squareLine) return;
 				onSegment(made, squareLine);
-				made.scale.y *= side;
+				made.scale.y *= facingSide(pose);
+			});
+			return;
+		}
+		const ellipse = ELLIPSE_AXES[line.id];
+		if (ellipse) {
+			const { text, translate } = AXIS_TAG[ellipse.which];
+			const made = segments(line.id, UNIT_SEGMENT, color, HELPER[show]);
+			const holder = new Group().add(made);
+			paper.add(holder);
+			const tag = document.createElement('span');
+			tag.textContent = text;
+			tag.className = 'small';
+			tag.style.translate = translate;
+			labels.append(tag);
+			tags.push(tag);
+			let revealed = true;
+			addReveal(line.id, (t) => (revealed = t === 1));
+			places.push((_, seen) => {
+				const ends = ellipseAxes(ellipse.axis, ...seen)?.[ellipse.which];
+				holder.visible = !!ends;
+				tag.hidden = true;
+				if (!ends) return;
+				onSegment(made, ends);
+				const [a, b] = ends;
+				tag.hidden = !revealed || Math.hypot(b[0] - a[0], b[1] - a[1]) < MIN_TAGGED_PX;
+				tag.style.left = `${a[0] + ellipse.tagAt * (b[0] - a[0])}px`;
+				tag.style.top = `${a[1] + ellipse.tagAt * (b[1] - a[1])}px`;
 			});
 			return;
 		}
@@ -470,15 +511,14 @@ export function createStage(
 		if (!last) return;
 		const [, pose, camera, zoom] = last;
 		head.rotation.set(-rad(pose.up), rad(pose.yaw), rad(pose.roll), 'ZXY');
-		const side = facingSide(pose);
-		near.scale.x = side;
+		near.scale.x = facingSide(pose);
 		head.updateMatrixWorld();
 		const eye = makeCamera(camera, zoom);
 		renderer.clear();
 		renderer.render(scene, eye);
-		const sheet = paperLines(pose, camera, size, zoom);
-		for (const place of places)
-			place(sheet, (axis) => endDots(axis, pose, camera, size, zoom), side);
+		const seen: Seen = [pose, camera, size, zoom];
+		const sheet = paperLines(...seen);
+		for (const place of places) place(sheet, seen);
 		renderer.render(paper, flat);
 		for (const { el, revealed, home, inside, at, normal } of marks) {
 			const p = at.clone().applyMatrix4(home.matrixWorld);
@@ -514,7 +554,7 @@ export function createStage(
 		ink.scale(sheet.width / size.width, sheet.height / size.height);
 		ink.textBaseline = 'middle';
 		const origin = canvas.getBoundingClientRect();
-		for (const { el } of marks) {
+		for (const el of [...marks.map((mark) => mark.el), ...tags]) {
 			if (el.hidden) continue;
 			const box = el.getBoundingClientRect();
 			const style = getComputedStyle(el);

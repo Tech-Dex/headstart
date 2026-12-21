@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	ellipseAxes,
 	endDots,
 	facingSide,
 	paperLines,
@@ -236,6 +237,54 @@ describe('centre-line end dots', () => {
 			expect(endDots([1, 0, 0], side, camera, size, 1)).toBeUndefined();
 			expect(paperLines(side, camera, size, 1).squareLine).toBeUndefined();
 		}
+	});
+});
+
+describe('drawn ellipse axes', () => {
+	const strong = { kind: 'perspective', fov: 60 } as const;
+	const curves = [
+		['brow line', [0, 1, 0], (c: number, s: number): Vec3 => [c, 0, s]],
+		['centre line', [1, 0, 0], (c: number, s: number): Vec3 => [0, c, s]]
+	] as const;
+	const length = ([a, b]: readonly [readonly [number, number], readonly [number, number]]) =>
+		Math.hypot(b[0] - a[0], b[1] - a[1]);
+
+	it.each(curves)('are the longest and shortest widths of the %s at any lens', (_, axis, at) => {
+		for (const camera of [flat, mild, strong])
+			for (const pose of [
+				{ yaw: 35, up: -12, roll: 0 },
+				{ yaw: -50, up: 30, roll: 25 }
+			]) {
+				const drawn = Array.from({ length: 720 }, (_, i) => {
+					const t = (i * Math.PI) / 360;
+					return project(at(Math.cos(t), Math.sin(t)), pose, camera, size, 1);
+				});
+				const widths = Array.from({ length: 720 }, (_, i) => {
+					const t = (i * Math.PI) / 720;
+					const along = drawn.map(([x, y]) => x * Math.cos(t) + y * Math.sin(t));
+					return Math.max(...along) - Math.min(...along);
+				});
+				const axes = ellipseAxes(axis, pose, camera, size, 1);
+				if (!axes) throw new Error('expected two axes');
+				expect(length(axes.major) / Math.max(...widths)).toBeCloseTo(1, 3);
+				expect(length(axes.minor) / Math.min(...widths)).toBeCloseTo(1, 3);
+				for (const end of [...axes.major, ...axes.minor])
+					expect(Math.min(...drawn.map((p) => length([p, end])))).toBeLessThan(1);
+			}
+	});
+
+	it('run the major axis from dot to dot in the flat view', () => {
+		const pose = { yaw: 35, up: -12, roll: 20 };
+		for (const [, axis] of curves) {
+			const dots = endDots(axis, pose, flat, size, 1)!;
+			ellipseAxes(axis, pose, flat, size, 1)!.major.forEach((end, i) =>
+				expect(length([end, dots[i]!])).toBeCloseTo(0, 6)
+			);
+		}
+	});
+
+	it('are absent when the ellipse is seen as a full circle', () => {
+		expect(ellipseAxes([1, 0, 0], { yaw: 90, up: 0, roll: 0 }, flat, size, 1)).toBeUndefined();
 	});
 });
 

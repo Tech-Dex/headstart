@@ -78,6 +78,8 @@ describe('head model', () => {
 				'face-point',
 				'radius-to-f',
 				'brow-ends',
+				'brow-major',
+				'brow-minor',
 				'brow-line',
 				'brow-plane',
 				'chord',
@@ -97,8 +99,13 @@ describe('head model', () => {
 		]);
 	});
 
-	it('starts the brow line with its end dots, then draws the ellipse', () => {
-		expect(step('brow-line').drawIn).toEqual(['brow-ends', 'brow-line']);
+	it('starts the brow line with its end dots and axes, then draws the ellipse', () => {
+		expect(step('brow-line').drawIn).toEqual([
+			'brow-ends',
+			'brow-major',
+			'brow-minor',
+			'brow-line'
+		]);
 	});
 
 	it('puts the chord in the front-back family', () => {
@@ -115,10 +122,12 @@ describe('head model', () => {
 			expect(distanceToPolyline(point(id), line('brow-line').points!)).toBeLessThan(1e-6);
 	});
 
-	it('finds the centre line with a ruler: square line, dots, ellipse, then the up-down lines', () => {
+	it('finds the centre line with a ruler: square line, dots, axes, ellipse, then the up-down lines', () => {
 		expect(step('centre-line').drawIn).toEqual([
 			'square-line',
 			'centre-ends',
+			'centre-major',
+			'centre-minor',
 			'centre-line',
 			'up-down-tangent',
 			'up-down-axis'
@@ -147,6 +156,8 @@ describe('head model', () => {
 	it('shows the finished construction in the Free view', () => {
 		const { free } = resolveHead();
 		expect(free.lines.map((l) => l.id)).toContain('up-down-axis');
+		for (const id of ['square-line', 'centre-ends', 'centre-major', 'centre-minor'])
+			expect(free.show).not.toHaveProperty(id);
 		expect(Object.values(free.show)).not.toContain('bold');
 	});
 });

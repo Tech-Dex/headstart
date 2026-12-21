@@ -14,6 +14,8 @@ export type PaperLines = {
 	squareLine?: readonly [ScreenPoint, ScreenPoint];
 };
 
+export type EllipseAxes = Record<'major' | 'minor', readonly [ScreenPoint, ScreenPoint]>;
+
 const FIT = 1.35;
 
 const FAR = 2.5;
@@ -99,6 +101,30 @@ export function endDots(
 		depth
 	];
 	return [screen(end(-1), camera, size, zoom), screen(end(1), camera, size, zoom)];
+}
+
+export function ellipseAxes(
+	axis: Vec3,
+	pose: Pose,
+	camera: Camera,
+	size: StageSize,
+	zoom: number
+): EllipseAxes | undefined {
+	const [nx, ny, nz] = turn(axis, pose);
+	const across = Math.hypot(nx, ny);
+	if (across < MIN_ACROSS) return undefined;
+	const [ux, uy] = [nx / across, ny / across];
+	const at = (c: number, s: number) =>
+		screen(
+			[R * (c * uy - s * nz * ux), R * (-c * ux - s * nz * uy), R * s * across],
+			camera,
+			size,
+			zoom
+		);
+	// a lens shows the ellipse widest a little nearer than the middle of the ball
+	const s = camera.kind === 'orthographic' ? 0 : (across * R) / eyeDistance(camera.fov, size);
+	const c = Math.sqrt(1 - s ** 2);
+	return { major: [at(-c, s), at(c, s)], minor: [at(0, 1), at(0, -1)] };
 }
 
 export function readout(

@@ -76,6 +76,20 @@ function records(): Records {
 			why: 'The two dots where the brow line meets the circle. The brow line runs from one to the other through F.'
 		},
 		{
+			id: 'brow-major',
+			label: 'Brow line major axis',
+			colour: '--line-brow',
+			kind: 'paper',
+			why: 'The long axis of the brow line ellipse. In the flat view it lies on the level line, from dot to dot.'
+		},
+		{
+			id: 'brow-minor',
+			label: 'Brow line minor axis',
+			colour: '--line-brow',
+			kind: 'paper',
+			why: 'The short axis of the brow line ellipse, at a right angle to the major axis. In the flat view it lies on the upright line.'
+		},
+		{
 			id: 'brow-line',
 			label: 'Brow line',
 			colour: '--line-brow',
@@ -126,6 +140,20 @@ function records(): Records {
 			colour: '--line-centre',
 			kind: 'paper',
 			why: 'The two dots where the centre line meets the circle. The centre line runs from one to the other through F.'
+		},
+		{
+			id: 'centre-major',
+			label: 'Centre line major axis',
+			colour: '--line-centre',
+			kind: 'paper',
+			why: 'The long axis of the centre line ellipse. In the flat view it lies on the square line, from dot to dot.'
+		},
+		{
+			id: 'centre-minor',
+			label: 'Centre line minor axis',
+			colour: '--line-centre',
+			kind: 'paper',
+			why: 'The short axis of the centre line ellipse, at a right angle to the major axis. It lies on the ear-to-ear axis.'
 		},
 		{
 			id: 'middle-plane',
@@ -244,6 +272,8 @@ const browShown = {
 	'brow-line': 'normal'
 } as const;
 
+const ELLIPSE_HELPERS = ['square-line', 'centre-ends', 'centre-major', 'centre-minor'];
+
 const CONSTRUCTION: LessonData = {
 	id: 'construction',
 	title: 'Construction',
@@ -257,6 +287,8 @@ const CONSTRUCTION: LessonData = {
 			'face-point',
 			'radius-to-f',
 			'brow-ends',
+			'brow-major',
+			'brow-minor',
 			'brow-line',
 			'brow-plane',
 			'chord',
@@ -318,11 +350,13 @@ const CONSTRUCTION: LessonData = {
 				'face-point': 'normal',
 				'radius-to-f': 'normal',
 				'brow-ends': 'bold',
+				'brow-major': 'bold',
+				'brow-minor': 'bold',
 				'brow-line': 'bold'
 			},
-			drawIn: ['brow-ends', 'brow-line'],
+			drawIn: ['brow-ends', 'brow-major', 'brow-minor', 'brow-line'],
 			lensNote:
-				'In the flat view the two dots sit on the ends of the level line. With a lens they sit a little lower when you look down on the head and a little higher when you look up.',
+				'In the flat view the two dots sit on the ends of the level line. With a lens they sit a little lower when you look down on the head and a little higher when you look up, and the major axis moves the same way.',
 			form: 'ball'
 		},
 		{
@@ -350,7 +384,7 @@ const CONSTRUCTION: LessonData = {
 			slug: 'centre-line',
 			title: 'Centre line and middle plane',
 			caption:
-				'Draw the square line: through the middle of the circle, at a right angle on the paper to the ear-to-ear axis (corner mark). Mark the two dots where it meets the circle. Draw the centre line: an ellipse from dot to dot through F. Its major axis (the long one) is the square line; its minor axis (the short one) lies on the ear-to-ear axis. This is exact in the flat view; with a lens the true dots can slide off the line or vanish. The centre line lies in the middle plane (faint), which is square to the ear-to-ear axis and halves the head, left and right. Last, draw a short straight line touching the centre line at F, and a parallel one through the middle of the ball: the up-down axis.',
+				'Draw the square line: through the middle of the circle, at a right angle on the paper to the ear-to-ear axis (corner mark). Mark the two dots where it meets the circle. Draw the centre line: an ellipse from dot to dot through F. Its major axis lies on the square line, its minor axis on the ear-to-ear axis. This is exact in the flat view; with a lens the true dots can slide off the line or vanish. The centre line lies in the middle plane (faint), which is square to the ear-to-ear axis and halves the head, left and right. Last, draw a short straight line touching the centre line at F, and a parallel one through the middle of the ball: the up-down axis.',
 			onPaper:
 				'In the flat view, draw a line through the middle of the cross, square to the ear-to-ear axis, and mark two dots where it meets the circle. Draw an ellipse from dot to dot through F, then a short line touching it at F and a parallel line through the middle of the cross. In a level side view the ear-to-ear axis is only a dot: turn the head a little first.',
 			show: {
@@ -360,14 +394,24 @@ const CONSTRUCTION: LessonData = {
 				'far-ear-point': 'normal',
 				'square-line': 'bold',
 				'centre-ends': 'bold',
+				'centre-major': 'bold',
+				'centre-minor': 'bold',
 				'middle-plane': 'faint',
 				'centre-line': 'bold',
 				'up-down-tangent': 'bold',
 				'up-down-axis': 'bold'
 			},
-			drawIn: ['square-line', 'centre-ends', 'centre-line', 'up-down-tangent', 'up-down-axis'],
+			drawIn: [
+				'square-line',
+				'centre-ends',
+				'centre-major',
+				'centre-minor',
+				'centre-line',
+				'up-down-tangent',
+				'up-down-axis'
+			],
 			lensNote:
-				'In the flat view the two dots sit on the ends of the square line. With a lens, when the head is turned, they slide off it, away from the ear nearer to you. Close to a side view a lens leaves no dots: the whole centre line lies inside the circle. The short line at F and the up-down axis are parallel on the head, but with a lens they can lean towards each other on the paper.',
+				'In the flat view the two dots sit on the ends of the square line. With a lens, when the head is turned, they slide off it, away from the ear nearer to you, and the major axis moves the same way. Close to a side view a lens leaves no dots: the whole centre line lies inside the circle. The short line at F and the up-down axis are parallel on the head, but with a lens they can lean towards each other on the paper.',
 			form: 'ball'
 		}
 	]
@@ -378,7 +422,9 @@ export function resolveHead(): ResolvedGuide {
 	const lesson = resolveLesson(CONSTRUCTION, all);
 	const last = lesson.steps.at(-1)!;
 	const free = Object.fromEntries(
-		Object.entries(last.show).map(([id, show]) => [id, show === 'bold' ? 'normal' : show])
+		Object.entries(last.show)
+			.filter(([id]) => !ELLIPSE_HELPERS.includes(id))
+			.map(([id, show]) => [id, show === 'bold' ? 'normal' : show])
 	);
 	return { lessons: [lesson], free: view(free, last.form, all), records: all };
 }
