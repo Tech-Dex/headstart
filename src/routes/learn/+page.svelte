@@ -9,8 +9,9 @@
 
 	<ol>
 		{#each GUIDES as guide, index (guide.id)}
-			<li>
-				{#if guide.group !== GUIDES[index - 1]?.group}
+			{@const starts = guide.group !== GUIDES[index - 1]?.group}
+			<li class={{ starts }}>
+				{#if starts}
 					<GroupHeading group={GROUPS.find((group) => group.id === guide.group)!} />
 				{/if}
 				<PathItem {guide} number={index + 1} />
@@ -33,11 +34,7 @@
 		list-style: none;
 	}
 
-	li:has(:global(h2)):not(:first-child) {
+	.starts:not(:first-child) {
 		margin-top: var(--space-6);
-	}
-
-	li :global(h2) {
-		margin-bottom: var(--space-2);
 	}
 </style>

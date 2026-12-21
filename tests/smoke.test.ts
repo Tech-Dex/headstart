@@ -145,6 +145,18 @@ test('Learn lists every Guide in path order with a heading where the group chang
 		'Body',
 		'Beyond'
 	]);
+	await expect(
+		path
+			.getByRole('listitem')
+			.filter({ has: page.getByRole('heading', { level: 2 }) })
+			.getByRole('heading', { level: 3 })
+	).toHaveText([
+		'Perspective Soon',
+		'Light and shadow Soon',
+		'Head Soon',
+		'Torso Soon',
+		'Animals Soon'
+	]);
 	const items = path.getByRole('heading', { level: 3 });
 	await expect(items).toHaveCount(18);
 	await expect(items.first()).toHaveText('Perspective Soon');
