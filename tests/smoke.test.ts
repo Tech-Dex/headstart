@@ -114,3 +114,21 @@ test('Guides opens a menu of every Guide by group; Soon Guides are not links', a
 	await page.keyboard.press('Escape');
 	await expect(menu).toBeHidden();
 });
+
+test('Home shows every Guide by group as Soon, with no Guide links', async ({ page }) => {
+	await page.goto('/');
+	await expect(page).toHaveTitle('headstart');
+	const main = page.getByRole('main');
+	await expect(main.getByRole('heading', { level: 2 })).toHaveText([
+		'Made by a beginner',
+		'Forms',
+		'Light and colour',
+		'Face',
+		'Body',
+		'Beyond'
+	]);
+	await expect(main.getByRole('heading', { level: 3 })).toHaveCount(18);
+	await expect(main.getByText('Soon', { exact: true })).toHaveCount(18);
+	await expect(main.getByRole('list').getByRole('link')).toHaveCount(0);
+	await expect(main.getByRole('note')).toContainText('beginner in drawing, with a lot of AI help');
+});

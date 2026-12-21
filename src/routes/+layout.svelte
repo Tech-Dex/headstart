@@ -15,6 +15,7 @@
 </script>
 
 <svelte:head>
+	<title>headstart</title>
 	<link rel="icon" href={favicon} />
 </svelte:head>
 

@@ -2,8 +2,11 @@
 	import type { Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import Button from '#lib/components/Button.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import GuideCard from '#lib/components/GuideCard.svelte';
 	import GuideList from '#lib/components/GuideList.svelte';
 	import Header from '#lib/components/Header.svelte';
+	import Notice from '#lib/components/Notice.svelte';
 	import { GUIDES } from '#lib/guides/index.ts';
 	import css from '#lib/styles/tokens.css?raw';
 	import { groupTokens } from './tokens.ts';
@@ -34,6 +37,14 @@
 	const withReady = GUIDES.map((guide) =>
 		guide.id === 'head' ? { ...guide, status: 'ready' as const } : guide
 	);
+	const soonGuide = GUIDES.find((guide) => guide.id === 'head')!;
+	const readyGuide = withReady.find((guide) => guide.id === 'head')!;
+	const cardStates = [
+		{ label: 'Soon', guide: soonGuide },
+		{ label: 'Ready (sample)', guide: readyGuide },
+		{ label: 'Ready hover', guide: readyGuide, forced: 'hover' },
+		{ label: 'Ready focus', guide: readyGuide, forced: 'focus' }
+	] as const;
 
 	const value =
 		(token: string): Attachment<HTMLElement> =>
@@ -145,6 +156,37 @@
 	</div>
 {/snippet}
 
+{#snippet guideCardStates()}
+	<div class="cards">
+		{#each cardStates as { label, guide, ...rest } (label)}
+			<div class="states">
+				<p class="small muted">{label}</p>
+				<GuideCard {guide} {...rest} />
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet noticeStates()}
+	<div class="states">
+		<p class="small muted">Default</p>
+		<Notice />
+		<p class="small muted">Links hover</p>
+		<Notice forced="hover" />
+		<p class="small muted">Links focus</p>
+		<Notice forced="focus" />
+	</div>
+{/snippet}
+
+{#snippet emptyStates()}
+	<div class="states">
+		<p class="small muted">With arrow</p>
+		<EmptyState title="No stored view yet" hint="Turn the head, then press Store view." arrow />
+		<p class="small muted">Without arrow</p>
+		<EmptyState title="No stored view yet" hint="Turn the head, then press Store view." />
+	</div>
+{/snippet}
+
 <main>
 	<p class="small muted">
 		Dev only: <code>/design</code> is served by <code>pnpm dev</code> and absent from the build.
@@ -191,6 +233,35 @@
 			</span>
 		</p>
 		{@render themes(guideMenuStates)}
+	</section>
+
+	<section>
+		<h2 class="title">Pages</h2>
+		<h3 class="heading">GuideCard</h3>
+		<p class="body muted">
+			Ready: the whole card is a link. Soon: greyed, a Soon tag, not a link.
+			<span class="readout">
+				raised panel rule rule-strong ink ink-muted radius-md radius-pill space-2 space-4
+				type-heading type-ui type-small
+			</span>
+		</p>
+		{@render themes(guideCardStates)}
+		<h3 class="heading">Notice</h3>
+		<p class="body muted">
+			The honest beginner notice on Home. A pencil underline in ink sits under its heading.
+			<span class="readout">
+				sunk rule-strong ink radius-md space-3 space-4 size-measure type-label type-ui
+			</span>
+		</p>
+		{@render themes(noticeStates)}
+		<h3 class="heading">EmptyState</h3>
+		<p class="body muted">
+			Shown when a list is empty: a title, one hint line and an optional pencil arrow in ink-muted.
+			<span class="readout">
+				rule-strong ink ink-muted radius-md space-2 space-5 type-ui-strong type-small
+			</span>
+		</p>
+		{@render themes(emptyStates)}
 	</section>
 </main>
 
@@ -284,6 +355,12 @@
 	.states {
 		display: grid;
 		gap: var(--space-2);
+	}
+
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+		gap: var(--space-3);
 	}
 
 	.row {

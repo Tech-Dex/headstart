@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import GroupHeading from './GroupHeading.svelte';
 	import { GROUPS, GUIDES, guidesInGroup, type Guide } from '#lib/guides/index.ts';
 
 	let {
@@ -11,8 +12,8 @@
 
 <nav aria-label="Guides">
 	{#each GROUPS as group (group.id)}
-		<section style:--tint="var({group.pastel})">
-			<h2 class="label">{group.title}</h2>
+		<section>
+			<GroupHeading {group} />
 			<ul>
 				{#each guidesInGroup(group.id, guides) as guide (guide.id)}
 					<li>
@@ -47,15 +48,6 @@
 		border: 1px solid var(--rule-strong);
 		border-radius: var(--radius-md);
 		box-shadow: var(--shadow-float);
-	}
-
-	h2 {
-		display: inline-flex;
-		align-items: center;
-		height: var(--space-5);
-		padding: 0 var(--space-2);
-		background: var(--tint);
-		border-radius: var(--radius-pill);
 	}
 
 	ul {
