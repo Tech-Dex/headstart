@@ -1,12 +1,17 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 
-	let { current, onlyOnChange }: { current: string; onlyOnChange: boolean } = $props();
+	let {
+		current,
+		onlyOnChange,
+		lensOnly
+	}: { current: string; onlyOnChange: boolean; lensOnly: boolean } = $props();
 
 	const NAMES: Record<string, string> = {
 		A: 'Stage corner',
 		B: 'Under the lens slider',
-		C: 'Compare panel'
+		C: 'Compare panel',
+		D: 'Drawer plus compare'
 	};
 	const KEYS = Object.keys(NAMES);
 
@@ -44,6 +49,16 @@
 				onchange={() => set('when', onlyOnChange ? null : 'change')}
 			/>
 			only while the lens changes
+		</label>
+	{/if}
+	{#if current === 'D'}
+		<label>
+			<input
+				type="checkbox"
+				checked={lensOnly}
+				onchange={() => set('reopen', lensOnly ? null : 'lens')}
+			/>
+			reopen on lens changes only
 		</label>
 	{/if}
 </div>

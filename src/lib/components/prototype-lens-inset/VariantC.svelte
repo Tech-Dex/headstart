@@ -6,7 +6,7 @@
 	import SideDrawing from './SideDrawing.svelte';
 
 	const settings = getHeadSettings();
-	let open = $state(false);
+	let { open = $bindable(false), opener = true }: { open?: boolean; opener?: boolean } = $props();
 </script>
 
 <svelte:window onkeydown={(event) => event.key === 'Escape' && (open = false)} />
@@ -36,7 +36,7 @@
 			{/each}
 		</div>
 	</section>
-{:else}
+{:else if opener}
 	<div class="opener"><Button onclick={() => (open = true)}>Compare lenses</Button></div>
 {/if}
 

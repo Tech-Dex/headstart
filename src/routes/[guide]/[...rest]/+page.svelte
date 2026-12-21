@@ -15,6 +15,7 @@
 	import VariantA from '#lib/components/prototype-lens-inset/VariantA.svelte';
 	import VariantB from '#lib/components/prototype-lens-inset/VariantB.svelte';
 	import VariantC from '#lib/components/prototype-lens-inset/VariantC.svelte';
+	import VariantD from '#lib/components/prototype-lens-inset/VariantD.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -32,9 +33,11 @@
 	onMount(() => (mounted = true));
 	const asked = $derived(mounted ? page.url.searchParams.get('variant') : null);
 	const variant = $derived(
-		import.meta.env.DEV && mounted ? (asked === 'B' || asked === 'C' ? asked : 'A') : undefined
+		import.meta.env.DEV && mounted ? (asked && 'ABC'.includes(asked) ? asked : 'D') : undefined
 	);
 	const onlyOnChange = $derived(mounted && page.url.searchParams.get('when') === 'change');
+
+	const lensOnly = $derived(mounted && page.url.searchParams.get('reopen') === 'lens');
 
 	const go = (rest: string | undefined) => () =>
 		rest !== undefined &&
@@ -79,6 +82,7 @@
 		{/if}
 		{#if variant === 'A'}<VariantA {onlyOnChange} />{/if}
 		{#if variant === 'C'}<VariantC />{/if}
+		{#if variant === 'D'}<VariantD {lensOnly} />{/if}
 	</div>
 
 	<div class="bar">
@@ -102,7 +106,7 @@
 	</div>
 </main>
 
-{#if variant}<PrototypeSwitcher current={variant} {onlyOnChange} />{/if}
+{#if variant}<PrototypeSwitcher current={variant} {onlyOnChange} {lensOnly} />{/if}
 
 <style>
 	main {

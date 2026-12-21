@@ -19,3 +19,11 @@ export const WORDS: Record<string, string> = {
 	Mild: 'A head seen from close by, about half a metre away.',
 	Strong: 'A close-up, as in a selfie. Near parts look clearly bigger than far parts.'
 };
+
+export const wordsFor = (fov: number) =>
+	WORDS[nameOf(fov)] ??
+	(fov < 28
+		? 'Between Flat and Mild.'
+		: fov < 50
+			? 'Between Mild and Strong.'
+			: 'Closer than Strong: an extreme close-up.');
