@@ -46,7 +46,7 @@
 
 	ul {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(var(--size-card), 1fr));
 		gap: var(--space-3);
 		margin-top: var(--space-3);
 		padding: 0;

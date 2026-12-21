@@ -1,0 +1,88 @@
+# Design
+
+The visual Standard that `mattpocock-skills:code-review` checks pages and components against. Code rules are in [code-design.md](code-design.md). `/design` (run `pnpm dev`) is the living reference; the Claude Design artifact it came from is frozen and is not read for new work.
+
+Decided in the wayfinder tickets "Design handoff conflict" and "Design system page" (private tracker), 2026-12-20.
+
+## Tokens
+
+- `src/lib/styles/tokens.css` is the only source of colour, size, space, radius, shadow and type. Components use `var(--…)` and the type classes. No hex, `rgb()`, `font-family` or `font-size` outside `tokens.css`.
+- A raw size is allowed only where it belongs to one place and no token means the same thing: a page or panel max width, a grid column minimum, a gap, stroke or offset of 1 or 2px, and an inline SVG's own `width`, `height` and `viewBox`. Every other size is a token. A raw size that two components need becomes a `--size-*` token.
+- A new token goes into `tokens.css`; `/design` shows it without further work.
+
+## Type
+
+- One sans, Atkinson Hyperlegible (400 and 700), does all text. Titles are the same face at 700 (`display`, `title`, `heading`).
+- IBM Plex Mono only for numbers that change (`readout`: `-35°`, `Step 7 of 25`). Never for labels.
+- `body` for captions, `ui` for controls, `small` for hints (12px is the floor). Group labels use `label`: sentence case and bold, never uppercase, never tracked.
+- Sentence case everywhere: `Store this view`, not `Store This View`.
+
+## Colour
+
+- Chrome is cool and neutral: page `ground`; Rail and menus `panel`; inputs, buttons and cards `raised`; wells, hover and pressed states `sunk`. Text is `ink`, secondary text `ink-muted`.
+- Every control edge is `rule-strong`. `rule` is only for dividers and card borders.
+- `ink` with `on-ink` text for every "on" state: the primary button, a selected segment, a pressed toggle, the current item. Every "on" state looks the same.
+- Each Guide group owns one pastel (`tint-forms`, `tint-colour`, `tint-face`, `tint-body`, `tint-beyond`). It marks which group you are in, in four places only: the group chip in the header crumb, the group chip on a card, the current Guide in the menu, the active tick of a Lesson. `tint-colour` also marks the new term in a caption. Never a page background, a button or a decoration. Text on a pastel is `ink`.
+- `tint-alert` is for a failed state and always comes with a word.
+- The 18 `line-*` colours are for drawn lines only: on the Stage, and as swatches next to the layer they name. Never an accent, a button, a link, text or a decoration. A `line-*` colour never changes meaning.
+
+## Shape and depth
+
+- `radius-sm` on controls, `radius-md` on cards, menus and the Stage, `radius-pill` on chips and tags only, `radius-round` on the dial, swatches and dots.
+- Borders, not shadows: panels and cards are a 1px rule. Only things that float over the Stage (menus, the Stage toolbar) use `shadow-float`.
+- A card only where the whole card is a link. Everything else is a row, a divider or a plain panel.
+
+## States
+
+- Focus: a solid 2px `focus` ring with a 2px offset on every interactive element.
+- Hover is `sunk`. Disabled is 45% opacity and has no hover.
+- A setting that differs from its default shows an `ink` dot and a reset arrow, and so does its tab.
+- No decorative motion. Menus and tabs switch instantly. Respect `prefers-reduced-motion`.
+
+## Icons
+
+- No icon font, no emoji. Controls are words first.
+- The only glyphs are typographic (`◀ ▶ ✕ ↺ − + ✓ ▾ →`), always next to a word or with an `aria-label`.
+- The wordmark is `headstart` set in `title`; there is no logo mark.
+
+## Styles in components
+
+- `tokens.css` is global: custom properties, the type classes and a small reset. Nothing else is global.
+- Each component keeps its styles in its own scoped `<style>`. No shared stylesheet, no `hs-` classes.
+- Bits UI parts are styled through their `class` prop or `data-*` attributes from the owning component's scoped style.
+
+## The frame
+
+Every Guide page uses the same frame. The head phase builds it.
+
+- The header (`size-header`, a 1px `rule` under it) on top.
+- The Rail on the left, `size-rail` wide; it never grows.
+- The Stage takes the rest of the width and gets every pixel the header and Rail do not need.
+- The lesson bar is docked under the Stage.
+- At 1080px tall the page does not scroll; the tab body and the Stage do.
+- The Rail has the same five tabs on every page: Pose, Shape, Layers, Light, Reference. One tab open at a time, one feature at a time. A tab shows at most six settings before it scrolls inside itself.
+- The mobile layout is not decided yet.
+
+## Hand-drawn touch
+
+- Two places only: the pencil underline under the Notice heading and the pencil arrow in EmptyState.
+- Inline SVG strokes in `ink` or `ink-muted`.
+- Never on controls, the Stage or captions, and nowhere else.
+
+## Not this
+
+These are banned. A "less AI" default is still a default.
+
+- Cream or beige backgrounds, a serif display face, an italic or accent-coloured word in a title. A drawing tool is a tool, not a magazine.
+- Purple or indigo accents, gradients, glass blur, glows, decorative shadows.
+- Uppercase tracked labels above headings, `A · B · C` meta strings, monospace on small labels, an arrow on every link, `01 / 02 / 03` numbering on anything that is not a true sequence.
+- Cards around everything, nested cards, one radius everywhere, a coloured stripe on one side of a box.
+- Colour as decoration. If you cannot name what a hue means in one word (a group, a line, a state), remove it.
+- Emoji, invented statistics, or copy that could belong to any product. Write the specific thing the button does.
+
+## `/design`
+
+- `/design` is the living reference. It runs under `pnpm dev` only and is absent from the production build.
+- Every new component appears on `/design` in the same commit, with each state it has (default, hover, focus, pressed, disabled, changed), in a light and a dark column.
+- `/design` renders each component through the same props and state the real page uses, never a display-only shortcut, so what `/design` shows is what the site shows.
+- `/design`'s own specimen layout (page width, swatch size, grid columns) follows the raw-size rule under [Tokens](#tokens).
