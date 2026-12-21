@@ -381,7 +381,7 @@ const CONSTRUCTION: LessonData = {
 			drawIn: ['chord', 'chord-middle', 'ear-to-ear-axis', 'ear-point', 'far-ear-point'],
 			lensNote: {
 				flat: 'Flat view: the middle you measure on paper is exactly M.',
-				lens: 'This view has a lens, so the near half of the chord looks longer than the far half. The middle you measure on paper is not quite M. Try it in the flat view first; it is easier.'
+				lens: 'This view has a lens. Unless you see the head exactly from the side, the near half of the chord looks longer than the far half, and the middle you measure on paper is not quite M. Try it in the flat view first; it is easier.'
 			},
 			form: 'ball'
 		},

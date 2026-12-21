@@ -8,6 +8,9 @@ Interactive drawing guides that a learner can rotate and follow step by step.
 The area of a guide where the learner rotates and views the form being drawn.
 _Avoid_: canvas, viewer, scene
 
+**Lens note**:
+The note on the Stage that says what the lens does to the Claim of the current Step, with buttons that set the learner's lens.
+
 **Rail**:
 The fixed-width column beside the Stage that holds a guide's controls in tabs.
 _Avoid_: sidebar, panel
