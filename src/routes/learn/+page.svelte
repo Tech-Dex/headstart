@@ -1,7 +1,7 @@
 <script lang="ts">
 	import GroupHeading from '#lib/components/GroupHeading.svelte';
 	import PathItem from '#lib/components/PathItem.svelte';
-	import { GROUPS, GUIDES } from '#lib/guides/index.ts';
+	import { GUIDES, groupOf } from '#lib/guides/index.ts';
 </script>
 
 <main>
@@ -12,7 +12,7 @@
 			{@const starts = guide.group !== GUIDES[index - 1]?.group}
 			<li class={{ starts }}>
 				{#if starts}
-					<GroupHeading group={GROUPS.find((group) => group.id === guide.group)!} />
+					<GroupHeading group={groupOf(guide)} />
 				{/if}
 				<PathItem {guide} number={index + 1} />
 			</li>

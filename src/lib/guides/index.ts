@@ -145,6 +145,8 @@ export const readyGuides = (list: readonly Guide[] = GUIDES) =>
 export const guidesInGroup = (group: GroupId, list: readonly Guide[] = GUIDES) =>
 	list.filter((guide) => guide.group === group);
 
+export const groupOf = (guide: Guide) => GROUPS.find((group) => group.id === guide.group)!;
+
 export function neighbours(id: string, list: readonly Guide[] = GUIDES) {
 	const ready = readyGuides(list);
 	const index = ready.findIndex((guide) => guide.id === id);

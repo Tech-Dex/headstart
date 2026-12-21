@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import SoonTag from './SoonTag.svelte';
 	import type { Guide } from '#lib/guides/index.ts';
 
 	let { guide, forced }: { guide: Guide; forced?: 'hover' | 'focus' } = $props();
@@ -15,7 +16,7 @@
 	</a>
 {:else}
 	<div class="card soon">
-		<h3 class="heading">{guide.title} <em class="tag">Soon</em></h3>
+		<h3 class="heading">{guide.title} <SoonTag /></h3>
 		<p class="ui">{guide.blurb}</p>
 	</div>
 {/if}
@@ -47,15 +48,5 @@
 
 	.soon h3 {
 		color: var(--ink-muted);
-	}
-
-	.tag {
-		margin-left: var(--space-1);
-		padding: 0 var(--space-2);
-		font: var(--type-small);
-		font-style: normal;
-		vertical-align: 2px;
-		border: 1px solid var(--rule-strong);
-		border-radius: var(--radius-pill);
 	}
 </style>

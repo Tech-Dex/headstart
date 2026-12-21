@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import SoonTag from './SoonTag.svelte';
 	import GroupHeading from './GroupHeading.svelte';
 	import { GROUPS, GUIDES, guidesInGroup, type Guide } from '#lib/guides/index.ts';
 
@@ -27,7 +28,8 @@
 							</a>
 						{:else}
 							<span class="soon">
-								{guide.title} <em class="tag">Soon</em><span class="small">{guide.blurb}</span>
+								{guide.title}
+								<SoonTag /><span class="small">{guide.blurb}</span>
 							</span>
 						{/if}
 					</li>
@@ -79,14 +81,5 @@
 	.small {
 		display: block;
 		color: var(--ink-muted);
-	}
-
-	.tag {
-		margin-left: var(--space-1);
-		padding: 0 var(--space-2);
-		font: var(--type-small);
-		font-style: normal;
-		border: 1px solid var(--rule-strong);
-		border-radius: var(--radius-pill);
 	}
 </style>

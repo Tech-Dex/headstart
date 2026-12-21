@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	GROUPS,
 	GUIDES,
+	groupOf,
 	guidesInGroup,
 	neighbours,
 	readyGuides,
@@ -112,5 +113,11 @@ describe('neighbours', () => {
 		const { previous, next } = neighbours('head', list);
 		expect(previous?.title).toBe('Hair');
 		expect(next?.title).toBe('Eyes');
+	});
+});
+
+describe('groupOf', () => {
+	it('returns the group a Guide belongs to', () => {
+		expect(groupOf(GUIDES.find((guide) => guide.id === 'head')!).title).toBe('Face');
 	});
 });
