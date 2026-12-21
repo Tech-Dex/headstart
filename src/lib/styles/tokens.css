@@ -1,0 +1,208 @@
+:root,
+[data-theme='light'] {
+	--ground: #eff1f5;
+	--panel: #f8f9fb;
+	--raised: #ffffff;
+	--sunk: #e2e5ec;
+	--ink: #1d2230;
+	--ink-muted: #565d70;
+	--on-ink: #f4f5f8;
+	--rule: #dadee8;
+	--rule-strong: #7a8196;
+	--focus: #1d2230;
+	--tint-forms: #fbd9c4;
+	--tint-colour: #faeeb0;
+	--tint-face: #cfe3f8;
+	--tint-body: #cdeedd;
+	--tint-beyond: #e3d8f5;
+	--tint-alert: #f8d3dc;
+	--done: #1b6a4a;
+	--danger: #a3262a;
+	--canvas-paper: #ffffff;
+	--line-centre: #e0314b;
+	--line-brow: #1c7ed6;
+	--line-jaw: #8855cc;
+	--line-hair: #a0622d;
+	--line-eyes: #0ca678;
+	--line-brows: #5f3dc4;
+	--line-nose: #c96f00;
+	--line-ears: #5c940d;
+	--line-neck: #e8590c;
+	--line-body: #364fc7;
+	--line-outline: #1098ad;
+	--line-muscle: #a61e4d;
+	--line-axes: #7048e8;
+	--line-perspective: #c92a2a;
+	--line-planes: #c2255c;
+	--line-shade: #495057;
+	--line-ink: #111111;
+	--line-skull: #777777;
+	--shadow-float: 0 1px 0 #1d223014, 0 12px 28px -14px #1d223066;
+}
+[data-theme='dark'] {
+	--ground: #14161b;
+	--panel: #1b1e25;
+	--raised: #242834;
+	--sunk: #0f1115;
+	--ink: #eceef4;
+	--ink-muted: #a9afc0;
+	--on-ink: #14161b;
+	--rule: #2c3140;
+	--rule-strong: #808aa0;
+	--focus: #eceef4;
+	--tint-forms: #5a3a28;
+	--tint-colour: #5b4f1b;
+	--tint-face: #27445f;
+	--tint-body: #22503a;
+	--tint-beyond: #43376a;
+	--tint-alert: #5e2a37;
+	--done: #58c79a;
+	--danger: #ff8a88;
+	--canvas-paper: #ffffff;
+	--line-centre: #e0314b;
+	--line-brow: #1c7ed6;
+	--line-jaw: #8855cc;
+	--line-hair: #a0622d;
+	--line-eyes: #0ca678;
+	--line-brows: #5f3dc4;
+	--line-nose: #c96f00;
+	--line-ears: #5c940d;
+	--line-neck: #e8590c;
+	--line-body: #364fc7;
+	--line-outline: #1098ad;
+	--line-muscle: #a61e4d;
+	--line-axes: #7048e8;
+	--line-perspective: #c92a2a;
+	--line-planes: #c2255c;
+	--line-shade: #495057;
+	--line-ink: #111111;
+	--line-skull: #777777;
+	--shadow-float: 0 1px 0 #00000066, 0 12px 28px -14px #000000cc;
+}
+:root {
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-5: 24px;
+	--space-6: 32px;
+	--space-7: 48px;
+	--space-8: 64px;
+	--radius-sm: 6px;
+	--radius-md: 12px;
+	--radius-pill: 999px;
+	--radius-round: 50%;
+	--size-rail: 304px;
+	--size-header: 52px;
+	--size-control: 32px;
+	--size-hit: 40px;
+	--size-measure: 62ch;
+	--size-dial: 104px;
+	--size-swatch: 14px;
+	--font-sans: 'Atkinson Hyperlegible', system-ui, 'Segoe UI', sans-serif;
+	--font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+}
+.display {
+	font-family: var(--font-sans);
+	font-size: 36px;
+	line-height: 40px;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+.title {
+	font-family: var(--font-sans);
+	font-size: 26px;
+	line-height: 32px;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+.heading {
+	font-family: var(--font-sans);
+	font-size: 18px;
+	line-height: 24px;
+	font-weight: 700;
+}
+.lead {
+	font-family: var(--font-sans);
+	font-size: 17px;
+	line-height: 26px;
+	font-weight: 400;
+}
+.body {
+	font-family: var(--font-sans);
+	font-size: 15px;
+	line-height: 23px;
+	font-weight: 400;
+}
+.ui {
+	font-family: var(--font-sans);
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 400;
+}
+.ui-strong {
+	font-family: var(--font-sans);
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 700;
+}
+.label {
+	font-family: var(--font-sans);
+	font-size: 13px;
+	line-height: 18px;
+	font-weight: 700;
+}
+.small {
+	font-family: var(--font-sans);
+	font-size: 12px;
+	line-height: 16px;
+	font-weight: 400;
+}
+.readout {
+	font-family: var(--font-mono);
+	font-size: 13px;
+	line-height: 16px;
+	font-weight: 500;
+}
+
+[data-theme='light'] {
+	color-scheme: light;
+}
+[data-theme='dark'] {
+	color-scheme: dark;
+}
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+	background: var(--ground);
+	color: var(--ink);
+	font: 400 15px/23px var(--font-sans);
+	-webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+figure {
+	margin: 0;
+}
+a {
+	color: var(--ink);
+	text-underline-offset: 3px;
+	text-decoration-thickness: 1px;
+}
+a:hover {
+	text-decoration-thickness: 2px;
+}
+:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+	border-radius: var(--radius-sm);
+}

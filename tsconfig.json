@@ -11,6 +11,7 @@
 		"prettier.config.js",
 		"eslint.config.js",
 		"playwright.config.ts",
+		"vitest-environment.ts",
 		"tests",
 		"scripts"
 	]
