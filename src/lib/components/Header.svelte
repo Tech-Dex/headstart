@@ -20,7 +20,11 @@
 	{/if}
 	<span class="spacer"></span>
 	<GuideMenu />
-	<a class="link" href="{resolve('/learn')}/" aria-current={name === 'Learn' ? 'page' : undefined}>
+	<a
+		class="link"
+		href="{resolve('/learn')}/"
+		aria-current={page.route.id === '/learn' ? 'page' : undefined}
+	>
 		Learn
 	</a>
 	<!-- shortcut: no /resources route until the head phase; use resolve('/resources') then. -->
@@ -84,7 +88,7 @@
 
 	.link[aria-current='page'] {
 		text-decoration: underline;
-		text-underline-offset: 6px;
+		text-underline-offset: var(--space-1);
 	}
 
 	.spacer {

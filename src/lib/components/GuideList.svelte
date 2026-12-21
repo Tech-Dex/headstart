@@ -48,7 +48,7 @@
 	h2 {
 		display: inline-flex;
 		align-items: center;
-		height: 24px;
+		height: var(--space-5);
 		padding: 0 var(--space-2);
 		background: var(--tint);
 		border-radius: var(--radius-pill);
@@ -65,7 +65,7 @@
 	a,
 	.soon {
 		display: block;
-		padding: 6px var(--space-2);
+		padding: var(--space-1) var(--space-2);
 		font: var(--type-ui-strong);
 		border-radius: var(--radius-sm);
 		text-decoration: none;
@@ -76,13 +76,12 @@
 	}
 
 	.soon {
+		font: var(--type-ui);
 		color: var(--ink-muted);
-		font-weight: 400;
 	}
 
 	.small {
 		display: block;
-		font-weight: 400;
 		color: var(--ink-muted);
 	}
 
