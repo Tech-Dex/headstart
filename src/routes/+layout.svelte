@@ -1,4 +1,5 @@
 <script lang="ts">
+	// shortcut: latin subset only, other scripts fall back to the system font; add subsets when a Guide needs them.
 	import '@fontsource/atkinson-hyperlegible/latin-400.css';
 	import '@fontsource/atkinson-hyperlegible/latin-700.css';
 	import '@fontsource/ibm-plex-mono/latin-500.css';
