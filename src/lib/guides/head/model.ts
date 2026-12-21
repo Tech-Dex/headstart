@@ -358,7 +358,7 @@ const CONSTRUCTION: LessonData = {
 			drawIn: ['brow-ends', 'brow-major', 'brow-minor', 'brow-line'],
 			lensNote: {
 				flat: 'Flat view: the two dots sit exactly on the ends of the level line.',
-				lens: 'This view has a lens. When you look down on the head, the two dots sit a little lower than the ends of the level line; when you look up, a little higher. The major axis moves the same way but less, so the dots are not its ends. The more you look up or down, the wider the gap; close to a top or bottom view there are no dots. Try it in the flat view first; it is easier.'
+				lens: 'This view has a lens. When you look down on the head, the two dots sit lower than the ends of the level line; when you look up, higher. The major axis moves the same way but less, so the dots are not its ends. The more you look up or down, the wider the gap; close to a top or bottom view there are no dots. Try it in the flat view first; it is easier.'
 			},
 			form: 'ball'
 		},
