@@ -15,8 +15,12 @@ const pages = readdirSync('.svelte-kit/output/prerendered/pages', {
 				.replace(/\.html$/, '')
 	);
 
-test('the build prerenders at least one page', () => {
-	expect(pages).toContain('/');
+const STEPS = ['ball', 'face-point', 'middle-plane', 'up-down-axis'];
+
+test('the build prerenders Home, the head Free view and every head Step', () => {
+	expect(pages).toEqual(
+		expect.arrayContaining(['/', '/head/', ...STEPS.map((slug) => `/head/construction/${slug}/`)])
+	);
 });
 
 for (const path of pages) {
@@ -42,7 +46,14 @@ test('headless Chromium can create a WebGL2 context', async ({ page }) => {
 	expect(hasWebGL2).toBe(true);
 });
 
-for (const path of ['/head-guide.html', '/no-such-page/', '/head/', '/resources/']) {
+for (const path of [
+	'/head-guide.html',
+	'/no-such-page/',
+	'/resources/',
+	'/head/construction/no-such-step/',
+	'/head/no-such-lesson/ball/',
+	'/head/construction/ball/extra/'
+]) {
 	test(`unknown URL ${path} ends on Home`, async ({ page }) => {
 		await page.goto(path);
 		await expect(page).toHaveURL('/');
@@ -96,7 +107,7 @@ test('the header links to Learn and Resources and has no Jump or prev/next', asy
 	await expect(header.getByText(/Jump|◀|▶/)).toHaveCount(0);
 });
 
-test('Guides opens a menu of every Guide by group; Soon Guides are not links', async ({ page }) => {
+test('Guides opens a menu of every Guide by group; only Head is a link', async ({ page }) => {
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Guides' }).click();
 	const menu = page.getByRole('navigation', { name: 'Guides' });
@@ -108,14 +119,22 @@ test('Guides opens a menu of every Guide by group; Soon Guides are not links', a
 		'Beyond'
 	]);
 	await expect(menu.getByRole('listitem')).toHaveCount(18);
-	await expect(menu.getByText('Soon')).toHaveCount(18);
-	await expect(menu.getByRole('link')).toHaveCount(0);
+	await expect(menu.getByText('Soon')).toHaveCount(17);
+	await menu.getByRole('link', { name: /^Head/ }).click();
+	await expect(page).toHaveURL('/head/');
+	await expect(menu).toBeHidden();
+});
 
+test('Escape closes the Guides menu', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Guides' }).click();
+	const menu = page.getByRole('navigation', { name: 'Guides' });
+	await expect(menu).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(menu).toBeHidden();
 });
 
-test('Home shows every Guide by group as Soon, with no Guide links', async ({ page }) => {
+test('Home shows every Guide by group; only the Head card is a link', async ({ page }) => {
 	await page.goto('/');
 	await expect(page).toHaveTitle('headstart');
 	const main = page.getByRole('main');
@@ -128,9 +147,11 @@ test('Home shows every Guide by group as Soon, with no Guide links', async ({ pa
 		'Beyond'
 	]);
 	await expect(main.getByRole('heading', { level: 3 })).toHaveCount(18);
-	await expect(main.getByText('Soon', { exact: true })).toHaveCount(18);
-	await expect(main.getByRole('list').getByRole('link')).toHaveCount(0);
+	await expect(main.getByText('Soon', { exact: true })).toHaveCount(17);
+	await expect(main.getByRole('list').getByRole('link')).toHaveCount(1);
 	await expect(main.getByRole('note')).toContainText('beginner in drawing, with a lot of AI help');
+	await main.getByRole('link', { name: /^Head/ }).click();
+	await expect(page).toHaveURL('/head/');
 });
 
 test('Learn lists every Guide in path order with a heading where the group changes', async ({
@@ -150,18 +171,53 @@ test('Learn lists every Guide in path order with a heading where the group chang
 			.getByRole('listitem')
 			.filter({ has: page.getByRole('heading', { level: 2 }) })
 			.getByRole('heading', { level: 3 })
-	).toHaveText([
-		'Perspective Soon',
-		'Light and shadow Soon',
-		'Head Soon',
-		'Torso Soon',
-		'Animals Soon'
-	]);
+	).toHaveText(['Perspective Soon', 'Light and shadow Soon', 'Head', 'Torso Soon', 'Animals Soon']);
 	const items = path.getByRole('heading', { level: 3 });
 	await expect(items).toHaveCount(18);
 	await expect(items.first()).toHaveText('Perspective Soon');
-	await expect(items.nth(7)).toHaveText('Head Soon');
+	await expect(items.nth(7)).toHaveText('Head');
 	await expect(items.last()).toHaveText('Items Soon');
-	await expect(path.getByText('Soon', { exact: true })).toHaveCount(18);
-	await expect(path.getByRole('link')).toHaveCount(0);
+	await expect(path.getByText('Soon', { exact: true })).toHaveCount(17);
+	await expect(path.getByRole('link')).toHaveCount(1);
+	await path.getByRole('link', { name: 'Head' }).click();
+	await expect(page).toHaveURL('/head/');
+});
+
+test('the head Free view shows Start lesson beside an empty Stage', async ({ page }) => {
+	await page.goto('/head/');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Head');
+	await expect(page.getByRole('region', { name: 'Stage' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Start lesson' })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^(Back|Next|Close)$/ })).toHaveCount(0);
+});
+
+test('Start lesson opens Step 1 of the construction', async ({ page }) => {
+	await page.goto('/head/');
+	await page.getByRole('button', { name: 'Start lesson' }).click();
+	await expect(page).toHaveURL(`/head/construction/${STEPS[0]}/`);
+	const bar = page.getByRole('region', { name: 'Lesson' });
+	await expect(bar).toContainText(`Step 1 of ${STEPS.length}`);
+	await expect(bar.getByRole('heading')).toHaveText('Ball and R');
+	await expect(bar).toContainText('On paper');
+});
+
+test('Next and Back walk every Step slug in order', async ({ page }) => {
+	await page.goto(`/head/construction/${STEPS[0]}/`);
+	await expect(page.getByRole('button', { name: 'Back' })).toBeDisabled();
+	for (const slug of STEPS.slice(1)) {
+		await page.getByRole('button', { name: 'Next' }).click();
+		await expect(page).toHaveURL(`/head/construction/${slug}/`);
+	}
+	await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+	for (const slug of STEPS.slice(0, -1).reverse()) {
+		await page.getByRole('button', { name: 'Back' }).click();
+		await expect(page).toHaveURL(`/head/construction/${slug}/`);
+	}
+});
+
+test('Close returns to the head Free view', async ({ page }) => {
+	await page.goto(`/head/construction/${STEPS[2]}/`);
+	await page.getByRole('button', { name: 'Close' }).click();
+	await expect(page).toHaveURL('/head/');
+	await expect(page.getByRole('button', { name: 'Start lesson' })).toBeVisible();
 });

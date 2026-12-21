@@ -12,10 +12,6 @@ export default defineConfig({
 			},
 			adapter: adapter({ fallback: '404.html' }),
 			prerender: {
-				// shortcut: lets /[guide]/[...rest] go unseen while no Guide is ready; drop when the head phase ships head.
-				handleUnseenRoutes: ({ routes, message }) => {
-					if (routes.some((route) => route !== '/[guide]/[...rest]')) throw new Error(message);
-				},
 				// shortcut: the header links to /resources/ before the head phase builds it; drop then.
 				handleHttpError: ({ path, message }) => {
 					if (path !== `${process.env.BASE_PATH ?? ''}/resources/`) throw new Error(message);

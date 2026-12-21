@@ -133,8 +133,11 @@ export function resolveLesson(data: LessonData, records: Records): ResolvedLesso
 	return { ...records, id: data.id, title: data.title, middle: data.middle, steps };
 }
 
+export const defaultValues = (settings: readonly Setting[]): Record<string, number> =>
+	Object.fromEntries(settings.map((s) => [s.id, s.default]));
+
 export function settingCases(settings: readonly Setting[]) {
-	const defaults = Object.fromEntries(settings.map((s) => [s.id, s.default]));
+	const defaults = defaultValues(settings);
 	return [
 		defaults,
 		...settings.flatMap((s) => [

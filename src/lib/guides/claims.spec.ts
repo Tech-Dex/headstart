@@ -10,7 +10,6 @@ import {
 	type Records,
 	type StepData
 } from '#lib/guides/lesson.ts';
-import { GUIDE_MODELS } from '#lib/guides/models.ts';
 
 const plane: Line = {
 	id: 'plane',
@@ -151,12 +150,12 @@ describe('Claim test', () => {
 	});
 });
 
-describe('every Guide model', () => {
-	it('exists for every ready Guide', () => {
-		expect(readyGuides().filter((guide) => !(guide.id in GUIDE_MODELS))).toEqual([]);
-	});
+const models = await Promise.all(
+	readyGuides().map(async (guide) => [guide.id, await guide.model()] as const)
+);
 
-	for (const [id, model] of Object.entries(GUIDE_MODELS))
+describe('every Guide model', () => {
+	for (const [id, model] of models)
 		for (const values of settingCases(model.settings))
 			it(`${id} makes only true Claims at ${JSON.stringify(values)}`, () => {
 				expect(model.resolve(values).lessons.flatMap(claimErrors)).toEqual([]);

@@ -35,14 +35,11 @@
 		radius: (token) => `border-radius: var(--${token}); border: 2px solid var(--ink)`
 	};
 
-	const withReady = GUIDES.map((guide) =>
-		guide.id === 'head' ? { ...guide, status: 'ready' as const } : guide
-	);
-	const soonGuide = GUIDES.find((guide) => guide.id === 'head')!;
-	const readyGuide = withReady.find((guide) => guide.id === 'head')!;
+	const soonGuide = GUIDES.find((guide) => guide.id === 'eyes')!;
+	const readyGuide = GUIDES.find((guide) => guide.id === 'head')!;
 	const cardStates = [
 		{ label: 'Soon', guide: soonGuide },
-		{ label: 'Ready (sample)', guide: readyGuide },
+		{ label: 'Ready', guide: readyGuide },
 		{ label: 'Ready hover', guide: readyGuide, forced: 'hover' },
 		{ label: 'Ready focus', guide: readyGuide, forced: 'focus' }
 	] as const;
@@ -146,14 +143,12 @@
 			<Button variant="quiet" aria-expanded="false">Guides ▾</Button>
 			<Button variant="quiet" aria-expanded="true">Guides ▾</Button>
 		</div>
-		<p class="small muted">Open: every Guide soon</p>
+		<p class="small muted">Open: Head ready, the rest soon</p>
 		<GuideList />
-		<p class="small muted">Open: Head ready (sample)</p>
-		<GuideList guides={withReady} />
 		<p class="small muted">Ready row hover</p>
-		<GuideList guides={withReady} forced="hover" />
+		<GuideList forced="hover" />
 		<p class="small muted">Ready row focus</p>
-		<GuideList guides={withReady} forced="focus" />
+		<GuideList forced="focus" />
 	</div>
 {/snippet}
 

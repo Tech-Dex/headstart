@@ -1,3 +1,5 @@
+import type { GuideModel } from '#lib/guides/lesson.ts';
+
 export type GroupId = 'forms' | 'colour' | 'face' | 'body' | 'beyond';
 
 export interface Group {
@@ -6,13 +8,26 @@ export interface Group {
 	pastel: `--tint-${GroupId}`;
 }
 
-export interface Guide {
+export interface Source {
+	author: string;
+	title: string;
+	url: string;
+}
+
+interface GuideBase {
 	id: string;
 	group: GroupId;
 	title: string;
 	blurb: string;
-	status: 'ready' | 'soon';
 }
+
+export type ReadyGuide = GuideBase & {
+	status: 'ready';
+	sources: readonly Source[];
+	model: () => Promise<GuideModel>;
+};
+
+export type Guide = (GuideBase & { status: 'soon' }) | ReadyGuide;
 
 export const GROUPS: readonly Group[] = [
 	{ id: 'forms', title: 'Forms', pastel: '--tint-forms' },
@@ -77,7 +92,20 @@ export const GUIDES: readonly Guide[] = [
 		group: 'face',
 		title: 'Head',
 		blurb: 'Construct the head step by step',
-		status: 'soon'
+		status: 'ready',
+		sources: [
+			{
+				author: 'Andrew Loomis',
+				title: 'Drawing the Head and Hands',
+				url: 'https://archive.org/details/andrew-loomis-drawing-the-head-hands'
+			},
+			{
+				author: 'Proko',
+				title: 'How to Draw the Head from Any Angle',
+				url: 'https://proko.com/course-lesson/how-to-draw-the-head-from-any-angle'
+			}
+		],
+		model: async () => (await import('#lib/guides/head/model.ts')).HEAD_MODEL
 	},
 	{
 		id: 'eyes',
@@ -140,7 +168,7 @@ export const GUIDES: readonly Guide[] = [
 ];
 
 export const readyGuides = (list: readonly Guide[] = GUIDES) =>
-	list.filter((guide) => guide.status === 'ready');
+	list.filter((guide): guide is ReadyGuide => guide.status === 'ready');
 
 export const guidesInGroup = (group: GroupId, list: readonly Guide[] = GUIDES) =>
 	list.filter((guide) => guide.group === group);
