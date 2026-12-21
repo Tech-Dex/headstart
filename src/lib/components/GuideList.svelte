@@ -27,7 +27,7 @@
 							</a>
 						{:else}
 							<span class="soon">
-								{guide.title}<em class="tag">Soon</em><span class="small">{guide.blurb}</span>
+								{guide.title} <em class="tag">Soon</em><span class="small">{guide.blurb}</span>
 							</span>
 						{/if}
 					</li>
