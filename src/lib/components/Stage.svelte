@@ -29,7 +29,7 @@
 	let labels: HTMLDivElement;
 	let stage = $state.raw<Stage3D>();
 	let drag: { x: number; y: number } | undefined;
-	let before: number | undefined;
+	let previousStep: number | undefined;
 
 	onMount(() => {
 		let made: Stage3D | undefined;
@@ -59,8 +59,8 @@
 
 	$effect(() => {
 		if (!stage) return;
-		const forward = at !== undefined && (before === undefined || at > before);
-		before = at;
+		const forward = at !== undefined && (previousStep === undefined || at > previousStep);
+		previousStep = at;
 		if (forward && view.drawIn.length > 0) stage.play();
 	});
 

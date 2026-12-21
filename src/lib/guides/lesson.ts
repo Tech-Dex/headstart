@@ -64,7 +64,6 @@ export interface View {
 	points: Point[];
 	families: Family[];
 	drawIn: readonly string[];
-	// the form appears from none on this Step, so it fades in with the draw-in
 	fadeIn: boolean;
 }
 

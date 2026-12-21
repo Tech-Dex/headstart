@@ -129,13 +129,13 @@ export function createStage(
 	let playing: { items: ((t: number) => void)[][]; fade: boolean; start?: number } | undefined;
 	let frame = 0;
 
-	function on(id: string, reveal: (t: number) => void) {
-		let at = 1;
+	function addReveal(id: string, reveal: (t: number) => void) {
+		let done = 1;
 		const list = reveals.get(id) ?? [];
 		reveals.set(id, list);
 		list.push((t) => {
-			if (t === at) return;
-			at = t;
+			if (t === done) return;
+			done = t;
 			reveal(t);
 		});
 	}
@@ -171,11 +171,11 @@ export function createStage(
 		if (shown === wanted) {
 			playing.start ??= now;
 			const elapsed = now - playing.start;
-			const part = (t: number) => Math.min(1, Math.max(0, t));
+			const clamp = (t: number) => Math.min(1, Math.max(0, t));
 			playing.items.forEach((item, i) => {
-				for (const reveal of item) reveal(part(elapsed / DRAW_MS - i));
+				for (const reveal of item) reveal(clamp(elapsed / DRAW_MS - i));
 			});
-			if (playing.fade) fade(part(elapsed / FADE_MS));
+			if (playing.fade) fade(clamp(elapsed / FADE_MS));
 			if (elapsed >= Math.max(playing.items.length * DRAW_MS, playing.fade ? FADE_MS : 0)) {
 				render();
 				return stop();
@@ -252,7 +252,7 @@ export function createStage(
 		});
 		const made = new LineSegments2(new LineSegmentsGeometry().setPositions(positions), material);
 		made.renderOrder = RENDER_ORDER[pass];
-		on(id, (t) => {
+		addReveal(id, (t) => {
 			made.visible = t > 0;
 			if (t > 0) made.geometry.setPositions(t < 1 ? grow(positions, t) : positions);
 		});
@@ -267,7 +267,7 @@ export function createStage(
 				paper.add(dot);
 				return dot;
 			});
-			on(line.id, (t) => dots.forEach((dot) => dot.scale.setScalar(t)));
+			addReveal(line.id, (t) => dots.forEach((dot) => dot.scale.setScalar(t)));
 			places.push((_, ends) =>
 				dots.forEach((dot, i) => {
 					dot.visible = !!ends;
@@ -338,7 +338,7 @@ export function createStage(
 				);
 				plane.renderOrder = 1;
 				lines.add(plane);
-				on(line.id, (t) => (plane.material.opacity = PLANE_OPACITY[show] * t));
+				addReveal(line.id, (t) => (plane.material.opacity = PLANE_OPACITY[show] * t));
 				continue;
 			}
 			const pairs = line.points.slice(1).flatMap((p, i) => [...line.points[i]!, ...p]);
@@ -359,7 +359,7 @@ export function createStage(
 			);
 			dot.position.set(...point.at);
 			dot.renderOrder = inside ? 6 : 3;
-			on(point.id, (t) => dot.scale.setScalar(t));
+			addReveal(point.id, (t) => dot.scale.setScalar(t));
 			const halved = view.lines.find((line) => line.id === point.middleOf);
 			const home = halved?.facing ? near : lines;
 			home.add(dot);
@@ -405,7 +405,7 @@ export function createStage(
 				normal: new Vector3(...normal(headField, point.at))
 			};
 			marks.push(mark);
-			on(point.id, (t) => (mark.revealed = t === 1));
+			addReveal(point.id, (t) => (mark.revealed = t === 1));
 		}
 	}
 
