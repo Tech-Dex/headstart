@@ -117,13 +117,13 @@
 {#snippet headerStates()}
 	<div class="states">
 		<p class="small muted">On Home</p>
-		<Header crumb="Home" />
+		<Header route="/" />
 		<p class="small muted">On Learn</p>
-		<Header crumb="Learn" />
+		<Header route="/learn" />
 		<p class="small muted">Links hover</p>
-		<Header crumb="Home" forced="hover" />
+		<Header route="/" forced="hover" />
 		<p class="small muted">Links focus</p>
-		<Header crumb="Home" forced="focus" />
+		<Header route="/" forced="focus" />
 	</div>
 {/snippet}
 
@@ -173,8 +173,8 @@
 		<h2 class="title">Navigation</h2>
 		<h3 class="heading">Header</h3>
 		<p class="body muted">
-			Wordmark, page name, Guides, Learn, Resources, theme toggle far right. No Jump, no prev/next
-			on Home and Learn.
+			Wordmark, page name, Guides, Learn, Resources, theme toggle far right. The link to the current
+			page is underlined. No Jump, no prev/next on Home and Learn.
 			<span class="readout">
 				ground rule ink sunk size-header size-control space-3 space-4 radius-sm type-wordmark
 				type-ui-strong

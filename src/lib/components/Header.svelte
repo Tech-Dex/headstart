@@ -5,12 +5,13 @@
 	import Button from './Button.svelte';
 	import GuideMenu from './GuideMenu.svelte';
 
-	let { crumb, forced }: { crumb?: string; forced?: 'hover' | 'focus' } = $props();
+	let { route, forced }: { route?: string; forced?: 'hover' | 'focus' } = $props();
 
 	const pageNames: Record<string, string> = { '/': 'Home', '/learn': 'Learn' };
 	const theme = getTheme();
 
-	const name = $derived(crumb ?? pageNames[page.route.id ?? '']);
+	const current = $derived(route ?? page.route.id ?? '');
+	const name = $derived(pageNames[current]);
 </script>
 
 <header>
@@ -23,7 +24,7 @@
 	<a
 		class={['link', forced && `is-${forced}`]}
 		href="{resolve('/learn')}/"
-		aria-current={page.route.id === '/learn' ? 'page' : undefined}
+		aria-current={current === '/learn' ? 'page' : undefined}
 	>
 		Learn
 	</a>
