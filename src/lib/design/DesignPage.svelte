@@ -60,12 +60,34 @@
 	changed.adjust({ yaw: -50, lens: 0 });
 	changed.storeView();
 	changed.setLayer('brow-line', false, true);
-	const panels = [
+	const withFaceChord = {
+		...records,
+		lines: records.lines.map((line) =>
+			line.id === 'ear-to-ear-axis' ? { ...line, wrap: line.points } : line
+		)
+	};
+	const panels: {
+		label: string;
+		settings: HeadSettings;
+		tab: 'pose' | 'layers';
+		forced?: 'hover' | 'focus';
+		from?: typeof records;
+		loading?: boolean;
+	}[] = [
 		{ label: 'Pose, defaults, no stored view', settings: asFound, tab: 'pose' },
 		{ label: 'Pose, changed, with a stored view', settings: changed, tab: 'pose' },
 		{ label: 'Layers, defaults, in a Lesson', settings: asFound, tab: 'layers' },
-		{ label: 'Layers, a line hidden', settings: changed, tab: 'layers' }
-	] as const;
+		{ label: 'Layers, a line hidden', settings: changed, tab: 'layers' },
+		{
+			label: 'Layers, with a line across the face',
+			settings: asFound,
+			tab: 'layers',
+			from: withFaceChord
+		},
+		{ label: 'Tabs hover', settings: asFound, tab: 'pose', forced: 'hover' },
+		{ label: 'Tabs focus', settings: asFound, tab: 'pose', forced: 'focus' },
+		{ label: 'Free view, Stage still loading', settings: asFound, tab: 'layers', loading: true }
+	];
 
 	const soonGuide = GUIDES.find((guide) => guide.status === 'soon')!;
 	const readyGuide = GUIDES.find((guide) => guide.id === 'head')!;
@@ -179,7 +201,7 @@
 
 {#snippet fieldStates()}
 	<div class="states narrow">
-		{#each [{ label: 'Default' }, { label: 'Changed: dot and reset arrow', value: -50, changed: true }, { label: 'Focus', class: 'is-focus' }, { label: 'Disabled', disabled: true }] as { label, value = 35, ...rest } (label)}
+		{#each [{ label: 'Default' }, { label: 'Changed: dot and reset arrow', value: -50, changed: true }, { label: 'Hover', class: 'is-hover' }, { label: 'Focus', class: 'is-focus' }, { label: 'Disabled', disabled: true }] as { label, value = 35, ...rest } (label)}
 			<p class="small muted">{label}</p>
 			<RangeField
 				label="Yaw"
@@ -200,18 +222,20 @@
 
 {#snippet panelStates()}
 	<div class="cards">
-		{#each panels as { label, settings, tab } (label)}
+		{#each panels as { label, settings, tab, forced, from = records, loading } (label)}
+			{@const base = loading ? free : from === records ? step : steps[5]!}
 			<div class="states">
 				<p class="small muted">{label}</p>
 				<div class="panel-sample">
 					<ControlPanel
-						{records}
-						base={step}
-						view={learnerView(step, records, settings.layers, settings.chords)}
-						inLesson
+						records={from}
+						{base}
+						view={learnerView(base, from, settings.layers, settings.chords)}
+						inLesson={!loading}
+						{forced}
 						{settings}
 						{tab}
-						onsave={() => {}}
+						onsave={loading ? undefined : () => {}}
 					>
 						{#snippet top()}
 							<div class="row">
@@ -580,7 +604,7 @@
 	.panel-sample {
 		width: var(--size-rail);
 		max-width: 100%;
-		height: 640px;
+		height: calc(2 * var(--size-rail));
 		border: 1px solid var(--rule);
 	}
 

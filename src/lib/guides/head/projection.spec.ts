@@ -180,6 +180,12 @@ describe('zoom', () => {
 		}
 	});
 
+	it('never turns converging lines into parallel ones', () => {
+		const turned = { yaw: 35, up: 0, roll: 0 };
+		expect(readout([0, 0, 1], turned, mild, size, 1).kind).toBe('vanishing');
+		expect(readout([0, 0, 1], turned, mild, size, 3).kind).toBe('vanishing');
+	});
+
 	it('moves a vanishing point out with the drawing', () => {
 		const at = (zoom: number) => {
 			const read = readout([0, 0, 1], { yaw: 30, up: 0, roll: 0 }, strong, size, zoom);

@@ -88,7 +88,6 @@
 
 	i {
 		height: var(--space-1);
-		border-radius: 2px;
 		outline: 2px solid var(--canvas-paper);
 	}
 

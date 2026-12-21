@@ -22,6 +22,7 @@
 		top,
 		onsave,
 		tab = 'pose',
+		forced,
 		settings = getHeadSettings()
 	}: {
 		records: Records;
@@ -31,6 +32,7 @@
 		top: Snippet;
 		onsave?: () => void;
 		tab?: 'pose' | 'layers';
+		forced?: 'hover' | 'focus';
 		settings?: HeadSettings;
 	} = $props();
 
@@ -69,7 +71,7 @@
 							{#each tabs as { value, label, changed } (value)}
 								<Tabs.Trigger {value}>
 									{#snippet child({ props })}
-										<button class="tab" {...props}>
+										<button class={['tab', forced && `is-${forced}`]} {...props}>
 											{label}
 											{#if changed}<i class="dot" role="img" aria-label="changed"></i>{/if}
 										</button>
@@ -139,6 +141,8 @@
 							<Field
 								label="Box"
 								role="group"
+								changed={settings.box}
+								onreset={() => (settings.box = false)}
 								hint="Not ready yet: the box around the head is still being built."
 							>
 								{#snippet children({ describedby })}
@@ -246,12 +250,8 @@
 		cursor: pointer;
 	}
 
-	.tab:hover {
+	.tab:is(:hover, .is-hover) {
 		background: var(--sunk);
-	}
-
-	.tab:focus-visible {
-		outline-offset: -2px;
 	}
 
 	.tab[data-state='active'] {

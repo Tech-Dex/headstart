@@ -102,7 +102,7 @@ export function readout(
 	const f = focal(camera.fov, size, zoom);
 	const [ox, oy] = [(-f * dx) / dz, (f * dy) / dz];
 	// dz = 0 gives NaN or Infinity; both must read as parallel
-	if (!(Math.hypot(ox, oy) <= FAR * size.width)) return { kind: 'parallel-on-screen' };
+	if (!(Math.hypot(ox, oy) <= FAR * size.width * zoom)) return { kind: 'parallel-on-screen' };
 	return { kind: 'vanishing', at: [size.width / 2 + ox, size.height / 2 + oy] };
 }
 

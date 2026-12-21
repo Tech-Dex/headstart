@@ -26,20 +26,33 @@
 		</div>
 	</div>
 	<h2 class="heading">{title}</h2>
-	<p class="body">{caption}</p>
-	<p class="body"><b>On paper:</b> {onPaper}</p>
+	<div class="text">
+		<p class="body">{caption}</p>
+		<p class="body"><b>On paper:</b> {onPaper}</p>
+	</div>
 </section>
 
 <style>
 	section {
 		display: grid;
+		align-content: start;
 		gap: var(--space-2);
 		padding: var(--space-4);
-		border-top: 1px solid var(--rule);
 	}
 
-	p {
+	.text {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-6);
+	}
+
+	.text p {
+		flex: 1 1 var(--size-card-min);
 		max-width: var(--size-measure);
+	}
+
+	.text p:first-child {
+		flex-grow: 2;
 	}
 
 	.progress {

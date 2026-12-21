@@ -40,10 +40,12 @@ export class HeadSettings {
 	#saved: ReturnType<typeof persisted<Values>>;
 	// $derived, so a turn of the head does not make readers rebuild the lines
 	#layers: Layers;
+	#chords: ChordDisplay;
 
 	constructor(backend?: Backend) {
 		this.#saved = persisted('head', 2, DEFAULTS, backend);
 		this.#layers = $derived(this.#saved.value.layers);
+		this.#chords = $derived(this.#saved.value.chords);
 	}
 
 	#save(change: Partial<Values>) {
@@ -78,9 +80,10 @@ export class HeadSettings {
 
 	rotate(yaw: number, up: number) {
 		const now = this.#saved.value;
+		const { min, max } = VIEW_RANGES.up;
 		this.#save({
 			yaw: ((((now.yaw + yaw + 180) % 360) + 360) % 360) - 180,
-			up: Math.max(-90, Math.min(90, now.up + up))
+			up: Math.max(min, Math.min(max, now.up + up))
 		});
 	}
 
@@ -124,7 +127,7 @@ export class HeadSettings {
 	}
 
 	get chords() {
-		return this.#saved.value.chords;
+		return this.#chords;
 	}
 
 	set chords(chords: ChordDisplay) {

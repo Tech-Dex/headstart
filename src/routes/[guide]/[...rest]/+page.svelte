@@ -54,25 +54,32 @@
 		<Stage bind:this={stage} {view} at={data.number} bind:ready bind:drawing />
 	</section>
 
-	{#if data.step}
-		<div class="bar">
-			<LessonBar
-				number={data.number}
-				count={data.count}
-				title={data.step.title}
-				caption={data.step.caption}
-				onPaper={data.step.onPaper}
-				pastel={groupOf(data.guide).pastel}
-			/>
-		</div>
-	{/if}
+	<div class="bar">
+		{#if data.step}
+			{#key data.step.slug}
+				<LessonBar
+					number={data.number}
+					count={data.count}
+					title={data.step.title}
+					caption={data.step.caption}
+					onPaper={data.step.onPaper}
+					pastel={groupOf(data.guide).pastel}
+				/>
+			{/key}
+		{:else}
+			<section class="free" aria-label="Free view">
+				<h2 class="heading">Free view</h2>
+				<p class="body">Drag the head to turn it. Start lesson to build it step by step.</p>
+			</section>
+		{/if}
+	</div>
 </main>
 
 <style>
 	main {
 		display: grid;
 		grid-template-columns: var(--size-rail) 1fr;
-		grid-template-rows: 1fr auto;
+		grid-template-rows: minmax(0, 1fr) var(--size-lesson-bar);
 		height: calc(100dvh - var(--size-header));
 	}
 
@@ -80,6 +87,17 @@
 		grid-row: 1 / -1;
 		min-height: 0;
 		border-right: 1px solid var(--rule);
+	}
+
+	.bar {
+		overflow: auto;
+		border-top: 1px solid var(--rule);
+	}
+
+	.free {
+		display: grid;
+		gap: var(--space-2);
+		padding: var(--space-4);
 	}
 
 	.walk {

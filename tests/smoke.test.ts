@@ -419,3 +419,19 @@ test('Save PNG downloads the drawing', async ({ page }) => {
 	expect(corner).toEqual([255, 255, 255, 255]);
 	expect(inked).toBeGreaterThan(0.05);
 });
+
+test('the Stage keeps one size in the Free view and in every Step', async ({ page }) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const size = async () => {
+		const box = (await page.getByRole('region', { name: 'Stage' }).boundingBox())!;
+		return [box.width, box.height];
+	};
+	const free = await size();
+	await page.getByRole('button', { name: 'Start lesson' }).click();
+	for (const slug of STEPS) {
+		if (slug !== STEPS[0]) await page.getByRole('button', { name: 'Next' }).click();
+		await expect(page).toHaveURL(`/head/construction/${slug}/`);
+		expect(await size(), slug).toEqual(free);
+	}
+});

@@ -149,13 +149,13 @@ describe('HeadSettings layers', () => {
 		expect(settings.layers).toEqual({});
 	});
 
-	it('does not announce a layer change when the head turns', () => {
+	it('does not announce a layer or chord change when the head turns', () => {
 		const settings = new HeadSettings(memoryBackend());
 		settings.setLayer('chord', false, true);
 		let runs = 0;
 		const stop = $effect.root(() => {
 			$effect(() => {
-				void settings.layers;
+				void [settings.layers, settings.chords];
 				runs++;
 			});
 		});
@@ -166,6 +166,9 @@ describe('HeadSettings layers', () => {
 		settings.setLayer('brow-line', false, true);
 		flushSync();
 		expect(runs).toBe(2);
+		settings.chords = 'straight';
+		flushSync();
+		expect(runs).toBe(3);
 		stop();
 	});
 });

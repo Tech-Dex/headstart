@@ -78,7 +78,6 @@
 		appearance: none;
 		background: var(--ink);
 		border: 0;
-		border-radius: 2px;
 	}
 
 	input::-moz-range-thumb {
@@ -86,7 +85,11 @@
 		height: var(--space-5);
 		background: var(--ink);
 		border: 0;
-		border-radius: 2px;
+	}
+
+	input:is(:hover, .is-hover):not(:disabled) {
+		background: var(--sunk);
+		border-radius: var(--radius-sm);
 	}
 
 	input:disabled {
