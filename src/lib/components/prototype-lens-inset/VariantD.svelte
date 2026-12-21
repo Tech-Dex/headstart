@@ -40,7 +40,7 @@
 	{#if open}
 		<aside aria-label="Where the eye is" transition:drawer={{ x: 256, duration: 320 }}>
 			<div class="head">
-				<p class="label">{nameOf(lens)}: from the side</p>
+				<p class="label">{nameOf(lens)}: side view</p>
 				<Button
 					variant="quiet"
 					data-drawer="hide"
@@ -98,6 +98,9 @@
 		gap: var(--space-2);
 		width: var(--size-card-min);
 		padding: var(--space-3);
+	}
+	.label {
+		white-space: nowrap;
 	}
 	.words {
 		min-height: 3lh;
