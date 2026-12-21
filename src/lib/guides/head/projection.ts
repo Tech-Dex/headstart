@@ -98,3 +98,5 @@ export function readout(direction: Vec3, pose: Pose, camera: Camera, size: Stage
 	if (!(Math.hypot(ox, oy) <= FAR * size.width)) return { kind: 'parallel-on-screen' };
 	return { kind: 'vanishing', at: [size.width / 2 + ox, size.height / 2 + oy] };
 }
+
+export const facingSide = (pose: Pose): 1 | -1 => (turn([1, 0, 0], pose)[2] >= 0 ? 1 : -1);

@@ -2,6 +2,7 @@ import {
 	AmbientLight,
 	BufferAttribute,
 	BufferGeometry,
+	CircleGeometry,
 	DirectionalLight,
 	DoubleSide,
 	Group,
@@ -9,6 +10,7 @@ import {
 	Mesh,
 	MeshBasicMaterial,
 	MeshLambertMaterial,
+	type Object3D,
 	OrthographicCamera,
 	PerspectiveCamera,
 	Scene,
@@ -19,15 +21,42 @@ import {
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
-import type { Show, View } from '#lib/guides/lesson.ts';
+import type { Line, Show, Vec3, View } from '#lib/guides/lesson.ts';
 import { headField, normal } from './field.ts';
 import type { Mesh as Built } from './mesher.ts';
-import { eyeDistance, flatScale, type Camera, type Pose } from './projection.ts';
+import {
+	browEnds,
+	eyeDistance,
+	facingSide,
+	flatScale,
+	paperLines,
+	type Camera,
+	type PaperLines,
+	type Pose,
+	type ScreenPoint
+} from './projection.ts';
 
 const WIDTH: Record<Show, number> = { bold: 3.5, normal: 2, faint: 1.25 };
 const OPACITY: Record<Show, number> = { bold: 1, normal: 1, faint: 0.45 };
 const PLANE_OPACITY: Record<Show, number> = { bold: 0.25, normal: 0.18, faint: 0.1 };
 const HIDDEN = { width: 0.7, opacity: 0.45 };
+const DOT: Record<Show, number> = { bold: 5, normal: 4, faint: 3 };
+const TICK = { half: 0.07, gap: 0.035 };
+
+type Ends = ReturnType<typeof browEnds>;
+type Place = (paper: PaperLines, ends: Ends) => void;
+
+const UNIT_RING = Array.from({ length: 96 }, (_, i) => {
+	const [a, b] = [(i / 96) * 2 * Math.PI, ((i + 1) / 96) * 2 * Math.PI];
+	return [Math.cos(a), Math.sin(a), 0, Math.cos(b), Math.sin(b), 0];
+}).flat();
+const UNIT_SEGMENT = [-1, 0, 0, 1, 0, 0];
+
+function onSegment(object: Object3D, [a, b]: readonly [ScreenPoint, ScreenPoint]) {
+	object.position.set((a[0] + b[0]) / 2, -(a[1] + b[1]) / 2, 0);
+	object.rotation.z = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
+	object.scale.setScalar(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2);
+}
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
@@ -40,6 +69,10 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 	const scene = new Scene();
 	const head = new Group();
 	const lines = new Group();
+	const near = new Group();
+	const paper = new Scene();
+	const flat = new OrthographicCamera(0, 1, 0, -1, -1, 1);
+	renderer.autoClear = false;
 	const light = new DirectionalLight(undefined, 2.2);
 	light.position.set(-1, 2, 3);
 	scene.add(new AmbientLight(undefined, 1.4), light, head);
@@ -53,7 +86,7 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 			polygonOffsetUnits: 1
 		})
 	);
-	head.add(form, lines);
+	head.add(form, lines, near);
 
 	const cache = new Map<string, BufferGeometry>();
 	const asked = new Set<string>();
@@ -73,21 +106,37 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 	let ready = false;
 	let size = { width: 1, height: 1 };
 	let last: Parameters<typeof draw> | undefined;
-	const marks: { el: HTMLElement; at: Vector3; normal: Vector3 }[] = [];
+	const marks: {
+		el: HTMLElement;
+		home: Object3D;
+		inside: boolean;
+		at: Vector3;
+		normal: Vector3;
+	}[] = [];
+	let places: Place[] = [];
+
+	function markReady() {
+		if (ready) return;
+		ready = true;
+		performance.measure('stage first frame');
+		onReady();
+	}
 
 	function showForm(name: string) {
 		form.geometry = cache.get(name)!;
+		form.visible = true;
 		render();
-		if (!ready) {
-			ready = true;
-			performance.measure('stage first frame');
-			onReady();
-		}
+		markReady();
 	}
 
 	function setForm(name: string) {
 		if (name === wanted) return;
 		wanted = name;
+		if (name === 'none') {
+			form.visible = false;
+			render();
+			return markReady();
+		}
 		if (cache.has(name)) return showForm(name);
 		if (asked.has(name)) return;
 		asked.add(name);
@@ -96,23 +145,92 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 	}
 
 	function clearLines() {
-		for (const child of [...lines.children]) {
-			lines.remove(child);
-			const mesh = child as Mesh;
-			mesh.geometry.dispose();
-			(mesh.material as MeshBasicMaterial).dispose();
+		for (const child of [...lines.children, ...near.children, ...paper.children]) {
+			child.removeFromParent();
+			child.traverse((part) => {
+				const mesh = part as Mesh;
+				mesh.geometry?.dispose();
+				(mesh.material as MeshBasicMaterial | undefined)?.dispose();
+			});
 		}
 		for (const { el } of marks.splice(0)) el.remove();
+		places = [];
 	}
 
-	// shortcut: every line shows at once; draw a Step's new lines in (docs/design.md, States) with the new head opening.
-	// shortcut: paper lines, the chord ticks and M's halo are not drawn; head ticket 07 draws them.
+	const segments = (positions: number[], color: string, show: Show, onTop: boolean) => {
+		const material = new LineMaterial({
+			color,
+			side: DoubleSide,
+			linewidth: WIDTH[show],
+			transparent: true,
+			opacity: OPACITY[show],
+			...(onTop && { depthTest: false, depthWrite: false })
+		});
+		const made = new LineSegments2(new LineSegmentsGeometry().setPositions(positions), material);
+		made.renderOrder = onTop ? 4 : 3;
+		return made;
+	};
+
+	function addPaper(line: Line, show: Show) {
+		const color = token(line.colour);
+		if (line.id === 'brow-ends') {
+			const dots = [0, 1].map(() => {
+				const dot = new Mesh(new CircleGeometry(DOT[show], 16), new MeshBasicMaterial({ color }));
+				paper.add(dot);
+				return dot;
+			});
+			places.push((_, ends) =>
+				dots.forEach((dot, i) => {
+					dot.visible = !!ends;
+					if (ends) dot.position.set(ends[i]![0], -ends[i]![1], 0);
+				})
+			);
+			return;
+		}
+		const ring = line.id === 'circle';
+		const drawn = segments(ring ? UNIT_RING : UNIT_SEGMENT, color, show, true);
+		paper.add(drawn);
+		places.push(({ circle, upright, level }) => {
+			if (!ring) return onSegment(drawn, line.id === 'cross-upright' ? upright : level);
+			drawn.position.set(circle.centre[0], -circle.centre[1], 0);
+			drawn.scale.setScalar(circle.radius);
+		});
+	}
+
+	function halfTicks([a, b]: readonly Vec3[], middle: Vec3): number[] {
+		const along = new Vector3(...b!).sub(new Vector3(...a!));
+		const across = along
+			.clone()
+			.cross(new Vector3(...middle))
+			.normalize();
+		if (across.lengthSq() === 0) across.set(0, 1, 0);
+		across.multiplyScalar(TICK.half);
+		const unit = along.clone().normalize();
+		return [-1, 1].flatMap((half) =>
+			[-1, 1].flatMap((k) => {
+				const at = new Vector3(...middle)
+					.addScaledVector(along, half / 4)
+					.addScaledVector(unit, k * TICK.gap);
+				return [...at.clone().sub(across).toArray(), ...at.clone().add(across).toArray()];
+			})
+		);
+	}
+
+	// shortcut: every line shows at once; draw a Step's new lines in (docs/design.md, States) with head ticket 08.
 	function setLines(view: View) {
 		clearLines();
 		for (const line of view.lines) {
-			if (line.kind === 'paper') continue;
 			const show = view.show[line.id]!;
+			if (line.kind === 'paper') {
+				addPaper(line, show);
+				continue;
+			}
 			const color = token(line.colour);
+			const home = line.facing ? near : lines;
+			if (line.facing) {
+				home.add(segments(line.points.flat(), color, show, true));
+				continue;
+			}
 			if (line.kind === 'plane') {
 				const fan = line.points.flatMap((p, i) => {
 					const q = line.points[(i + 1) % line.points.length]!;
@@ -152,19 +270,35 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 		}
 		for (const point of view.points) {
 			const show = view.show[point.id]!;
+			const inside = headField(point.at) < -0.01;
+			const radius = show === 'bold' ? 0.035 : 0.025;
 			const dot = new Mesh(
-				new SphereGeometry(show === 'bold' ? 0.035 : 0.025, 12, 8),
-				new MeshBasicMaterial({ color: token('--line-ink') })
+				new SphereGeometry(radius, 12, 8),
+				new MeshBasicMaterial({ color: token('--line-ink'), depthTest: !inside })
 			);
 			dot.position.set(...point.at);
-			dot.renderOrder = 3;
-			lines.add(dot);
+			dot.renderOrder = inside ? 6 : 3;
+			const halved = view.lines.find((line) => line.id === point.middleOf);
+			const home = halved?.facing ? near : lines;
+			home.add(dot);
+			if (inside) {
+				const halo = new Mesh(
+					new SphereGeometry(radius * 1.8, 12, 8),
+					new MeshBasicMaterial({ color: token('--canvas-paper'), depthTest: false })
+				);
+				halo.renderOrder = 5;
+				dot.add(halo);
+			}
+			if (halved && halved.kind !== 'paper')
+				home.add(segments(halfTicks(halved.points, point.at), token(halved.colour), show, true));
 			const el = document.createElement('span');
 			el.textContent = point.label;
 			el.className = show === 'bold' ? 'ui-strong' : 'ui';
 			labels.append(el);
 			marks.push({
 				el,
+				home,
+				inside,
 				at: new Vector3(...point.at),
 				normal: new Vector3(...normal(headField, point.at))
 			});
@@ -195,15 +329,21 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 		if (!last) return;
 		const [, pose, camera, zoom] = last;
 		head.rotation.set(-rad(pose.up), rad(pose.yaw), rad(pose.roll), 'ZXY');
+		near.scale.x = facingSide(pose);
 		head.updateMatrixWorld();
 		const eye = makeCamera(camera, zoom);
+		renderer.clear();
 		renderer.render(scene, eye);
-		for (const { el, at, normal } of marks) {
-			const p = at.clone().applyMatrix4(head.matrixWorld);
-			const n = normal.clone().transformDirection(head.matrixWorld);
+		const sheet = paperLines(pose, camera, size, zoom);
+		const ends = browEnds(pose, camera, size, zoom);
+		for (const place of places) place(sheet, ends);
+		renderer.render(paper, flat);
+		for (const { el, home, inside, at, normal } of marks) {
+			const p = at.clone().applyMatrix4(home.matrixWorld);
+			const n = normal.clone().transformDirection(home.matrixWorld);
 			const toEye =
 				eye instanceof OrthographicCamera ? new Vector3(0, 0, 1) : eye.position.clone().sub(p);
-			el.hidden = n.dot(toEye) <= 0;
+			el.hidden = !inside && n.dot(toEye) <= 0;
 			p.project(eye);
 			el.style.left = `${((p.x + 1) / 2) * size.width}px`;
 			el.style.top = `${((1 - p.y) / 2) * size.height}px`;
@@ -226,6 +366,9 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 		resize(width: number, height: number) {
 			size = { width: Math.max(1, width), height: Math.max(1, height) };
 			renderer.setSize(size.width, size.height, false);
+			flat.right = size.width;
+			flat.bottom = -size.height;
+			flat.updateProjectionMatrix();
 			render();
 		},
 		dispose() {

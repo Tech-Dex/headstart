@@ -97,6 +97,7 @@ function records(): Records {
 			colour: '--line-ink',
 			kind: 'straight',
 			family: 'front-back',
+			facing: true,
 			points: CHORD,
 			why: 'A straight line inside the brow line, parallel to the radius to F, with both ends on the brow line. Its middle is M.'
 		},
@@ -168,7 +169,8 @@ function records(): Records {
 			name: 'Middle of the chord',
 			why: 'Halfway along the chord. The ear-to-ear axis runs from the middle of the ball through it.',
 			at: CHORD_MIDDLE,
-			lines: ['chord']
+			lines: ['chord'],
+			middleOf: 'chord'
 		},
 		{
 			id: 'ear-point',

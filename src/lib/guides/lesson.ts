@@ -9,6 +9,8 @@ interface LineBase {
 	colour: `--line-${string}`;
 	why: string;
 	wrap?: readonly Vec3[];
+	// the Stage mirrors it to the side of the ball facing the learner
+	facing?: true;
 }
 
 type SpaceLine = LineBase & { points: readonly Vec3[] };
@@ -25,6 +27,8 @@ export interface Point {
 	why: string;
 	at: Vec3;
 	lines: readonly string[];
+	// the Stage marks equal halves on this line; the point follows the line's side
+	middleOf?: string;
 }
 
 export interface Family {

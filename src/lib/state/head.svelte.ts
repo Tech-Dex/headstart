@@ -18,7 +18,7 @@ export class HeadSettings {
 		return { yaw, up, roll };
 	}
 
-	// shortcut: always perspective; lens 0 becomes the orthographic camera with ticket 05's lens slider.
+	// shortcut: always perspective; lens 0 becomes the orthographic camera with the Rail's lens slider (head ticket 09).
 	get camera(): Camera {
 		return { kind: 'perspective', fov: this.#saved.value.lens };
 	}

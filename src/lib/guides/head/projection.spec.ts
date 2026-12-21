@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { browEnds, paperLines, project, readout } from '#lib/guides/head/projection.ts';
+import { browEnds, facingSide, paperLines, project, readout } from '#lib/guides/head/projection.ts';
 
 const size = { width: 800, height: 600 };
 const front = { yaw: 0, up: 0, roll: 0 };
@@ -142,5 +142,17 @@ describe('brow-line end dots', () => {
 	it('are absent when the lens shows the whole brow line inside the outline', () => {
 		expect(browEnds({ yaw: 0, up: -85, roll: 0 }, mild, size, 1)).toBeUndefined();
 		expect(browEnds({ yaw: 0, up: -85, roll: 0 }, flat, size, 1)).toBeDefined();
+	});
+});
+
+describe('facing side', () => {
+	it.each([
+		[{ yaw: 35, up: -12, roll: 0 }, -1],
+		[{ yaw: -35, up: -12, roll: 0 }, 1],
+		[{ yaw: 35, up: -60, roll: 20 }, -1],
+		[{ yaw: 150, up: 0, roll: 0 }, -1],
+		[{ yaw: -150, up: 10, roll: -30 }, 1]
+	])('is the left-right side of the ball turned toward the learner: %o', (pose, side) => {
+		expect(facingSide(pose)).toBe(side);
 	});
 });
