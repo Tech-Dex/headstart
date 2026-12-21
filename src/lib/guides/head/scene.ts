@@ -157,17 +157,21 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 		places = [];
 	}
 
-	const segments = (positions: number[], color: string, show: Show, onTop: boolean) => {
+	type Pass = 'top' | 'hidden' | 'visible';
+	const RENDER_ORDER: Record<Pass, number> = { hidden: 2, visible: 3, top: 4 };
+	const segments = (positions: number[], color: string, show: Show, pass: Pass = 'top') => {
+		const hidden = pass === 'hidden';
 		const material = new LineMaterial({
 			color,
 			side: DoubleSide,
-			linewidth: WIDTH[show],
+			linewidth: WIDTH[show] * (hidden ? HIDDEN.width : 1),
 			transparent: true,
-			opacity: OPACITY[show],
-			...(onTop && { depthTest: false, depthWrite: false })
+			opacity: OPACITY[show] * (hidden ? HIDDEN.opacity : 1),
+			...(hidden && { depthFunc: GreaterDepth, depthWrite: false }),
+			...(pass === 'top' && { depthTest: false, depthWrite: false })
 		});
 		const made = new LineSegments2(new LineSegmentsGeometry().setPositions(positions), material);
-		made.renderOrder = onTop ? 4 : 3;
+		made.renderOrder = RENDER_ORDER[pass];
 		return made;
 	};
 
@@ -188,7 +192,7 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 			return;
 		}
 		const ring = line.id === 'circle';
-		const drawn = segments(ring ? UNIT_RING : UNIT_SEGMENT, color, show, true);
+		const drawn = segments(ring ? UNIT_RING : UNIT_SEGMENT, color, show);
 		paper.add(drawn);
 		places.push(({ circle, upright, level }) => {
 			if (!ring) return onSegment(drawn, line.id === 'cross-upright' ? upright : level);
@@ -226,9 +230,8 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 				continue;
 			}
 			const color = token(line.colour);
-			const home = line.facing ? near : lines;
 			if (line.facing) {
-				home.add(segments(line.points.flat(), color, show, true));
+				near.add(segments(line.points.flat(), color, show));
 				continue;
 			}
 			if (line.kind === 'plane') {
@@ -254,19 +257,8 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 				continue;
 			}
 			const pairs = line.points.slice(1).flatMap((p, i) => [...line.points[i]!, ...p]);
-			for (const hidden of [true, false]) {
-				const geometry = new LineSegmentsGeometry().setPositions(pairs);
-				const material = new LineMaterial({
-					color,
-					linewidth: WIDTH[show] * (hidden ? HIDDEN.width : 1),
-					transparent: true,
-					opacity: OPACITY[show] * (hidden ? HIDDEN.opacity : 1),
-					...(hidden && { depthFunc: GreaterDepth, depthWrite: false })
-				});
-				const segments = new LineSegments2(geometry, material);
-				segments.renderOrder = hidden ? 2 : 3;
-				lines.add(segments);
-			}
+			for (const pass of ['hidden', 'visible'] as const)
+				lines.add(segments(pairs, color, show, pass));
 		}
 		for (const point of view.points) {
 			const show = view.show[point.id]!;
@@ -274,7 +266,11 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 			const radius = show === 'bold' ? 0.035 : 0.025;
 			const dot = new Mesh(
 				new SphereGeometry(radius, 12, 8),
-				new MeshBasicMaterial({ color: token('--line-ink'), depthTest: !inside })
+				new MeshBasicMaterial({
+					color: token('--line-ink'),
+					depthTest: !inside,
+					transparent: inside
+				})
 			);
 			dot.position.set(...point.at);
 			dot.renderOrder = inside ? 6 : 3;
@@ -284,13 +280,17 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 			if (inside) {
 				const halo = new Mesh(
 					new SphereGeometry(radius * 1.8, 12, 8),
-					new MeshBasicMaterial({ color: token('--canvas-paper'), depthTest: false })
+					new MeshBasicMaterial({
+						color: token('--canvas-paper'),
+						depthTest: false,
+						transparent: true
+					})
 				);
 				halo.renderOrder = 5;
 				dot.add(halo);
 			}
 			if (halved && halved.kind !== 'paper')
-				home.add(segments(halfTicks(halved.points, point.at), token(halved.colour), show, true));
+				home.add(segments(halfTicks(halved.points, point.at), token(halved.colour), show));
 			const el = document.createElement('span');
 			el.textContent = point.label;
 			el.className = show === 'bold' ? 'ui-strong' : 'ui';

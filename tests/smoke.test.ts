@@ -67,7 +67,9 @@ for (const path of pages) {
 
 		const response = await page.goto(path, { waitUntil: 'networkidle' });
 		expect(response?.ok()).toBe(true);
-		if (path.startsWith('/head/')) expect(await stageInk(page)).toBeGreaterThan(0.002);
+		const onlyCircle = path === `/head/construction/${STEPS[0]}/`;
+		if (path.startsWith('/head/'))
+			expect(await stageInk(page)).toBeGreaterThan(onlyCircle ? 0.002 : 0.05);
 		await page.screenshot({ path: testInfo.outputPath('page.png'), fullPage: true });
 		expect(errors).toEqual([]);
 	});
