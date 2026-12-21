@@ -40,6 +40,8 @@ import {
 const WIDTH: Record<Show, number> = { bold: 3.5, normal: 2, faint: 1.25 };
 const OPACITY: Record<Show, number> = { bold: 1, normal: 1, faint: 0.45 };
 const PLANE_OPACITY: Record<Show, number> = { bold: 0.25, normal: 0.18, faint: 0.1 };
+// one weight down, so the centre line still shows where the square line covers it
+const SQUARE_LINE: Record<Show, Show> = { bold: 'normal', normal: 'faint', faint: 'faint' };
 const HIDDEN = { width: 0.7, opacity: 0.45 };
 const DOT: Record<Show, number> = { bold: 5, normal: 4, faint: 3 };
 const TICK = { half: 0.07, gap: 0.035 };
@@ -65,8 +67,8 @@ const UNIT_SEGMENT = [-1, 0, 0, 1, 0, 0];
 const CORNER = 0.1;
 const UNIT_SQUARE = [
 	...UNIT_SEGMENT,
-	...[-CORNER, 0, 0, -CORNER, CORNER, 0],
-	...[-CORNER, CORNER, 0, 0, CORNER, 0]
+	...[CORNER, 0, 0, CORNER, CORNER, 0],
+	...[CORNER, CORNER, 0, 0, CORNER, 0]
 ];
 
 function onSegment(object: Object3D, [a, b]: readonly [ScreenPoint, ScreenPoint]) {
@@ -280,7 +282,7 @@ export function createStage(
 			const dots = [0, 1].map(() => {
 				const dot = new Mesh(
 					new CircleGeometry(DOT[show], 16),
-					new MeshBasicMaterial({ color, transparent: true })
+					new MeshBasicMaterial({ color, transparent: true, depthTest: false })
 				);
 				dot.renderOrder = RENDER_ORDER.top + 1;
 				paper.add(dot);
@@ -297,7 +299,7 @@ export function createStage(
 			return;
 		}
 		if (line.id === 'square-line') {
-			const made = segments(line.id, UNIT_SQUARE, color, show);
+			const made = segments(line.id, UNIT_SQUARE, color, SQUARE_LINE[show]);
 			const holder = new Group().add(made);
 			paper.add(holder);
 			places.push(({ squareLine }, _, side) => {
