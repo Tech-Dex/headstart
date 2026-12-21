@@ -1,4 +1,5 @@
 <script lang="ts">
+	// shortcut: head-only (head settings and head scene); split per guide when a second guide gets a Stage.
 	import { onMount } from 'svelte';
 	import type { View } from '#lib/guides/lesson.ts';
 	import type { Stage3D } from '#lib/guides/head/scene.ts';

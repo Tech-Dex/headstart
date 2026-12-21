@@ -32,8 +32,8 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 ## Drawing rules
 
 - Steps follow how a beginner draws on paper: start flat (a circle and its centre cross), then build the 3D form. Name lines in words a beginner can draw ("the radius to F"), never terms like "rod".
-- Every Lesson that builds a form teaches the **Middle plane and Centre line first** and keeps them visible. Check each new or changed Lesson's Step list.
-- Only what the middle plane needs (the radius R, the face point) may show before it. The Lesson lists these in `allowedBefore`; the Claim test fails on anything else.
+- Every Lesson that builds a form sets up its construction before any feature: for the head, the circle, centre cross, F, radius to F, brow line and ear-to-ear axis, then the **Middle plane and Centre line**. From their Step on, the Middle plane and Centre line stay visible. Check each new or changed Lesson's Step list.
+- Only that opening construction may show before the Middle plane. The Lesson lists it in `allowedBefore`; the Claim test fails on anything else.
 - **Make a Claim (parallel, converging, vanishing point) only when it is true in the 3D form.** Say what each drawn line is parallel to.
 - Only straight lines can be parallel. Never call a curve (the Brow line, the Centre line) parallel.
 - The Claim test checks parallels and caption numbers in the lesson data. No test reads caption text: check it against the drawing by hand, in the Done report's caption table.
