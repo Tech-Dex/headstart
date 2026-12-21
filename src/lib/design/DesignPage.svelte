@@ -8,6 +8,9 @@
 	import Header from '#lib/components/Header.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PathItem from '#lib/components/PathItem.svelte';
+	import Stage from '#lib/components/Stage.svelte';
+	import { resolveHead } from '#lib/guides/head/model.ts';
+	import { HeadSettings, setHeadSettings } from '#lib/state/head.svelte.ts';
 	import { GUIDES } from '#lib/guides/index.ts';
 	import css from '#lib/styles/tokens.css?raw';
 	import { groupTokens } from './tokens.ts';
@@ -34,6 +37,9 @@
 		space: (token) => `width: var(--${token}); background: var(--ink); border: 0`,
 		radius: (token) => `border-radius: var(--${token}); border: 2px solid var(--ink)`
 	};
+
+	setHeadSettings(new HeadSettings());
+	const free = resolveHead().free;
 
 	const soonGuide = GUIDES.find((guide) => guide.status === 'soon')!;
 	const readyGuide = GUIDES.find((guide) => guide.id === 'head')!;
@@ -86,6 +92,15 @@
 			{/each}
 		</ul>
 	{/each}
+{/snippet}
+
+{#snippet stageStates()}
+	<div class="states">
+		<p class="small muted">Empty frame while the 3D loads</p>
+		<div class="stage-sample"></div>
+		<p class="small muted">Ready: the Free view; drag to turn the head</p>
+		<div class="stage-sample"><Stage view={free} /></div>
+	</div>
 {/snippet}
 
 {#snippet buttonStates()}
@@ -241,6 +256,19 @@
 	</section>
 
 	<section>
+		<h2 class="title">Stage</h2>
+		<h3 class="heading">Stage</h3>
+		<p class="body muted">
+			The 3D head on white paper. New lines bold, kept lines normal, guide lines faint, hidden parts
+			fainter. A point label hides when its point faces away. White in both themes.
+			<span class="readout">
+				canvas-paper canvas-form line-* rule radius-md type-ui type-ui-strong
+			</span>
+		</p>
+		{@render themes(stageStates)}
+	</section>
+
+	<section>
 		<h2 class="title">Pages</h2>
 		<h3 class="heading">GuideCard</h3>
 		<p class="body muted">
@@ -383,5 +411,13 @@
 		flex-wrap: wrap;
 		gap: var(--space-2);
 		margin-bottom: var(--space-2);
+	}
+
+	.stage-sample {
+		aspect-ratio: 4 / 3;
+		background: var(--canvas-paper);
+		border: 1px solid var(--rule);
+		border-radius: var(--radius-md);
+		overflow: hidden;
 	}
 </style>

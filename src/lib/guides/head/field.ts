@@ -22,3 +22,13 @@ export function surfaceDistance(field: Field, from: Vec3, direction: Vec3, far =
 	}
 	return (inside + outside) / 2;
 }
+
+export function normal(field: Field, [x, y, z]: Vec3, e = 0.005): Vec3 {
+	const g: Vec3 = [
+		field([x + e, y, z]) - field([x - e, y, z]),
+		field([x, y + e, z]) - field([x, y - e, z]),
+		field([x, y, z + e]) - field([x, y, z - e])
+	];
+	const length = Math.hypot(...g) || 1;
+	return [g[0] / length, g[1] / length, g[2] / length];
+}

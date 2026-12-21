@@ -2,9 +2,14 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/Button.svelte';
+	import Stage from '#lib/components/Stage.svelte';
+	import { HeadSettings, setHeadSettings } from '#lib/state/head.svelte.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	setHeadSettings(new HeadSettings());
+	let ready = $state(false);
 
 	const go = (rest: string | undefined) => () =>
 		rest !== undefined && goto(resolve('/[guide]/[...rest]', { guide: data.guide.id, rest }));
@@ -27,7 +32,9 @@
 		{/if}
 	</aside>
 
-	<section class="stage" aria-label="Stage"></section>
+	<section class="stage" aria-label="Stage" aria-busy={!ready}>
+		<Stage view={data.step ?? data.free} bind:ready />
+	</section>
 
 	{#if data.step}
 		<section class="bar" aria-label="Lesson">
@@ -69,6 +76,7 @@
 		background: var(--canvas-paper);
 		border: 1px solid var(--rule);
 		border-radius: var(--radius-md);
+		overflow: hidden;
 	}
 
 	.bar {

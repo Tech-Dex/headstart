@@ -1,5 +1,5 @@
 import { readdirSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const pages = readdirSync('.svelte-kit/output/prerendered/pages', {
 	recursive: true,
@@ -16,6 +16,31 @@ const pages = readdirSync('.svelte-kit/output/prerendered/pages', {
 	);
 
 const STEPS = ['ball', 'face-point', 'middle-plane', 'up-down-axis'];
+const HEAD_SETTINGS = 'headstart:v1:head';
+
+async function stageInk(page: Page) {
+	const stage = page.getByRole('region', { name: 'Stage' });
+	await expect(stage).toHaveAttribute('aria-busy', 'false');
+	const canvas = stage.locator('canvas');
+	expect(await canvas.evaluate((el: HTMLCanvasElement) => el.getContext('webgl2') !== null)).toBe(
+		true
+	);
+	const png = (await canvas.screenshot()).toString('base64');
+	return page.evaluate(async (data) => {
+		const image = new Image();
+		image.src = `data:image/png;base64,${data}`;
+		await image.decode();
+		const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+		context.drawImage(image, 0, 0);
+		const pixels = context.getImageData(0, 0, image.width, image.height).data;
+		let inked = 0;
+		for (let i = 0; i < pixels.length; i += 4)
+			if (pixels[i]! < 235 || pixels[i + 2]! < 235) inked++;
+		return inked / (pixels.length / 4);
+	}, png);
+}
+
+const storedPose = (page: Page) => page.evaluate((key) => localStorage.getItem(key), HEAD_SETTINGS);
 
 test('the build prerenders Home, the head Free view and every head Step', () => {
 	expect(pages).toEqual(
@@ -33,6 +58,7 @@ for (const path of pages) {
 
 		const response = await page.goto(path, { waitUntil: 'networkidle' });
 		expect(response?.ok()).toBe(true);
+		if (path.startsWith('/head/')) expect(await stageInk(page)).toBeGreaterThan(0.05);
 		await page.screenshot({ path: testInfo.outputPath('page.png'), fullPage: true });
 		expect(errors).toEqual([]);
 	});
@@ -183,7 +209,7 @@ test('Learn lists every Guide in path order with a heading where the group chang
 	await expect(page).toHaveURL('/head/');
 });
 
-test('the head Free view shows Start lesson beside an empty Stage', async ({ page }) => {
+test('the head Free view shows Start lesson beside the Stage', async ({ page }) => {
 	await page.goto('/head/');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Head');
 	await expect(page.getByRole('region', { name: 'Stage' })).toBeVisible();
@@ -220,4 +246,27 @@ test('Close returns to the head Free view', async ({ page }) => {
 	await page.getByRole('button', { name: 'Close' }).click();
 	await expect(page).toHaveURL('/head/');
 	await expect(page.getByRole('button', { name: 'Start lesson' })).toBeVisible();
+});
+
+test('dragging the Stage turns the head; Start lesson, Close and a reload keep the pose', async ({
+	page
+}) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const box = (await page.getByRole('region', { name: 'Stage' }).boundingBox())!;
+	const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + 60, y + 20, { steps: 5 });
+	await page.mouse.up();
+	const pose = await storedPose(page);
+	expect(pose).not.toBeNull();
+
+	await page.getByRole('button', { name: 'Start lesson' }).click();
+	await expect(page).toHaveURL(`/head/construction/${STEPS[0]}/`);
+	await page.getByRole('button', { name: 'Close' }).click();
+	await expect(page).toHaveURL('/head/');
+	await page.reload();
+	await stageInk(page);
+	expect(await storedPose(page)).toBe(pose);
 });

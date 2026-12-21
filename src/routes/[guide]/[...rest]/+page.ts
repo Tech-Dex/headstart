@@ -29,10 +29,10 @@ export const entries: EntryGenerator = async () =>
 export const load: PageLoad = async ({ params }) => {
 	const guide = readyGuides().find((ready) => ready.id === params.guide);
 	if (!guide) error(404);
-	const { lessons } = await lessonsOf(guide);
+	const { lessons, free } = await lessonsOf(guide);
 
 	const rest = params.rest.replace(/\/$/, '');
-	if (rest === '') return { guide, start: stepRest(lessons[0], 0) };
+	if (rest === '') return { guide, free, start: stepRest(lessons[0], 0) };
 
 	const [lessonId, slug, ...extra] = rest.split('/');
 	const lesson = lessons.find((each) => each.id === lessonId);
