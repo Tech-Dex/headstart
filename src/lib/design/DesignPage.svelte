@@ -35,7 +35,7 @@
 		radius: (token) => `border-radius: var(--${token}); border: 2px solid var(--ink)`
 	};
 
-	const soonGuide = GUIDES.find((guide) => guide.id === 'eyes')!;
+	const soonGuide = GUIDES.find((guide) => guide.status === 'soon')!;
 	const readyGuide = GUIDES.find((guide) => guide.id === 'head')!;
 	const cardStates = [
 		{ label: 'Soon', guide: soonGuide },

@@ -18,7 +18,7 @@
 			<div class="walk">
 				<Button disabled={!data.back} onclick={go(data.back)}>Back</Button>
 				<Button variant="primary" disabled={!data.next} onclick={go(data.next)}>Next</Button>
-				<Button variant="quiet" onclick={go(data.close)}>Close</Button>
+				<Button variant="quiet" onclick={go('')}>Close</Button>
 			</div>
 		{:else}
 			<Button variant="primary" disabled={!data.start} onclick={go(data.start)}>
@@ -74,10 +74,8 @@
 	.bar {
 		display: grid;
 		gap: var(--space-2);
-		max-height: 40dvh;
 		padding: var(--space-4);
 		border-top: 1px solid var(--rule);
-		overflow: auto;
 	}
 
 	.bar p {

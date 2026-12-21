@@ -47,7 +47,6 @@ export const load: PageLoad = async ({ params }) => {
 		number: index + 1,
 		count: lesson.steps.length,
 		back: stepRest(lesson, index - 1),
-		next: stepRest(lesson, index + 1),
-		close: ''
+		next: stepRest(lesson, index + 1)
 	};
 };
