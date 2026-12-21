@@ -26,7 +26,7 @@ import { headField, normal } from './field.ts';
 import { grow } from './grow.ts';
 import type { Mesh as Built } from './mesher.ts';
 import {
-	browEnds,
+	endDots,
 	eyeDistance,
 	facingSide,
 	flatScale,
@@ -46,14 +46,24 @@ const TICK = { half: 0.07, gap: 0.035 };
 const DRAW_MS = 400;
 const FADE_MS = 800;
 
-type Ends = ReturnType<typeof browEnds>;
-type Place = (paper: PaperLines, ends: Ends) => void;
+const END_DOTS: Readonly<Record<string, Vec3>> = {
+	'brow-ends': [0, 1, 0],
+	'centre-ends': [1, 0, 0]
+};
+
+type Place = (paper: PaperLines, dotsOf: (axis: Vec3) => ReturnType<typeof endDots>) => void;
 
 const UNIT_RING = Array.from({ length: 96 }, (_, i) => {
 	const [a, b] = [(i / 96) * 2 * Math.PI, ((i + 1) / 96) * 2 * Math.PI];
 	return [Math.cos(a), Math.sin(a), 0, Math.cos(b), Math.sin(b), 0];
 }).flat();
 const UNIT_SEGMENT = [-1, 0, 0, 1, 0, 0];
+const CORNER = 0.1;
+const UNIT_SQUARE = [
+	...UNIT_SEGMENT,
+	...[-CORNER, 0, 0, -CORNER, CORNER, 0],
+	...[-CORNER, CORNER, 0, 0, CORNER, 0]
+];
 
 function onSegment(object: Object3D, [a, b]: readonly [ScreenPoint, ScreenPoint]) {
 	object.position.set((a[0] + b[0]) / 2, -(a[1] + b[1]) / 2, 0);
@@ -261,19 +271,37 @@ export function createStage(
 
 	function addPaper(line: Line, show: Show) {
 		const color = token(line.colour);
-		if (line.id === 'brow-ends') {
+		const axis = END_DOTS[line.id];
+		if (axis) {
 			const dots = [0, 1].map(() => {
-				const dot = new Mesh(new CircleGeometry(DOT[show], 16), new MeshBasicMaterial({ color }));
+				const dot = new Mesh(
+					new CircleGeometry(DOT[show], 16),
+					new MeshBasicMaterial({ color, transparent: true })
+				);
+				dot.renderOrder = RENDER_ORDER.top + 1;
 				paper.add(dot);
 				return dot;
 			});
 			addReveal(line.id, (t) => dots.forEach((dot) => dot.scale.setScalar(t)));
-			places.push((_, ends) =>
+			places.push((_, dotsOf) => {
+				const ends = dotsOf(axis);
 				dots.forEach((dot, i) => {
 					dot.visible = !!ends;
 					if (ends) dot.position.set(ends[i]![0], -ends[i]![1], 0);
-				})
-			);
+				});
+			});
+			return;
+		}
+		if (line.id === 'square-line') {
+			const made = segments(line.id, UNIT_SQUARE, color, show);
+			const holder = new Group().add(made);
+			paper.add(holder);
+			places.push(({ square }) => {
+				holder.visible = !!square;
+				if (!square) return;
+				onSegment(made, square);
+				made.scale.y *= near.scale.x;
+			});
 			return;
 		}
 		const ring = line.id === 'circle';
@@ -442,8 +470,7 @@ export function createStage(
 		renderer.clear();
 		renderer.render(scene, eye);
 		const sheet = paperLines(pose, camera, size, zoom);
-		const ends = browEnds(pose, camera, size, zoom);
-		for (const place of places) place(sheet, ends);
+		for (const place of places) place(sheet, (axis) => endDots(axis, pose, camera, size, zoom));
 		renderer.render(paper, flat);
 		for (const { el, revealed, home, inside, at, normal } of marks) {
 			const p = at.clone().applyMatrix4(home.matrixWorld);

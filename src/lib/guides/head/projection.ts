@@ -11,11 +11,14 @@ export type PaperLines = {
 	circle: { centre: ScreenPoint; radius: number };
 	upright: readonly [ScreenPoint, ScreenPoint];
 	level: readonly [ScreenPoint, ScreenPoint];
+	square?: readonly [ScreenPoint, ScreenPoint];
 };
 
 const FIT = 1.35;
 
 const FAR = 2.5;
+
+const END_ON = 1e-9;
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
@@ -58,28 +61,34 @@ export function paperLines(pose: Pose, camera: Camera, size: StageSize, zoom: nu
 			: (focal(camera.fov, size, zoom) * R) /
 				Math.sqrt(eyeDistance(camera.fov, size) ** 2 - R ** 2);
 	const [c, s] = [Math.cos(rad(pose.roll)), Math.sin(rad(pose.roll))];
+	const [ex, ey] = turn([1, 0, 0], pose);
+	const across = Math.hypot(ex, ey);
 	const at = (dx: number, dy: number) =>
 		[centre[0] + radius * dx, centre[1] - radius * dy] as const;
 	return {
 		circle: { centre, radius },
 		upright: [at(s, -c), at(-s, c)],
-		level: [at(-c, -s), at(c, s)]
+		level: [at(-c, -s), at(c, s)],
+		square:
+			across < END_ON ? undefined : [at(-ey / across, ex / across), at(ey / across, -ex / across)]
 	};
 }
 
-export function browEnds(
+export function endDots(
+	axis: Vec3,
 	pose: Pose,
 	camera: Camera,
 	size: StageSize,
 	zoom: number
 ): readonly [ScreenPoint, ScreenPoint] | undefined {
-	const [nx, ny, nz] = turn([0, 1, 0], pose);
+	const [nx, ny, nz] = turn(axis, pose);
 	const depth = camera.kind === 'orthographic' ? 0 : R ** 2 / eyeDistance(camera.fov, size);
 	const across = Math.hypot(nx, ny);
+	if (across < END_ON) return undefined;
 	const reach = Math.sqrt(R ** 2 - depth ** 2);
 	const offset = (-nz * depth) / across;
 	const half = Math.sqrt(reach ** 2 - offset ** 2);
-	// NaN also when the brow line lies wholly inside the outline: no crossing
+	// NaN also when the curve lies wholly inside the outline: no crossing
 	if (!(half >= 0)) return undefined;
 	const [ux, uy] = [nx / across, ny / across];
 	const end = (side: number): Vec3 => [

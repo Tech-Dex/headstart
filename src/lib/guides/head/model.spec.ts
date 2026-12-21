@@ -115,10 +115,26 @@ describe('head model', () => {
 			expect(distanceToPolyline(point(id), line('brow-line').points!)).toBeLessThan(1e-6);
 	});
 
-	it('carries a lens note on the brow line and the chord Steps only', () => {
+	it('finds the centre line with a ruler: square line, dots, ellipse, then the up-down lines', () => {
+		expect(step('centre-line').drawIn).toEqual([
+			'square-line',
+			'centre-ends',
+			'centre-line',
+			'up-down-tangent',
+			'up-down-axis'
+		]);
+		for (const id of ['square-line', 'centre-ends']) expect(line(id).kind).toBe('paper');
+	});
+
+	it('says the square line is exact in the flat view and what a lens does', () => {
+		expect(step('centre-line').caption).toMatch(/exact in the flat view.*with a lens/);
+	});
+
+	it('carries a lens note on the brow line, chord and centre line Steps only', () => {
 		expect(lesson.steps.filter((s) => s.lensNote).map((s) => s.slug)).toEqual([
 			'brow-line',
-			'ear-to-ear-axis'
+			'ear-to-ear-axis',
+			'centre-line'
 		]);
 	});
 

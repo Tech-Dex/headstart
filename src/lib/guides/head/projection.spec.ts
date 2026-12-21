@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { browEnds, facingSide, paperLines, project, readout } from '#lib/guides/head/projection.ts';
+import {
+	endDots,
+	facingSide,
+	paperLines,
+	project,
+	readout,
+	type Camera,
+	type Pose
+} from '#lib/guides/head/projection.ts';
 
 const size = { width: 800, height: 600 };
 const front = { yaw: 0, up: 0, roll: 0 };
@@ -109,7 +117,7 @@ describe('brow-line end dots', () => {
 			{ yaw: 0, up: -60, roll: -15 }
 		]) {
 			const { level } = paperLines(pose, flat, size, 1);
-			const ends = browEnds(pose, flat, size, 1);
+			const ends = endDots([0, 1, 0], pose, flat, size, 1);
 			if (!ends) throw new Error('expected two dots');
 			ends.forEach(([x, y], i) => {
 				expect(x).toBeCloseTo(level[i]![0], 9);
@@ -127,7 +135,7 @@ describe('brow-line end dots', () => {
 		] as const) {
 			const pose = { yaw: 35, up, roll: 0 };
 			const { circle } = paperLines(pose, mild, size, 1);
-			const ends = browEnds(pose, mild, size, 1);
+			const ends = endDots([0, 1, 0], pose, mild, size, 1);
 			if (!ends) throw new Error('expected two dots');
 			for (const [x, y] of ends) {
 				expect(Math.hypot(x - circle.centre[0], y - circle.centre[1])).toBeCloseTo(
@@ -142,8 +150,82 @@ describe('brow-line end dots', () => {
 	});
 
 	it('are absent when the lens shows the whole brow line inside the outline', () => {
-		expect(browEnds({ yaw: 0, up: -85, roll: 0 }, mild, size, 1)).toBeUndefined();
-		expect(browEnds({ yaw: 0, up: -85, roll: 0 }, flat, size, 1)).toBeDefined();
+		expect(endDots([0, 1, 0], { yaw: 0, up: -85, roll: 0 }, mild, size, 1)).toBeUndefined();
+		expect(endDots([0, 1, 0], { yaw: 0, up: -85, roll: 0 }, flat, size, 1)).toBeDefined();
+	});
+});
+
+describe('centre-line end dots', () => {
+	const strong = { kind: 'perspective', fov: 60 } as const;
+	const dots = (pose: Pose, camera: Camera) => {
+		const { circle, square } = paperLines(pose, camera, size, 1);
+		const ends = endDots([1, 0, 0], pose, camera, size, 1);
+		if (!ends || !square) throw new Error('expected two dots and a square line');
+		return { circle, square, ends };
+	};
+	const poses = [
+		{ yaw: 35, up: -12, roll: 0 },
+		{ yaw: -50, up: 30, roll: 25 },
+		{ yaw: 120, up: -40, roll: -15 }
+	];
+
+	it('sit on the ends of the square line in the flat view', () => {
+		for (const pose of poses) {
+			const { square, ends } = dots(pose, flat);
+			ends.forEach(([x, y], i) => {
+				expect(x).toBeCloseTo(square[i]![0], 9);
+				expect(y).toBeCloseTo(square[i]![1], 9);
+			});
+		}
+	});
+
+	it('are joined by a line at a right angle to the drawn ear-to-ear axis at any lens', () => {
+		for (const camera of [flat, mild, strong])
+			for (const pose of poses) {
+				const { circle, square, ends } = dots(pose, camera);
+				const [e, f] = [
+					project([-1, 0, 0], pose, camera, size, 1),
+					project([1, 0, 0], pose, camera, size, 1)
+				];
+				for (const [a, b] of [ends, square]) {
+					const turn =
+						((b[0] - a[0]) * (f[0] - e[0]) + (b[1] - a[1]) * (f[1] - e[1])) /
+						(Math.hypot(b[0] - a[0], b[1] - a[1]) * Math.hypot(f[0] - e[0], f[1] - e[1]));
+					expect(turn).toBeCloseTo(0, 9);
+				}
+				for (const [x, y] of ends)
+					expect(Math.hypot(x - circle.centre[0], y - circle.centre[1])).toBeCloseTo(
+						circle.radius,
+						9
+					);
+			}
+	});
+
+	it.each([
+		['mild', mild, 0.12],
+		['strong', strong, 0.27]
+	] as const)(
+		'slide off the square line, away from the nearer ear, with a lens: %s',
+		(_, camera, slide) => {
+			for (const [yaw, away] of [
+				[35, 1],
+				[-35, -1]
+			] as const) {
+				const { circle, ends } = dots({ yaw, up: -12, roll: 0 }, camera);
+				const middle = [(ends[0][0] + ends[1][0]) / 2, (ends[0][1] + ends[1][1]) / 2] as const;
+				const off = [middle[0] - circle.centre[0], middle[1] - circle.centre[1]] as const;
+				expect(Math.hypot(...off) / circle.radius).toBeCloseTo(slide, 2);
+				expect(Math.sign(off[0])).toBe(away);
+			}
+		}
+	);
+
+	it('are absent, with the square line, when the ear-to-ear axis points straight at the learner', () => {
+		const side = { yaw: 90, up: 0, roll: 0 };
+		for (const camera of [flat, mild]) {
+			expect(endDots([1, 0, 0], side, camera, size, 1)).toBeUndefined();
+			expect(paperLines(side, camera, size, 1).square).toBeUndefined();
+		}
 	});
 });
 
