@@ -39,7 +39,7 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 - Focus: a solid 2px `focus` ring with a 2px offset on every interactive element.
 - Hover is `sunk`. Disabled is 45% opacity and has no hover.
 - A setting that differs from its default shows an `ink` dot and a reset arrow, and so does its tab.
-- No decorative motion. Menus and tabs switch instantly. Respect `prefers-reduced-motion`.
+- No decorative motion. Menus and tabs switch instantly. The Stage draws a Step's new lines in, one after another, on load, `Next` and a forward jump, whatever the system motion setting; `Back` and a backward jump show the Step at once. Everything else respects `prefers-reduced-motion`.
 
 ## Icons
 
