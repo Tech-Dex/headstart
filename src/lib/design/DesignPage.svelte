@@ -9,6 +9,7 @@
 	import GuideList from '#lib/components/GuideList.svelte';
 	import Header from '#lib/components/Header.svelte';
 	import LayerList from '#lib/components/LayerList.svelte';
+	import LensNote from '#lib/components/LensNote.svelte';
 	import LessonBar from '#lib/components/LessonBar.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PathItem from '#lib/components/PathItem.svelte';
@@ -159,6 +160,17 @@
 				<StageToolbar>
 					<Button variant="quiet" class={forced}>Replay</Button>
 				</StageToolbar>
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet lensNoteStates()}
+	<div class="cards">
+		{#each [{ label: 'Flat view', settings: asFound }, { label: 'Lens on', settings: changed }, { label: 'Buttons hover', settings: changed, forced: 'hover' }, { label: 'Buttons focus', settings: changed, forced: 'focus' }] as const as { label, ...rest } (label)}
+			<div class="states">
+				<p class="small muted">{label}</p>
+				<LensNote note={steps[5]!.lensNote!} {...rest} />
 			</div>
 		{/each}
 	</div>
@@ -440,6 +452,17 @@
 			<span class="readout">raised rule shadow-float radius-md space-1 space-3</span>
 		</p>
 		{@render themes(toolbarStates)}
+		<h3 class="heading">LensNote</h3>
+		<p class="body muted">
+			On the Stage, on Steps whose Claim depends on the lens. Calm in the flat view. With a lens on
+			it is an alert: an ink border, a title, and Switch to flat view as the primary button. The
+			buttons set the lens of the Pose tab.
+			<span class="readout">
+				raised rule ink on-ink shadow-float radius-md space-2 space-3 size-card-min type-heading
+				type-ui
+			</span>
+		</p>
+		{@render themes(lensNoteStates)}
 		<h3 class="heading">LessonBar</h3>
 		<p class="body muted">
 			Docked under the Stage: one tick per Step (done in ink, the current one in the group's

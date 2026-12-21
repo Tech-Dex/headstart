@@ -435,3 +435,36 @@ test('the Stage keeps one size in the Free view and in every Step', async ({ pag
 		expect(await size(), slug).toEqual(free);
 	}
 });
+
+test('the lens note shows on its Steps only and its buttons change the lens in the Pose tab', async ({
+	page
+}) => {
+	const note = page.getByRole('complementary', { name: 'Lens note' });
+	const lens = rail(page).getByRole('slider', { name: 'Lens' });
+	const pressed = rail(page).getByRole('button', { pressed: true });
+
+	await page.goto('/head/');
+	await stageInk(page);
+	await expect(note).toHaveCount(0);
+	await page.getByRole('button', { name: 'Start lesson' }).click();
+	for (const slug of STEPS) {
+		if (slug !== STEPS[0]) await page.getByRole('button', { name: 'Next' }).click();
+		await expect(page).toHaveURL(`/head/construction/${slug}/`);
+		const has = ['brow-line', 'ear-to-ear-axis', 'centre-line'].includes(slug);
+		await expect(note, slug).toHaveCount(has ? 1 : 0);
+	}
+
+	await page.getByRole('button', { name: 'Back', exact: true }).click();
+	await expect(note).toContainText('the middle you measure on paper is exactly M');
+	await expect(note).not.toContainText('Careful');
+	await note.getByRole('button', { name: 'Strong' }).click();
+	await expect(lens).toHaveValue('50');
+	await expect(pressed).toHaveText('Strong');
+	await expect(note).toContainText('Careful: the lens tricks your eye');
+	await note.getByRole('button', { name: 'Mild' }).click();
+	await expect(lens).toHaveValue('28');
+	await note.getByRole('button', { name: 'Switch to flat view' }).click();
+	await expect(lens).toHaveValue('0');
+	await expect(note.getByRole('button', { name: 'Flat' })).toBeFocused();
+	await expect(note).not.toContainText('Careful');
+});

@@ -50,15 +50,20 @@ export type NumberRecord = {
 	ref: string;
 } & ({ source: 'loomis' } | { source: 'measured'; measure: () => number });
 
+// what the lens does to the Step's Claim: in the flat view, and with a lens on
+export interface LensNote {
+	flat: string;
+	lens: string;
+}
+
 export interface StepData {
 	slug: string;
 	title: string;
 	caption: string;
 	onPaper: string;
 	show: ShowMap;
-	// shortcut: no Stage reads lensNote yet; head ticket 10 wires it in.
 	drawIn: readonly string[];
-	lensNote?: string;
+	lensNote?: LensNote;
 	form: string;
 }
 

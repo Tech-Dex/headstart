@@ -356,8 +356,10 @@ const CONSTRUCTION: LessonData = {
 				'brow-line': 'bold'
 			},
 			drawIn: ['brow-ends', 'brow-major', 'brow-minor', 'brow-line'],
-			lensNote:
-				'In the flat view the two dots sit on the ends of the level line. With a lens they sit a little lower when you look down on the head and a little higher when you look up, and the major axis moves the same way.',
+			lensNote: {
+				flat: 'Flat view: the two dots sit exactly on the ends of the level line.',
+				lens: 'This view has a lens. When you look down on the head, the two dots sit a little lower than the ends of the level line; when you look up, a little higher. The major axis moves the same way. Try it in the flat view first; it is easier.'
+			},
 			form: 'ball'
 		},
 		{
@@ -377,8 +379,10 @@ const CONSTRUCTION: LessonData = {
 				'far-ear-point': 'bold'
 			},
 			drawIn: ['chord', 'chord-middle', 'ear-to-ear-axis', 'ear-point', 'far-ear-point'],
-			lensNote:
-				'In the flat view the middle you measure on paper is M. With a lens the near half of the chord looks longer, so the middle you measure moves a little away from M; the ticks mark the true halves.',
+			lensNote: {
+				flat: 'Flat view: the middle you measure on paper is exactly M.',
+				lens: 'This view has a lens, so the near half of the chord looks longer than the far half. The middle you measure on paper is not quite M. Try it in the flat view first; it is easier.'
+			},
 			form: 'ball'
 		},
 		{
@@ -411,8 +415,10 @@ const CONSTRUCTION: LessonData = {
 				'up-down-tangent',
 				'up-down-axis'
 			],
-			lensNote:
-				'In the flat view the two dots sit on the ends of the square line. With a lens, when the head is turned, they slide off it, away from the ear nearer to you, and the major axis moves the same way. Close to a side view a lens leaves no dots: the whole centre line lies inside the circle. The short line at F and the up-down axis are parallel on the head, but with a lens they can lean towards each other on the paper.',
+			lensNote: {
+				flat: 'Flat view: the two dots sit exactly on the ends of the square line.',
+				lens: 'This view has a lens. When the head is turned, the two dots slide off the square line, away from the ear nearer to you, and the major axis moves the same way. Close to a side view there are no dots. The short line at F and the up-down axis are parallel on the head, but on paper they can lean towards each other. Try it in the flat view first; it is easier.'
+			},
 			form: 'ball'
 		}
 	]

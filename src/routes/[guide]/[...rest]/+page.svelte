@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/Button.svelte';
 	import ControlPanel from '#lib/components/ControlPanel.svelte';
+	import LensNote from '#lib/components/LensNote.svelte';
 	import LessonBar from '#lib/components/LessonBar.svelte';
 	import Stage from '#lib/components/Stage.svelte';
 	import { groupOf } from '#lib/guides/index.ts';
@@ -50,9 +51,14 @@
 		/>
 	</div>
 
-	<section class="stage" aria-label="Stage" aria-busy={!ready || drawing}>
-		<Stage bind:this={stage} {view} at={data.number} bind:ready bind:drawing />
-	</section>
+	<div class="view">
+		<section class="stage" aria-label="Stage" aria-busy={!ready || drawing}>
+			<Stage bind:this={stage} {view} at={data.number} bind:ready bind:drawing />
+		</section>
+		{#if data.step?.lensNote}
+			<div class="note"><LensNote note={data.step.lensNote} /></div>
+		{/if}
+	</div>
 
 	<div class="bar">
 		{#if data.step}
@@ -105,9 +111,22 @@
 		gap: var(--space-2);
 	}
 
-	.stage {
+	.view {
+		position: relative;
 		min-height: 0;
-		margin: var(--space-4);
+		padding: var(--space-4);
+	}
+
+	/* shortcut: covers part of the ball on windows under about 1200px wide; move it when the mobile layout is decided. */
+	.note {
+		position: absolute;
+		top: calc(var(--space-4) + var(--space-3));
+		left: calc(var(--space-4) + var(--space-3));
+		width: var(--size-card-min);
+	}
+
+	.stage {
+		height: 100%;
 		background: var(--canvas-paper);
 		border: 1px solid var(--rule);
 		border-radius: var(--radius-md);
@@ -134,10 +153,17 @@
 		}
 
 		.stage {
+			height: auto;
 			aspect-ratio: 1;
 		}
 
-		.stage,
+		.note {
+			position: static;
+			width: auto;
+			margin-top: var(--space-3);
+		}
+
+		.view,
 		.bar {
 			order: -1;
 		}
