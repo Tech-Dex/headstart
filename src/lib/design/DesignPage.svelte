@@ -9,6 +9,8 @@
 	import GuideList from '#lib/components/GuideList.svelte';
 	import Header from '#lib/components/Header.svelte';
 	import LayerList from '#lib/components/LayerList.svelte';
+	import LensCompare from '#lib/components/LensCompare.svelte';
+	import LensDrawer from '#lib/components/LensDrawer.svelte';
 	import LensNote from '#lib/components/LensNote.svelte';
 	import LessonBar from '#lib/components/LessonBar.svelte';
 	import Notice from '#lib/components/Notice.svelte';
@@ -61,6 +63,9 @@
 	changed.adjust({ yaw: -50, lens: 50 });
 	changed.storeView();
 	changed.setLayer('brow-line', false, true);
+	const between = demoSettings();
+	between.adjust({ lens: 14 });
+	const demoStage = { width: 4, height: 3 };
 	const withFaceChord = {
 		...records,
 		lines: records.lines.map((line) =>
@@ -171,6 +176,30 @@
 			<div class="states">
 				<p class="small muted">{label}</p>
 				<LensNote note={steps[5]!.lensNote!} {...rest} />
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet lensDrawerStates()}
+	<div class="cards">
+		{#each [{ label: 'Open, flat view', settings: asFound }, { label: 'Open, Strong', settings: changed }, { label: 'Open, the eye beyond the drawing', settings: between }, { label: 'Hidden', settings: asFound, open: false }, { label: 'Hidden, hover', settings: asFound, open: false, forced: 'hover' }, { label: 'Buttons hover', settings: asFound, forced: 'hover' }, { label: 'Buttons focus', settings: asFound, forced: 'focus' }] as const as { label, ...rest } (label)}
+			<div class="states">
+				<p class="small muted">{label}</p>
+				<div class="drawer-sample">
+					<LensDrawer stage={demoStage} oncompare={() => {}} {...rest} />
+				</div>
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet lensCompareStates()}
+	<div class="states">
+		{#each [{ label: 'Flat view', settings: asFound }, { label: 'Strong', settings: changed }, { label: 'Buttons hover', settings: asFound, forced: 'hover' }, { label: 'Buttons focus', settings: asFound, forced: 'focus' }] as const as { label, ...rest } (label)}
+			<p class="small muted">{label}</p>
+			<div class="compare-sample">
+				<LensCompare stage={demoStage} onclose={() => {}} {...rest} />
 			</div>
 		{/each}
 	</div>
@@ -463,6 +492,27 @@
 			</span>
 		</p>
 		{@render themes(lensNoteStates)}
+		<h3 class="heading">LensDrawer</h3>
+		<p class="body muted">
+			At the right edge of the Stage: a side view of the ball, the eye and its lines of sight. The
+			eye moves with the lens. It hides behind its button and comes back when the lens changes.
+			<span class="readout">
+				raised sunk rule rule-strong ink ink-muted shadow-float radius-sm radius-md space-2 space-3
+				space-4 space-5 size-card-min size-control size-hit type-label type-small type-ui-strong
+			</span>
+		</p>
+		{@render themes(lensDrawerStates)}
+		<h3 class="heading">LensCompare</h3>
+		<p class="body muted">
+			Opens over the Stage from Compare lenses. Flat, Mild and Strong side by side: the ball as the
+			eye sees it, the side view and words for choosing. Pressing a lens sets it and closes the
+			panel.
+			<span class="readout">
+				raised sunk rule ink ink-muted canvas-paper line-ink line-brow line-centre radius-md space-3
+				space-4 space-5 type-heading type-small type-ui
+			</span>
+		</p>
+		{@render themes(lensCompareStates)}
 		<h3 class="heading">LessonBar</h3>
 		<p class="body muted">
 			Docked under the Stage: one tick per Step (done in ink, the current one in the group's
@@ -637,6 +687,19 @@
 		border: 1px solid var(--rule);
 		border-radius: var(--radius-md);
 		overflow: hidden;
+	}
+
+	.drawer-sample,
+	.compare-sample {
+		position: relative;
+		height: calc(1.25 * var(--size-card-min));
+		background: var(--canvas-paper);
+		border: 1px solid var(--rule);
+		border-radius: var(--radius-md);
+	}
+
+	.compare-sample {
+		height: calc(2 * var(--size-card-min));
 	}
 
 	.toolbar-sample {

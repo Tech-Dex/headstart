@@ -1,4 +1,5 @@
 import { createContext } from 'svelte';
+import { cameraOf } from '#lib/guides/head/lens.ts';
 import type { Camera, Pose } from '#lib/guides/head/projection.ts';
 import type { ChordDisplay, Layers } from '#lib/guides/lesson.ts';
 import { persisted, type Backend } from './persisted.svelte.ts';
@@ -22,12 +23,6 @@ export const VIEW_RANGES: Record<
 	lens: { min: 0, max: 60, step: 1, default: 0 },
 	zoom: { min: 0.6, max: 3, step: 0.1, default: 1 }
 };
-
-export const LENSES = [
-	{ label: 'Flat', fov: 0 },
-	{ label: 'Mild', fov: 28 },
-	{ label: 'Strong', fov: 50 }
-] as const;
 
 const NAMES = Object.keys(VIEW_RANGES) as (keyof HeadView)[];
 
@@ -68,8 +63,7 @@ export class HeadSettings {
 	}
 
 	get camera(): Camera {
-		const { lens } = this.#saved.value;
-		return lens === 0 ? { kind: 'orthographic' } : { kind: 'perspective', fov: lens };
+		return cameraOf(this.#saved.value.lens);
 	}
 
 	get viewChanged() {

@@ -1,8 +1,11 @@
 <script lang="ts">
+	import type { Attachment } from 'svelte/attachments';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/Button.svelte';
 	import ControlPanel from '#lib/components/ControlPanel.svelte';
+	import LensCompare from '#lib/components/LensCompare.svelte';
+	import LensDrawer from '#lib/components/LensDrawer.svelte';
 	import LensNote from '#lib/components/LensNote.svelte';
 	import LessonBar from '#lib/components/LessonBar.svelte';
 	import Stage from '#lib/components/Stage.svelte';
@@ -17,9 +20,18 @@
 	let stage = $state<{ savePng: (name: string) => Promise<void> }>();
 	let ready = $state(false);
 	let drawing = $state(false);
+	let comparing = $state(false);
+	let [width, height] = $state([1, 1]);
 
 	const base = $derived(data.step ?? data.free);
 	const view = $derived(learnerView(base, data.records, settings.layers, settings.chords));
+
+	// the panel covers the Stage: the focus goes in with it and back to the button that opened it
+	const holdFocus: Attachment<HTMLElement> = (panel) => {
+		const opener = document.activeElement;
+		panel.focus();
+		return () => opener instanceof HTMLElement && opener.focus();
+	};
 
 	const go = (rest: string | undefined) => () =>
 		rest !== undefined && goto(resolve('/[guide]/[...rest]', { guide: data.guide.id, rest }));
@@ -52,11 +64,27 @@
 	</div>
 
 	<div class="view">
-		<section class="stage" aria-label="Stage" aria-busy={!ready || drawing}>
-			<Stage bind:this={stage} {view} at={data.number} bind:ready bind:drawing />
-		</section>
-		{#if data.step?.lensNote}
-			<div class="note"><LensNote note={data.step.lensNote} /></div>
+		<div class="under" inert={comparing}>
+			<section
+				class="stage"
+				aria-label="Stage"
+				aria-busy={!ready || drawing}
+				bind:clientWidth={width}
+				bind:clientHeight={height}
+			>
+				<Stage bind:this={stage} {view} at={data.number} bind:ready bind:drawing />
+			</section>
+			{#if data.step?.lensNote}
+				<div class="note"><LensNote note={data.step.lensNote} /></div>
+			{/if}
+			<LensDrawer stage={{ width, height }} oncompare={() => (comparing = true)} />
+		</div>
+		{#if comparing}
+			<LensCompare
+				stage={{ width, height }}
+				onclose={() => (comparing = false)}
+				{@attach holdFocus}
+			/>
 		{/if}
 	</div>
 
@@ -115,6 +143,10 @@
 		position: relative;
 		min-height: 0;
 		padding: var(--space-4);
+	}
+
+	.under {
+		height: 100%;
 	}
 
 	/* shortcut: covers part of the ball on windows under about 1200px wide; move it when the mobile layout is decided. */

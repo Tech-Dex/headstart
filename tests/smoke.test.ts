@@ -468,3 +468,81 @@ test('the lens note shows on its Steps only and its buttons change the lens in t
 	await expect(note.getByRole('button', { name: 'Flat' })).toBeFocused();
 	await expect(note).not.toContainText('Careful');
 });
+
+const drawer = (page: Page) => page.getByRole('complementary', { name: 'Where the eye is' });
+
+test('the lens drawer moves the eye with the lens and keeps one size', async ({ page }) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const lens = rail(page).getByRole('slider', { name: 'Lens' });
+	await expect(drawer(page)).toContainText('Flat: side view');
+	await expect(drawer(page)).toContainText('eye endlessly far away');
+	const height = (await drawer(page).boundingBox())!.height;
+
+	for (const [fov, title, distance] of [
+		['28', 'Mild: side view', '5.6 R'],
+		['50', 'Strong: side view', '3.2 R'],
+		['60', 'Lens 60°: side view', '2.7 R'],
+		['35', 'Lens 35°: side view', '4.5 R'],
+		['5', 'Lens 5°: side view', '30.9 R']
+	] as const) {
+		await lens.fill(fov);
+		await expect(drawer(page)).toContainText(title);
+		await expect(drawer(page).getByRole('img')).toHaveAccessibleName(
+			`Side view: the eye is ${distance} from the middle of the ball`
+		);
+		expect((await drawer(page).boundingBox())!.height, title).toBe(height);
+	}
+	await page.reload();
+	await expect(drawer(page).getByRole('img')).toHaveAccessibleName(/30\.9 R/);
+});
+
+test('the lens drawer hides, stays hidden while the head turns and reopens on a lens change', async ({
+	page
+}) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const compare = page.getByRole('button', { name: 'Compare lenses' });
+	const hide = page.getByRole('button', { name: 'Hide the lens drawing' });
+	const show = page.getByRole('button', { name: 'Show the lens drawing' });
+
+	const place = await hide.boundingBox();
+	await hide.click();
+	await expect(compare).toBeHidden();
+	expect((await show.boundingBox())!.x).toBe(place!.x);
+	expect((await show.boundingBox())!.width).toBe(place!.width);
+	await rail(page).getByRole('slider', { name: 'Yaw' }).fill('-50');
+	await page.getByRole('button', { name: 'Start lesson' }).click();
+	await expect(page).toHaveURL(`/head/construction/${STEPS[0]}/`);
+	await expect(compare).toBeHidden();
+
+	await rail(page).getByRole('button', { name: 'Strong' }).click();
+	await expect(compare).toBeVisible();
+	await hide.click();
+	await show.click();
+	await expect(compare).toBeVisible();
+});
+
+test('Compare lenses shows the three lenses, sets the one pressed and gives the focus back', async ({
+	page
+}) => {
+	await page.goto('/head/construction/ear-to-ear-axis/');
+	await stageInk(page);
+	const compare = page.getByRole('button', { name: 'Compare lenses' });
+	const panel = page.getByRole('dialog', { name: 'Compare lenses' });
+
+	await compare.click();
+	await expect(panel).toBeFocused();
+	await expect(panel.getByRole('img')).toHaveCount(3);
+	await expect(panel.getByRole('button', { pressed: true })).toHaveText('Flat');
+	await page.keyboard.press('Escape');
+	await expect(panel).toHaveCount(0);
+	await expect(compare).toBeFocused();
+
+	await compare.click();
+	await panel.getByRole('button', { name: 'Strong' }).click();
+	await expect(panel).toHaveCount(0);
+	await expect(compare).toBeFocused();
+	await expect(rail(page).getByRole('slider', { name: 'Lens' })).toHaveValue('50');
+	await expect(drawer(page)).toContainText('Strong: side view');
+});

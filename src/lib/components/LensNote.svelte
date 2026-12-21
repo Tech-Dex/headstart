@@ -1,7 +1,8 @@
 <script lang="ts">
 	// shortcut: head-only (head settings); split per guide when a second guide gets a lens note.
+	import { LENSES } from '#lib/guides/head/lens.ts';
 	import type { LensNote } from '#lib/guides/lesson.ts';
-	import { getHeadSettings, LENSES, type HeadSettings } from '#lib/state/head.svelte.ts';
+	import { getHeadSettings, type HeadSettings } from '#lib/state/head.svelte.ts';
 	import Button from './Button.svelte';
 
 	let {

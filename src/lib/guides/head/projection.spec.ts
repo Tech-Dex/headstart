@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	ellipseAxes,
 	endDots,
+	facesEye,
 	facingSide,
 	paperLines,
 	project,
@@ -376,6 +377,21 @@ describe('facing side', () => {
 		[{ yaw: -150, up: 10, roll: -30 }, 1]
 	])('is the left-right side of the ball turned toward the learner: %o', (pose, side) => {
 		expect(facingSide(pose)).toBe(side);
+	});
+});
+
+describe('faces the eye', () => {
+	it('shows less than half of the ball with a lens, half of it in the flat view', () => {
+		const strong = { kind: 'perspective', fov: 50 } as const;
+		const at = (z: number): Vec3 => [Math.sqrt(1 - z * z), 0, z];
+		expect(facesEye(at(0.2), front, flat, size)).toBe(true);
+		expect(facesEye(at(-0.2), front, flat, size)).toBe(false);
+		expect(facesEye(at(0.2), front, strong, size)).toBe(false);
+		expect(facesEye(at(0.35), front, strong, size)).toBe(true);
+	});
+
+	it('follows the head when it turns', () => {
+		expect(facesEye([0, 0, 1], { yaw: 180, up: 0, roll: 0 }, flat, size)).toBe(false);
 	});
 });
 

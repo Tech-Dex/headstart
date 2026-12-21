@@ -2,10 +2,10 @@
 	// shortcut: head-only (head settings and their ranges); split per guide when a second guide gets a Rail.
 	import type { Snippet } from 'svelte';
 	import { Tabs } from 'bits-ui';
+	import { LENSES } from '#lib/guides/head/lens.ts';
 	import type { Records, View } from '#lib/guides/lesson.ts';
 	import {
 		getHeadSettings,
-		LENSES,
 		VIEW_RANGES,
 		type HeadSettings,
 		type HeadView

@@ -55,6 +55,11 @@ function screen([x, y, z]: Vec3, camera: Camera, size: StageSize, zoom: number):
 export const project = (point: Vec3, pose: Pose, camera: Camera, size: StageSize, zoom: number) =>
 	screen(turn(point, pose), camera, size, zoom);
 
+// the eye sees a point of the ball only when it lies in front of the plane where the sight lines touch
+export const facesEye = (point: Vec3, pose: Pose, camera: Camera, size: StageSize) =>
+	turn(point, pose)[2] >=
+	(camera.kind === 'orthographic' ? 0 : R ** 2 / eyeDistance(camera.fov, size));
+
 export function paperLines(pose: Pose, camera: Camera, size: StageSize, zoom: number): PaperLines {
 	const centre = [size.width / 2, size.height / 2] as const;
 	const radius =

@@ -1,0 +1,68 @@
+import { BALL_RADIUS as R } from '#lib/guides/head/field.ts';
+import {
+	eyeDistance,
+	type Camera,
+	type ScreenPoint,
+	type StageSize
+} from '#lib/guides/head/projection.ts';
+
+export const LENSES = [
+	{
+		label: 'Flat',
+		fov: 0,
+		words: 'To learn the construction. Lines that are parallel on the head stay parallel on paper.'
+	},
+	{ label: 'Mild', fov: 28, words: 'A head seen from close by, about half a metre away.' },
+	{
+		label: 'Strong',
+		fov: 50,
+		words: 'A close-up, as in a selfie. Near parts look clearly bigger than far parts.'
+	}
+] as const;
+
+export function describeLens(fov: number): { name: string; words: string } {
+	const named = LENSES.find((lens) => lens.fov === fov);
+	if (named) return { name: named.label, words: named.words };
+	const next = LENSES.findIndex((lens) => lens.fov > fov);
+	return {
+		name: `Lens ${Math.round(fov)}°`,
+		words:
+			next === -1
+				? 'Closer than Strong: an extreme close-up.'
+				: `Between ${LENSES[next - 1]!.label} and ${LENSES[next]!.label}.`
+	};
+}
+
+export const cameraOf = (fov: number): Camera =>
+	fov === 0 ? { kind: 'orthographic' } : { kind: 'perspective', fov };
+
+export type SideView = {
+	/** from the eye to the middle of the ball, in R */
+	distance: number;
+	centre: ScreenPoint;
+	eye?: number;
+	touch: ScreenPoint;
+	end: number;
+	spread: number;
+};
+
+const LEFT = 6;
+const EYE_ROOM = 14;
+const BAR_ROOM = 20;
+
+export function sideView(
+	fov: number,
+	stage: StageSize,
+	{ width, height, unit }: StageSize & { unit: number }
+): SideView {
+	const distance = fov === 0 ? Infinity : eyeDistance(fov, stage) / R;
+	const centre = [unit + LEFT, (height - BAR_ROOM) / 2] as const;
+	const eye = centre[0] + distance * unit;
+	const inside = eye <= width - EYE_ROOM;
+	const across = unit / distance;
+	const up = Math.sqrt(unit ** 2 - across ** 2);
+	const touch = [centre[0] + across, centre[1] - up] as const;
+	const end = inside ? eye : width;
+	const spread = fov === 0 ? up : (up * (eye - end)) / (eye - touch[0]);
+	return { distance, centre, eye: inside ? eye : undefined, touch, end, spread };
+}
