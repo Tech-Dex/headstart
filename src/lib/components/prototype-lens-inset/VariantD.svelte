@@ -1,8 +1,4 @@
 <script lang="ts">
-	import { tick } from 'svelte';
-	import { cubicOut } from 'svelte/easing';
-	import { prefersReducedMotion } from 'svelte/motion';
-	import { fly, slide } from 'svelte/transition';
 	import Button from '#lib/components/Button.svelte';
 	import { getHeadSettings } from '#lib/state/head.svelte.ts';
 	import { nameOf, wordsFor } from './lens.ts';
@@ -19,57 +15,26 @@
 		if (last !== undefined && last !== lens) open = true;
 		last = lens;
 	});
-
-	function drawer(node: Element, options: { x: number; duration: number; delay?: number }) {
-		if (prefersReducedMotion.current) return { duration: 0 };
-		return matchMedia('(width < 720px)').matches
-			? slide(node, { duration: options.duration, easing: cubicOut })
-			: fly(node, { ...options, opacity: 1, easing: cubicOut });
-	}
-
-	async function toggle(to: boolean) {
-		open = to;
-		await tick();
-		document
-			.querySelector<HTMLElement>(`[data-drawer=${to ? 'hide' : 'show'}]`)
-			?.focus({ preventScroll: true });
-	}
 </script>
 
 <div class="edge">
-	{#if open}
-		<aside aria-label="Where the eye is" transition:drawer={{ x: 256, duration: 320 }}>
-			<div class="head">
-				<p class="label">{nameOf(lens)}: side view</p>
-				<Button
-					variant="quiet"
-					data-drawer="hide"
-					aria-label="Hide the lens drawing"
-					onclick={() => toggle(false)}
-				>
-					Hide ▶
-				</Button>
-			</div>
-			<SideDrawing fov={lens} width={214} height={84} unit={24} />
-			<p class="small words">{wordsFor(lens)}</p>
-			<Button onclick={() => (compare = true)}>Compare lenses</Button>
-		</aside>
-	{:else}
-		<div
-			class="handle"
-			in:drawer={{ x: 96, duration: 180, delay: 220 }}
-			out:drawer={{ x: 96, duration: 120 }}
+	<div class={['dock', { open }]}>
+		<Button
+			class="toggle"
+			aria-label={open ? 'Hide the lens drawing' : 'Show the lens drawing'}
+			onclick={() => (open = !open)}
 		>
-			<Button
-				variant="quiet"
-				data-drawer="show"
-				aria-label="Show the lens drawing"
-				onclick={() => toggle(true)}
-			>
-				◀ Lens
-			</Button>
-		</div>
-	{/if}
+			{open ? 'Hide ▶' : '◀ Lens'}
+		</Button>
+		<aside aria-label="Where the eye is">
+			<p class="label">{nameOf(lens)}: side view</p>
+			<div class="body">
+				<SideDrawing fov={lens} width={214} height={84} unit={24} />
+				<p class="small words">{wordsFor(lens)}</p>
+				<Button onclick={() => (compare = true)}>Compare lenses</Button>
+			</div>
+		</aside>
+	</div>
 </div>
 <VariantC bind:open={compare} opener={false} />
 
@@ -81,47 +46,89 @@
 		pointer-events: none;
 		border-radius: var(--radius-md);
 	}
-	aside,
-	.handle {
+	.dock {
 		position: absolute;
 		right: 0;
 		bottom: var(--space-3);
+		width: var(--size-card-min);
+	}
+	.dock :global(.toggle) {
+		position: absolute;
+		top: var(--space-3);
+		right: var(--space-3);
+		z-index: 1;
+		width: 80px;
 		pointer-events: auto;
+	}
+	aside {
+		padding: var(--space-3);
+		pointer-events: auto;
+		visibility: hidden;
 		background: var(--raised);
 		border: 1px solid var(--rule);
 		border-right: 0;
 		border-radius: var(--radius-md) 0 0 var(--radius-md);
 		box-shadow: var(--shadow-float);
+		translate: calc(100% + var(--space-5)) 0;
+		transition:
+			translate 320ms cubic-bezier(0.33, 1, 0.68, 1),
+			visibility 320ms;
 	}
-	aside {
-		display: grid;
-		gap: var(--space-2);
-		width: var(--size-card-min);
-		padding: var(--space-3);
+	.open aside {
+		visibility: visible;
+		translate: 0 0;
 	}
 	.label {
+		line-height: var(--size-control);
 		white-space: nowrap;
+	}
+	.body {
+		display: grid;
+		gap: var(--space-2);
+		padding-top: var(--space-2);
 	}
 	.words {
 		min-height: 3lh;
-	}
-	.head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
 	}
 	@media (width < 720px) {
 		.edge {
 			position: static;
 			margin-top: var(--space-3);
 		}
-		aside,
-		.handle {
-			position: static;
+		.dock {
+			position: relative;
+			bottom: 0;
 			width: auto;
+		}
+		aside {
+			display: grid;
+			grid-template-rows: auto 0fr;
+			visibility: visible;
 			border-right: 1px solid var(--rule);
 			border-radius: var(--radius-md);
 			box-shadow: none;
+			translate: none;
+			transition: grid-template-rows 320ms cubic-bezier(0.33, 1, 0.68, 1);
+		}
+		.open aside {
+			grid-template-rows: auto 1fr;
+			translate: none;
+		}
+		.body {
+			min-height: 0;
+			padding-top: 0;
+			overflow: hidden;
+			visibility: hidden;
+			transition: visibility 320ms;
+		}
+		.open .body {
+			visibility: visible;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		aside,
+		.body {
+			transition: none;
 		}
 	}
 </style>
