@@ -22,6 +22,7 @@
 		inLesson,
 		top,
 		onsave,
+		lensPicker,
 		tab = 'pose',
 		forced,
 		settings = getHeadSettings()
@@ -32,6 +33,7 @@
 		inLesson: boolean;
 		top: Snippet;
 		onsave?: () => void;
+		lensPicker?: Snippet;
 		tab?: 'pose' | 'layers';
 		forced?: 'hover' | 'focus';
 		settings?: HeadSettings;
@@ -95,7 +97,9 @@
 									onvalue={(value: number) => settings.adjust({ [name]: value })}
 									onreset={() => settings.reset(name)}
 								/>
-								{#if name === 'lens'}
+								{#if name === 'lens' && lensPicker}
+									{@render lensPicker()}
+								{:else if name === 'lens'}
 									<div class="row">
 										{#each LENSES as { label, fov } (label)}
 											<Button

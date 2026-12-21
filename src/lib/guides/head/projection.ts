@@ -24,7 +24,7 @@ const MIN_ACROSS = 1e-9;
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
-function turn([x, y, z]: Vec3, { yaw, up, roll }: Pose): Vec3 {
+export function turn([x, y, z]: Vec3, { yaw, up, roll }: Pose): Vec3 {
 	const [a, b, c] = [rad(yaw), rad(up), rad(roll)];
 	[x, z] = [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
 	[y, z] = [y * Math.cos(b) + z * Math.sin(b), -y * Math.sin(b) + z * Math.cos(b)];

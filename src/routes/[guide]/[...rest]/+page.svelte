@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/Button.svelte';
@@ -9,6 +11,10 @@
 	import { groupOf } from '#lib/guides/index.ts';
 	import { learnerView } from '#lib/guides/lesson.ts';
 	import { HeadSettings, setHeadSettings } from '#lib/state/head.svelte.ts';
+	import PrototypeSwitcher from '#lib/components/prototype-lens-inset/PrototypeSwitcher.svelte';
+	import VariantA from '#lib/components/prototype-lens-inset/VariantA.svelte';
+	import VariantB from '#lib/components/prototype-lens-inset/VariantB.svelte';
+	import VariantC from '#lib/components/prototype-lens-inset/VariantC.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -21,8 +27,18 @@
 	const base = $derived(data.step ?? data.free);
 	const view = $derived(learnerView(base, data.records, settings.layers, settings.chords));
 
+	// PROTOTYPE: ?variant=A|B|C, dev only; read after mount because the page is prerendered
+	let mounted = $state(false);
+	onMount(() => (mounted = true));
+	const asked = $derived(mounted ? page.url.searchParams.get('variant') : null);
+	const variant = $derived(
+		import.meta.env.DEV && mounted ? (asked === 'B' || asked === 'C' ? asked : 'A') : undefined
+	);
+	const onlyOnChange = $derived(mounted && page.url.searchParams.get('when') === 'change');
+
 	const go = (rest: string | undefined) => () =>
-		rest !== undefined && goto(resolve('/[guide]/[...rest]', { guide: data.guide.id, rest }));
+		rest !== undefined &&
+		goto(resolve('/[guide]/[...rest]', { guide: data.guide.id, rest }) + location.search);
 </script>
 
 {#snippet top()}
@@ -39,6 +55,8 @@
 	{/if}
 {/snippet}
 
+{#snippet lensPicker()}<VariantB />{/snippet}
+
 <main>
 	<div class="rail">
 		<ControlPanel
@@ -47,6 +65,7 @@
 			{view}
 			inLesson={!!data.step}
 			{top}
+			lensPicker={variant === 'B' ? lensPicker : undefined}
 			onsave={ready ? () => stage?.savePng(`${data.guide.id}.png`) : undefined}
 		/>
 	</div>
@@ -58,6 +77,8 @@
 		{#if data.step?.lensNote}
 			<div class="note"><LensNote note={data.step.lensNote} /></div>
 		{/if}
+		{#if variant === 'A'}<VariantA {onlyOnChange} />{/if}
+		{#if variant === 'C'}<VariantC />{/if}
 	</div>
 
 	<div class="bar">
@@ -80,6 +101,8 @@
 		{/if}
 	</div>
 </main>
+
+{#if variant}<PrototypeSwitcher current={variant} {onlyOnChange} />{/if}
 
 <style>
 	main {
