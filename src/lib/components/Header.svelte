@@ -1,13 +1,30 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { getTheme } from '#lib/state/theme.svelte.ts';
 	import Button from './Button.svelte';
+	import GuideMenu from './GuideMenu.svelte';
 
+	let { crumb }: { crumb?: string } = $props();
+
+	const pageNames: Record<string, string> = { '/': 'Home', '/learn': 'Learn' };
 	const theme = getTheme();
+
+	const name = $derived(crumb ?? pageNames[page.route.id ?? '']);
 </script>
 
 <header>
 	<a class="wordmark" href={resolve('/')}>headstart</a>
+	{#if name}
+		<nav class="crumb" aria-label="Breadcrumb"><b>{name}</b></nav>
+	{/if}
+	<span class="spacer"></span>
+	<GuideMenu />
+	<a class="link" href="{resolve('/learn')}/" aria-current={name === 'Learn' ? 'page' : undefined}>
+		Learn
+	</a>
+	<!-- shortcut: no /resources route until the head phase; use resolve('/resources') then. -->
+	<a class="link" href="{resolve('/')}resources/">Resources</a>
 	<Button
 		variant="quiet"
 		icon
@@ -31,7 +48,6 @@
 	header {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
 		gap: var(--space-4);
 		height: var(--size-header);
 		padding: 0 var(--space-4);
@@ -43,6 +59,36 @@
 		font: var(--type-wordmark);
 		letter-spacing: -0.02em;
 		text-decoration: none;
+	}
+
+	.crumb {
+		font: var(--type-ui-strong);
+		min-width: 0;
+	}
+
+	.link {
+		display: inline-flex;
+		align-items: center;
+		height: var(--size-control);
+		padding: 0 var(--space-3);
+		font: var(--type-ui-strong);
+		text-decoration: none;
+		border: 1px solid transparent;
+		border-radius: var(--radius-sm);
+	}
+
+	.link:hover {
+		background: var(--sunk);
+		border-color: var(--rule);
+	}
+
+	.link[aria-current='page'] {
+		text-decoration: underline;
+		text-underline-offset: 6px;
+	}
+
+	.spacer {
+		flex: 1;
 	}
 
 	svg {

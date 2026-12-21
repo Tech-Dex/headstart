@@ -55,14 +55,16 @@
 	}
 
 	.primary,
-	[aria-pressed='true'] {
+	[aria-pressed='true'],
+	[aria-expanded='true'] {
 		background: var(--ink);
 		color: var(--on-ink);
 		border-color: var(--ink);
 	}
 
 	.primary:is(:hover, .is-hover):not(:disabled),
-	[aria-pressed='true']:is(:hover, .is-hover):not(:disabled) {
+	[aria-pressed='true']:is(:hover, .is-hover):not(:disabled),
+	[aria-expanded='true']:is(:hover, .is-hover):not(:disabled) {
 		background: var(--ink);
 		filter: brightness(1.25);
 	}

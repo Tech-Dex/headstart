@@ -74,3 +74,43 @@ test('with no stored choice the theme follows a dark system preference', async (
 	await page.goto('/');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
+
+for (const [path, name] of [
+	['/', 'Home'],
+	['/learn/', 'Learn']
+] as const) {
+	test(`the breadcrumb on ${path} shows the page name`, async ({ page }) => {
+		await page.goto(path);
+		await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(name);
+	});
+}
+
+test('the header links to Learn and Resources and has no Jump or prev/next', async ({ page }) => {
+	await page.goto('/');
+	const header = page.getByRole('banner');
+	await expect(header.getByRole('link', { name: 'Learn' })).toHaveAttribute('href', '/learn/');
+	await expect(header.getByRole('link', { name: 'Resources' })).toHaveAttribute(
+		'href',
+		'/resources/'
+	);
+	await expect(header.getByText(/Jump|◀|▶/)).toHaveCount(0);
+});
+
+test('Guides opens a menu of every Guide by group; Soon Guides are not links', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Guides' }).click();
+	const menu = page.getByRole('navigation', { name: 'Guides' });
+	await expect(menu.getByRole('heading')).toHaveText([
+		'Forms',
+		'Light and colour',
+		'Face',
+		'Body',
+		'Beyond'
+	]);
+	await expect(menu.getByRole('listitem')).toHaveCount(18);
+	await expect(menu.getByText('Soon')).toHaveCount(18);
+	await expect(menu.getByRole('link')).toHaveCount(0);
+
+	await page.keyboard.press('Escape');
+	await expect(menu).toBeHidden();
+});
