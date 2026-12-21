@@ -1,0 +1,23 @@
+import type { Vec3 } from '#lib/guides/lesson.ts';
+
+export const BALL_RADIUS = 1;
+
+export type Field = (p: Vec3) => number;
+
+export const headField: Field = ([x, y, z]) => Math.hypot(x, y, z) - BALL_RADIUS;
+
+export function surfaceDistance(field: Field, from: Vec3, direction: Vec3, far = 10) {
+	const length = Math.hypot(...direction);
+	const at = (t: number): Vec3 => [
+		from[0] + (direction[0] * t) / length,
+		from[1] + (direction[1] * t) / length,
+		from[2] + (direction[2] * t) / length
+	];
+	let [inside, outside] = [0, far];
+	for (let i = 0; i < 50; i++) {
+		const mid = (inside + outside) / 2;
+		if (field(at(mid)) < 0) inside = mid;
+		else outside = mid;
+	}
+	return (inside + outside) / 2;
+}

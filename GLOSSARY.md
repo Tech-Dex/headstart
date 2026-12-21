@@ -56,7 +56,7 @@ The ellipse around the ball through the face point, square to the middle plane. 
 _Avoid_: middle line, equator
 
 **Face point**:
-The one point on the ball where the learner decides the face looks. The centre line and the brow line cross there.
+The one point on the ball where the learner decides the face looks. The centre line and the brow line cross there. It sits at the front of the ball in head space; the learner's pose (yaw, up, roll) turns it. It is not a setting.
 _Avoid_: aim point
 
 **Head axes**:
