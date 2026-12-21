@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { fly } from 'svelte/transition';
 	import Button from '#lib/components/Button.svelte';
 	import { getHeadSettings, LENSES } from '#lib/state/head.svelte.ts';
 	import EyeView from './EyeView.svelte';
@@ -12,7 +14,10 @@
 <svelte:window onkeydown={(event) => event.key === 'Escape' && (open = false)} />
 
 {#if open}
-	<section aria-label="Compare lenses">
+	<section
+		aria-label="Compare lenses"
+		transition:fly={{ y: 16, duration: prefersReducedMotion.current ? 0 : 220 }}
+	>
 		<header>
 			<h2 class="heading">Which lens?</h2>
 			<Button variant="quiet" onclick={() => (open = false)}>Close</Button>

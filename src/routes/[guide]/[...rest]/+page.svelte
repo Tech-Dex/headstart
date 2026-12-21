@@ -37,8 +37,6 @@
 	);
 	const onlyOnChange = $derived(mounted && page.url.searchParams.get('when') === 'change');
 
-	const lensOnly = $derived(mounted && page.url.searchParams.get('reopen') === 'lens');
-
 	const go = (rest: string | undefined) => () =>
 		rest !== undefined &&
 		goto(resolve('/[guide]/[...rest]', { guide: data.guide.id, rest }) + location.search);
@@ -82,7 +80,7 @@
 		{/if}
 		{#if variant === 'A'}<VariantA {onlyOnChange} />{/if}
 		{#if variant === 'C'}<VariantC />{/if}
-		{#if variant === 'D'}<VariantD {lensOnly} />{/if}
+		{#if variant === 'D'}<VariantD />{/if}
 	</div>
 
 	<div class="bar">
@@ -106,7 +104,7 @@
 	</div>
 </main>
 
-{#if variant}<PrototypeSwitcher current={variant} {onlyOnChange} {lensOnly} />{/if}
+{#if variant}<PrototypeSwitcher current={variant} {onlyOnChange} />{/if}
 
 <style>
 	main {
