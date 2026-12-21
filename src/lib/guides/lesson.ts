@@ -63,7 +63,7 @@ export interface ResolvedStep extends StepData, View {
 export interface MiddleRule {
 	plane: string;
 	centre: string;
-	base: readonly string[];
+	allowedBefore: readonly string[];
 }
 
 export interface LessonData {
@@ -119,6 +119,8 @@ export function view(show: ShowMap, form: string, records: Records): View {
 
 export function resolveLesson(data: LessonData, records: Records): ResolvedLesson {
 	const steps = data.steps.map((step) => {
+		if (/\d/.test(step.caption.replace(/\{[\w-]+\}/g, '')))
+			throw new Error(`Step ${step.slug}: caption has a bare number; refer to a number by id`);
 		const numbers: NumberRecord[] = [];
 		const caption = step.caption.replace(/\{([\w-]+)\}/g, (_, id: string) => {
 			const number = records.numbers.find((n) => n.id === id);

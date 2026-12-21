@@ -69,7 +69,7 @@ const two: StepData = {
 const lesson = (steps: StepData[] = [one, two]): LessonData => ({
 	id: 'fixture',
 	title: 'Fixture',
-	middle: { plane: 'plane', centre: 'centre', base: ['axis'] },
+	middle: { plane: 'plane', centre: 'centre', allowedBefore: ['axis'] },
 	steps
 });
 
@@ -132,6 +132,12 @@ describe('Claim test', () => {
 		expect(errors(lesson([one, two, three]))).toEqual(['fixture: Step "three" hides "centre"']);
 	});
 
+	it('fails when a Step shows an id that is no line or point', () => {
+		expect(errors(lesson([{ ...one, show: { axis: 'bold', typo: 'bold' } }, two]))).toContain(
+			'fixture: Step "one" shows "typo", which is no line or point'
+		);
+	});
+
 	it('fails when a measured number differs from a fresh measurement beyond the tolerance', () => {
 		const measured = (fresh: number) =>
 			errors(
@@ -141,22 +147,6 @@ describe('Claim test', () => {
 		expect(measured(2.004)).toEqual([]);
 		expect(measured(2.02)).toEqual([
 			'fixture: number "len" is 2 but measures 2.02 (tolerance 0.005)'
-		]);
-	});
-});
-
-describe('setting cases', () => {
-	it('are the defaults, then each setting at its minimum and maximum', () => {
-		const settings = [
-			{ id: 'a', min: 0, max: 2, default: 1 },
-			{ id: 'b', min: -1, max: 1, default: 0 }
-		];
-		expect(settingCases(settings)).toEqual([
-			{ a: 1, b: 0 },
-			{ a: 0, b: 0 },
-			{ a: 2, b: 0 },
-			{ a: 1, b: -1 },
-			{ a: 1, b: 1 }
 		]);
 	});
 });

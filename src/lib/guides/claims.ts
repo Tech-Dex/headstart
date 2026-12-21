@@ -4,10 +4,13 @@ export function claimErrors(lesson: ResolvedLesson): string[] {
 	const errors: string[] = [];
 	const at = (text: string) => errors.push(`${lesson.id}: ${text}`);
 
+	const ids = new Set([...lesson.lines, ...lesson.points].map((record) => record.id));
 	const slugs = new Set<string>();
 	for (const step of lesson.steps) {
 		if (slugs.has(step.slug)) at(`Step slug "${step.slug}" is not unique`);
 		slugs.add(step.slug);
+		for (const id of Object.keys(step.show))
+			if (!ids.has(id)) at(`Step "${step.slug}" shows "${id}", which is no line or point`);
 		for (const number of step.numbers)
 			if (!(number.ref in step.show))
 				at(
@@ -16,7 +19,7 @@ export function claimErrors(lesson: ResolvedLesson): string[] {
 	}
 
 	if (lesson.middle) {
-		const { plane, centre, base } = lesson.middle;
+		const { plane, centre, allowedBefore } = lesson.middle;
 		let drawn = false;
 		for (const step of lesson.steps) {
 			drawn ||= plane in step.show && centre in step.show;
@@ -25,7 +28,7 @@ export function claimErrors(lesson: ResolvedLesson): string[] {
 					if (!(id in step.show)) at(`Step "${step.slug}" hides "${id}"`);
 			} else {
 				for (const id of Object.keys(step.show))
-					if (![plane, centre, ...base].includes(id))
+					if (![plane, centre, ...allowedBefore].includes(id))
 						at(`Step "${step.slug}" shows "${id}" before the middle plane and centre line`);
 			}
 		}

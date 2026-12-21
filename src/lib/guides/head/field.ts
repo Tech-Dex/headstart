@@ -6,6 +6,7 @@ export type Field = (p: Vec3) => number;
 
 export const headField: Field = ([x, y, z]) => Math.hypot(x, y, z) - BALL_RADIUS;
 
+// shortcut: assumes `from` is inside the form and the ray leaves it once within `far`; upgrade to sphere tracing when the form gets concave.
 export function surfaceDistance(field: Field, from: Vec3, direction: Vec3, far = 10) {
 	const length = Math.hypot(...direction);
 	const at = (t: number): Vec3 => [

@@ -125,7 +125,7 @@ function records(): Records {
 const CONSTRUCTION: LessonData = {
 	id: 'construction',
 	title: 'Construction',
-	middle: { plane: 'middle-plane', centre: 'centre-line', base: ['radius', 'face-point'] },
+	middle: { plane: 'middle-plane', centre: 'centre-line', allowedBefore: ['radius', 'face-point'] },
 	steps: [
 		{
 			slug: 'ball',
@@ -140,7 +140,7 @@ const CONSTRUCTION: LessonData = {
 			slug: 'face-point',
 			title: 'Face point',
 			caption:
-				'Decide where the face looks and mark one point on the ball: the face point (F). The centre line and the brow line will cross there.',
+				'Mark one point on the ball where the face looks: the face point (F). Here it sits at the front of the ball; turn the head to aim it. The centre line and the brow line will cross there.',
 			onPaper: 'Mark one dot on the ball where you want the face to look.',
 			show: { radius: 'faint', 'face-point': 'bold' },
 			form: 'ball'
@@ -149,7 +149,7 @@ const CONSTRUCTION: LessonData = {
 			slug: 'middle-plane',
 			title: 'Middle plane and centre line',
 			caption:
-				'Cut the ball in half through F: the cut is the middle plane, which splits the head into left and right. Where the plane meets the ball is the centre line; it runs down the middle of the face. Draw the front-back axis from the ball centre to F. It lies in the middle plane.',
+				'Cut the ball in half through F and the ball centre: the cut is the middle plane, which splits the head into left and right. Where the plane meets the ball is the centre line; it runs down the middle of the face. Draw the front-back axis from the ball centre to F. It lies in the middle plane.',
 			onPaper:
 				'Draw the centre line round the ball through F, then a straight line from the centre to F.',
 			show: {
