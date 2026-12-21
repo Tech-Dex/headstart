@@ -25,7 +25,8 @@ Post it under `## Comments` in the ticket file. It holds:
 - every step that failed or was skipped, stated plainly with its output;
 - screenshot paths (Playwright's output folder, gitignored, never committed; CI uploads them as an artifact when the branch is pushed);
 - for B, the local `pnpm preview` URL of each changed step, so the user can open the live Stage and rotate it;
-- for C, the caption table.
+- for C, the caption table;
+- Budget: timings and size when the Stage, mesher or 3D bundle changed; any break announced with its cause and put to the user (numbers in [code-design.md](code-design.md#stage-budget)).
 
 ## Acceptance
 
