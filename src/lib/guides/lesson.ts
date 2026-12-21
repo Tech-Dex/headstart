@@ -51,7 +51,7 @@ export interface StepData {
 	caption: string;
 	onPaper: string;
 	show: ShowMap;
-	// shortcut: no Stage reads drawIn or lensNote yet; head tickets 08 and 10 wire them in.
+	// shortcut: no Stage reads lensNote yet; head ticket 10 wires it in.
 	drawIn: readonly string[];
 	lensNote?: string;
 	form: string;
@@ -63,6 +63,9 @@ export interface View {
 	lines: Line[];
 	points: Point[];
 	families: Family[];
+	drawIn: readonly string[];
+	// the form appears from none on this Step, so it fades in with the draw-in
+	fadeIn: boolean;
 }
 
 export interface ResolvedStep extends StepData, View {
@@ -123,11 +126,11 @@ export function view(show: ShowMap, form: string, records: Records): View {
 			family.reference in show ||
 			lines.some((line) => line.kind === 'straight' && line.family === family.id)
 	);
-	return { show, form, lines, points, families };
+	return { show, form, lines, points, families, drawIn: [], fadeIn: false };
 }
 
 export function resolveLesson(data: LessonData, records: Records): ResolvedLesson {
-	const steps = data.steps.map((step) => {
+	const steps = data.steps.map((step, index) => {
 		if (/\d/.test(step.caption.replace(/\{[\w-]+\}/g, '')))
 			throw new Error(`Step ${step.slug}: caption has a bare number; refer to a number by id`);
 		const numbers: NumberRecord[] = [];
@@ -137,7 +140,15 @@ export function resolveLesson(data: LessonData, records: Records): ResolvedLesso
 			numbers.push(number);
 			return formatNumber(number);
 		});
-		return { ...step, ...view(step.show, step.form, records), caption, numbers };
+		const before = data.steps[index - 1]?.form ?? 'none';
+		return {
+			...step,
+			...view(step.show, step.form, records),
+			drawIn: step.drawIn,
+			fadeIn: before === 'none' && step.form !== 'none',
+			caption,
+			numbers
+		};
 	});
 	return { ...records, id: data.id, title: data.title, middle: data.middle, steps };
 }

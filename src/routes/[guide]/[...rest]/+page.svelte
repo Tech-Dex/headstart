@@ -10,6 +10,7 @@
 
 	setHeadSettings(new HeadSettings());
 	let ready = $state(false);
+	let drawing = $state(false);
 
 	const go = (rest: string | undefined) => () =>
 		rest !== undefined && goto(resolve('/[guide]/[...rest]', { guide: data.guide.id, rest }));
@@ -32,8 +33,8 @@
 		{/if}
 	</aside>
 
-	<section class="stage" aria-label="Stage" aria-busy={!ready}>
-		<Stage view={data.step ?? data.free} bind:ready />
+	<section class="stage" aria-label="Stage" aria-busy={!ready || drawing}>
+		<Stage view={data.step ?? data.free} at={data.number} bind:ready bind:drawing />
 	</section>
 
 	{#if data.step}

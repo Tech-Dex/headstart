@@ -1,0 +1,16 @@
+import { describe, expect, it } from 'vitest';
+import { grow } from './grow.ts';
+
+const twoSegments = [0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 3, 0];
+
+describe('grow', () => {
+	it('keeps nothing at the start and every segment at the end', () => {
+		expect(grow(twoSegments, 0)).toEqual([]);
+		expect(grow(twoSegments, 1)).toEqual(twoSegments);
+	});
+
+	it('grows along the length, cutting the segment it reaches', () => {
+		expect(grow(twoSegments, 0.5)).toEqual([0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0]);
+		expect(grow(twoSegments, 0.125)).toEqual([0, 0, 0, 0.5, 0, 0]);
+	});
+});

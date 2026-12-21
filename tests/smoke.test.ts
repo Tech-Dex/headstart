@@ -294,3 +294,39 @@ test('the arrow keys turn the head on a focused Stage', async ({ page }) => {
 	await page.keyboard.press('ArrowRight');
 	expect(await storedPose(page)).not.toBeNull();
 });
+
+async function watchDrawIn(page: Page) {
+	await page.getByRole('region', { name: 'Stage' }).evaluate((stage) => {
+		const seen = window as unknown as { drewIn: boolean };
+		seen.drewIn = false;
+		new MutationObserver(() => {
+			if (stage.getAttribute('aria-busy') === 'true') seen.drewIn = true;
+		}).observe(stage, { attributes: true, attributeFilter: ['aria-busy'] });
+	});
+	return async () => {
+		await expect(page.getByRole('region', { name: 'Stage' })).toHaveAttribute('aria-busy', 'false');
+		return page.evaluate(() => (window as unknown as { drewIn: boolean }).drewIn);
+	};
+}
+
+test('Next and Replay draw the new lines in; Back shows the Step at once', async ({ page }) => {
+	await page.goto(`/head/construction/${STEPS[2]}/`);
+	await stageInk(page);
+
+	let drewIn = await watchDrawIn(page);
+	await page.getByRole('button', { name: 'Back' }).click();
+	await expect(page).toHaveURL(`/head/construction/${STEPS[1]}/`);
+	expect(await drewIn()).toBe(false);
+
+	drewIn = await watchDrawIn(page);
+	await page.getByRole('button', { name: 'Next' }).click();
+	await expect(page).toHaveURL(`/head/construction/${STEPS[2]}/`);
+	expect(await drewIn()).toBe(true);
+
+	drewIn = await watchDrawIn(page);
+	await page
+		.getByRole('toolbar', { name: 'Stage tools' })
+		.getByRole('button', { name: 'Replay' })
+		.click();
+	expect(await drewIn()).toBe(true);
+});

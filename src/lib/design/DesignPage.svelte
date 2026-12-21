@@ -9,6 +9,7 @@
 	import Notice from '#lib/components/Notice.svelte';
 	import PathItem from '#lib/components/PathItem.svelte';
 	import Stage from '#lib/components/Stage.svelte';
+	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import { resolveHead } from '#lib/guides/head/model.ts';
 	import { HeadSettings, setHeadSettings } from '#lib/state/head.svelte.ts';
 	import { GUIDES } from '#lib/guides/index.ts';
@@ -100,6 +101,19 @@
 		<div class="stage-sample"></div>
 		<p class="small muted">Ready: the Free view; drag to turn the head</p>
 		<div class="stage-sample"><Stage view={free} /></div>
+	</div>
+{/snippet}
+
+{#snippet toolbarStates()}
+	<div class="states">
+		{#each [['Default'], ['Replay hover', 'is-hover'], ['Replay focus', 'is-focus']] as [label, forced] (label)}
+			<p class="small muted">{label}</p>
+			<div class="toolbar-sample">
+				<StageToolbar>
+					<Button variant="quiet" class={forced}>Replay</Button>
+				</StageToolbar>
+			</div>
+		{/each}
 	</div>
 {/snippet}
 
@@ -266,6 +280,13 @@
 			</span>
 		</p>
 		{@render themes(stageStates)}
+		<h3 class="heading">StageToolbar</h3>
+		<p class="body muted">
+			Floats at the top right of the Stage on a lesson Step. Replay draws the Step's new lines in
+			again.
+			<span class="readout">raised rule shadow-float radius-md space-1 space-3</span>
+		</p>
+		{@render themes(toolbarStates)}
 	</section>
 
 	<section>
@@ -419,5 +440,13 @@
 		border: 1px solid var(--rule);
 		border-radius: var(--radius-md);
 		overflow: hidden;
+	}
+
+	.toolbar-sample {
+		position: relative;
+		height: 64px;
+		background: var(--canvas-paper);
+		border: 1px solid var(--rule);
+		border-radius: var(--radius-md);
 	}
 </style>

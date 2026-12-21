@@ -1,11 +1,18 @@
 <script lang="ts">
 	// shortcut: head-only (head settings and head scene); split per guide when a second guide gets a Stage.
 	import { onMount } from 'svelte';
+	import Button from '#lib/components/Button.svelte';
+	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import type { View } from '#lib/guides/lesson.ts';
 	import type { Stage3D } from '#lib/guides/head/scene.ts';
 	import { getHeadSettings } from '#lib/state/head.svelte.ts';
 
-	let { view, ready = $bindable(false) }: { view: View; ready?: boolean } = $props();
+	let {
+		view,
+		at,
+		ready = $bindable(false),
+		drawing = $bindable(false)
+	}: { view: View; at?: number; ready?: boolean; drawing?: boolean } = $props();
 
 	const settings = getHeadSettings();
 	const DEGREES_PER_PIXEL = 0.4;
@@ -22,6 +29,7 @@
 	let labels: HTMLDivElement;
 	let stage = $state.raw<Stage3D>();
 	let drag: { x: number; y: number } | undefined;
+	let before: number | undefined;
 
 	onMount(() => {
 		let made: Stage3D | undefined;
@@ -30,7 +38,12 @@
 		import('#lib/guides/head/scene.ts')
 			.then(({ createStage }) => {
 				if (gone) return;
-				stage = made = createStage(canvas, labels, () => (ready = true));
+				stage = made = createStage(
+					canvas,
+					labels,
+					() => (ready = true),
+					(on) => (drawing = on)
+				);
 				stage.resize(frame.clientWidth, frame.clientHeight);
 				resize.observe(frame);
 			})
@@ -43,6 +56,13 @@
 	});
 
 	$effect(() => stage?.draw(view, settings.pose, settings.camera, settings.zoom));
+
+	$effect(() => {
+		if (!stage) return;
+		const forward = at !== undefined && (before === undefined || at > before);
+		before = at;
+		if (forward && view.drawIn.length > 0) stage.play();
+	});
 
 	function key(event: KeyboardEvent) {
 		const turn = KEYS[event.key];
@@ -78,6 +98,11 @@
 		onpointercancel={() => (drag = undefined)}
 	></canvas>
 	<div class="labels" bind:this={labels}></div>
+	{#if at !== undefined}
+		<StageToolbar>
+			<Button variant="quiet" onclick={() => stage?.play()}>Replay</Button>
+		</StageToolbar>
+	{/if}
 </div>
 
 <style>

@@ -18,6 +18,27 @@ describe('setting cases', () => {
 });
 
 describe('resolveLesson', () => {
+	it('fades the form in only on the Step where it first appears from none', () => {
+		const step = (form: string) => ({
+			slug: form,
+			title: '',
+			caption: '',
+			onPaper: '',
+			show: {},
+			drawIn: [],
+			form
+		});
+		const records = { lines: [], points: [], families: [], numbers: [] };
+		const steps = ['none', 'ball', 'ball', 'sliced'].map((form, i) => ({
+			...step(form),
+			slug: `s${i}`
+		}));
+		const lesson = resolveLesson({ id: 'l', title: '', steps }, records);
+		expect(lesson.steps.map((s) => s.fadeIn)).toEqual([false, true, false, false]);
+		const opensWithForm = resolveLesson({ id: 'l', title: '', steps: [step('ball')] }, records);
+		expect(opensWithForm.steps[0]!.fadeIn).toBe(true);
+	});
+
 	it('refuses a caption with a bare number', () => {
 		const step = {
 			slug: 's',

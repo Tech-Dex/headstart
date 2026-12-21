@@ -23,6 +23,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import type { Line, Show, Vec3, View } from '#lib/guides/lesson.ts';
 import { headField, normal } from './field.ts';
+import { grow } from './grow.ts';
 import type { Mesh as Built } from './mesher.ts';
 import {
 	browEnds,
@@ -42,6 +43,8 @@ const PLANE_OPACITY: Record<Show, number> = { bold: 0.25, normal: 0.18, faint: 0
 const HIDDEN = { width: 0.7, opacity: 0.45 };
 const DOT: Record<Show, number> = { bold: 5, normal: 4, faint: 3 };
 const TICK = { half: 0.07, gap: 0.035 };
+const DRAW_MS = 400;
+const FADE_MS = 800;
 
 type Ends = ReturnType<typeof browEnds>;
 type Place = (paper: PaperLines, ends: Ends) => void;
@@ -62,7 +65,12 @@ const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
 export type Stage3D = ReturnType<typeof createStage>;
 
-export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onReady: () => void) {
+export function createStage(
+	canvas: HTMLCanvasElement,
+	labels: HTMLElement,
+	onReady: () => void,
+	onDrawing: (drawing: boolean) => void
+) {
 	const token = (name: string) => getComputedStyle(canvas).getPropertyValue(name).trim();
 	const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
 	renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -103,17 +111,79 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 	};
 
 	let wanted = '';
+	let shown = '';
 	let ready = false;
 	let size = { width: 1, height: 1 };
 	let last: Parameters<typeof draw> | undefined;
+	let drawn: View | undefined;
 	const marks: {
 		el: HTMLElement;
+		revealed: boolean;
 		home: Object3D;
 		inside: boolean;
 		at: Vector3;
 		normal: Vector3;
 	}[] = [];
 	let places: Place[] = [];
+	const reveals = new Map<string, ((t: number) => void)[]>();
+	let playing: { items: ((t: number) => void)[][]; fade: boolean; start?: number } | undefined;
+	let frame = 0;
+
+	function on(id: string, reveal: (t: number) => void) {
+		let at = 1;
+		const list = reveals.get(id) ?? [];
+		reveals.set(id, list);
+		list.push((t) => {
+			if (t === at) return;
+			at = t;
+			reveal(t);
+		});
+	}
+
+	function fade(t: number) {
+		const material = form.material;
+		if (material.transparent !== t < 1) material.needsUpdate = true;
+		material.transparent = t < 1;
+		material.opacity = t;
+	}
+
+	function stop() {
+		cancelAnimationFrame(frame);
+		if (!playing) return;
+		playing = undefined;
+		fade(1);
+		onDrawing(false);
+	}
+
+	function play() {
+		stop();
+		if (!drawn) return;
+		const items = drawn.drawIn.map((id) => reveals.get(id) ?? []);
+		for (const reveal of items.flat()) reveal(0);
+		if (drawn.fadeIn) fade(0);
+		playing = { items, fade: drawn.fadeIn };
+		onDrawing(true);
+		frame = requestAnimationFrame(tick);
+	}
+
+	function tick(now: number) {
+		if (!playing) return;
+		if (shown === wanted) {
+			playing.start ??= now;
+			const elapsed = now - playing.start;
+			const part = (t: number) => Math.min(1, Math.max(0, t));
+			playing.items.forEach((item, i) => {
+				for (const reveal of item) reveal(part(elapsed / DRAW_MS - i));
+			});
+			if (playing.fade) fade(part(elapsed / FADE_MS));
+			if (elapsed >= Math.max(playing.items.length * DRAW_MS, playing.fade ? FADE_MS : 0)) {
+				render();
+				return stop();
+			}
+		}
+		render();
+		frame = requestAnimationFrame(tick);
+	}
 
 	function markReady() {
 		if (ready) return;
@@ -125,6 +195,7 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 	function showForm(name: string) {
 		form.geometry = cache.get(name)!;
 		form.visible = true;
+		shown = name;
 		render();
 		markReady();
 	}
@@ -134,6 +205,7 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 		wanted = name;
 		if (name === 'none') {
 			form.visible = false;
+			shown = name;
 			render();
 			return markReady();
 		}
@@ -145,6 +217,8 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 	}
 
 	function clearLines() {
+		stop();
+		reveals.clear();
 		for (const child of [...lines.children, ...near.children, ...paper.children]) {
 			child.removeFromParent();
 			child.traverse((part) => {
@@ -159,7 +233,13 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 
 	type Pass = 'top' | 'hidden' | 'visible';
 	const RENDER_ORDER: Record<Pass, number> = { hidden: 2, visible: 3, top: 4 };
-	const segments = (positions: number[], color: string, show: Show, pass: Pass = 'top') => {
+	const segments = (
+		id: string,
+		positions: number[],
+		color: string,
+		show: Show,
+		pass: Pass = 'top'
+	) => {
 		const hidden = pass === 'hidden';
 		const material = new LineMaterial({
 			color,
@@ -172,6 +252,10 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 		});
 		const made = new LineSegments2(new LineSegmentsGeometry().setPositions(positions), material);
 		made.renderOrder = RENDER_ORDER[pass];
+		on(id, (t) => {
+			made.visible = t > 0;
+			if (t > 0) made.geometry.setPositions(t < 1 ? grow(positions, t) : positions);
+		});
 		return made;
 	};
 
@@ -183,6 +267,7 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 				paper.add(dot);
 				return dot;
 			});
+			on(line.id, (t) => dots.forEach((dot) => dot.scale.setScalar(t)));
 			places.push((_, ends) =>
 				dots.forEach((dot, i) => {
 					dot.visible = !!ends;
@@ -192,12 +277,12 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 			return;
 		}
 		const ring = line.id === 'circle';
-		const drawn = segments(ring ? UNIT_RING : UNIT_SEGMENT, color, show);
-		paper.add(drawn);
+		const made = segments(line.id, ring ? UNIT_RING : UNIT_SEGMENT, color, show);
+		paper.add(made);
 		places.push(({ circle, upright, level }) => {
-			if (!ring) return onSegment(drawn, line.id === 'cross-upright' ? upright : level);
-			drawn.position.set(circle.centre[0], -circle.centre[1], 0);
-			drawn.scale.setScalar(circle.radius);
+			if (!ring) return onSegment(made, line.id === 'cross-upright' ? upright : level);
+			made.position.set(circle.centre[0], -circle.centre[1], 0);
+			made.scale.setScalar(circle.radius);
 		});
 	}
 
@@ -220,7 +305,6 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 		);
 	}
 
-	// shortcut: every line shows at once; draw a Step's new lines in (docs/design.md, States) with head ticket 08.
 	function setLines(view: View) {
 		clearLines();
 		for (const line of view.lines) {
@@ -231,7 +315,7 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 			}
 			const color = token(line.colour);
 			if (line.facing) {
-				near.add(segments(line.points.flat(), color, show));
+				near.add(segments(line.id, line.points.flat(), color, show));
 				continue;
 			}
 			if (line.kind === 'plane') {
@@ -254,11 +338,12 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 				);
 				plane.renderOrder = 1;
 				lines.add(plane);
+				on(line.id, (t) => (plane.material.opacity = PLANE_OPACITY[show] * t));
 				continue;
 			}
 			const pairs = line.points.slice(1).flatMap((p, i) => [...line.points[i]!, ...p]);
 			for (const pass of ['hidden', 'visible'] as const)
-				lines.add(segments(pairs, color, show, pass));
+				lines.add(segments(line.id, pairs, color, show, pass));
 		}
 		for (const point of view.points) {
 			const show = view.show[point.id]!;
@@ -274,6 +359,7 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 			);
 			dot.position.set(...point.at);
 			dot.renderOrder = inside ? 6 : 3;
+			on(point.id, (t) => dot.scale.setScalar(t));
 			const halved = view.lines.find((line) => line.id === point.middleOf);
 			const home = halved?.facing ? near : lines;
 			home.add(dot);
@@ -303,18 +389,23 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 				dot.add(behind);
 			}
 			if (halved && halved.kind !== 'paper')
-				home.add(segments(halfTicks(halved.points, point.at), token(halved.colour), show));
+				home.add(
+					segments(point.id, halfTicks(halved.points, point.at), token(halved.colour), show)
+				);
 			const el = document.createElement('span');
 			el.textContent = point.label;
 			el.className = show === 'bold' ? 'ui-strong' : 'ui';
 			labels.append(el);
-			marks.push({
+			const mark = {
 				el,
+				revealed: true,
 				home,
 				inside,
 				at: new Vector3(...point.at),
 				normal: new Vector3(...normal(headField, point.at))
-			});
+			};
+			marks.push(mark);
+			on(point.id, (t) => (mark.revealed = t === 1));
 		}
 	}
 
@@ -351,19 +442,18 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 		const ends = browEnds(pose, camera, size, zoom);
 		for (const place of places) place(sheet, ends);
 		renderer.render(paper, flat);
-		for (const { el, home, inside, at, normal } of marks) {
+		for (const { el, revealed, home, inside, at, normal } of marks) {
 			const p = at.clone().applyMatrix4(home.matrixWorld);
 			const n = normal.clone().transformDirection(home.matrixWorld);
 			const toEye =
 				eye instanceof OrthographicCamera ? new Vector3(0, 0, 1) : eye.position.clone().sub(p);
-			el.hidden = !inside && n.dot(toEye) <= 0;
+			el.hidden = !revealed || (!inside && n.dot(toEye) <= 0);
 			p.project(eye);
 			el.style.left = `${((p.x + 1) / 2) * size.width}px`;
 			el.style.top = `${((1 - p.y) / 2) * size.height}px`;
 		}
 	}
 
-	let drawn: View | undefined;
 	function draw(view: View, pose: Pose, camera: Camera, zoom: number) {
 		last = [view, pose, camera, zoom];
 		if (view !== drawn) {
@@ -376,6 +466,7 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 
 	return {
 		draw,
+		play,
 		resize(width: number, height: number) {
 			size = { width: Math.max(1, width), height: Math.max(1, height) };
 			renderer.setSize(size.width, size.height, false);
@@ -385,6 +476,7 @@ export function createStage(canvas: HTMLCanvasElement, labels: HTMLElement, onRe
 			render();
 		},
 		dispose() {
+			cancelAnimationFrame(frame);
 			worker.terminate();
 			clearLines();
 			for (const geometry of cache.values()) geometry.dispose();
