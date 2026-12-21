@@ -14,7 +14,7 @@ Collect the evidence that fits the change:
 
 - **A. Checks.** A full `pnpm check:all` run that passes. Quote its last lines. It covers format, lint, svelte-check, Vitest (with the Claim test), build and the Playwright smoke run. Playwright already fails on console errors, and the Claim test already checks 3D parallels, so neither needs a separate check.
 - **B. Screenshots.** For every lesson step the change touches, the Playwright screenshots at 1280x800 and 390x844. Open and view each one yourself before you write the report. Write one sentence per step on what it shows. A passing test does not prove that the drawing teaches the right thing.
-- **C. Caption table.** One row per caption added or changed: the caption text, the Claim it makes (what the line is parallel to, or the number and its drawn reference), and the screenshot that shows it. No test can check that the caption text matches the line data. Draft it with the `drawing-reviewer` agent after `mattpocock-skills:code-review`, then check each false or unsure row yourself.
+- **C. Caption table.** One row per Claim in each caption added or changed (a caption with no Claim gets one row): the caption text, the Claim it makes (what the line is parallel to, or the number and its drawn reference), and the screenshot that shows it. No test can check that the caption text matches the line data. Draft it with the `drawing-reviewer` agent after `mattpocock-skills:code-review`, then check every row against the screenshots yourself and fix each false Claim.
 
 ## The Done report
 
