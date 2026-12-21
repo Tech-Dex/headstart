@@ -49,6 +49,12 @@ for (const path of ['/head-guide.html', '/no-such-page/', '/head/']) {
 	});
 }
 
+test('/design is not served by the production build', async ({ page }) => {
+	await page.goto('/design/');
+	await expect(page).toHaveURL('/');
+	await expect(page.getByText('headstart design system')).toHaveCount(0);
+});
+
 test('the theme toggle switches the theme and keeps it after a reload', async ({ page }) => {
 	await page.emulateMedia({ colorScheme: 'light' });
 	await page.goto('/');

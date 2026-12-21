@@ -40,7 +40,7 @@
 	}
 
 	.wordmark {
-		font: 700 20px/1 var(--font-sans);
+		font: var(--type-wordmark);
 		letter-spacing: -0.02em;
 		text-decoration: none;
 	}

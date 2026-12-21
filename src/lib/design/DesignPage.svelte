@@ -1,0 +1,233 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
+	import Button from '#lib/components/Button.svelte';
+	import css from '#lib/styles/tokens.css?raw';
+	import { groupTokens } from './tokens.ts';
+
+	const labels: Record<string, string> = {
+		chrome: 'Chrome and state',
+		tint: 'Guide group tints',
+		line: 'Drawing lines',
+		shadow: 'Shadow',
+		type: 'Type ramp',
+		font: 'Font',
+		space: 'Space',
+		radius: 'Radius',
+		size: 'Size'
+	};
+	const order = Object.keys(labels);
+	const groups = groupTokens(css).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+
+	const preview: Record<string, (token: string) => string> = {
+		chrome: (token) => `background: var(--${token})`,
+		tint: (token) => `background: var(--${token})`,
+		line: (token) => `background: var(--${token})`,
+		shadow: (token) => `box-shadow: var(--${token}); background: var(--raised)`,
+		space: (token) => `width: var(--${token}); background: var(--ink); border: 0`,
+		radius: (token) => `border-radius: var(--${token}); border: 2px solid var(--ink)`
+	};
+
+	const value =
+		(token: string): Attachment<HTMLElement> =>
+		(node) => {
+			node.textContent = getComputedStyle(node).getPropertyValue(`--${token}`).trim();
+		};
+</script>
+
+{#snippet themes(content: Snippet)}
+	<div class="themes">
+		{#each ['light', 'dark'] as theme (theme)}
+			<div class="theme" data-theme={theme}>
+				<p class="label muted">{theme === 'light' ? 'Light' : 'Dark'}</p>
+				{@render content()}
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet tokens()}
+	{#each groups as { group, tokens } (group)}
+		<h3 class="heading">{labels[group]}</h3>
+		<ul class={['tokens', group]}>
+			{#each tokens as token (token)}
+				<li>
+					{#if group === 'type' || group === 'font'}
+						<span
+							class="sample"
+							style:font={group === 'type' ? `var(--${token})` : undefined}
+							style:font-family={group === 'font' ? `var(--${token})` : undefined}
+						>
+							The eye line sits halfway down the head. 45°
+						</span>
+					{:else if preview[group]}
+						<i style={preview[group](token)}></i>
+					{/if}
+					<span>
+						<b class="small">{token}</b> <code class="readout muted" {@attach value(token)}></code>
+					</span>
+				</li>
+			{/each}
+		</ul>
+	{/each}
+{/snippet}
+
+{#snippet buttonStates()}
+	<div class="states">
+		<p class="small muted">Default</p>
+		<div class="row">
+			<Button variant="primary">▶ Play the steps</Button>
+			<Button>Save PNG</Button>
+			<Button variant="quiet">Reset view</Button>
+			<Button variant="quiet" icon aria-label="Zoom in">+</Button>
+		</div>
+		<p class="small muted">Hover</p>
+		<div class="row">
+			<Button variant="primary" class="is-hover">▶ Play the steps</Button>
+			<Button class="is-hover">Save PNG</Button>
+			<Button variant="quiet" class="is-hover">Reset view</Button>
+		</div>
+		<p class="small muted">Focus</p>
+		<div class="row">
+			<Button class="is-focus">Save PNG</Button>
+			<Button variant="quiet" icon class="is-focus" aria-label="Zoom in">+</Button>
+		</div>
+		<p class="small muted">Pressed</p>
+		<div class="row">
+			<Button aria-pressed="true">Pan</Button>
+			<Button aria-pressed="false">Pan</Button>
+			<Button variant="quiet" aria-pressed="true">Pan</Button>
+		</div>
+		<p class="small muted">Disabled</p>
+		<div class="row">
+			<Button variant="primary" disabled>Next ▶</Button>
+			<Button disabled>◀ Back</Button>
+			<Button variant="quiet" disabled>Reset view</Button>
+		</div>
+	</div>
+{/snippet}
+
+<main>
+	<p class="small muted">
+		Dev only: <code>/design</code> is served by <code>pnpm dev</code> and absent from the build.
+	</p>
+	<h1 class="display">headstart design system</h1>
+
+	<section>
+		<h2 class="title">Tokens</h2>
+		{@render themes(tokens)}
+	</section>
+
+	<section>
+		<h2 class="title">Controls</h2>
+		<h3 class="heading">Button</h3>
+		<p class="body muted">
+			A verb of one to three words. Primary, plain, quiet; pressed toggles are ink.
+			<span class="readout">
+				ink on-ink raised sunk rule rule-strong focus radius-sm size-control space-1 space-3
+				type-ui-strong
+			</span>
+		</p>
+		{@render themes(buttonStates)}
+	</section>
+</main>
+
+<style>
+	main {
+		max-width: 1400px;
+		margin: 0 auto;
+		padding: var(--space-6) var(--space-5) var(--space-8);
+	}
+
+	section {
+		margin-top: var(--space-7);
+	}
+
+	h2 + h3,
+	h3 + p {
+		margin-top: var(--space-3);
+	}
+
+	h3 + p {
+		margin-bottom: var(--space-3);
+	}
+
+	.muted {
+		color: var(--ink-muted);
+	}
+
+	.themes {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		border: 1px solid var(--rule);
+		border-radius: var(--radius-md);
+		overflow: hidden;
+		margin-top: var(--space-4);
+	}
+
+	.theme {
+		min-width: 0;
+		padding: var(--space-4);
+		background: var(--ground);
+		color: var(--ink);
+	}
+
+	.theme + .theme {
+		border-left: 1px solid var(--rule);
+	}
+
+	.theme > .heading {
+		margin: var(--space-5) 0 var(--space-2);
+	}
+
+	.tokens {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+		gap: var(--space-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.tokens.type,
+	.tokens.font {
+		grid-template-columns: 1fr;
+	}
+
+	.tokens li {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+
+	.tokens.type li,
+	.tokens.font li {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0;
+	}
+
+	.tokens i {
+		flex: none;
+		width: 28px;
+		height: 28px;
+		border: 1px solid var(--rule);
+		border-radius: var(--radius-sm);
+	}
+
+	.tokens.space i {
+		height: 12px;
+		border-radius: 0;
+	}
+
+	.states {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin-bottom: var(--space-2);
+	}
+</style>

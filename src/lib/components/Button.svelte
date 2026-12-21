@@ -6,10 +6,17 @@
 		icon?: boolean;
 	};
 
-	let { variant = 'plain', icon = false, type = 'button', children, ...rest }: Props = $props();
+	let {
+		variant = 'plain',
+		icon = false,
+		type = 'button',
+		class: className,
+		children,
+		...rest
+	}: Props = $props();
 </script>
 
-<button class={[variant, { icon }]} {type} {...rest}>{@render children?.()}</button>
+<button class={[variant, { icon }, className]} {type} {...rest}>{@render children?.()}</button>
 
 <style>
 	button {
@@ -19,7 +26,7 @@
 		gap: var(--space-1);
 		height: var(--size-control);
 		padding: 0 var(--space-3);
-		font: 700 14px/20px var(--font-sans);
+		font: var(--type-ui-strong);
 		color: var(--ink);
 		background: var(--raised);
 		border: 1px solid var(--rule-strong);
@@ -28,7 +35,7 @@
 		white-space: nowrap;
 	}
 
-	button:hover:not(:disabled) {
+	button:is(:hover, .is-hover):not(:disabled) {
 		background: var(--sunk);
 	}
 
@@ -42,7 +49,7 @@
 		border-color: transparent;
 	}
 
-	.quiet:hover:not(:disabled) {
+	.quiet:is(:hover, .is-hover):not(:disabled) {
 		background: var(--sunk);
 		border-color: var(--rule);
 	}
@@ -54,8 +61,8 @@
 		border-color: var(--ink);
 	}
 
-	.primary:hover:not(:disabled),
-	[aria-pressed='true']:hover:not(:disabled) {
+	.primary:is(:hover, .is-hover):not(:disabled),
+	[aria-pressed='true']:is(:hover, .is-hover):not(:disabled) {
 		background: var(--ink);
 		filter: brightness(1.25);
 	}
