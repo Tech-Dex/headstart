@@ -132,3 +132,24 @@ test('Home shows every Guide by group as Soon, with no Guide links', async ({ pa
 	await expect(main.getByRole('list').getByRole('link')).toHaveCount(0);
 	await expect(main.getByRole('note')).toContainText('beginner in drawing, with a lot of AI help');
 });
+
+test('Learn lists every Guide in path order with a heading where the group changes', async ({
+	page
+}) => {
+	await page.goto('/learn/');
+	const path = page.getByRole('main').getByRole('list');
+	await expect(path.getByRole('heading', { level: 2 })).toHaveText([
+		'Forms',
+		'Light and colour',
+		'Face',
+		'Body',
+		'Beyond'
+	]);
+	const items = path.getByRole('heading', { level: 3 });
+	await expect(items).toHaveCount(18);
+	await expect(items.first()).toHaveText('Perspective Soon');
+	await expect(items.nth(7)).toHaveText('Head Soon');
+	await expect(items.last()).toHaveText('Items Soon');
+	await expect(path.getByText('Soon', { exact: true })).toHaveCount(18);
+	await expect(path.getByRole('link')).toHaveCount(0);
+});

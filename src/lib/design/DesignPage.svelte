@@ -7,6 +7,7 @@
 	import GuideList from '#lib/components/GuideList.svelte';
 	import Header from '#lib/components/Header.svelte';
 	import Notice from '#lib/components/Notice.svelte';
+	import PathItem from '#lib/components/PathItem.svelte';
 	import { GUIDES } from '#lib/guides/index.ts';
 	import css from '#lib/styles/tokens.css?raw';
 	import { groupTokens } from './tokens.ts';
@@ -167,6 +168,15 @@
 	</div>
 {/snippet}
 
+{#snippet pathItemStates()}
+	<div class="states">
+		{#each cardStates as { label, guide, ...rest } (label)}
+			<p class="small muted">{label}</p>
+			<PathItem {guide} number={8} {...rest} />
+		{/each}
+	</div>
+{/snippet}
+
 {#snippet noticeStates()}
 	<div class="states">
 		<p class="small muted">Default</p>
@@ -246,6 +256,16 @@
 			</span>
 		</p>
 		{@render themes(guideCardStates)}
+		<h3 class="heading">PathItem</h3>
+		<p class="body muted">
+			One row of the Learn path: its number, title and blurb. Ready: the title is a link. Soon:
+			greyed, a Soon tag, not a link.
+			<span class="readout">
+				rule rule-strong ink ink-muted focus radius-sm radius-pill space-1 space-2 space-3 space-6
+				type-readout type-heading type-ui type-small
+			</span>
+		</p>
+		{@render themes(pathItemStates)}
 		<h3 class="heading">Notice</h3>
 		<p class="body muted">
 			The honest beginner notice on Home. A pencil underline in ink sits under its heading.
