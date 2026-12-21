@@ -45,6 +45,7 @@ const PLANE_OPACITY: Record<Show, number> = { bold: 0.25, normal: 0.18, faint: 0
 const HELPER: Record<Show, Show> = { bold: 'normal', normal: 'faint', faint: 'faint' };
 const HIDDEN = { width: 0.7, opacity: 0.45 };
 const DOT: Record<Show, number> = { bold: 5, normal: 4, faint: 3 };
+const ARROW = { size: 0.07, onMember: 0.96, onReference: 0.4 };
 const TICK = { half: 0.07, gap: 0.035 };
 const DRAW_MS = 400;
 const FADE_MS = 800;
@@ -62,9 +63,10 @@ const ELLIPSE_AXES: Readonly<
 	'centre-major': { axis: [1, 0, 0], which: 'major', tagAt: 0.38 },
 	'centre-minor': { axis: [1, 0, 0], which: 'minor', tagAt: 0.5 }
 };
+const LEFT_ABOVE = 'calc(-100% - var(--space-2)) -100%';
 const AXIS_TAG = {
 	major: { text: 'major (long)', translate: 'var(--space-2) -100%' },
-	minor: { text: 'minor (short)', translate: 'calc(-100% - var(--space-2)) -100%' }
+	minor: { text: 'minor (short)', translate: LEFT_ABOVE }
 };
 const MIN_TAGGED_PX = 8;
 
@@ -151,6 +153,8 @@ export function createStage(
 		inside: boolean;
 		at: Vector3;
 		normal: Vector3;
+		// the label sits on the side the face points to
+		ahead?: boolean;
 	}[] = [];
 	let places: Place[] = [];
 	const tags: HTMLElement[] = [];
@@ -381,6 +385,50 @@ export function createStage(
 		);
 	}
 
+	function addMark(
+		id: string,
+		text: string,
+		className: string,
+		place: Pick<(typeof marks)[number], 'home' | 'inside' | 'at' | 'normal' | 'ahead'>
+	) {
+		const el = document.createElement('span');
+		el.textContent = text;
+		el.className = className;
+		labels.append(el);
+		const mark = { el, revealed: true, ...place };
+		marks.push(mark);
+		addReveal(id, (t) => (mark.revealed = t === 1));
+	}
+
+	function addParallelMarks(member: Line, view: View) {
+		const family = view.families.find(({ id }) => id === member.family);
+		const reference = view.lines.find(({ id }) => id === family?.reference);
+		if (!member.points || !reference?.points) return;
+		const ends = ({ points }: { points: readonly Vec3[] }) =>
+			[new Vector3(...points[0]!), new Vector3(...points.at(-1)!)] as const;
+		const [from, to] = ends({ points: member.points });
+		const [start, end] = ends({ points: reference.points });
+		const unit = end.clone().sub(start).normalize();
+		const across = from.clone().sub(start).cross(unit).setLength(ARROW.size);
+		const arrows = [
+			{ at: from.lerp(to, ARROW.onMember), home: member.facing ? near : lines },
+			{ at: start.lerp(end, ARROW.onReference), home: reference.facing ? near : lines }
+		];
+		for (const { at, home } of arrows) {
+			const tail = at.clone().addScaledVector(unit, -ARROW.size);
+			const sides = [tail.clone().add(across), tail.clone().sub(across)];
+			const strokes = sides.flatMap((side) => [...side.toArray(), ...at.toArray()]);
+			home.add(segments(member.id, strokes, token(member.colour), view.show[member.id]!));
+			addMark(member.id, 'parallel', 'small', {
+				home,
+				inside: true,
+				at,
+				normal: unit,
+				ahead: true
+			});
+		}
+	}
+
 	function setLines(view: View) {
 		clearLines();
 		for (const line of view.lines) {
@@ -389,6 +437,7 @@ export function createStage(
 				addPaper(line, show);
 				continue;
 			}
+			if (line.markParallel) addParallelMarks(line, view);
 			const color = token(line.colour);
 			if (line.facing) {
 				near.add(segments(line.id, line.points.flat(), color, show));
@@ -469,20 +518,12 @@ export function createStage(
 				home.add(
 					segments(point.id, halfTicks(halved.points, point.at), token(halved.colour), show)
 				);
-			const el = document.createElement('span');
-			el.textContent = point.label;
-			el.className = show === 'bold' ? 'ui-strong' : 'ui';
-			labels.append(el);
-			const mark = {
-				el,
-				revealed: true,
+			addMark(point.id, point.label, show === 'bold' ? 'ui-strong' : 'ui', {
 				home,
 				inside,
 				at: new Vector3(...point.at),
 				normal: new Vector3(...normal(headField, point.at))
-			};
-			marks.push(mark);
-			addReveal(point.id, (t) => (mark.revealed = t === 1));
+			});
 		}
 	}
 
@@ -521,12 +562,13 @@ export function createStage(
 		const sheet = paperLines(...seen);
 		for (const place of places) place(sheet, seen);
 		renderer.render(paper, flat);
-		for (const { el, revealed, home, inside, at, normal } of marks) {
+		for (const { el, revealed, home, inside, at, normal, ahead } of marks) {
 			const p = at.clone().applyMatrix4(home.matrixWorld);
 			const n = normal.clone().transformDirection(home.matrixWorld);
 			const toEye =
 				eye instanceof OrthographicCamera ? new Vector3(0, 0, 1) : eye.position.clone().sub(p);
 			el.hidden = !revealed || (!inside && n.dot(toEye) <= 0);
+			if (ahead) el.style.translate = facingSide(pose) === 1 ? LEFT_ABOVE : '';
 			p.project(eye);
 			el.style.left = `${((p.x + 1) / 2) * size.width}px`;
 			el.style.top = `${((1 - p.y) / 2) * size.height}px`;

@@ -113,6 +113,14 @@ describe('head model', () => {
 		expect(chord.kind === 'straight' && chord.family).toBe('front-back');
 	});
 
+	it('marks the chord as parallel to the radius to F', () => {
+		const chord = line('chord');
+		expect(chord.markParallel).toBe(true);
+		const family = lesson.families.find((f) => f.id === chord.family);
+		expect(family?.reference).toBe('radius-to-f');
+		expect(step('ear-to-ear-axis').show).toHaveProperty('radius-to-f');
+	});
+
 	it('finds the ear-to-ear axis through M within 0.5°', () => {
 		expect(degrees(point('chord-middle'), ends(line('ear-to-ear-axis')))).toBeLessThan(0.5);
 	});

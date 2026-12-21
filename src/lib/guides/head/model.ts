@@ -112,6 +112,7 @@ function records(): Records {
 			kind: 'straight',
 			family: 'front-back',
 			facing: true,
+			markParallel: true,
 			points: CHORD,
 			why: 'A straight line inside the brow line, parallel to the radius to F, with both ends on the brow line. Its middle is M.'
 		},

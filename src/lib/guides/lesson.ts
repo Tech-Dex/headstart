@@ -14,6 +14,8 @@ interface LineBase {
 	wrap?: readonly Vec3[];
 	// the Stage mirrors it to the side of the ball facing the learner
 	facing?: true;
+	// the Stage marks it and the Reference line of its family as parallel
+	markParallel?: true;
 }
 
 type SpaceLine = LineBase & { points: readonly Vec3[] };
