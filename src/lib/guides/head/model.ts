@@ -468,25 +468,23 @@ const BROW_MARKS = {
 };
 const PUPIL: Vec3 = [EYE.centre[0], EYE_LEVEL, EYE.centre[2] + EYE.radius];
 // on the corner line, at the two ends of the eyeball
-const INNER_MARK: Vec3 = [EYE.centre[0] - EYE.radius, EYE_LEVEL, EYE.centre[2]];
-const OUTER_MARK_BACK: Vec3 = [EYE.centre[0] + EYE.radius, EYE_LEVEL, EYE.centre[2]];
+const INNER_CORNER: Vec3 = [EYE.centre[0] - EYE.radius, EYE_LEVEL, EYE.centre[2]];
+const OUTER_CORNER: Vec3 = [EYE.centre[0] + EYE.radius, EYE_LEVEL, EYE.centre[2]];
 const LID_PIECES = 32;
 
 // shortcut: the mesher rounds the crease where the nose meets the face and the lids meet the eyeball and would bury a line in it, so the line is lifted; drop the lift when the mesher keeps sharp edges.
 const CREASE_LIFT = 0.015;
 
-// the edge of a lid on a ball round the middle of the eye; seen straight from the front it is the same on each
-function lid(rise: number, ball: number, lift: number): Vec3[] {
+// the edge of a lid on the eyeball, moved this far out from the middle of the ball
+function lid(rise: number, out: number): Vec3[] {
+	const grown = (EYE.radius + out) / EYE.radius;
 	return Array.from({ length: LID_PIECES + 1 }, (_, i): Vec3 => {
 		const u = (2 * i) / LID_PIECES - 1;
 		const [x, y] = [EYE.radius * u, rise * (1 - u ** 2)];
-		const z = Math.sqrt(Math.max(0, ball ** 2 - x ** 2 - y ** 2));
-		return [EYE.centre[0] + x, EYE.centre[1] + y, EYE.centre[2] + z + lift];
+		const z = Math.sqrt(Math.max(0, EYE.radius ** 2 - x ** 2 - y ** 2));
+		return [EYE.centre[0] + grown * x, EYE.centre[1] + grown * y, EYE.centre[2] + grown * z];
 	});
 }
-const LID_BALL = EYE.radius + LID.thick;
-const upperLid = lid(LID.up, LID_BALL, LIFT);
-const [INNER_CORNER, OUTER_CORNER] = [upperLid[0]!, upperLid.at(-1)!];
 
 const RIM_PIECES = 48;
 
@@ -498,14 +496,14 @@ function hollowLines(): Line[] {
 				'in',
 				'Inner side of the hollow',
 				HOLLOW.inner,
-				[0, INNER_MARK[0]],
+				[0, INNER_CORNER[0]],
 				'the middle and the 25% mark'
 			],
 			[
 				'out',
 				'Outer side of the hollow',
 				HOLLOW.outer,
-				[OUTER_MARK_BACK[0], halfWidth(y)],
+				[OUTER_CORNER[0], halfWidth(y)],
 				'the 75% mark and the end'
 			]
 		] as const
@@ -677,7 +675,7 @@ function eyeLines(): Line[] {
 			kind: 'straight',
 			family: 'left-right',
 			parts: 3,
-			points: [mirrored(OUTER_MARK_BACK, -1), OUTER_MARK_BACK],
+			points: [mirrored(OUTER_CORNER, -1), OUTER_CORNER],
 			why: 'One straight line through the head and all four corners of the eyes. Its three equal parts are an eye, the gap between the eyes and an eye.'
 		},
 		{
@@ -725,65 +723,59 @@ function eyeLines(): Line[] {
 			helper: true,
 			why: 'A second ball round the same middle, bigger than the eyeball by one part of the eye heights line. The lids are cut out of it.'
 		},
-		{
-			id: 'lid-thick',
-			label: 'Thickness of the lids',
-			colour: '--line-ink',
-			kind: 'straight',
-			family: 'front-back',
-			facing: true,
-			points: [PUPIL, [PUPIL[0], PUPIL[1], PUPIL[2] + LID.thick]],
-			why: 'From the front of the eyeball to the front of the bigger ball. It is as long as one part of the eye heights line.'
-		},
 		...(
 			[
-				['inner', 'Inner', INNER_MARK, INNER_CORNER],
-				['outer', 'Outer', OUTER_MARK_BACK, OUTER_CORNER]
+				['inner', 'inner', INNER_CORNER, -1],
+				['outer', 'outer', OUTER_CORNER, 1]
 			] as const
-		).map(([name, label, from, to]): Line => ({
-			id: `lid-${name}-forward`,
-			label: `${label} corner, forward`,
+		).map(([name, label, from, way]): Line => ({
+			id: `lid-thick-${name}`,
+			label: `Thickness of the lids, ${label} corner`,
 			colour: '--line-ink',
 			kind: 'straight',
-			family: 'front-back',
+			family: 'left-right',
 			facing: true,
-			helper: true,
-			points: [from, to],
-			why: 'From the mark on the corner line straight forward to the bigger ball, where the two lids meet.'
+			points: [from, [from[0] + way * LID.thick, from[1], from[2]]],
+			why: 'The corner line carried on past the corner, as far as the bigger ball. It is as long as one part of the eye heights line.'
 		})),
-		...onBothSides({
-			id: 'upper-lid',
-			label: 'Upper lid',
-			colour: '--line-eyes',
-			kind: 'curve',
-			points: upperLid,
-			why: 'The front edge of the upper lid, from corner to corner over the bigger ball. It is highest above the pupil, at the second mark of the eye heights line.'
-		}),
-		...onBothSides({
-			id: 'lower-lid',
-			label: 'Lower lid',
-			colour: '--line-eyes',
-			kind: 'curve',
-			points: lid(-LID.down, LID_BALL, LIFT),
-			why: 'The front edge of the lower lid, from corner to corner under the pupil. It is lowest at the fifth mark of the eye heights line.'
-		}),
 		...(
 			[
-				['upper-lid', 'Upper lid', LID.up],
-				['lower-lid', 'Lower lid', -LID.down]
+				[
+					'upper-lid',
+					'Upper lid',
+					LID.up,
+					'highest above the pupil, at the second mark of the eye heights line'
+				],
+				[
+					'lower-lid',
+					'Lower lid',
+					-LID.down,
+					'lowest under the pupil, at the fifth mark of the eye heights line'
+				]
 			] as const
-		).flatMap(([id, label, rise]) =>
-			onBothSides({
-				id: `${id}-back`,
-				label: `${label}, back edge`,
-				colour: '--line-eyes',
-				kind: 'curve',
-				helper: true,
-				points: lid(rise, EYE.radius, CREASE_LIFT),
-				band: lid(rise, LID_BALL, LIFT),
-				why: 'Straight behind the front edge, where the lid touches the eyeball. The strip between the two edges is the thickness of the lid.'
-			})
-		)
+		).flatMap(([id, label, rise, where]) => {
+			const inner = lid(rise, CREASE_LIFT);
+			return [
+				...onBothSides({
+					id,
+					label,
+					colour: '--line-eyes',
+					kind: 'curve',
+					points: inner,
+					why: `The edge of the lid on the eyeball, from corner to corner. It is ${where}.`
+				}),
+				...onBothSides({
+					id: `${id}-front`,
+					label: `${label}, front edge`,
+					colour: '--line-eyes',
+					kind: 'curve',
+					helper: true,
+					points: lid(rise, LID.thick + LIFT),
+					band: inner,
+					why: 'The same curve on the bigger ball, one part of the eye heights line further from the middle of the ball. The strip between the two edges is the thickness of the lid.'
+				})
+			];
+		})
 	];
 }
 
@@ -834,9 +826,9 @@ type FeaturePoint = Pick<Point, 'id' | 'label' | 'name' | 'at' | 'why' | 'labelB
 const EYE_POINTS: readonly FeaturePoint[] = [
 	...(
 		[
-			['inner', 'Inner corner of the eye', INNER_MARK],
+			['inner', 'Inner corner of the eye', INNER_CORNER],
 			['pupil', 'Middle of the eyeball', EYE.centre],
-			['outer', 'Outer corner of the eye', OUTER_MARK_BACK]
+			['outer', 'Outer corner of the eye', OUTER_CORNER]
 		] as const
 	).map(([name, title, at]) => ({
 		id: `${name === 'pupil' ? 'middle' : name}-mark-back`,
@@ -857,8 +849,8 @@ const EYE_POINTS: readonly FeaturePoint[] = [
 		label,
 		name: `${label} corner of the eye`,
 		at,
-		why: 'Straight in front of the mark on the corner line, where the two lids meet.',
-		lines: [`lid-${name}-forward`],
+		why: 'At the mark on the corner line, where the two lids meet.',
+		lines: ['eye-chord', `lid-thick-${name}`],
 		sideLines: ['upper-lid', 'lower-lid']
 	})),
 	{
@@ -867,11 +859,10 @@ const EYE_POINTS: readonly FeaturePoint[] = [
 		name: 'Pupil',
 		at: PUPIL,
 		why: 'The front of the eyeball, halfway between the two corners.',
-		labelBelow: true,
 		lines: ['eye-heights']
 	}
 ];
-const OUTER_MARK = ahead('jaw', [OUTER_MARK_BACK[0], OUTER_MARK_BACK[1], 0]);
+const OUTER_MARK = ahead('jaw', [OUTER_CORNER[0], OUTER_CORNER[1], 0]);
 const BROW_POINTS: readonly FeaturePoint[] = [
 	{
 		id: 'brow-start',
@@ -902,7 +893,7 @@ const BROW_POINTS: readonly FeaturePoint[] = [
 	},
 	{
 		id: 'outer-mark',
-		label: `${(100 * OUTER_MARK_BACK[0]) / SLICE_OUT}%`,
+		label: `${(100 * OUTER_CORNER[0]) / SLICE_OUT}%`,
 		name: 'Outer corner, marked on the face',
 		at: OUTER_MARK,
 		why: 'The outer corner mark of the eye rule, on the face in front of the corner itself.',
@@ -992,7 +983,7 @@ function browLines(): Line[] {
 			facing: true,
 			helper: true,
 			parts: 2,
-			points: [EYE.centre, OUTER_MARK_BACK],
+			points: [EYE.centre, OUTER_CORNER],
 			why: 'From straight behind the pupil to the outer corner, on the corner line. The peak of the brow is above its middle.'
 		},
 		...legs,
@@ -1816,22 +1807,12 @@ const RULE_STEPS = [
 	...ruleSteps('mouth')
 ];
 const EYE_HEIGHTS = ['eye-heights', 'heights-halves', 'heights-quarters', 'heights-eighths'];
-const EYEBALL_STEPS = [
-	'eye-quarters',
-	'eye-drop',
-	'eye-chord',
-	bothSides('inner-mark-back'),
-	bothSides('middle-mark-back'),
-	bothSides('outer-mark-back'),
-	'ball-rule',
-	'ball-parts',
-	'carry-ball',
-	'eyeball'
-];
+const EYE_DOTS = DOTS.filter(({ rule }) => rule === 'eye').map(({ id }) => id);
+const BACK_MARKS = ['inner', 'middle', 'outer'].map((name) => bothSides(`${name}-mark-back`));
+const CORNER_LINE_STEPS = ['eye-quarters', 'eye-drop', 'eye-chord', ...BACK_MARKS];
+const EYEBALL_STEPS = ['ball-rule', 'ball-parts', 'carry-ball', 'eyeball', bothSides('pupil')];
+const HEIGHT_STEPS = ['heights-across', 'heights-forward', ...EYE_HEIGHTS];
 const HOLLOW_STEPS = [
-	'heights-across',
-	'heights-forward',
-	...EYE_HEIGHTS,
 	'hollow-in',
 	'hollow-in-forward',
 	'hollow-out',
@@ -1840,17 +1821,15 @@ const HOLLOW_STEPS = [
 	'hollow-depth'
 ];
 const EYELID_STEPS = [
-	'lid-thick',
-	'lid-ball',
-	'lid-inner-forward',
 	bothSides('inner-corner'),
-	'lid-outer-forward',
 	bothSides('outer-corner'),
-	bothSides('pupil'),
-	EYE_HEIGHTS,
 	bothSides('upper-lid'),
-	bothSides('lower-lid'),
-	[...bothSides('upper-lid'), ...bothSides('lower-lid')].map((id) => `${id}-back`)
+	bothSides('lower-lid')
+];
+const THICKNESS_STEPS = [
+	['lid-thick-inner', 'lid-thick-outer'],
+	'lid-ball',
+	[...bothSides('upper-lid'), ...bothSides('lower-lid')].map((id) => `${id}-front`)
 ];
 const BROW_STEPS = [
 	'brow-rule',
@@ -1905,7 +1884,7 @@ const ruledShown = {
 };
 
 const LID_EDGES = [...bothSides('upper-lid'), ...bothSides('lower-lid')];
-const LIDS = [...LID_EDGES, ...LID_EDGES.map((id) => `${id}-back`), ...bothSides('pupil')];
+const LIDS = [...LID_EDGES, ...LID_EDGES.map((id) => `${id}-front`), ...bothSides('pupil')];
 
 const isEllipseHelper = (id: string) => /-(ends|major|minor)$|^square-line$/.test(id);
 
@@ -2149,21 +2128,39 @@ const CONSTRUCTION: LessonData = {
 			form: 'jaw'
 		},
 		{
-			slug: 'eyeballs',
-			title: 'Eyeballs',
+			slug: 'corner-line',
+			title: 'Corner line',
 			caption:
-				'Each eye is a ball that sits in the head. Find the ball before you draw any part of the eye you can see. How far back is it? As far as three quarters of the radius to F. Split the radius to F into four equal parts. From the third mark go straight down, parallel to the up-down axis, to the height of the eyes. Through that end rule a straight line, parallel to the ear-to-ear axis: the corner line. Now carry the numbers of the eye rule onto it. The thin lines run forward from the marks on the straight half of the eye rule, parallel to the radius to F. Where they cross the corner line, mark the same numbers again: inner corner {eye-inner}, middle of the eye {eye-pupil}, outer corner {eye-outer}. They are still parts of the straight half of the eye rule. The corners of both eyes split the corner line into three equal parts: an eye, a gap as wide as an eye, and an eye. Now the size of the ball. Its middle is the {eye-pupil} mark. Seen straight from the front it reaches the {eye-inner} mark and the {eye-outer} mark, so its radius is the distance between two marks. Turn the head and the marks move closer together on the paper, but a ball does not get smaller. So take its size from the circle, which does not change either. Draw R, a radius of the circle, up through the empty part of the skull and split it into four equal parts. Beside it draw three of those parts as one length and split that into four again. One of these small parts is the radius of the ball, {eyeball-radius}. Carry it to the {eye-pupil} mark; the two green bars are the same length. Put the compass point on the {eye-pupil} mark, open it to the end of the bar and draw the circle. This holds from every side in the flat view; with a lens the Stage hides the ruler. The thin line from the {eye-pupil} mark goes on to the face. The front of the ball is almost exactly where it arrives. Most of the ball is still inside the head; the next Step cuts it free. The Stage draws the ball on the side nearer to you; do the same for the other eye. On paper measure in the flat view. Set Face chords to Straight in the Layers tab to see the two rows of numbers apart.',
+				'The eyes sit deeper than the front of the face. Split the radius to F into four equal parts. From the third mark go straight down, parallel to the up-down axis, to the height of the eyes. Through that end rule the corner line, parallel to the ear-to-ear axis. Now carry the marks of the eye rule onto it. The thin lines run forward from the straight half of the eye rule, parallel to the radius to F. Where they cross the corner line, mark the same numbers: inner corner {eye-inner}, middle of the eye {eye-pupil}, outer corner {eye-outer}. An eye, the gap and the other eye are equally wide.',
 			onPaper:
-				'In the flat view, go three quarters of the way along the radius to F, down to the height of the eyes, and rule the corner line there. Carry the inner corner, the middle and the outer corner onto it from the straight eye rule. For the size, draw a radius of the circle and split it into four. Take three of the parts as one length and split it into four again. Open the compass to one of these small parts, put its point on the middle mark and draw the ball. The opening is the same however far the head is turned. Last, go forward from the middle mark to the face: there is the front of the ball.',
+				'In the flat view, go three quarters of the way to F, then down to the eyes. Rule the corner line there and carry the three marks onto it.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', [
-					...['eye-rule', 'eye-half', 'nose-rule', 'nose-half'],
-					...DOTS.filter(({ rule }) => rule !== 'mouth').flatMap(({ id }) => [
-						`${id}-forward`,
-						...bothSides(id)
-					])
+					'eye-rule',
+					'eye-half',
+					'nose-rule',
+					'nose-half',
+					...bothSides('nose-wing'),
+					...EYE_DOTS.map((id) => `${id}-forward`)
 				]),
+				...shownAs('faint', EYE_DOTS.flatMap(bothSides)),
+				...shownAs('bold', CORNER_LINE_STEPS.flat())
+			},
+			drawIn: CORNER_LINE_STEPS,
+			proportionNote: true,
+			form: 'jaw'
+		},
+		{
+			slug: 'eyeballs',
+			title: 'Eyeballs',
+			caption:
+				'Each eye is a ball. It sits on the corner line, with its middle at the middle mark. When the head turns, the marks move closer together on paper, but the ball stays the same size. So take its size from the circle. Draw a radius of the circle, R, and split it into four equal parts. Beside it draw three of those parts as one length and split that into four again. One small part is the radius of the ball, {eyeball-radius}. The two green bars are the same length. Put the compass on the middle mark, open it to that length and draw the ball. Its front is the pupil. This is exact in the flat view; with a lens the Stage hides the two rulers.',
+			onPaper:
+				'In the flat view, split R into four. Split three of those parts into four again. One small part is the radius of the ball, from every side.',
+			show: {
+				...ruledShown,
+				...shownAs('normal', ['eye-chord', 'eye-pupil-forward', ...bothSides('middle-mark-back')]),
 				...shownAs('bold', EYEBALL_STEPS.flat())
 			},
 			drawIn: EYEBALL_STEPS,
@@ -2171,25 +2168,39 @@ const CONSTRUCTION: LessonData = {
 			form: 'jaw'
 		},
 		{
+			slug: 'eye-heights',
+			title: 'Eye heights line',
+			caption:
+				'This line measures the hollow, the lids and the brows. It touches the front of the ball, parallel to the up-down axis. Find its top first. From the third mark on the radius to F go across, parallel to the ear-to-ear axis, until you are straight above the middle of the ball. Then go forward, parallel to the radius to F, until you are straight above the pupil. Rule the line down through the pupil and as far again below it. Now halve it three times. First the long mark, at the pupil. Then the middle of each half: two middle marks. Then the middle of each quarter: four short marks. That makes eight equal parts. Zoom in to see them.',
+			onPaper:
+				'In the flat view, rule the line from the height of the brow line down through the pupil, and as far again. Halve it, halve the halves, then halve the quarters.',
+			show: {
+				...ruledShown,
+				...shownAs('normal', ['eye-quarters', 'eye-drop', 'eyeball']),
+				...shownAs('faint', bothSides('pupil')),
+				...shownAs('bold', HEIGHT_STEPS.flat())
+			},
+			drawIn: HEIGHT_STEPS,
+			proportionNote: true,
+			form: 'jaw'
+		},
+		{
 			slug: 'eye-hollows',
 			title: 'Eye hollows',
 			caption:
-				'Now cut a hollow round each ball, so that you can see it. The edge of the hollow is an oval on the front of the face, and four marks give it. For the top and the bottom you need a line that touches the front of the ball, parallel to the up-down axis. Find its top first, at the height of the brow line. From the third mark on the radius to F go across, parallel to the ear-to-ear axis, until you are straight above the {eye-pupil} mark. Then go forward, parallel to the radius to F, until you are straight above the front of the ball. From there rule the line down through the front of the ball, and carry it on below by the same length. This is the eye heights line. Now halve it three times. Its middle is the front of the ball: the long mark. Mark the middle of each half: the two middle marks. Then mark the middle of each quarter: the four short marks. That gives eight equal parts. The top of the oval is at the first short mark, the bottom at the end of the line. Zoom in if the marks are too small to see. For the two sides, use the straight half of the eye rule. Mark halfway between the up-down axis and the {eye-inner} mark, and halfway between the {eye-outer} mark and the end of the rule. Carry both marks forward, parallel to the radius to F, to the front of the face. Join the four marks with a soft oval. How deep to cut? From the oval go straight back, parallel to the radius to F, until you are as far back as the corner line. The green line at the inner side shows this depth. The cut is deepest there. Near the outer side the face itself bends back that far, so the cut runs out. The ball fills most of the hollow; the brow bone and the cheek cover its top and its bottom. The Stage draws the marks on the side nearer to you; do the same for the other eye. On paper measure in the flat view.',
+				'Cut a hollow round each ball. Its edge is an oval through four marks. The top is the first short mark on the eye heights line, the bottom is the end of that line. For the sides use the straight half of the eye rule. Mark halfway between the up-down axis and the {eye-inner} mark, and halfway between the {eye-outer} mark and the end. Carry both marks forward, parallel to the radius to F, to the face. Join the four marks with an oval. Then cut straight back, parallel to the radius to F, as far as the corner line: the green line at the inner side shows how deep. Towards the outer side the face bends back, so the cut runs out.',
 			onPaper:
-				'In the flat view, with the head turned a little, go across and forward from the third mark on the radius to F until you are straight above the front of the ball. Rule a line down to the front of the ball and as far again below it. Halve it, halve each half, then halve each quarter: eight equal parts. The oval reaches from the first mark to the end. Mark its two sides on the straight eye rule, halfway from the up-down axis to the inner corner and halfway from the outer corner to the end, and carry them forward to the face. Join the marks with an oval. At the inner side go straight back, parallel to the radius to F, to the corner line: the hollow is that deep.',
+				'In the flat view, mark the top, the bottom and the two sides, then join them with an oval. At the inner side go straight back to the corner line.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', [
-					'eye-quarters',
-					'eye-drop',
-					'eye-pupil-forward',
 					'eye-half',
 					'eye-chord',
-					'eyeball',
-					...bothSides('middle-mark-back'),
+					...EYE_HEIGHTS,
 					...bothSides('eye-inner'),
 					...bothSides('eye-outer')
 				]),
+				...shownAs('faint', ['eyeball', ...bothSides('pupil')]),
 				...shownAs('bold', HOLLOW_STEPS.flat())
 			},
 			drawIn: HOLLOW_STEPS,
@@ -2200,16 +2211,38 @@ const CONSTRUCTION: LessonData = {
 			slug: 'eyelids',
 			title: 'Eyelids',
 			caption:
-				'The lids are skin over the ball, and skin has a thickness. So draw a second ball round the first, with the same middle. It is bigger by one of the eight parts of the eye heights line; the short bar in front of the pupil shows how much. The lids are cut out of this bigger ball. The pupil is at the front of the eyeball, at the long mark. The corners: from the inner corner mark and the outer corner mark on the corner line go straight forward, parallel to the radius to F, to the bigger ball. There the two lids meet. The heights: on the eye heights line the upper lid is highest at the upper middle mark, the second from the top. The lower lid is lowest at the short mark just under the long one, the fifth. Join corner, mark and corner with one curve above the pupil and one below, and bend both round the bigger ball. Now give the lids their depth. From each curve go straight back, parallel to the radius to F, to the eyeball and draw the same curve again, thinner. The strip between the two curves is the thickness of the lid. Seen straight from the front the two curves lie on each other; turn the head to see the strip. The Stage draws the construction on the side nearer to you; do the same for the other eye. On paper measure in the flat view.',
+				'First draw where the lids touch the ball. The corners are the two ends of the ball on the corner line. The heights are on the eye heights line. The upper lid is highest at the upper middle mark. The lower lid is lowest at the short mark just under the pupil. Join corner, height and corner with one curve above the pupil and one below. Bend both round the ball. The curves lie on the ball, so in a turned view they pass a little behind the marks.',
 			onPaper:
-				'In the flat view, with the head turned a little, draw a second circle round the eyeball, bigger by one part of the eye heights line. Go forward from the two corner marks to the bigger ball. Join the corners with a curve through the height of the second mark and one through the height of the fifth. Then draw both curves again, a little further back on the eyeball, and join them at the corners.',
+				'In the flat view, join the two corners with one curve over the pupil and one under it. Bend both round the ball.',
 			show: {
 				...ruledShown,
-				...shownAs('faint', bothSides('hollow-rim')),
-				...shownAs('normal', ['eye-chord', 'eyeball']),
+				...shownAs('normal', ['eye-chord', ...EYE_HEIGHTS]),
+				...shownAs('faint', ['eyeball', ...bothSides('hollow-rim'), ...bothSides('pupil')]),
 				...shownAs('bold', EYELID_STEPS.flat())
 			},
 			drawIn: EYELID_STEPS,
+			proportionNote: true,
+			form: 'eyes'
+		},
+		{
+			slug: 'lid-thickness',
+			title: 'Thickness of the lids',
+			caption:
+				'The lids are as thick as one of the eight parts of the eye heights line. Carry the corner line on past each corner by one part. Draw a bigger ball through these two ends, round the same middle. Then draw both lid curves again on the bigger ball: every point moves one part straight out from the middle of the ball. The strip between the two curves is the thickness of the lid.',
+			onPaper:
+				'In the flat view, draw a second circle, bigger by one part. Draw both curves again, one part further out, and shade the strip between.',
+			show: {
+				...ruledShown,
+				...shownAs('normal', [...LID_EDGES, ...EYE_HEIGHTS]),
+				...shownAs('faint', [
+					'eye-chord',
+					'eyeball',
+					...bothSides('hollow-rim'),
+					...bothSides('pupil')
+				]),
+				...shownAs('bold', THICKNESS_STEPS.flat())
+			},
+			drawIn: THICKNESS_STEPS,
 			proportionNote: true,
 			form: 'lids'
 		},
@@ -2217,9 +2250,9 @@ const CONSTRUCTION: LessonData = {
 			slug: 'brows',
 			title: 'Brows',
 			caption:
-				'The brow follows the bone over the eye. Mark three points, then join them. First the height of its two ends: the first mark on the eye heights line you split. At that height draw the brow rule round the face, from one side of the head to the other. The start: from the inner corner mark on the corner line go straight up, parallel to the up-down axis, to the height of the brow rule, then straight forward, parallel to the radius to F, to the front of the face. The peak: on the corner line, halve the way from behind the pupil to the outer corner. From that middle go up and forward the same way, but up to the height of the brow line. The tail: from the wing of the nose, marked on the nose base rule, draw a straight line past the outer corner mark of the eye rule. Carry it on until it is as high as the brow rule. This line is parallel to nothing; it only gives the end of the brow. Join start, peak and tail with one soft arch. The brow is a ridge on the head, thicker at the start and thinner at the tail. Do the same on the other side. On paper measure in the flat view. Set Face chords to Straight in the Layers tab to see the brow rule as a straight line, parallel to the ear-to-ear axis.',
+				'Draw the brow rule at the first mark on the eye heights line, parallel to the ear-to-ear axis. The start: from the inner corner go straight up to the height of the brow rule, then straight forward to the face. The peak: halve the way from behind the pupil to the outer corner. From there go up to the height of the brow line, then forward. The lines up are parallel to the up-down axis, the lines forward to the radius to F. The tail: rule a line from the wing of the nose past the outer corner mark of the eye rule, until it is as high as the brow rule. This line is parallel to nothing. Join the three marks with one arch. To see the brow rule straight, set Face chords to Straight in the Layers tab.',
 			onPaper:
-				'In the flat view, with the head turned a little, draw the brow rule a quarter of the way from the brow line down to the pupil. Mark the start above and in front of the inner corner. Mark the peak as high as the brow line, above and in front of the middle between the pupil and the outer corner. Mark the tail where the line from the wing of the nose past the outer corner mark is as high as the brow rule. Join the three marks with one arch.',
+				'In the flat view, mark the start, the peak and the tail, then join them with one arch.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', [
@@ -2231,6 +2264,7 @@ const CONSTRUCTION: LessonData = {
 					...bothSides('outer-mark'),
 					...bothSides('wing')
 				]),
+				...shownAs('faint', bothSides('pupil')),
 				...shownAs('bold', BROW_STEPS.flat())
 			},
 			drawIn: BROW_STEPS,
@@ -2241,9 +2275,9 @@ const CONSTRUCTION: LessonData = {
 			slug: 'nose',
 			title: 'Nose',
 			caption:
-				'Build the nose as a simple wedge. Mark its points first. The root is on the line down from F, level with the eyes. The base is on the same line, level with the nose base rule. The wings are the marks you made on the nose base rule, on the front of the face. Now the tip. It is straight in front of the base, a quarter of R, {nose-out}. Take the length from the radius to F: carry the radius down to the nose base. That gives a line from the up-down axis to the base, parallel to the radius to F and as long. Split it into four equal parts and carry it on past the base, one part more: there is the tip. The two bars marked ¼ R are the same length on the head. Now join the points with straight lines: wing to wing, parallel to the ear-to-ear axis, then root to tip for the bridge, root to each wing for the sides, and tip to each wing for the lower edges. The bridge, the sides and the lower edges are parallel to nothing. The underside is flat, level with the nose base. A real nose is rounder; soften the wedge later. On paper measure in the flat view.',
+				'Build the nose as a wedge. The root is on the line down from F, level with the eyes. The base is on the same line, level with the nose base rule. The wings are your marks on that rule. The tip is straight in front of the base, a quarter of R, {nose-out}. To find it, rule a line from the up-down axis to the base, parallel to the radius to F and as long. Split it into four and carry it on by one part: there is the tip. Join wing to wing, parallel to the ear-to-ear axis. Then join root to tip, root to each wing and tip to each wing. These lines are parallel to nothing. The underside is flat. A real nose is rounder; soften the wedge later.',
 			onPaper:
-				'In the flat view, with the head turned a little, mark the root, the base and the two wings. From the up-down axis rule a line to the nose base, parallel to the radius to F, split it into four and go one part further for the tip. Join root, tip and wings with straight lines, then rule a line from wing to wing.',
+				'In the flat view, mark the root, the base, the wings and the tip, then join them with straight lines.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', [

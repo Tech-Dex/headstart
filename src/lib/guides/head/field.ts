@@ -158,15 +158,18 @@ export const LID = { up: -EYE_LEVEL / 2, down: -EYE_LEVEL / 4, thick: -EYE_LEVEL
 // at least the slope of the lid edges, so that the opening stays a distance
 const LID_SLOPE = 1.5;
 
-// the field of the eyes form with lids: a bigger ball round each eyeball, open straight ahead between the lid edges
+// the field of the eyes form with lids: a bigger ball round each eyeball, cut open from its middle outwards between the lid edges
 const lidsField: Field = (p) => {
 	const base = eyesField(p);
 	const x = Math.abs(p[0]) - EYE.centre[0];
 	const y = p[1] - EYE.centre[1];
-	const shell = size(x, y, p[2] - EYE.centre[2]) - EYE.radius - LID.thick;
+	const out = size(x, y, p[2] - EYE.centre[2]);
+	const shell = out - EYE.radius - LID.thick;
 	if (shell >= base) return base;
-	const bend = 1 - (x / EYE.radius) ** 2;
-	const open = Math.min(LID.up * bend - y, y + LID.down * bend) / LID_SLOPE;
+	// the same direction, on the eyeball
+	const onBall = EYE.radius / Math.max(out, EYE.radius / 2);
+	const bend = 1 - ((x * onBall) / EYE.radius) ** 2;
+	const open = Math.min(LID.up * bend - y * onBall, y * onBall + LID.down * bend) / LID_SLOPE;
 	return Math.min(base, Math.max(shell, open));
 };
 

@@ -1,8 +1,8 @@
 # Eyes, brows and nose with a ruler
 
-Used by the head Lesson, Step 14 (`eyeballs`), Step 15 (`eye-hollows`), Step 16 (`eyelids`), Step 17 (`brows`) and Step 18 (`nose`), after the [jaw and face rules](jaw-method.md). Each Step marks points first, then joins them.
+Used by the head Lesson, Step 14 (`corner-line`), 15 (`eyeballs`), 16 (`eye-heights`), 17 (`eye-hollows`), 18 (`eyelids`), 19 (`lid-thickness`), 20 (`brows`) and 21 (`nose`), after the [jaw and face rules](jaw-method.md). Each Step teaches one thing, shows only the marks it needs, and marks points before it joins them.
 
-## Eyeballs
+## Corner line and eyeballs
 
 1. Split the radius to F into four. From the third mark go straight down to the height of the eyes.
 2. Through that end rule the corner line, parallel to the ear-to-ear axis.
@@ -27,10 +27,11 @@ The cut goes straight back from the oval, parallel to the radius to F, as far as
 
 ## Eyelids
 
-1. A second ball round the same middle, bigger by one part of the eye heights line (0.04 R). The lids are cut out of it.
-2. Corners: from the two corner marks on the corner line straight forward to the bigger ball.
-3. Heights: the upper lid peaks at the second mark of the eye heights line, the lower lid at the fifth. Join corner, mark and corner.
-4. Depth: the same curves again, straight behind on the eyeball. The strip between the two is the thickness of the lid. The Stage shades it, because the mesh grid (0.03 R) is nearly as coarse as the lid.
+1. The edge on the eyeball: from the inner to the outer corner mark on the corner line, over the second mark of the eye heights line for the upper lid and under the fifth for the lower lid.
+2. A bigger ball round the same middle, larger by one part of the eye heights line (0.04 R). The corner line carried on by one part past each corner ends on it.
+3. The edge on the bigger ball: every point of the first edge, one part further out from the middle of the ball. So the strip between the two edges is one part wide all the way round, and it shows from the front too.
+
+The Stage shades the strip, because the mesh grid (0.03 R) is nearly as coarse as the lid.
 
 ## Brows
 
@@ -60,7 +61,7 @@ A wedge with a flat underside.
 
 ## Face chords set to Straight
 
-The rules and their percentage dots then move to straight lines inside the head. Steps 17 and 18 build on the front of the face, so they show their own marks there (`wing`, `outer-mark`), which do not move.
+The rules and their percentage dots then move to straight lines inside the head. Steps 20 and 21 build on the front of the face, so they show their own marks there (`wing`, `outer-mark`), which do not move.
 
 ## The form
 

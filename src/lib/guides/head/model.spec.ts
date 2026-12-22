@@ -55,9 +55,12 @@ describe('head model', () => {
 			'jaw-near-side',
 			'jaw-far-side',
 			'face-rules',
+			'corner-line',
 			'eyeballs',
+			'eye-heights',
 			'eye-hollows',
 			'eyelids',
+			'lid-thickness',
 			'brows',
 			'nose'
 		]);
@@ -79,6 +82,9 @@ describe('head model', () => {
 			'jaw',
 			'jaw',
 			'jaw',
+			'jaw',
+			'jaw',
+			'eyes',
 			'eyes',
 			'lids',
 			'brows',
@@ -179,9 +185,12 @@ describe('head model', () => {
 			'jaw-near-side',
 			'jaw-far-side',
 			'face-rules',
+			'corner-line',
 			'eyeballs',
+			'eye-heights',
 			'eye-hollows',
 			'eyelids',
+			'lid-thickness',
 			'brows',
 			'nose'
 		]);
@@ -517,6 +526,7 @@ const close = (a: Vec3, b: Vec3, reach = 1e-6) => Math.hypot(...sub(a, b)) < rea
 const both = (id: string) => [[id, 1] as const, [`far-${id}`, -1] as const];
 
 describe('eyeballs', () => {
+	const corners = step('corner-line');
 	const eyeballs = step('eyeballs');
 
 	it('finds the depth of the eyes from R and rules one straight line through all four corners', () => {
@@ -542,12 +552,13 @@ describe('eyeballs', () => {
 				expect(distanceToPolyline(record.at, line('eye-chord').points!)).toBeLessThan(1e-6);
 				if (side === 1)
 					expect(distanceToPolyline(record.at, line(`${dot}-forward`).points!)).toBeLessThan(1e-6);
-				expect(eyeballs.show[id]).toBe('bold');
-				for (const shown of [dot, `far-${dot}`, `${dot}-forward`, 'eye-half', 'eye-rule'])
-					expect(eyeballs.show[shown]).toBe('normal');
+				expect(corners.show[id]).toBe('bold');
+				for (const shown of [dot, `far-${dot}`]) expect(corners.show[shown]).toBe('faint');
+				for (const shown of [`${dot}-forward`, 'eye-half', 'eye-rule'])
+					expect(corners.show[shown]).toBe('normal');
 			}
 		for (const id of ['nose-rule', 'nose-half', 'nose-wing', 'far-nose-wing'])
-			expect(eyeballs.show[id]).toBe('normal');
+			expect(corners.show[id]).toBe('normal');
 	});
 
 	it('takes the size of the ball from R before it draws the ball', () => {
@@ -570,8 +581,8 @@ describe('eye hollows', () => {
 		expect(across.points![1]![0]).toBe(point('middle-mark-back')[0]);
 		expect(forward.points![0]).toEqual(across.points![1]);
 		expect(forward.points![1]).toEqual(line('eye-heights').points![0]);
-		for (const id of ['eye-quarters', 'eye-drop', 'eye-pupil-forward', 'middle-mark-back'])
-			expect(step('eye-hollows').show).toHaveProperty(id);
+		for (const id of ['eye-quarters', 'eye-drop', 'eyeball', 'pupil'])
+			expect(step('eye-heights').show).toHaveProperty(id);
 	});
 
 	it('has the front of the ball where the 50% line reaches the face, almost exactly', () => {
@@ -583,7 +594,7 @@ describe('eye hollows', () => {
 		const flat = (p: Vec3): Vec3 => [p[0], p[1], 0];
 		const outline = rim.map(flat);
 		const [top, bottom] = line('eye-heights').points!;
-		const order = step('eye-hollows').drawIn.flat();
+		const order = step('eye-heights').drawIn.flat();
 		const halving = ['eye-heights', 'heights-halves', 'heights-quarters', 'heights-eighths'];
 		expect(order.filter((id) => halving.includes(id))).toEqual(halving);
 		expect(halving.slice(1).map((id) => line(id).parts)).toEqual([2, 4, 8]);
@@ -625,14 +636,12 @@ describe('eyelids', () => {
 	const eyes = step('eyelids');
 	const form = fieldOf('eyes');
 
-	it('puts the corners straight in front of the marks on the corner line, on the lids', () => {
-		for (const name of ['inner', 'outer']) {
-			const [from, to] = line(`lid-${name}-forward`).points!;
-			expect(line(`lid-${name}-forward`)).toMatchObject({ family: 'front-back' });
-			expect(close(from!, point(`${name}-mark-back`))).toBe(true);
-			expect(close(to!, point(`${name}-corner`))).toBe(true);
-			expect(Math.abs(fieldOf('lids')(to!))).toBeLessThan(0.01);
-		}
+	it('puts the corners at the marks on the corner line, on the surface', () => {
+		for (const name of ['inner', 'outer'])
+			for (const [id] of both(`${name}-corner`)) {
+				expect(point(id)).toEqual(point(id.replace('corner', 'mark-back')));
+				expect(Math.abs(fieldOf('lids')(point(id)))).toBeLessThan(0.005);
+			}
 	});
 
 	it('puts the pupil at the front of the ball, almost at the pupil dot of the eye rule', () => {
@@ -656,37 +665,46 @@ describe('eyelids', () => {
 				const points = line(id).points!;
 				const peak = points[(points.length - 1) / 2]!;
 				expect(peak[0]).toBeCloseTo(side * 0.375, 6);
-				expect(peak[1]).toBeCloseTo(mark(n), 6);
+				expect(Math.abs(peak[1] - mark(n))).toBeLessThan(0.008);
 			}
 	});
 
-	it('draws each lid edge on the lid and again straight behind it on the ball', () => {
+	it('draws the inner edge on the eyeball and the outer edge one part further from its middle', () => {
+		const middle = point('middle-mark-back');
+		const [top, bottom] = line('eye-heights').points!;
+		const part = (top![1] - bottom![1]) / 8;
+		const out = (p: Vec3, side: number) =>
+			Math.hypot(p[0] - side * middle[0], p[1] - middle[1], p[2] - middle[2]);
 		for (const lid of ['upper-lid', 'lower-lid'])
 			for (const [id, side] of both(lid)) {
-				const front = line(id).points!;
-				const back = line(`${id}-back`).points!;
-				expect(line(id).kind).toBe('curve');
+				const inner = line(id).points!;
+				const outer = line(`${id}-front`).points!;
 				const prefix = side === 1 ? '' : 'far-';
-				expect(close(front[0]!, point(`${prefix}inner-corner`), 0.006)).toBe(true);
-				expect(close(front.at(-1)!, point(`${prefix}outer-corner`), 0.006)).toBe(true);
-				front.forEach((p, i) => {
-					expect(Math.abs(fieldOf('lids')(p))).toBeLessThan(0.006);
-					expect(back[i]!.slice(0, 2)).toEqual(p.slice(0, 2));
-					expect(Math.abs(form(back[i]!))).toBeLessThan(0.016);
+				expect(close(inner[0]!, point(`${prefix}inner-corner`), 0.016)).toBe(true);
+				expect(close(inner.at(-1)!, point(`${prefix}outer-corner`), 0.016)).toBe(true);
+				inner.forEach((p, i) => {
+					expect(Math.abs(form(p))).toBeLessThan(0.016);
+					expect(Math.abs(fieldOf('lids')(outer[i]!))).toBeLessThan(0.006);
+					expect(Math.abs(out(outer[i]!, side) - out(p, side) - part)).toBeLessThan(0.016);
 				});
-				expect(line(`${id}-back`).band).toEqual(front);
+				expect(line(`${id}-front`).band).toEqual(inner);
 			}
 		const order = eyes.drawIn.flat();
-		expect(order.indexOf('eye-heights')).toBeLessThan(order.indexOf('upper-lid'));
+		expect(eyes.show['eye-heights']).toBe('normal');
 		expect(order.indexOf('outer-corner')).toBeLessThan(order.indexOf('upper-lid'));
-		expect(order.indexOf('upper-lid')).toBeLessThan(order.indexOf('upper-lid-back'));
+		expect(step('lid-thickness').show['upper-lid']).toBe('normal');
+		expect(step('lid-thickness').drawIn.flat()).toContain('upper-lid-front');
 	});
 
-	it('makes the lids one part of the eye heights line thick', () => {
-		const [from, to] = line('lid-thick').points!;
+	it('marks the thickness on the corner line, as long as one part of the eye heights line', () => {
 		const [top, bottom] = line('eye-heights').points!;
-		expect(close(from!, point('pupil'))).toBe(true);
-		expect(to![2] - from![2]).toBeCloseTo((top![1] - bottom![1]) / 8, 6);
+		for (const name of ['inner', 'outer']) {
+			const thick = line(`lid-thick-${name}`);
+			const [from, to] = thick.points!;
+			expect(thick).toMatchObject({ family: 'left-right' });
+			expect(close(from!, point(`${name}-corner`))).toBe(true);
+			expect(Math.abs(to![0] - from![0])).toBeCloseTo((top![1] - bottom![1]) / 8, 6);
+		}
 	});
 });
 
@@ -874,9 +892,12 @@ describe('box', () => {
 			'jaw-near-side',
 			'jaw-far-side',
 			'face-rules',
+			'corner-line',
 			'eyeballs',
+			'eye-heights',
 			'eye-hollows',
 			'eyelids',
+			'lid-thickness',
 			'brows',
 			'nose'
 		]);
@@ -887,4 +908,14 @@ describe('box', () => {
 		for (const { show } of [...lesson.steps, resolveHead().free])
 			for (const edge of edges) expect(show).not.toHaveProperty(edge.id);
 	});
+});
+
+describe('caption length', () => {
+	it.each(lesson.steps.slice(13).map((s) => [s.slug, s] as const))(
+		'keeps %s short enough to follow',
+		(_, { caption, onPaper }) => {
+			expect(caption.split(' ').length).toBeLessThanOrEqual(150);
+			expect(onPaper.split(' ').length).toBeLessThanOrEqual(35);
+		}
+	);
 });

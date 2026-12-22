@@ -80,6 +80,7 @@ const DRAW_MS = 400;
 // a carried length is shown on its source, then travels, then is laid down
 const CARRY = { slots: 4, leave: 0.3, land: 0.7, cap: 5, arrow: 8, tag: 20 };
 const BAND = { opacity: 0.55, offset: -8 };
+const TAGGED_BARS: Record<string, number> = { 'carry-h': 4, 'carry-ball': 1 };
 const FADE_MS = 800;
 
 const TAG_AT: Readonly<Record<string, number | 'top'>> = {
@@ -440,7 +441,7 @@ export function createStage(
 		// over the axes they are laid on
 		bars.renderOrder = RENDER_ORDER.top + 1;
 		paper.add(holder);
-		const placeTags = Array.from({ length: line.id === 'carry-h' ? 4 : 2 }, () =>
+		const placeTags = Array.from({ length: TAGGED_BARS[line.id] ?? 2 }, () =>
 			addTag(line.id, line.tag ?? '', '-50% -50%')
 		);
 		let done = 1;
@@ -906,14 +907,15 @@ export function createStage(
 				home.add(
 					segments(point.id, halfTicks(carrier.points, point.at), token(carrier.colour), show)
 				);
-			addMark(point.id, point.label, show === 'bold' ? 'ui-strong' : 'ui', {
-				home,
-				inside,
-				at: new Vector3(...at),
-				normal: new Vector3(...(point.faces ?? normal(field, at))),
-				nearOnly: nearOnly || point.labelNear,
-				translate: point.labelBelow ? CENTRED_BELOW : ''
-			});
+			if (show !== 'faint')
+				addMark(point.id, point.label, show === 'bold' ? 'ui-strong' : 'ui', {
+					home,
+					inside,
+					at: new Vector3(...at),
+					normal: new Vector3(...(point.faces ?? normal(field, at))),
+					nearOnly: nearOnly || point.labelNear,
+					translate: point.labelBelow ? CENTRED_BELOW : ''
+				});
 			if (nearOnly) sided.push({ object: dot, at });
 		}
 	}

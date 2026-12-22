@@ -96,9 +96,11 @@ describe('lids form', () => {
 		for (const side of [1, -1]) {
 			expect(lids([side * 0.375, EYE, 0.9375])).toBeCloseTo(0, 3);
 			expect(lids([side * 0.375, EYE + 0.06, 0.96])).toBeGreaterThan(0);
-			expect(lids([side * 0.375, EYE + 0.1, 0.94])).toBeLessThan(-0.005);
+			expect(lids([side * 0.375, EYE + 0.1, 0.94])).toBeLessThan(-0.003);
 			expect(lids([side * 0.375, EYE - 0.02, 0.96])).toBeGreaterThan(0);
 			expect(lids([side * 0.375, EYE - 0.06, 0.95])).toBeLessThan(-0.005);
+			for (const corner of [0.1875, 0.5625])
+				expect(lids([side * corner, EYE, 0.75])).toBeCloseTo(0, 3);
 		}
 		expect(lids([0, 0, 1])).toBeCloseTo(0, 3);
 	});
