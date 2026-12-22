@@ -107,8 +107,28 @@ describe('highlight of a line', () => {
 		]);
 		expect(major).not.toHaveProperty('family');
 		expect(highlightOf(step('side-slices'), 'slice-major')!.parallelTo).toEqual([
+			'Square line',
+			'R in three parts',
 			'h, in three parts'
 		]);
+	});
+
+	it('lights the family of a carried length, with R, in both Steps', () => {
+		for (const [slug, id, parallelTo] of [
+			['slice-centre', 'carry-r', ['Square line', 'R in three parts', 'Side slice major axis']],
+			[
+				'side-slices',
+				'carry-h',
+				['Square line', 'R in three parts', 'h, in three parts', 'Side slice major axis']
+			]
+		] as const) {
+			const carried = highlightOf(step(slug), id)!;
+			expect(carried).toMatchObject({ parallelTo, carriedAlong: 'Ear-to-ear axis' });
+			expect(carried).not.toHaveProperty('squareTo');
+			expect(carried.lit).toEqual(
+				expect.arrayContaining(['square-line', 'radius-thirds', 'slice-major', 'ear-to-ear-axis'])
+			);
+		}
 	});
 
 	it('lights the lines a carried length links, and the centre line with R', () => {

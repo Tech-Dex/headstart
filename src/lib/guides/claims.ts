@@ -38,9 +38,10 @@ export function claimErrors(lesson: ResolvedLesson): string[] {
 	}
 
 	for (const line of lesson.lines) {
-		if (line.kind !== 'paper' || !line.squareTo) continue;
-		if (lesson.lines.find((l) => l.id === line.squareTo)?.kind !== 'straight')
-			at(`"${line.id}" is square to "${line.squareTo}", which is no straight line`);
+		const square = line.kind === 'paper' && (line.squareTo ?? line.carriedAlong);
+		if (!square) continue;
+		if (lesson.lines.find((l) => l.id === square)?.kind !== 'straight')
+			at(`"${line.id}" is square to "${square}", which is no straight line`);
 	}
 
 	for (const line of lesson.lines) {

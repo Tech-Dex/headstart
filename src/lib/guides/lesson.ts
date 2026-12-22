@@ -37,6 +37,8 @@ export type Line =
 			family?: never;
 			// on the paper it is at a right angle to this straight line at any lens
 			squareTo?: string;
+			// a carried length: its bars off this straight line are at a right angle to it, its dashed line starts parallel to it
+			carriedAlong?: string;
 			// a highlight lights these lines too, because they explain it
 			litWith?: readonly string[];
 	  });

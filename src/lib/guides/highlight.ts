@@ -12,6 +12,7 @@ export interface Highlight {
 	reference?: { label: string; angle: number; itself: boolean; along: Vec3 };
 	// on the paper only
 	squareTo?: string;
+	carriedAlong?: string;
 	madeBy?: readonly string[];
 }
 
@@ -34,18 +35,17 @@ export function highlightOf(view: View, id: string | undefined): Highlight | und
 	const alone = { kind, name, why, lit: [line.id] };
 	if (line.kind === 'paper' && line.litWith)
 		alone.lit.push(...line.litWith.filter((each) => each in view.show));
-	if (line.kind === 'paper' && line.squareTo) {
-		const axis = view.lines.find((each) => each.id === line.squareTo);
-		const ruled = view.lines.filter(
-			(each) => each.kind === 'paper' && each.squareTo === line.squareTo
-		);
+	const square = line.kind === 'paper' ? (line.squareTo ?? line.carriedAlong) : undefined;
+	if (line.kind === 'paper' && square) {
+		const axis = view.lines.find((each) => each.id === square);
+		const ruled = view.lines.filter((each) => each.kind === 'paper' && each.squareTo === square);
 		return {
 			...alone,
 			lit: [
 				...new Set([...alone.lit, ...[...ruled, ...(axis ? [axis] : [])].map((each) => each.id)])
 			],
 			parallelTo: ruled.filter((each) => each.id !== line.id).map((each) => each.label),
-			squareTo: axis?.label
+			[line.squareTo ? 'squareTo' : 'carriedAlong']: axis?.label
 		};
 	}
 	if (line.kind !== 'straight') return alone;
