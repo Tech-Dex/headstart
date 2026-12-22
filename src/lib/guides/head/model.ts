@@ -434,6 +434,11 @@ const LIFT = 0.004;
 
 // inside the jaw; every place on the block is straight out from here
 const JAW_MIDDLE: Vec3 = [0, (LEVELS.nose + LEVELS.chin) / 2, R / 2];
+const between = (a: Vec3, b: Vec3, t: number): Vec3 => [
+	a[0] + t * (b[0] - a[0]),
+	a[1] + t * (b[1] - a[1]),
+	a[2] + t * (b[2] - a[2])
+];
 function jawShapeLines(): Line[] {
 	const [cornerX, cornerY] = JAW.corner;
 	const block: readonly Vec3[] = [
@@ -456,21 +461,44 @@ function jawShapeLines(): Line[] {
 		});
 	});
 	return [
-		{
-			id: 'chin-ball',
-			label: 'Ball of the chin',
+		...onBothSides({
+			id: 'chin-half-parts',
+			label: 'C to the end of the chin, in two',
 			colour: '--line-ink',
-			kind: 'paper',
+			kind: 'straight',
+			family: 'left-right',
+			parts: 2,
+			markSize: 0.6,
 			helper: true,
-			why: 'Its top is as high as the jaw corners, its lowest place is at the chin, and its front touches the line down from F.'
-		},
+			points: [CHIN_POINT, JAW.chinEnd],
+			why: 'Half of the front edge of the chin. The cut starts at its middle mark.'
+		}),
+		...onBothSides({
+			id: 'chin-side-parts',
+			label: 'End of the chin to the jaw corner, in four',
+			colour: '--line-ink',
+			kind: 'straight',
+			parts: 4,
+			markSize: 0.6,
+			helper: true,
+			points: [JAW.chinEnd, JAW.corner],
+			why: 'The straight part of the jaw line. The cut ends at the first mark from the chin.'
+		}),
+		...onBothSides({
+			id: 'chin-cut',
+			label: 'Cut across the corner of the chin',
+			colour: '--line-nose',
+			kind: 'straight',
+			points: [between(CHIN_POINT, JAW.chinEnd, 1 / 2), between(JAW.chinEnd, JAW.corner, 1 / 4)],
+			why: 'A short straight line from mark to mark. It takes the hard corner off, and the round line runs just inside it.'
+		}),
 		...onBothSides({
 			id: 'jaw-curve',
 			label: 'Round jaw line',
 			colour: '--line-jaw',
 			kind: 'curve',
 			points: [block[0]!, ...curve],
-			why: 'From the bottom of the side slice round the jaw corner, along the jaw and round the ball of the chin to the middle.'
+			why: 'From the bottom of the side slice through the jaw corner, along the jaw, just inside the cut and under the middle of the chin.'
 		})
 	];
 }
@@ -1350,6 +1378,9 @@ function mouthLines(): Line[] {
 			kind: 'straight',
 			family: 'up-down',
 			parts: 6,
+			// in front of the lips, so that the first marks can be counted
+			facing: true,
+			markSize: 1.5,
 			helper: true,
 			points: [
 				[0, LEVELS.nose, MOUTH.front[2]],
@@ -2358,7 +2389,9 @@ const EAR_STEPS = [
 const EAR_PARTS = ['ear-ridge', 'ear-ridge-arm', 'ear-root', 'ear-flap'];
 const EAR_INSIDE_STEPS = ['ear-heights', ...EAR_PARTS.map(bothSides)];
 const JAW_BLOCK = [...JAW_SIDES[1]!, 'chin-edge'];
-const JAW_SHAPE_STEPS = ['chin-ball', bothSides('jaw-curve')];
+const JAW_SHAPE_STEPS = ['chin-half-parts', 'chin-side-parts', 'chin-cut', 'jaw-curve'].map(
+	bothSides
+);
 const jawShown = {
 	...axesDrawn,
 	...shownAs('normal', [
@@ -2619,18 +2652,19 @@ const CONSTRUCTION: LessonData = {
 		},
 		{
 			slug: 'chin-shape',
-			title: 'Shape the chin',
+			title: 'Round the chin',
 			caption:
-				'The jaw is still a block, with hard corners and a straight front edge. Now round it. Draw a ball for the chin. It fits between two heights you have: its top is as high as the line from J to J′, and it sits on the level of the chin. Its front touches the line down from F. Now draw the jaw again over the block, with one soft curve on each side. Start at the bottom of the side slice, go round the jaw corner and forward along the jaw. Then turn round the ball to the middle of the chin. The upper part of the jaw stays as it is. Keep the curves and rub out the hard edges and the ball. This is one simple chin, not a rule. Real chins are round, square or pointed, so look at the person you draw.',
+				'The chin has hard corners, like a box. Cut each corner off, then soften the cut. Start at the end of the chin nearer to you. Mark the middle of the way from C to that end. Then go from the same end along the jaw line: split the way to the jaw corner into four equal parts and take the first mark. Join your two marks with a short straight line. The corner is cut off. Do the same at the other end of the chin. Now draw one smooth curve on each side: from the bottom of the side slice through the jaw corner, along the jaw line, just inside the cut and under the middle of the chin. It passes a little above C, because the front edge is round too. Rub out the corners. Cut more for a narrow chin, less for a square one.',
 			onPaper:
-				'Draw a ball between the height of the jaw corners and the chin. Draw a soft curve round each jaw corner and round the ball, then rub out the hard edges.',
+				'In the flat view, mark both places beside each end of the chin and join them with a short straight line. Draw a smooth curve just inside the cuts, then rub out the corners.',
 			show: {
 				...jawShown,
-				...shownAs('normal', ['face-drop', 'chin-point', 'jaw-corners', ...JAW_SIDES[0]!]),
+				...shownAs('normal', ['face-drop', 'chin-point', ...JAW_SIDES[0]!]),
 				...shownAs('faint', JAW_BLOCK),
 				...shownAs('bold', JAW_SHAPE_STEPS.flat())
 			},
 			drawIn: JAW_SHAPE_STEPS,
+			nearOnly: bothSides('chin-side-parts'),
 			proportionNote: true,
 			form: 'jaw-shape'
 		},

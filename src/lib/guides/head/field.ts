@@ -124,7 +124,7 @@ export const MOUTH_LEVEL = LEVELS.nose + (LEVELS.chin - LEVELS.nose) / 3;
 
 // from the height of the jaw corners down to the chin, touching the line down from F
 const CHIN_RADIUS = (corner[1] - LEVELS.chin) / 2;
-export const CHIN_BALL = {
+const CHIN_BALL = {
 	centre: [0, LEVELS.chin + CHIN_RADIUS, BALL_RADIUS - CHIN_RADIUS],
 	radius: CHIN_RADIUS
 } as const satisfies { centre: Vec3; radius: number };

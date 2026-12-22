@@ -22,11 +22,11 @@ A quarter of R each side of C: the first of the four parts of the ear-to-ear axi
 
 ## Round chin
 
-1. Draw a ball for the chin between two heights that are already there: the line from J to J′ and the chin. Its front touches the line down from F.
-2. Draw the jaw again over the block, one soft curve on each side: from the bottom of the side slice round the jaw corner, along the jaw and round the ball to the middle of the chin.
-3. Rub out the hard edges. C, J and J′ stay as marks of the block; the round form passes inside C.
+1. Cut the corner: mark the middle of the way from C to the end of the chin, and the first of four equal parts from that end to the jaw corner. Join the two marks with a short straight line. The other end is the same.
+2. Soften the cut: one curve on each side, from the bottom of the side slice through the jaw corner, along the jaw line, just inside the cut and under the middle of the chin. It passes a little above C, because the front edge is round too.
+3. Rub out the corners.
 
-The size of the ball and how round the corners are is this Guide's choice.
+The user found an earlier version with a ball for the chin hard to follow; a cut needs only two marks and a ruler. Where the marks lie is this Guide's choice.
 
 ## Face rules
 

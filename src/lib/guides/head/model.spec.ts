@@ -452,15 +452,26 @@ describe('jaw and chin', () => {
 });
 
 describe('chin shape', () => {
-	const shape = step('chin-shape');
 	const [block, round] = [fieldOf('jaw'), fieldOf('jaw-shape')];
 
-	it('fits the ball between the height of the jaw corners and the chin, on the line down from F', () => {
-		const { centre, radius } = BALLS['chin-ball']!;
-		expect(centre[1] + radius).toBeCloseTo(line('jaw-corners').points![0]![1], 6);
-		expect(centre[1] - radius).toBeCloseTo(point('chin-point')[1], 6);
-		expect(centre[2] + radius).toBeCloseTo(point('chin-point')[2], 6);
-		for (const id of ['jaw-corners', 'face-drop']) expect(shape.show[id]).toBe('normal');
+	it('cuts each corner of the chin from the middle of its half to a quarter of the jaw line', () => {
+		for (const [id, side] of both('chin-cut')) {
+			const far = side === 1 ? '' : 'far-';
+			const [front, jaw] = [line(`${far}chin-half-parts`), line(`${far}chin-side-parts`)];
+			expect([front.parts, jaw.parts]).toEqual([2, 4]);
+			expect(close(front.points![0]!, point('chin-point'))).toBe(true);
+			expect(front.points![1]).toEqual(jaw.points![0]);
+			expect(jaw.points![1]).toEqual(point(`${far}jaw-corner`));
+			const [from, to] = line(id).points!;
+			expect(close(from!, mix(front.points![0]!, front.points![1]!, 1 / 2))).toBe(true);
+			expect(close(to!, mix(jaw.points![0]!, jaw.points![1]!, 1 / 4))).toBe(true);
+			for (const t of [0.25, 0.5, 0.75]) {
+				const gap = round(mix(from!, to!, t));
+				expect(gap).toBeGreaterThan(0);
+				expect(gap).toBeLessThan(0.05);
+			}
+			expect(Math.abs(round(point(`${far}jaw-corner`)))).toBeLessThan(0.005);
+		}
 	});
 
 	it('takes the hard corners off and keeps the height and the front of the block', () => {
@@ -978,7 +989,7 @@ describe('mouth', () => {
 
 	it('takes the lip heights from the gap between the nose base and the chin in six', () => {
 		const heights = line('lip-heights');
-		expect(heights).toMatchObject({ family: 'up-down', parts: 6 });
+		expect(heights).toMatchObject({ family: 'up-down', parts: 6, facing: true });
 		const [top, bottom] = heights.points!;
 		const mark = (n: number) => top![1] + (n / 6) * (bottom![1] - top![1]);
 		expect(mark(2)).toBeCloseTo(level, 3);
