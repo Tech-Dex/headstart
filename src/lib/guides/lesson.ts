@@ -37,6 +37,8 @@ export type Line =
 			family?: never;
 			// on the paper it is at a right angle to this straight line at any lens
 			squareTo?: string;
+			// a highlight lights these lines too, because they explain it
+			litWith?: readonly string[];
 	  });
 
 export interface Point {

@@ -49,14 +49,16 @@ describe('head model', () => {
 			'brow-line',
 			'ear-to-ear-axis',
 			'centre-line',
+			'slice-centre',
 			'side-slices',
 			'levels'
 		]);
 	});
 
-	it('starts flat: no form at Step 1, the bare ball from Step 2, no sides from Step 8', () => {
+	it('starts flat: no form at Step 1, the bare ball from Step 2, no sides from Step 9', () => {
 		expect(lesson.steps.map((s) => s.form)).toEqual([
 			'none',
+			'ball',
 			'ball',
 			'ball',
 			'ball',
@@ -178,32 +180,39 @@ describe('head model', () => {
 });
 
 describe('side slices', () => {
+	const longAxis = step('slice-centre');
 	const slices = step('side-slices');
 
 	it('puts S and S′ three quarters of the way to E and E′', () => {
 		expect(point('slice-centre')).toEqual([0.75, 0, 0]);
 		expect(point('far-slice-centre')).toEqual([-0.75, 0, 0]);
-		expect(slices.caption).toContain('0.75 R');
+		expect(longAxis.caption).toContain('0.75 R');
 		expect(line('ear-quarters')).toMatchObject({ parts: 4, facing: true });
 	});
 
 	it('gives the size of the slice with R and h each in three parts', () => {
-		expect(slices.caption).toContain('0.66 R');
+		expect(longAxis.caption).toContain('0.66 R');
 		for (const id of ['radius-thirds', 'h'])
 			expect(line(id)).toMatchObject({ kind: 'paper', parts: 3 });
 	});
 
 	it('draws the axes of the ellipse before the ellipse', () => {
-		const order = (id: string) => slices.drawIn.findIndex((item) => [item].flat().includes(id));
+		const drawn = [...longAxis.drawIn, ...slices.drawIn];
+		const order = (id: string) => drawn.findIndex((item) => [item].flat().includes(id));
 		expect(slices.drawIn).toContainEqual(['side-slice', 'far-side-slice']);
-		expect(order('radius-thirds')).toBeLessThan(order('carry-r'));
-		expect(order('carry-r')).toBeLessThan(order('slice-major'));
-		expect(order('h')).toBeLessThan(order('carry-h'));
-		expect(order('carry-h')).toBeLessThan(order('slice-minor'));
-		for (const helper of ['ear-quarters', 'radius-thirds', 'h', 'slice-major', 'slice-minor']) {
-			expect(order(helper)).toBeGreaterThanOrEqual(0);
-			expect(order(helper)).toBeLessThan(order('side-slice'));
-		}
+		const expected = [
+			'ear-quarters',
+			'radius-thirds',
+			'carry-r',
+			'slice-major',
+			'h',
+			'carry-h',
+			'slice-minor',
+			'side-slice'
+		];
+		expect(expected.map(order)).toEqual(expected.map(order).toSorted((a, b) => a - b));
+		expect(order('ear-quarters')).toBe(0);
+		expect(slices.show).toHaveProperty('slice-major');
 	});
 
 	it('draws both slices on the ball, with their straight axes from edge to edge', () => {
@@ -338,6 +347,7 @@ describe('box', () => {
 		const { free, records } = resolveHead();
 		expect(lesson.steps.filter((s) => boxReady(s, records)).map((s) => s.slug)).toEqual([
 			'centre-line',
+			'slice-centre',
 			'side-slices',
 			'levels'
 		]);

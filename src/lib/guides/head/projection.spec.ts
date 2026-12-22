@@ -6,6 +6,7 @@ import {
 	facesEye,
 	facingSide,
 	paperLines,
+	carryBars,
 	paperPath,
 	placed,
 	project,
@@ -558,6 +559,25 @@ describe('lengths carried to the side slice', () => {
 				expect(apart(path[0]!, from[1])).toBeCloseTo((1 / 3) * apart(...from), 6);
 				const miss = Math.min(...axis.map((end) => apart(end, path.at(-1)!)));
 				expect(miss / sheet.circle.radius).toBeLessThan(0.006);
+			}
+		}
+	});
+
+	it('mark the same length on every line they link', () => {
+		for (const pose of poses) {
+			const sheet = paperLines(pose, flat, size, 1);
+			const s = project([0.75 * facingSide(pose), 0, 0], pose, flat, size, 1);
+			for (const [id, from, count] of [
+				['carry-r', sheet.thirds!, 2],
+				['carry-h', sheet.h!, 3]
+			] as const) {
+				const [source, ...copies] = carryBars(id, sheet)!;
+				expect(copies).toHaveLength(count - 1);
+				expect(apart(source![0], from[0])).toBeCloseTo(0, 6);
+				for (const copy of copies) {
+					expect(apart(copy[0], s)).toBeCloseTo(0, 6);
+					expect(apart(...copy)).toBeCloseTo((2 / 3) * apart(...from), 6);
+				}
 			}
 		}
 	});

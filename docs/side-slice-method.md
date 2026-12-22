@@ -1,6 +1,6 @@
 # Side slices and levels with a ruler
 
-Used by the head Lesson, Step 8 (`side-slices`) and Step 9 (`levels`), after the [square-line method](centre-line-method.md).
+Used by the head Lesson, Step 8 (`slice-centre`, points 1 to 3), Step 9 (`side-slices`, points 4 and 5) and Step 10 (`levels`), after the [square-line method](centre-line-method.md).
 
 ## Side slice
 
@@ -10,7 +10,7 @@ Used by the head Lesson, Step 8 (`side-slices`) and Step 9 (`levels`), after the
 4. From the ear point rule h, at a right angle on paper to the ear-to-ear axis, up to the circle. Split it into three equal parts.
 5. From the second mark on h go across to the major axis, then swing that length round S onto the ear-to-ear axis. The minor axis ends there, and is as long the other way.
 
-R, h and the major axis are parallel on the paper, because all three are at a right angle to the drawn ear-to-ear axis (`squareTo` in the lesson data). This holds at any lens. Carrying the lengths across is only right in the flat view, so the Stage draws those two lines only there. They end within 0.006 R of the true ends.
+R, h and the major axis are parallel on the paper, because all three are at a right angle to the drawn ear-to-ear axis (`squareTo` in the lesson data). This holds at any lens. Carrying the lengths across is only right in the flat view, so the Stage draws those two lines only there. They end within 0.006 R of the true ends. Bold bars marked ⅔ R and ⅔ h show the same length on its source and on every line it is brought to. R is the upper half of the square line, so in the flat view it is half of the centre line's major axis.
 
 Why it is true: a flat cut 3/4 R from the middle leaves a circle of radius √(1 − 9/16) R = 0.661 R, close to 2/3 R. Seen flat, its major axis keeps that length. Its minor axis is shortened by the depth of the ear-to-ear axis, and h is R shortened by the same amount.
 

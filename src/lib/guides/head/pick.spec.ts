@@ -117,7 +117,9 @@ it('finds h and the radius in three parts on the paper', () => {
 	const along = ([a, b]: NonNullable<typeof h>, t: number) =>
 		[a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])] as const;
 	expect(pick(along(h!, 0.5), step('side-slices'), pose, flat, size, 1)).toBe('h');
-	expect(pick(along(thirds!, 0.8), step('side-slices'), pose, flat, size, 1)).toBe('radius-thirds');
+	expect(pick(along(thirds!, 0.8), step('slice-centre'), pose, flat, size, 1)).toBe(
+		'radius-thirds'
+	);
 });
 
 it('finds an end dot over the circle and the curve that cross there', () => {

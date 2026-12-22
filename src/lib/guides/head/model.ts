@@ -429,7 +429,8 @@ function records(): Records {
 			squareTo: 'ear-to-ear-axis',
 			parts: 3,
 			tag: 'R',
-			why: 'The upper half of the square line, from the middle of the circle to its edge, in three equal parts. In the flat view the major axis of the side slice is about two of them each way from the slice centre.'
+			litWith: ['centre-line', 'middle-plane'],
+			why: 'The upper half of the square line, in three equal parts. In the flat view this is half of the major axis that gave you the centre line and the middle plane. The major axis of the side slice is then about two of these parts each way from the slice centre.'
 		},
 		{
 			id: 'h',
@@ -446,14 +447,18 @@ function records(): Records {
 			label: 'Two parts of R, carried across',
 			colour: '--line-ink',
 			kind: 'paper',
-			why: 'From the second mark from the middle on R, parallel on the paper to the ear-to-ear axis. It stops where it meets the major axis of the side slice: there the major axis ends. Flat view only.'
+			tag: '⅔ R',
+			litWith: ['radius-thirds', 'slice-major'],
+			why: 'The two bars are the same length: two parts of R, copied to the slice centre. The dashed line, parallel on the paper to the ear-to-ear axis, carries the length across. Where it stops, the major axis of the side slice ends. Flat view only.'
 		},
 		{
 			id: 'carry-h',
 			label: 'Two parts of h, carried across',
 			colour: '--line-ink',
 			kind: 'paper',
-			why: 'From the second mark from the ear point on h, parallel on the paper to the ear-to-ear axis, to the major axis. Then an arc round the slice centre brings the same length down to the ear-to-ear axis: there the minor axis of the side slice ends. Flat view only.'
+			tag: '⅔ h',
+			litWith: ['h', 'slice-major', 'slice-minor'],
+			why: 'The three bars are the same length: two parts of h. The dashed line carries it across to the major axis. The arc is a compass swing round the slice centre, which lays the same length on the ear-to-ear axis. Where it stops, the minor axis of the side slice ends. Flat view only.'
 		},
 		{
 			id: 'slice-major',
@@ -651,17 +656,8 @@ const SLICE_OUTLINES = [
 	['slice-up-down', 'far-slice-up-down'],
 	['slice-front-back', 'far-slice-front-back']
 ];
-const SLICE_STEPS = [
-	'ear-quarters',
-	SLICE_CENTRES,
-	'radius-thirds',
-	'carry-r',
-	'slice-major',
-	'h',
-	'carry-h',
-	'slice-minor',
-	...SLICE_OUTLINES
-];
+const LONG_AXIS_STEPS = ['ear-quarters', SLICE_CENTRES, 'radius-thirds', 'carry-r', 'slice-major'];
+const SLICE_STEPS = ['h', 'carry-h', 'slice-minor', ...SLICE_OUTLINES];
 const LEVEL_STEPS = [
 	'up-down-drop',
 	...RINGS.flatMap(({ name, id }) => [[`${name}-major`, `${name}-minor`], id]),
@@ -824,13 +820,28 @@ const CONSTRUCTION: LessonData = {
 			form: 'ball'
 		},
 		{
+			slug: 'slice-centre',
+			title: 'Slice centre and long axis',
+			caption:
+				'The sides of the head are flatter than the ball, so you will cut a flat side off each side. First find where. Split the ear-to-ear axis, from the middle to the ear point nearer to you, into four equal parts. The third mark, {slice-out} out, is the slice centre: S on the side of E, S′ on the side of E′. Mark the other one just as far out. The cut will leave a circle, seen as an ellipse. Find its major axis (the long one) in the flat view; a lens moves it, and the Stage then hides the line that goes across. R is the upper half of the square line, the major axis that gave you the centre line and the middle plane. Split R into three equal parts. Through the slice centre rule a line parallel to R, so at a right angle on the paper to the ear-to-ear axis. From the second mark from the middle on R go across, parallel to the ear-to-ear axis: where you meet the new line, the major axis ends, {slice-radius} from the slice centre, about two parts of R. Make it as long the other way. The bars marked ⅔ R are the same length.',
+			onPaper:
+				'In the flat view, mark the slice centre three quarters of the way to the ear point. Rule a line through it, parallel to the square line. Carry two thirds of R across to it and mark that length each way. In a level side view the ear-to-ear axis is only a dot: turn the head a little first.',
+			show: { ...axesDrawn, 'square-line': 'normal', ...shownAs('bold', LONG_AXIS_STEPS.flat()) },
+			drawIn: LONG_AXIS_STEPS,
+			form: 'ball'
+		},
+		{
 			slug: 'side-slices',
 			title: 'Side slices',
 			caption:
-				'Cut a flat side off each side of the ball. Split the ear-to-ear axis, from the middle to the ear point nearer to you, into four equal parts. The third mark, {slice-out} out, is the slice centre: S on the side of E, S′ on the side of E′. Mark the other one just as far out. The cut leaves a circle, seen as an ellipse. Find its two axes in the flat view; a lens moves and stretches them, and the Stage then hides the two lines that go across. Rule three lines, all at a right angle on the paper to the ear-to-ear axis, so parallel to each other: R, the upper half of the square line; the major axis (the long one), through the slice centre; and h, from the ear point up to the circle. Split R and h into three equal parts. From the second mark from the middle on R go across, parallel to the ear-to-ear axis, to the major axis: it ends there, {slice-radius} from the slice centre, about two parts of R. Make it as long the other way. From the second mark from the ear point on h go across to the major axis too, then swing that length round the slice centre onto the ear-to-ear axis: the minor axis (the short one) ends there, about two parts of h each way. Draw the ellipse round both axes. In the flat view the other slice is the same ellipse, drawn round the other slice centre. Last, draw two straight lines through each slice centre, one parallel to the up-down axis and one parallel to the radius to F.',
+				'Now find the minor axis (the short one), again in the flat view. It lies on the ear-to-ear axis. Rule h: from the ear point nearer to you up to the circle, parallel to the major axis. Split h into three equal parts. From the second mark from the ear point go across, parallel to the ear-to-ear axis, to the major axis. Put a compass point on the slice centre and swing that length onto the ear-to-ear axis: the minor axis ends there, about two parts of h each way. The bars marked ⅔ h are the same length; with a lens the Stage hides them. Draw the ellipse round both axes: it is the edge of the flat side. In the flat view the other slice is the same ellipse, drawn round the other slice centre. Last, draw two straight lines through each slice centre, one parallel to the up-down axis and one parallel to the radius to F.',
 			onPaper:
-				'In the flat view, mark the slice centre three quarters of the way to the ear point, rule R, h and the long axis square to the ear-to-ear axis, carry two thirds of R and of h across to the long axis, swing the h length onto the ear-to-ear axis, mark both lengths each way, then draw the ellipse. In a level side view the ear-to-ear axis is only a dot: turn the head a little first.',
-			show: { ...axesDrawn, 'square-line': 'normal', ...shownAs('bold', SLICE_STEPS.flat()) },
+				'In the flat view, rule h from the ear point to the circle, parallel to the long axis. Carry two thirds of h across to the long axis, swing it onto the ear-to-ear axis and mark it each way. Draw the ellipse round both axes.',
+			show: {
+				...axesDrawn,
+				...shownAs('normal', [...SLICE_CENTRES, 'slice-major']),
+				...shownAs('bold', SLICE_STEPS.flat())
+			},
 			drawIn: SLICE_STEPS,
 			form: 'sliced'
 		},

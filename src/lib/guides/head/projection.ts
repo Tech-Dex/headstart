@@ -27,6 +27,7 @@ export type PaperLines = {
 	// two thirds of R and of h brought to the ends of the slice's axes, in the flat view only
 	carryR?: readonly ScreenPoint[];
 	carryH?: readonly ScreenPoint[];
+	slice?: ScreenPoint;
 };
 
 export type EllipseAxes = Record<'major' | 'minor', readonly [ScreenPoint, ScreenPoint]>;
@@ -136,6 +137,7 @@ function carry(centre: ScreenPoint, ear: ScreenPoint, topOfR: ScreenPoint, topOf
 		];
 	});
 	return {
+		slice,
 		carryR: [between(centre, topOfR, 2 / 3), over(centre, topOfR)],
 		carryH: [between(ear, topOfH, 2 / 3), ...arc]
 	};
@@ -188,6 +190,24 @@ export const paperPath = (id: string, sheet: PaperLines): readonly ScreenPoint[]
 		'carry-r': sheet.carryR,
 		'carry-h': sheet.carryH
 	})[id];
+
+// the carried length, marked on its source and on each line it is brought to
+export function carryBars(
+	id: string,
+	{ thirds, h, slice, carryR, carryH }: PaperLines
+): (readonly [ScreenPoint, ScreenPoint])[] | undefined {
+	if (!thirds || !h || !slice || !carryR || !carryH) return undefined;
+	return id === 'carry-r'
+		? [
+				[thirds[0], carryR[0]!],
+				[slice, carryR[1]!]
+			]
+		: [
+				[h[0], carryH[0]!],
+				[slice, carryH[1]!],
+				[slice, carryH.at(-1)!]
+			];
+}
 
 export function endDots(
 	axis: Vec3,

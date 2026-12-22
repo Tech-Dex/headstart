@@ -32,6 +32,8 @@ export function highlightOf(view: View, id: string | undefined): Highlight | und
 	if (!line) return undefined;
 	const { kind, label: name, why } = line;
 	const alone = { kind, name, why, lit: [line.id] };
+	if (line.kind === 'paper' && line.litWith)
+		alone.lit.push(...line.litWith.filter((each) => each in view.show));
 	if (line.kind === 'paper' && line.squareTo) {
 		const axis = view.lines.find((each) => each.id === line.squareTo);
 		const ruled = view.lines.filter(
@@ -39,7 +41,9 @@ export function highlightOf(view: View, id: string | undefined): Highlight | und
 		);
 		return {
 			...alone,
-			lit: [...ruled, ...(axis ? [axis] : [])].map((each) => each.id),
+			lit: [
+				...new Set([...alone.lit, ...[...ruled, ...(axis ? [axis] : [])].map((each) => each.id)])
+			],
 			parallelTo: ruled.filter((each) => each.id !== line.id).map((each) => each.label),
 			squareTo: axis?.label
 		};

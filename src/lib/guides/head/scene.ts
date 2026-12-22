@@ -35,6 +35,7 @@ import { fieldOf, normal } from './field.ts';
 import { grow } from './grow.ts';
 import type { Mesh as Built } from './mesher.ts';
 import {
+	carryBars,
 	ELLIPSE_AXES,
 	END_DOTS,
 	ellipseAxes,
@@ -72,6 +73,8 @@ const TICK = { half: 0.07, gap: 0.035 };
 const LEVEL_TICK = [-0.04, 0.09];
 const PAPER_TICK = 0.08;
 const DRAW_MS = 400;
+// a carried length is shown on its source, then travels, then is laid down
+const CARRY = { slots: 4, leave: 0.3, land: 0.7, cap: 5, arrow: 8, tag: 20 };
 const FADE_MS = 800;
 
 const TAG_AT: Readonly<Record<string, number | 'top'>> = {
@@ -79,7 +82,7 @@ const TAG_AT: Readonly<Record<string, number | 'top'>> = {
 	'brow-minor': 'top',
 	'centre-major': 0.38,
 	'centre-minor': 0.5,
-	'slice-major': 0.15,
+	'slice-major': 0.85,
 	'slice-minor': 1,
 	'hairline-major': 0.2,
 	'hairline-minor': 'top',
@@ -89,10 +92,12 @@ const TAG_AT: Readonly<Record<string, number | 'top'>> = {
 	'chin-minor': 'top'
 };
 const LEFT_ABOVE = 'calc(-100% - var(--space-2)) -100%';
+const RIGHT_ABOVE = 'var(--space-2) -100%';
 const AXIS_TAG = {
-	major: { text: 'major (long)', translate: 'var(--space-2) -100%' },
+	major: { text: 'major (long)', translate: RIGHT_ABOVE },
 	minor: { text: 'minor (short)', translate: LEFT_ABOVE }
 };
+const isCarry = (id: string) => id.startsWith('carry-');
 const MIN_TAGGED_PX = 8;
 
 type Weight = 'lit' | 'dim' | undefined;
@@ -231,7 +236,14 @@ export function createStage(
 	vanishingTag.hidden = true;
 	labels.append(vanishingTag);
 	const reveals = new Map<string, ((t: number) => void)[]>();
-	let playing: { items: ((t: number) => void)[][]; fade: boolean; start?: number } | undefined;
+	let playing:
+		| {
+				items: { reveals: ((t: number) => void)[]; from: number; slots: number }[];
+				slots: number;
+				fade: boolean;
+				start?: number;
+		  }
+		| undefined;
 	let frame = 0;
 
 	function addReveal(id: string, reveal: (t: number) => void) {
@@ -278,10 +290,16 @@ export function createStage(
 	function play() {
 		stop();
 		if (!drawn) return;
-		const items = drawn.drawIn.map((item) => [item].flat().flatMap((id) => reveals.get(id) ?? []));
-		for (const reveal of items.flat()) reveal(0);
+		let total = 0;
+		const items = drawn.drawIn.map((item) => {
+			const ids = [item].flat();
+			const slots = ids.some(isCarry) ? CARRY.slots : 1;
+			total += slots;
+			return { reveals: ids.flatMap((id) => reveals.get(id) ?? []), from: total - slots, slots };
+		});
+		for (const reveal of items.flatMap((item) => item.reveals)) reveal(0);
 		if (drawn.fadeIn) fade(0);
-		playing = { items, fade: drawn.fadeIn };
+		playing = { items, slots: total, fade: drawn.fadeIn };
 		onDrawing(true);
 		frame = requestAnimationFrame(tick);
 	}
@@ -292,11 +310,11 @@ export function createStage(
 			playing.start ??= now;
 			const elapsed = now - playing.start;
 			const clamp = (t: number) => Math.min(1, Math.max(0, t));
-			playing.items.forEach((item, i) => {
-				for (const reveal of item) reveal(clamp(elapsed / DRAW_MS - i));
-			});
+			for (const item of playing.items)
+				for (const reveal of item.reveals)
+					reveal(clamp((elapsed / DRAW_MS - item.from) / item.slots));
 			if (playing.fade) fade(clamp(elapsed / FADE_MS));
-			if (elapsed >= Math.max(playing.items.length * DRAW_MS, playing.fade ? FADE_MS : 0)) {
+			if (elapsed >= Math.max(playing.slots * DRAW_MS, playing.fade ? FADE_MS : 0)) {
 				render();
 				return stop();
 			}
@@ -396,12 +414,85 @@ export function createStage(
 		addWeigh(id, (weight) => (tag.style.opacity = weight === 'dim' ? `${DIM}` : ''));
 		let revealed = true;
 		addReveal(id, (t) => (revealed = t === 1));
-		return (at: ScreenPoint | undefined) => {
+		return (at: ScreenPoint | undefined, side = translate) => {
 			tag.hidden = !revealed || !at;
 			if (!at) return;
+			tag.style.translate = side;
 			tag.style.left = `${at[0]}px`;
 			tag.style.top = `${at[1]}px`;
 		};
+	}
+
+	function addCarry(line: Line, color: string, show: Show) {
+		const bars = segments(line.id, UNIT_SEGMENT, color, show);
+		const path = segments(line.id, UNIT_SEGMENT, color, HELPER[show]);
+		Object.assign(path.material, { dashed: true, dashSize: DASH.on, gapSize: DASH.off });
+		const holder = new Group().add(path, bars);
+		// over the axes they are laid on
+		bars.renderOrder = RENDER_ORDER.top + 1;
+		paper.add(holder);
+		const placeTags = Array.from({ length: line.id === 'carry-r' ? 2 : 3 }, () =>
+			addTag(line.id, line.tag ?? '', '-50% -50%')
+		);
+		let done = 1;
+		addReveal(line.id, (t) => (done = t));
+		const part = (from: number, to: number) =>
+			Math.min(1, Math.max(0, (done - from) / (to - from)));
+		const set = (made: LineSegments2, positions: number[]) => {
+			made.visible = positions.length > 0;
+			if (!made.visible) return;
+			made.geometry.dispose();
+			made.geometry.setPositions(positions);
+		};
+		places.push((sheet) => {
+			const way = paperPath(line.id, sheet);
+			const marked = carryBars(line.id, sheet);
+			holder.visible = !!way && !!marked;
+			placeTags.forEach((place, i) => {
+				const [a, b] = marked?.[i] ?? [];
+				if (!a || !b) return place(undefined);
+				const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+				// clear of the lines on the other side: a source is tagged on its outer side
+				const away = line.id === 'carry-h' && i === 0 ? sheet.circle.centre : sheet.h![0];
+				const [nx, ny] = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
+				const side = (away[0] - a[0]) * nx + (away[1] - a[1]) * ny > 0 ? -1 : 1;
+				const off = i === 2 ? CARRY.tag * Math.sign(ny || 1) : CARRY.tag * side;
+				place([(a[0] + b[0]) / 2 + off * nx, (a[1] + b[1]) / 2 + off * ny]);
+			});
+			if (!way || !marked) return;
+			const strokes = marked.flatMap(([a, b], i) => {
+				const t = i === 0 ? part(0, CARRY.leave) : part(CARRY.land, 1);
+				if (t === 0) return [];
+				const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+				const [cx, cy] = [
+					(-(b[1] - a[1]) / length) * CARRY.cap,
+					((b[0] - a[0]) / length) * CARRY.cap
+				];
+				const end = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])] as const;
+				return [a, end].reduce(
+					(all, [x, y]) => [...all, x - cx, -(y - cy), 0, x + cx, -(y + cy), 0],
+					[a[0], -a[1], 0, end[0], -end[1], 0]
+				);
+			});
+			set(bars, strokes);
+			const pairs = way.slice(1).flatMap(([x, y], i) => {
+				const [fromX, fromY] = way[i]!;
+				return [fromX, -fromY, 0, x, -y, 0];
+			});
+			const gone = grow(pairs, part(CARRY.leave, CARRY.land));
+			set(path, gone);
+			if (gone.length === 0) return;
+			path.computeLineDistances();
+			const [x0, y0, , x1, y1] = gone.slice(-6) as [number, number, number, number, number];
+			const heading = Math.atan2(y1 - y0, x1 - x0);
+			const wings = [2.6, -2.6].flatMap((turn) => [
+				...[x1, y1, 0],
+				x1 + CARRY.arrow * Math.cos(heading + turn),
+				y1 + CARRY.arrow * Math.sin(heading + turn),
+				0
+			]);
+			set(bars, [...strokes, ...wings]);
+		});
 	}
 
 	function addPaper(line: Line, show: Show) {
@@ -458,7 +549,11 @@ export function createStage(
 				const [a, b] = ends;
 				const along = tagAt === 'top' ? Number(b[1] < a[1]) : tagAt;
 				const short = Math.hypot(b[0] - a[0], b[1] - a[1]) < MIN_TAGGED_PX;
-				placeTag(short ? undefined : [a[0] + along * (b[0] - a[0]), a[1] + along * (b[1] - a[1])]);
+				placeTag(
+					short ? undefined : [a[0] + along * (b[0] - a[0]), a[1] + along * (b[1] - a[1])],
+					// a tag at the end of its axis points away from it
+					tagAt === 1 && b[0] > a[0] ? RIGHT_ABOVE : translate
+				);
 			});
 			return;
 		}
@@ -478,27 +573,7 @@ export function createStage(
 			});
 			return;
 		}
-		if (line.id.startsWith('carry-')) {
-			const positions = [...UNIT_SEGMENT];
-			const made = segments(line.id, positions, color, HELPER[show]);
-			const holder = new Group().add(made);
-			paper.add(holder);
-			let done = 1;
-			addReveal(line.id, (t) => (done = t));
-			places.push((sheet) => {
-				const path = paperPath(line.id, sheet);
-				holder.visible = !!path;
-				if (!path || done === 0) return;
-				const pairs = path.slice(1).flatMap(([x, y], i) => {
-					const [fromX, fromY] = path[i]!;
-					return [fromX, -fromY, 0, x, -y, 0];
-				});
-				positions.splice(0, positions.length, ...pairs);
-				made.geometry.dispose();
-				made.geometry.setPositions(done < 1 ? grow(positions, done) : positions);
-			});
-			return;
-		}
+		if (isCarry(line.id)) return addCarry(line, color, show);
 		const ring = line.id === 'circle';
 		const made = segments(line.id, ring ? UNIT_RING : UNIT_SEGMENT, color, show);
 		paper.add(made);

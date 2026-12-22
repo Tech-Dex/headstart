@@ -25,6 +25,7 @@ const STEPS = [
 	'brow-line',
 	'ear-to-ear-axis',
 	'centre-line',
+	'slice-centre',
 	'side-slices',
 	'levels'
 ];
@@ -605,8 +606,8 @@ test('hover lights nothing until the learner switches it on; a click always does
 	await expect(canvas).toHaveCSS('cursor', 'pointer');
 });
 
-test('a click on R in the side slices names its parallels on the paper', async ({ page }) => {
-	await page.goto('/head/construction/side-slices/');
+test('a click on R names its parallels on the paper', async ({ page }) => {
+	await page.goto('/head/construction/slice-centre/');
 	await stageInk(page);
 	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
 	await canvas.scrollIntoViewIfNeeded();
@@ -618,9 +619,7 @@ test('a click on R in the side slices names its parallels on the paper', async (
 	);
 	const card = rail(page).getByRole('region', { name: 'Highlighted line' });
 	await expect(card.getByRole('heading')).toHaveText('R in three parts');
-	await expect(card).toContainText(
-		'Parallel on the paper to Square line, h, in three parts, Side slice major axis'
-	);
+	await expect(card).toContainText('Parallel on the paper to Square line, Side slice major axis');
 	await expect(card).toContainText('At a right angle on the paper to Ear-to-ear axis');
 });
 

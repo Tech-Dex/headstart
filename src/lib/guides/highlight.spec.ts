@@ -93,20 +93,35 @@ describe('highlight of a line', () => {
 	});
 
 	it('names what the major axis of the side slice is parallel to on the paper', () => {
-		const major = highlightOf(step('side-slices'), 'slice-major')!;
+		const major = highlightOf(step('slice-centre'), 'slice-major')!;
 		expect(major).toMatchObject({
 			kind: 'paper',
-			parallelTo: ['Square line', 'R in three parts', 'h, in three parts'],
+			parallelTo: ['Square line', 'R in three parts'],
 			squareTo: 'Ear-to-ear axis'
 		});
 		expect([...major.lit].sort()).toEqual([
 			'ear-to-ear-axis',
-			'h',
 			'radius-thirds',
 			'slice-major',
 			'square-line'
 		]);
 		expect(major).not.toHaveProperty('family');
+		expect(highlightOf(step('side-slices'), 'slice-major')!.parallelTo).toEqual([
+			'h, in three parts'
+		]);
+	});
+
+	it('lights the lines a carried length links, and the centre line with R', () => {
+		const lit = (slug: string, id: string) => highlightOf(step(slug), id)!.lit;
+		expect(lit('side-slices', 'carry-h')).toEqual(
+			expect.arrayContaining(['carry-h', 'h', 'slice-major', 'slice-minor'])
+		);
+		expect(lit('slice-centre', 'carry-r')).toEqual(
+			expect.arrayContaining(['carry-r', 'radius-thirds', 'slice-major'])
+		);
+		expect(lit('slice-centre', 'radius-thirds')).toEqual(
+			expect.arrayContaining(['centre-line', 'middle-plane'])
+		);
 	});
 
 	it('is nothing for a line that is not drawn', () => {
