@@ -592,7 +592,8 @@ test('hovering a line shows the rail card, a click keeps it and empty paper clea
 	await rail(page).getByRole('button', { name: 'Strong' }).click();
 	await expect(stage).toContainText('Front-back lines: they meet at a vanishing point');
 	await rail(page).getByRole('button', { name: 'Flat' }).click();
-	await page.mouse.click(...paper);
+	await stage.scrollIntoViewIfNeeded();
+	await page.mouse.click(...(await onStage(page, [0, -1.25, 0])));
 	await expect(card).toHaveCount(0);
 	await expect(yaw).toHaveValue('35');
 });
