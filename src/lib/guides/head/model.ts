@@ -51,6 +51,7 @@ const SLICE_CENTRE: Vec3 = [SLICE_OUT, 0, 0];
 const FAR_SLICE_CENTRE: Vec3 = [-SLICE_OUT, 0, 0];
 const RULE_X = 1.2 * R;
 const GAP_X = 1.26 * R;
+const HALF_X = 1.12 * R;
 
 const CHIN_POINT: Vec3 = [0, LEVELS.chin, R];
 const QUARTER = JAW.chinEnd[0];
@@ -287,14 +288,14 @@ function jawLines(): Line[] {
 	];
 	return [
 		{
-			id: 'centre-drop',
-			label: 'Centre line, straight down',
+			id: 'face-drop',
+			label: 'Line down from F',
 			colour: '--line-centre',
 			kind: 'straight',
 			family: 'up-down',
 			parts: 2,
 			points: [FACE_POINT, CHIN_POINT],
-			why: 'From F the centre line leaves the ball and runs straight down to the chin. The mark in the middle is the nose base.'
+			why: 'Straight down from F to the chin, down the middle of the face. The mark halfway is the height of the nose base.'
 		},
 		{
 			id: 'chin-forward',
@@ -309,7 +310,7 @@ function jawLines(): Line[] {
 		{
 			id: 'jaw-drop',
 			label: 'Down from the slice centre',
-			colour: '--line-jaw',
+			colour: '--line-ink',
 			kind: 'straight',
 			family: 'up-down',
 			facing: true,
@@ -321,7 +322,7 @@ function jawLines(): Line[] {
 		{
 			id: 'jaw-in',
 			label: 'In to the jaw corner',
-			colour: '--line-jaw',
+			colour: '--line-ink',
 			kind: 'straight',
 			family: 'left-right',
 			facing: true,
@@ -332,7 +333,7 @@ function jawLines(): Line[] {
 		...quarters.map(([id, label, y, z, why]): Line => ({
 			id,
 			label,
-			colour: '--line-jaw',
+			colour: id === 'chin-half' ? '--line-jaw' : '--line-ink',
 			kind: 'straight',
 			family: 'left-right',
 			facing: true,
@@ -375,9 +376,9 @@ function jawLines(): Line[] {
 			kind: 'straight',
 			family: 'left-right',
 			markParallel: true,
-			parts: 2,
+			halves: true,
 			points: [[-cornerX, cornerY, 0], JAW.corner],
-			why: 'A straight line through the head from J to J′. The up-down axis cuts it into two equal halves.'
+			why: 'A straight line through the head from J to J′. The up-down axis cuts it into two equal halves; the double marks show them.'
 		},
 		{
 			id: 'chin-edge',
@@ -385,9 +386,9 @@ function jawLines(): Line[] {
 			colour: '--line-jaw',
 			kind: 'straight',
 			family: 'left-right',
-			parts: 2,
+			halves: true,
 			points: [[-QUARTER, LEVELS.chin, R], JAW.chinEnd],
-			why: 'From one end of the chin to the other. C is its middle.'
+			why: 'From one end of the chin to the other. C is its middle; the double marks show the equal halves.'
 		},
 		...([1, -1] as const).map((side): Line => ({
 			id: side === 1 ? 'jaw-line' : 'far-jaw-line',
@@ -405,10 +406,11 @@ const RULE_PIECES = 48;
 const LIFT = 0.004;
 
 // a chord through the up-down axis, and the level curve round the front of the face between its ends
-function faceRule(id: string, label: string, colour: Line['colour'], y: number, why: string): Line {
+function faceRule(rule: Rule, why: string): Line {
+	const { y, colour, label } = RULES[rule];
 	const half = halfWidth(y);
 	return {
-		id,
+		id: `${rule}-rule`,
 		label,
 		colour,
 		kind: 'straight',
@@ -427,71 +429,107 @@ function faceRule(id: string, label: string, colour: Line['colour'], y: number, 
 	};
 }
 
-const DOTS = [
-	[
-		'eye-inner',
-		'Inner corner of the eye',
-		'eye-rule',
-		EYE_LEVEL,
-		25,
-		'Half as far out as the pupil, so the gap between the eyes is as wide as one eye.'
-	],
-	[
-		'eye-pupil',
-		'Pupil',
-		'eye-rule',
-		EYE_LEVEL,
-		50,
-		'Halfway from the centre line to the end of the rule.'
-	],
-	[
-		'eye-outer',
-		'Outer corner of the eye',
-		'eye-rule',
-		EYE_LEVEL,
-		75,
-		'As far outside the pupil as the inner corner is inside it.'
-	],
-	[
-		'nose-wing',
-		'Wing of the nose',
-		'nose-rule',
-		LEVELS.nose,
-		25,
-		'As far out as the inner corner of the eye.'
-	],
-	[
-		'mouth-corner',
-		'Corner of the mouth',
-		'mouth-rule',
-		MOUTH_LEVEL,
-		45,
-		'A little inside the pupil.'
-	]
-] as const;
+const RULES = {
+	eye: { y: EYE_LEVEL, colour: '--line-eyes', label: 'Eye rule' },
+	nose: { y: LEVELS.nose, colour: '--line-nose', label: 'Nose base rule' },
+	mouth: { y: MOUTH_LEVEL, colour: '--line-ink', label: 'Mouth rule' }
+} as const;
+type Rule = keyof typeof RULES;
+
+const DOTS: readonly { id: string; name: string; rule: Rule; percent: number; why: string }[] = [
+	{
+		id: 'eye-inner',
+		name: 'Inner corner of the eye',
+		rule: 'eye',
+		percent: 25,
+		why: 'Half as far out as the pupil, so the gap between the eyes is as wide as one eye.'
+	},
+	{
+		id: 'eye-pupil',
+		name: 'Pupil',
+		rule: 'eye',
+		percent: 50,
+		why: 'Halfway from the middle of the eye rule to its end.'
+	},
+	{
+		id: 'eye-outer',
+		name: 'Outer corner of the eye',
+		rule: 'eye',
+		percent: 75,
+		why: 'As far outside the pupil as the inner corner is inside it.'
+	},
+	{
+		id: 'nose-wing',
+		name: 'Wing of the nose',
+		rule: 'nose',
+		percent: 25,
+		why: 'As far out as the inner corner of the eye.'
+	},
+	{
+		id: 'mouth-corner',
+		name: 'Corner of the mouth',
+		rule: 'mouth',
+		percent: 45,
+		why: 'Between the inner corner of the eye and the pupil.'
+	}
+];
+
+const dotPlace = ({ rule, percent }: (typeof DOTS)[number], side: Sign) => {
+	const { y } = RULES[rule];
+	const x = (side * percent * halfWidth(y)) / 100;
+	return {
+		at: [x, y, 0] as Vec3,
+		wrap: [x, y, surfaceDistance(jawField, [x, y, 0], [0, 0, 1])] as Vec3
+	};
+};
+
+// the straight measure behind the wrapped rules, on the side facing the learner
+function measureLines(): Line[] {
+	const halves = (Object.keys(RULES) as Rule[]).map((rule): Line => {
+		const { y, colour, label } = RULES[rule];
+		return {
+			id: `${rule}-half`,
+			label: `${label}, straight half`,
+			colour,
+			kind: 'straight',
+			family: 'left-right',
+			facing: true,
+			helper: true,
+			...(rule === 'mouth' ? {} : { parts: 4 }),
+			points: [
+				[0, y, 0],
+				[halfWidth(y), y, 0]
+			],
+			why: `Half of the ${label.toLowerCase()} as a straight line, from the up-down axis to its end. The numbers on the dots are parts of this line${rule === 'mouth' ? '' : '; its marks are the quarters'}.`
+		};
+	});
+	const forwards = DOTS.map((dot): Line => {
+		const { at, wrap } = dotPlace(dot, 1);
+		return {
+			id: `${dot.id}-forward`,
+			label: `${dot.name}, carried forward`,
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'front-back',
+			facing: true,
+			helper: true,
+			points: [at, wrap],
+			why: 'From the mark on the straight rule forward to the curve round the face. The dot sits where it arrives.'
+		};
+	});
+	return [...halves, ...forwards];
+}
 
 function ruleLines(): Line[] {
 	const lower = EYE_LEVEL - LEVELS.chin;
 	return [
 		faceRule(
-			'eye-rule',
-			'Eye rule',
-			'--line-eyes',
-			EYE_LEVEL,
+			'eye',
 			'The height of the eyes, halfway from the top of the ball to the chin. It ends on the up-down lines through S and S′.'
 		),
+		faceRule('nose', 'The height of the nose base. It ends at the bottoms of the side slices.'),
 		faceRule(
-			'nose-rule',
-			'Nose base rule',
-			'--line-nose',
-			LEVELS.nose,
-			'The height of the nose base. It ends at the bottoms of the side slices.'
-		),
-		faceRule(
-			'mouth-rule',
-			'Mouth rule',
-			'--line-ink',
-			MOUTH_LEVEL,
+			'mouth',
 			'The height of the mouth, a third of the way from the nose base to the chin. It ends on the jaw lines.'
 		),
 		...(
@@ -507,12 +545,27 @@ function ruleLines(): Line[] {
 			family: 'up-down',
 			beside: true,
 			tag: '½',
+			tagLeft: true,
 			points: [
-				[GAP_X, y, 0],
-				[GAP_X, y + lower, 0]
+				[HALF_X, y, 0],
+				[HALF_X, y + lower, 0]
 			],
 			why: 'One of two equal bars from the top of the ball to the chin. The eyes sit where they meet.'
 		})),
+		{
+			id: 'head-height',
+			label: 'Top of the ball to the chin, in two',
+			colour: '--line-eyes',
+			kind: 'straight',
+			family: 'up-down',
+			helper: true,
+			parts: 2,
+			points: [
+				[0, LEVELS.chin, 0],
+				[0, R, 0]
+			],
+			why: 'The up-down axis from the top of the ball to the middle of the chin ring. The mark halfway is the height of the eyes; the eye rule runs through it.'
+		},
 		{
 			id: 'nose-to-chin',
 			label: 'Nose base to chin, in three',
@@ -526,35 +579,30 @@ function ruleLines(): Line[] {
 	];
 }
 
-function dotPoints(): Point[] {
-	return DOTS.flatMap(([id, name, rule, y, percent, why]) =>
-		([1, -1] as const).map((side): Point => {
-			const x = (side * percent * halfWidth(y)) / 100;
-			return {
-				id: side === 1 ? id : `far-${id}`,
-				label: `${percent}%`,
-				name: `${name}, ${side === 1 ? 'on the side of E' : 'on the side of E′'}`,
-				why,
-				at: [x, y, 0],
-				wrap: [x, y, surfaceDistance(jawField, [x, y, 0], [0, 0, 1])],
-				labelNear: true,
-				lines: [rule]
-			};
-		})
+const dotPoints = (): Point[] =>
+	DOTS.flatMap((dot) =>
+		([1, -1] as const).map((side): Point => ({
+			id: side === 1 ? dot.id : `far-${dot.id}`,
+			label: `${dot.percent}%`,
+			name: `${dot.name}, on the side of ${side === 1 ? 'E' : 'E′'}`,
+			why: dot.why,
+			...dotPlace(dot, side),
+			labelNear: true,
+			lines: [`${dot.rule}-rule`, `${dot.rule}-half`]
+		}))
 	);
-}
 
 const dotNumbers = (): NumberRecord[] =>
-	DOTS.map(([id, , rule, y, percent]) => ({
-		id,
-		value: percent,
+	DOTS.map((dot) => ({
+		id: dot.id,
+		value: dot.percent,
 		unit: '%',
-		ref: rule,
-		...(id === 'eye-pupil'
+		ref: `${dot.rule}-half`,
+		...(dot.id === 'eye-pupil'
 			? { source: 'loomis' }
 			: {
 					source: 'measured',
-					measure: () => (100 * dotPoints().find((dot) => dot.id === id)!.at[0]) / halfWidth(y)
+					measure: () => (100 * dotPlace(dot, 1).wrap[0]) / halfWidth(RULES[dot.rule].y)
 				})
 	}));
 
@@ -817,6 +865,7 @@ function records(): Records {
 		...gapLines(),
 		...jawLines(),
 		...ruleLines(),
+		...measureLines(),
 		...boxEdges('ball'),
 		...boxEdges('sliced'),
 		...boxEdges('jaw')
@@ -888,15 +937,15 @@ function records(): Records {
 			why: 'The middle of the chin. The line straight down from F and the line forward from the middle of the chin ring meet here.',
 			at: CHIN_POINT,
 			faces: [0, 0, 1],
-			lines: ['centre-drop', 'chin-forward']
+			lines: ['face-drop', 'chin-forward']
 		},
 		{
 			id: 'jaw-corner',
 			label: 'J',
 			name: 'Jaw corner',
-			why: 'Below S, halfway from the nose base to the chin, and in to three quarters of the way out from the up-down axis.',
+			why: 'Halfway in height from the nose base to the chin, three quarters of the way from the up-down axis to the line down from S.',
 			at: JAW.corner,
-			faces: [1, 0, 0],
+			faces: [1, 0, 0.35],
 			lines: ['jaw-line', 'jaw-corners']
 		},
 		{
@@ -905,7 +954,7 @@ function records(): Records {
 			name: 'Far jaw corner',
 			why: 'The mirror of J: as far from the up-down axis on the side of S′, on a line parallel to the ear-to-ear axis.',
 			at: [-JAW.corner[0], JAW.corner[1], JAW.corner[2]],
-			faces: [-1, 0, 0],
+			faces: [-1, 0, 0.35],
 			lines: ['far-jaw-line', 'jaw-corners']
 		},
 		...dotPoints()
@@ -1044,7 +1093,7 @@ const JAW_SIDES = [
 	['jaw-corner', 'far-jaw-corner'],
 	['jaw-line', 'far-jaw-line']
 ];
-const CHIN_STEPS = ['chin-forward', 'centre-drop', 'chin-point'];
+const CHIN_STEPS = ['chin-forward', 'face-drop', 'chin-point'];
 const NEAR_JAW_STEPS = [
 	...CHIN_STEPS,
 	'jaw-drop',
@@ -1059,16 +1108,19 @@ const NEAR_JAW_STEPS = [
 ];
 const FAR_JAW_STEPS = ['jaw-corners', JAW_SIDES[0]!, 'chin-edge', JAW_SIDES[1]!];
 const bothSides = (id: string) => [id, `far-${id}`];
+const ruleSteps = (rule: Rule) => [
+	`${rule}-rule`,
+	`${rule}-half`,
+	...DOTS.filter((dot) => dot.rule === rule).flatMap(({ id }) => [`${id}-forward`, bothSides(id)])
+];
 const RULE_STEPS = [
 	['half-upper', 'half-lower'],
 	'tick-eyes',
-	'eye-rule',
-	...['eye-pupil', 'eye-inner', 'eye-outer'].map(bothSides),
-	'nose-rule',
-	bothSides('nose-wing'),
+	'head-height',
+	...ruleSteps('eye'),
+	...ruleSteps('nose'),
 	'nose-to-chin',
-	'mouth-rule',
-	bothSides('mouth-corner')
+	...ruleSteps('mouth')
 ];
 const jawShown = {
 	...axesDrawn,
@@ -1078,11 +1130,9 @@ const jawShown = {
 		'up-down-drop',
 		'proportion-line',
 		'tick-top',
-		'tick-brow',
-		'tick-nose',
-		'tick-chin'
+		...['hairline', 'brow', 'nose', 'chin'].flatMap((name) => [`tick-${name}`, `gap-${name}`])
 	]),
-	...shownAs('faint', ['nose-level', 'chin-level'])
+	...shownAs('faint', ['hairline', 'nose-level', 'chin-level'])
 };
 
 const isEllipseHelper = (id: string) => /-(ends|major|minor)$|^square-line$/.test(id);
@@ -1278,10 +1328,14 @@ const CONSTRUCTION: LessonData = {
 			slug: 'jaw-near-side',
 			title: 'Jaw and chin, near side',
 			caption:
-				'Now pull the jaw and chin down from the ball. First the chin point, C. From F draw the centre line straight down, parallel to the up-down axis. From the middle of the chin ring draw a line forward, parallel to the radius to F. They meet at C. Next the jaw corner on the side nearer to you: J on the side of S, J′ on the side of S′. From the slice centre go straight down, parallel to the up-down axis, {jaw-down}: split the way to the bottom of the slice into two equal parts and add one more. You are halfway between the nose base and the chin. From there rule a line in to the up-down axis, parallel to the ear-to-ear axis, and split it into four equal parts. The first mark in is the jaw corner. Then the width of the chin: {chin-half} on each side of C. Take the first of the four parts of the ear-to-ear axis, carry it forward beside the radius to F, then down beside the line from F. The bars marked ¼ R are the same length on the head. Last, draw the jaw line: from the bottom of the slice to the jaw corner, then to the end of the chin. On paper measure in the flat view: with a lens equal parts look unequal.',
+				'Now pull the jaw and chin down from the ball. First the chin point, C. From F draw a straight line down, parallel to the up-down axis. From the middle of the chin ring draw a line forward, parallel to the radius to F. They meet at C. Next the jaw corner on the side nearer to you: J on the side of S, J′ on the side of S′. From the nearer slice centre go straight down, parallel to the up-down axis, {jaw-down}: split the way to the bottom of the slice into two equal parts and add one more. That height is halfway between the nose base and the chin. From the end rule a line in to the up-down axis, parallel to the ear-to-ear axis, and split it into four equal parts. The first mark in is the jaw corner. Then the width of the chin: a quarter of R, {chin-half}, from C towards the nearer side. Take it from the ear-to-ear axis: the first of the four parts from the middle to the ear point. Carry it forward beside the radius to F, then down beside the line from F. The bars marked ¼ R are the same length on the head. Last, draw the jaw line: from the bottom of the slice to the jaw corner, then to the end of the chin. On paper measure in the flat view: with a lens equal parts look unequal.',
 			onPaper:
-				'In the flat view, find C, then drop a line from the nearer slice centre and move in a quarter to mark the jaw corner. Copy a quarter of the middle-to-ear-point length beside C, then join slice, corner and chin.',
-			show: { ...jawShown, ...shownAs('bold', NEAR_JAW_STEPS.flat()) },
+				'In the flat view, find C. From the nearer slice centre drop a line one and a half times as long as the way to the bottom of the slice. From its end rule a line to the up-down axis, split it into four and mark the jaw corner one part in. Copy a quarter of the way from the middle to the ear point beside C, then join the bottom of the slice, the jaw corner and the end of the chin.',
+			show: {
+				...jawShown,
+				'ear-quarters': 'normal',
+				...shownAs('bold', NEAR_JAW_STEPS.flat())
+			},
 			drawIn: NEAR_JAW_STEPS,
 			nearOnly: JAW_SIDES.flat(),
 			form: 'jaw'
@@ -1290,12 +1344,12 @@ const CONSTRUCTION: LessonData = {
 			slug: 'jaw-far-side',
 			title: 'Jaw and chin, far side',
 			caption:
-				'Copy the jaw across. From the jaw corner you have, draw a straight line through the up-down axis, parallel to the ear-to-ear axis. Go as far past the axis as you came to it; the mark at the axis shows the two halves are equal. There is the other jaw corner, so the line runs from J to J′. Draw the front edge of the chin the same way: through C, parallel to the ear-to-ear axis, with two equal halves. Then draw the other jaw line, from the bottom of its slice to its jaw corner and on to the end of the chin. Most of it is behind the form when the head is turned, so draw it lightly. On paper measure in the flat view: with a lens the farther half looks shorter.',
+				'Copy the jaw across. From the jaw corner you have, draw a straight line through the up-down axis, parallel to the ear-to-ear axis. Carry it on past the axis, as far as the jaw corner is from it; the double marks show the two halves are equal. There is the other jaw corner, so the line runs from J to J′. Draw the front edge of the chin the same way: through C, parallel to the ear-to-ear axis, with two equal halves. Then draw the other jaw line, from the bottom of its slice to its jaw corner and on to the end of the chin. Most of it is behind the form when the head is turned, so draw it lightly. On paper measure in the flat view: with a lens the farther half of each line can look shorter.',
 			onPaper:
-				'Rule a line from the jaw corner across the up-down axis, parallel to the ear-to-ear axis, and mark the same length on the other side. Do the same at C, then join the far jaw line lightly.',
+				'Rule a line from the jaw corner across the up-down axis, parallel to the ear-to-ear axis, and mark the same length on the other side. Rule the same kind of line from the end of the chin through C, and as far again. Then draw the far jaw line lightly.',
 			show: {
 				...jawShown,
-				...shownAs('normal', ['centre-drop', 'chin-point']),
+				...shownAs('normal', ['face-drop', 'chin-point']),
 				...shownAs('bold', FAR_JAW_STEPS.flat())
 			},
 			drawIn: FAR_JAW_STEPS,
@@ -1305,12 +1359,12 @@ const CONSTRUCTION: LessonData = {
 			slug: 'face-rules',
 			title: 'Face rules',
 			caption:
-				'Rule the face before you draw any feature. The eyes sit halfway from the top of the ball to the chin: the two bars marked ½ are equal. The nose base has its height already. The mouth sits a third of the way from the nose base to the chin. At each height draw a rule from one side of the head to the other. The eye rule ends on the up-down lines through S and S′, the nose base rule at the bottoms of the side slices, the mouth rule on the jaw lines. Now mark dots out from the centre line. Each number is a part of that rule, from the middle to its end, measured straight out, not along the curve. Eye rule: pupil {eye-pupil}, inner corner {eye-inner}, outer corner {eye-outer}. Nose base rule: wing of the nose {nose-wing}. Mouth rule: corner of the mouth {mouth-corner}. The rules wrap round the face; choose straight chords in the Layers tab to see the straight lines, all parallel to the ear-to-ear axis. These are average places to start from; real faces differ.',
+				'Rule the face before you draw any feature. The eyes sit halfway from the top of the ball to the chin: mark that height on the up-down axis; the two bars marked ½ are equal. The nose base has its height already. The mouth sits a third of the way from the nose base to the chin. At each height draw a rule from one side of the head to the other. The eye rule ends on the up-down lines through S and S′, the nose base rule at the bottoms of the side slices, the mouth rule on the jaw lines. Now mark dots out from the centre line. Each number says how far the dot is from the middle of the rule towards its end, measured on the straight rule through the head, not round the curve. The Stage draws the straight half on the side nearer to you. From each mark on it go forward, parallel to the radius to F, to the curve: there is the dot. The other side is the same. Eye rule: pupil {eye-pupil}, inner corner {eye-inner}, outer corner {eye-outer}. Nose base rule: wing of the nose {nose-wing}. Mouth rule: corner of the mouth {mouth-corner}. Set Face chords to Straight in the Layers tab to see the whole straight rules, all parallel to the ear-to-ear axis. These are average places to start from; real faces differ.',
 			onPaper:
-				'In the flat view, rule the eyes, the nose base and the mouth across the face. On each straight rule mark the dots out from the middle, go forward from each, parallel to the radius to F, to the curve, and put the dot there.',
+				'In the flat view, rule straight lines for the eyes, the nose base and the mouth, and draw the curve of each round the face. Mark the parts out from the middle of each straight line, then go forward from each mark, parallel to the radius to F, to the curve. Seen straight from the front, the mark and the dot are the same place.',
 			show: {
 				...jawShown,
-				...shownAs('normal', ['centre-drop', 'chin-point', 'chin-edge', ...JAW_SIDES.flat()]),
+				...shownAs('normal', ['face-drop', 'chin-point', 'chin-edge', ...JAW_SIDES.flat()]),
 				...shownAs('faint', ['jaw-corners']),
 				...shownAs('bold', RULE_STEPS.flat())
 			},
@@ -1326,7 +1380,7 @@ export function resolveHead(): ResolvedGuide {
 	const last = lesson.steps.at(-1)!;
 	const free = Object.fromEntries(
 		Object.entries(last.show)
-			.filter(([id]) => !isEllipseHelper(id))
+			.filter(([id]) => !isEllipseHelper(id) && !all.lines.find((line) => line.id === id)?.helper)
 			.map(([id, show]) => [id, show === 'bold' ? 'normal' : show])
 	);
 	return { lessons: [lesson], free: view(free, last.form, all), records: all };

@@ -11,6 +11,10 @@ const EDGES = [1, 2, 4].flatMap((bit) =>
 		.map((c): [Vec3, Vec3] => [corner(c), corner(c | bit)])
 );
 
+// A field never changes faster than the distance walked, so one sample in the middle of a block
+// tells when the surface cannot reach it.
+const BLOCK = 4;
+
 export function mesh(field: Field, h: number, lo: Vec3, hi: Vec3): Mesh {
 	const [nx, ny, nz] = AXES.map((axis) => Math.ceil((hi[axis] - lo[axis]) / h) + 1) as [
 		number,
@@ -19,10 +23,20 @@ export function mesh(field: Field, h: number, lo: Vec3, hi: Vec3): Mesh {
 	];
 	const at = (i: number, j: number, k: number) => i + nx * (j + ny * k);
 	const v = new Float32Array(nx * ny * nz);
-	for (let k = 0; k < nz; k++)
-		for (let j = 0; j < ny; j++)
-			for (let i = 0; i < nx; i++)
-				v[at(i, j, k)] = field([lo[0] + i * h, lo[1] + j * h, lo[2] + k * h]);
+	const sample = (i: number, j: number, k: number) =>
+		field([lo[0] + i * h, lo[1] + j * h, lo[2] + k * h]);
+	const middle = (BLOCK - 1) / 2;
+	const reach = (middle * Math.sqrt(3) + 1) * h;
+	for (let bk = 0; bk < nz; bk += BLOCK)
+		for (let bj = 0; bj < ny; bj += BLOCK)
+			for (let bi = 0; bi < nx; bi += BLOCK) {
+				const mid = sample(bi + middle, bj + middle, bk + middle);
+				const far = Math.abs(mid) > reach;
+				for (let k = bk; k < Math.min(bk + BLOCK, nz); k++)
+					for (let j = bj; j < Math.min(bj + BLOCK, ny); j++)
+						for (let i = bi; i < Math.min(bi + BLOCK, nx); i++)
+							v[at(i, j, k)] = far ? mid : sample(i, j, k);
+			}
 	const value = (n: number) => v[n]!;
 
 	const positions: number[] = [];

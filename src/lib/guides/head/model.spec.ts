@@ -322,7 +322,7 @@ describe('jaw and chin', () => {
 		const chin = point('chin-point');
 		expect(chin[1]).toBeCloseTo(tickHeight('tick-chin'), 6);
 		for (const [id, family, start] of [
-			['centre-drop', 'up-down', point('face-point')],
+			['face-drop', 'up-down', point('face-point')],
 			['chin-forward', 'front-back', line('up-down-drop').points![1]!]
 		] as const) {
 			expect(line(id).family).toBe(family);
@@ -367,7 +367,7 @@ describe('jaw and chin', () => {
 	it('copies J across to J′ on a straight line of the left-right family in both chord displays', () => {
 		const chord = line('jaw-corners');
 		if (chord.kind === 'paper') throw new Error('expected a line in head space');
-		expect(chord).toMatchObject({ kind: 'straight', family: 'left-right', parts: 2 });
+		expect(chord).toMatchObject({ kind: 'straight', family: 'left-right', halves: true });
 		for (const chords of ['wrap', 'straight'] as const)
 			expect(drawnPoints(chord, chords)).toEqual([point('far-jaw-corner'), point('jaw-corner')]);
 		expect(far.drawIn[0]).toBe('jaw-corners');
@@ -443,7 +443,28 @@ describe('face rules', () => {
 			expect(rules.show[name]).toBe('bold');
 		}
 		expect(rules.caption).toContain(`${percent}%`);
-		expect(rules.numbers.find((n) => n.id === id)?.ref).toBe(ruleId);
+		expect(rules.numbers.find((n) => n.id === id)?.ref).toBe(ruleId.replace('rule', 'half'));
+	});
+
+	it('draws the straight measure and carries each dot forward to the curve', () => {
+		for (const id of ['eye-inner', 'eye-pupil', 'eye-outer', 'nose-wing', 'mouth-corner']) {
+			const forward = line(`${id}-forward`);
+			expect(forward).toMatchObject({ family: 'front-back', facing: true });
+			expect(forward.points).toEqual([record(id).at, record(id).wrap]);
+			expect(rules.show[forward.id]).toBe('bold');
+		}
+		for (const rule of ['eye', 'nose', 'mouth']) {
+			expect(line(`${rule}-half`).points![1]).toEqual(line(`${rule}-rule`).points![1]);
+			expect(rules.show[`${rule}-half`]).toBe('bold');
+		}
+	});
+
+	it('keeps the bar of every tick in the Steps after the levels and in the Free view', () => {
+		for (const { show } of [step('jaw-near-side'), step('jaw-far-side'), rules, resolveHead().free])
+			for (const name of ['hairline', 'brow', 'nose', 'chin']) {
+				expect(show).toHaveProperty(`tick-${name}`);
+				expect(show).toHaveProperty(`gap-${name}`);
+			}
 	});
 
 	it('shows how the eye and mouth heights are found', () => {
@@ -451,6 +472,7 @@ describe('face rules', () => {
 		expect(length('half-upper')).toBeCloseTo(length('half-lower'), 6);
 		expect(tickHeight('tick-eyes')).toBeCloseTo(line('eye-rule').points![0]![1], 6);
 		expect(line('nose-to-chin').parts).toBe(3);
+		expect(line('head-height')).toMatchObject({ family: 'up-down', parts: 2 });
 	});
 });
 
@@ -458,18 +480,21 @@ describe('box', () => {
 	const edges = lesson.lines.filter((l) => l.box);
 	const edgesOf = (form: string) => edges.filter((l) => l.box === form);
 
-	it.each(['ball', 'sliced', 'jaw'])('fits the meshed %s on every side', (form) => {
-		// the mesher rounds a sharp edge by up to half a cell
-		const cell = 0.05;
-		const { positions } = mesh(fieldOf(form), cell, [-2, -2, -2], [2, 2, 2]);
+	it.each([
+		['ball', 0.01],
+		['sliced', 0.01],
+		// the mesher rounds the sharp edge of the chin by up to half a cell
+		['jaw', 0.025]
+	])('fits the meshed %s on every side', (form, tolerance) => {
+		const { positions } = mesh(fieldOf(form), 0.05, [-2, -2, -2], [2, 2, 2]);
 		const corners = edgesOf(form).flatMap((edge) => edge.points!);
 		for (const axis of [0, 1, 2] as const) {
 			const onForm = [...positions].filter((_, i) => i % 3 === axis);
 			const onBox = corners.map((corner) => corner[axis]);
 			const low = onForm.reduce((a, b) => Math.min(a, b));
 			const high = onForm.reduce((a, b) => Math.max(a, b));
-			expect(Math.abs(Math.min(...onBox) - low)).toBeLessThan(cell / 2);
-			expect(Math.abs(Math.max(...onBox) - high)).toBeLessThan(cell / 2);
+			expect(Math.abs(Math.min(...onBox) - low)).toBeLessThan(tolerance);
+			expect(Math.abs(Math.max(...onBox) - high)).toBeLessThan(tolerance);
 		}
 	});
 

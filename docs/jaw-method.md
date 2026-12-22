@@ -8,7 +8,7 @@ Used by the head Lesson, Step 11 (`jaw-near-side`), Step 12 (`jaw-far-side`) and
 2. From the middle of the chin ring (the end of the up-down axis, carried on down) go forward, parallel to the radius to F.
 3. They meet at C, two gaps below F and as far forward as F.
 
-Loomis: "We drop the middle line straight down off the ball" and mark the nose base and the chin on it, in spaces equal to the forehead.
+Loomis (*Drawing the Head and Hands*, Plate 1): "We drop the middle line straight down off the ball" and mark the nose base and the chin on it, in spaces equal to the forehead.
 
 ## Jaw corner J
 
@@ -28,13 +28,15 @@ A quarter of R each side of C: the first of the four parts of the ear-to-ear axi
 | Nose base | the nose base level | the bottoms of the side slices | 25 wing |
 | Mouth | a third of the way from the nose base to the chin | the jaw lines | 45 corner |
 
-Each rule is a straight chord through the up-down axis; its wrap is the level curve round the front of the face. A dot on the wrap is straight ahead of its place on the chord, so the share is measured along the chord, not along the curve.
+Each rule is a straight chord through the up-down axis; its wrap is the level curve round the front of the face. A dot on the wrap is straight ahead of its place on the chord, so the share is measured along the chord, not along the curve. The Stage draws the straight half on the side facing the learner and a line forward from each mark to its dot. The eye height is marked on the up-down axis, halfway from the top of the ball to the middle of the chin ring.
 
 ## Where the numbers come from
 
+Sources: Andrew Loomis, [Drawing the Head and Hands](https://archive.org/details/andrew-loomis-drawing-the-head-hands), Plates 1, 18 and 19; Proko, [How to Draw the Head from Any Angle](https://proko.com/course-lesson/how-to-draw-the-head-from-any-angle/notes).
+
 - Loomis: the equal gaps, the face line dropped from the ball, the jaw line that "connects about halfway around the ball", the eyes at half the height of the head, and the pupils at the quarter points of a face "about two units wide".
 - Proko: the jaw starts "about halfway into the oval, or a little bit farther back".
-- This Guide's choice, because neither source gives a number: the place of J, the width of the chin, the nose wing, the mouth height and the mouth corner. They are recorded as `measured`.
+- This Guide's choice, because neither source gives a number: the place of J, the width of the chin, the nose wing, the mouth height and the mouth corner. They are recorded as `measured`, but the test of the percentages is weak: the dots are placed from the same percentages.
 
 ## The form
 

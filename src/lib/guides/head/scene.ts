@@ -600,11 +600,14 @@ export function createStage(
 		});
 	}
 
-	function halfTicks([a, b]: readonly Vec3[], middle: Vec3): number[] {
+	const midpoint = ([a, b]: readonly Vec3[]) =>
+		new Vector3(...a!).lerp(new Vector3(...b!), 0.5).toArray();
+
+	function halfTicks([a, b]: readonly Vec3[], outward: Vec3, middle = outward): number[] {
 		const along = new Vector3(...b!).sub(new Vector3(...a!));
 		const across = along
 			.clone()
-			.cross(new Vector3(...middle))
+			.cross(new Vector3(...outward))
 			.normalize();
 		if (across.lengthSq() === 0) across.set(0, 1, 0);
 		across.multiplyScalar(TICK.half);
@@ -636,12 +639,18 @@ export function createStage(
 		id: string,
 		text: string,
 		className: string,
-		place: Pick<(typeof marks)[number], 'home' | 'inside' | 'at' | 'normal' | 'ahead'>
+		place: Pick<
+			(typeof marks)[number],
+			'home' | 'inside' | 'at' | 'normal' | 'ahead' | 'nearOnly'
+		> & {
+			translate?: string;
+		}
 	) {
 		const el = document.createElement('span');
 		el.textContent = text;
 		el.className = className;
 		labels.append(el);
+		el.style.translate = place.translate ?? '';
 		const mark = { el, revealed: true, ...place };
 		marks.push(mark);
 		addReveal(id, (t) => (mark.revealed = t === 1));
@@ -692,12 +701,15 @@ export function createStage(
 		addMark(line.id, line.tag, 'small', {
 			home: homeOf(line),
 			inside: true,
-			at: new Vector3(...line.points[0]!).lerp(new Vector3(...line.points.at(-1)!), 0.5),
-			normal: new Vector3()
+			at: new Vector3(...midpoint([line.points[0]!, line.points.at(-1)!])),
+			normal: new Vector3(),
+			// a level bar has the names of points at its ends
+			translate: line.tagLeft
+				? LEFT_ABOVE
+				: line.facing && line.family === 'left-right'
+					? CENTRED_BELOW
+					: ''
 		});
-		// clear of the names of the points at the ends of a level bar
-		if (line.facing && line.family === 'left-right')
-			marks.at(-1)!.el.style.translate = CENTRED_BELOW;
 	}
 
 	function setLines(view: View) {
@@ -710,8 +722,8 @@ export function createStage(
 			}
 			if (line.markParallel && show !== 'faint') addParallelMarks(line, view);
 			const color = token(line.colour);
+			const weight = line.helper || (line.facing && line.parts) ? HELPER[show] : show;
 			if (line.facing) {
-				const weight = line.parts || line.helper ? HELPER[show] : show;
 				near.add(segments(line.id, line.points.flat(), color, weight));
 				if (line.parts)
 					near.add(segments(line.id, partTicks(line.points, line.parts), color, weight));
@@ -750,13 +762,13 @@ export function createStage(
 				});
 				continue;
 			}
-			const holder = addSpaceLine(
-				drawnPoints(line, view.chords),
-				line,
-				line.helper ? HELPER[show] : show
-			);
+			const holder = addSpaceLine(drawnPoints(line, view.chords), line, weight);
 			if (line.parts)
 				holder.add(segments(line.id, partTicks(line.points, line.parts), color, HELPER[show]));
+			if (line.halves && show === 'bold')
+				holder.add(
+					segments(line.id, halfTicks(line.points, [0, 0, 1], midpoint(line.points)), color, show)
+				);
 			if (view.nearOnly.includes(line.id)) sided.push({ object: holder, at: line.points[0]! });
 			addLineTag(line);
 		}
@@ -783,6 +795,7 @@ export function createStage(
 				continue;
 			}
 			const at = pointAt(point, view.chords);
+			const nearOnly = view.nearOnly.includes(point.id);
 			const inside = field(at) < -0.01;
 			const radius = show === 'bold' ? 0.035 : 0.025;
 			const dot = new Mesh(
@@ -838,13 +851,10 @@ export function createStage(
 				home,
 				inside,
 				at: new Vector3(...at),
-				normal: new Vector3(...(point.faces ?? normal(field, at)))
+				normal: new Vector3(...(point.faces ?? normal(field, at))),
+				nearOnly: nearOnly || point.labelNear
 			});
-			if (view.nearOnly.includes(point.id)) {
-				sided.push({ object: dot, at });
-				marks.at(-1)!.nearOnly = true;
-			}
-			if (point.labelNear) marks.at(-1)!.nearOnly = true;
+			if (nearOnly) sided.push({ object: dot, at });
 		}
 	}
 

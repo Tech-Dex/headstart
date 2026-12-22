@@ -87,7 +87,7 @@ const jawField: Field = ([side, y, z]) => {
 	const p: Vec3 = [Math.abs(side), y, z];
 	const flat = p[0] - SLICE_OUT;
 	const ball = ballField(p);
-	// the jaw leaves the ball below this height, and deep inside only the sign counts
+	// shortcut: the jaw of today leaves the ball below 0.1 R, and deep inside only the sign counts; work the height out from JAW when a setting can change it
 	if (y > 0.1 || ball < -0.2) return Math.max(ball, flat);
 	return Math.max(Math.min(chinFront(p), jawSide(p), jawBack(p)), flat);
 };
@@ -100,7 +100,7 @@ const FIELDS: Readonly<Record<string, Field>> = {
 	jaw: jawField
 };
 
-// places inside the form next to its furthest parts, for forms that reach further than the head axes do
+// shortcut: a hand-kept place inside each form next to a part that reaches further than the head axes do; measure the form's bounds when a feature sticks out
 const FAR_PARTS: Readonly<Record<string, readonly Vec3[]>> = {
 	jaw: [[0, LEVELS.chin + 0.001, BALL_RADIUS - 0.001]]
 };

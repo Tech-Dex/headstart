@@ -18,6 +18,10 @@ export interface LineBase {
 	beside?: true;
 	// the Stage marks this many equal parts on it
 	parts?: number;
+	// the Stage marks its two halves as equal
+	halves?: true;
+	// its text sits on the left of it
+	tagLeft?: true;
 	// a construction line that only carries a length or a direction: the Stage draws it one weight down
 	helper?: true;
 	// a short text the Stage writes at its middle, or at the end of a Paper line
