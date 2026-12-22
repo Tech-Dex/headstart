@@ -1,15 +1,15 @@
 import { angleBetween, direction } from '#lib/guides/claims.ts';
-import type { Family, Line, View } from '#lib/guides/lesson.ts';
+import type { Family, Line, Vec3, View } from '#lib/guides/lesson.ts';
 
 export interface Highlight {
-	id: string;
 	kind: Line['kind'] | 'point';
 	name: string;
 	why: string;
 	lit: readonly string[];
 	family?: Family;
+	members?: readonly Extract<Line, { kind: 'straight' }>[];
 	parallelTo?: readonly string[];
-	reference?: { label: string; angle: number; itself: boolean };
+	reference?: { label: string; angle: number; itself: boolean; along: Vec3 };
 	madeBy?: readonly string[];
 }
 
@@ -18,7 +18,6 @@ export function highlightOf(view: View, id: string | undefined): Highlight | und
 	if (point) {
 		const makers = view.lines.filter((line) => point.lines.includes(line.id));
 		return {
-			id: point.id,
 			kind: 'point',
 			name: `${point.label}, ${point.name[0]!.toLowerCase()}${point.name.slice(1)}`,
 			why: point.why,
@@ -30,22 +29,24 @@ export function highlightOf(view: View, id: string | undefined): Highlight | und
 	const line = view.lines.find((each) => each.id === id);
 	if (!line) return undefined;
 	const { kind, label: name, why } = line;
-	const alone = { id: line.id, kind, name, why, lit: [line.id] };
+	const alone = { kind, name, why, lit: [line.id] };
 	if (line.kind !== 'straight') return alone;
 	const family = view.families.find((each) => each.id === line.family);
-	const members = [...view.lines, ...view.hiddenReferences].filter(
-		(each) => family && each.family === family.id
+	const members = [...view.lines, ...view.hiddenReferences].flatMap((each) =>
+		each.kind === 'straight' && family && each.family === family.id ? [each] : []
 	);
 	const reference = members.find((each) => each.id === family?.reference);
 	return {
 		...alone,
 		lit: family ? members.map((each) => each.id) : alone.lit,
 		family,
+		members,
 		parallelTo: members.filter((each) => each.id !== line.id).map((each) => each.label),
-		reference: reference?.points && {
+		reference: reference && {
 			label: reference.label,
 			angle: angleBetween(direction(line.points), direction(reference.points)),
-			itself: reference.id === line.id
+			itself: reference.id === line.id,
+			along: direction(reference.points)
 		}
 	};
 }

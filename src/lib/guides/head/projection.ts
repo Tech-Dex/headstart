@@ -4,6 +4,7 @@ import type { Vec3 } from '#lib/guides/lesson.ts';
 export type Pose = { yaw: number; up: number; roll: number };
 export type Camera = { kind: 'orthographic' } | { kind: 'perspective'; fov: number };
 export type StageSize = { width: number; height: number };
+export type Seen = readonly [pose: Pose, camera: Camera, size: StageSize, zoom: number];
 export type Readout =
 	{ kind: 'parallel-on-screen' } | { kind: 'vanishing'; at: readonly [number, number] };
 export type ScreenPoint = readonly [number, number];

@@ -5,11 +5,10 @@
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import { pick } from '#lib/guides/head/pick.ts';
 	import { readout } from '#lib/guides/head/projection.ts';
-	import { direction } from '#lib/guides/claims.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
 	import type { View } from '#lib/guides/lesson.ts';
 	import type { Stage3D } from '#lib/guides/head/scene.ts';
-	import { getHeadSettings } from '#lib/state/head.svelte.ts';
+	import { getHeadSettings, type HeadSettings } from '#lib/state/head.svelte.ts';
 
 	let {
 		view,
@@ -17,7 +16,8 @@
 		highlight,
 		highlighted = $bindable(),
 		ready = $bindable(false),
-		drawing = $bindable(false)
+		drawing = $bindable(false),
+		settings = getHeadSettings()
 	}: {
 		view: View;
 		at?: number;
@@ -25,9 +25,9 @@
 		highlighted?: string;
 		ready?: boolean;
 		drawing?: boolean;
+		settings?: HeadSettings;
 	} = $props();
 
-	const settings = getHeadSettings();
 	const DEGREES_PER_PIXEL = 0.4;
 	const DEGREES_PER_KEY = 5;
 	const CLICK_SLOP = 4;
@@ -76,26 +76,21 @@
 		};
 	});
 
-	const reading = $derived.by(() => {
-		const family = highlight?.family;
-		const reference = [...view.lines, ...view.hiddenReferences].find(
-			(line) => line.id === family?.reference
-		);
-		if (!family || !reference?.points) return undefined;
-		return {
-			label: family.label,
-			...readout(
-				direction(reference.points),
-				settings.pose,
-				settings.camera,
-				size,
-				settings.view.zoom
-			)
-		};
+	const read = $derived(
+		highlight?.reference &&
+			readout(highlight.reference.along, settings.pose, settings.camera, size, settings.view.zoom)
+	);
+	// one line alone is parallel to nothing drawn, so it gets no words about parallels
+	const words = $derived.by(() => {
+		if (!highlight || !read) return undefined;
+		const vanishes = read.kind === 'vanishing';
+		if (!highlight.parallelTo?.length)
+			return vanishes ? `${highlight.name}: runs to its vanishing point` : undefined;
+		return `${highlight.family?.label} lines: ${vanishes ? 'they meet at a vanishing point' : 'parallel on screen'}`;
 	});
 
 	$effect(() =>
-		stage?.draw(view, settings.pose, settings.camera, settings.view.zoom, highlight, reading)
+		stage?.draw(view, settings.pose, settings.camera, settings.view.zoom, highlight, read)
 	);
 
 	$effect(() => {
@@ -118,6 +113,7 @@
 		const turn = KEYS[event.key];
 		if (!turn) return;
 		event.preventDefault();
+		focusOn(undefined, pinned);
 		settings.rotate(turn[0] * DEGREES_PER_KEY, turn[1] * DEGREES_PER_KEY);
 	}
 
@@ -146,7 +142,7 @@
 	}
 
 	function up(event: PointerEvent) {
-		if (drag && !drag.turning) {
+		if (drag && !drag.turning && event.button === 0) {
 			const id = under(event);
 			focusOn(event.pointerType === 'mouse' ? id : undefined, id);
 		}
@@ -188,11 +184,8 @@
 		onpointercancel={() => (drag = undefined)}
 	></canvas>
 	<div class="labels" bind:this={labels}></div>
-	{#if reading}
-		<p class="reading ui" role="status">
-			{reading.label} lines:
-			{reading.kind === 'vanishing' ? 'they meet at a vanishing point' : 'parallel on screen'}
-		</p>
+	{#if words}
+		<p class="reading ui" role="status">{words}</p>
 	{/if}
 	{#if at !== undefined}
 		<StageToolbar>

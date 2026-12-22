@@ -40,7 +40,8 @@ import {
 	type PaperLines,
 	type Pose,
 	type Readout,
-	type ScreenPoint
+	type ScreenPoint,
+	type Seen
 } from './projection.ts';
 
 const WIDTH: Record<Show, number> = { bold: 3.5, normal: 2, faint: 1.25 };
@@ -72,7 +73,6 @@ const AXIS_TAG = {
 };
 const MIN_TAGGED_PX = 8;
 
-type Seen = Parameters<typeof paperLines>;
 type Weight = 'lit' | 'dim' | undefined;
 type Place = (paper: PaperLines, seen: Seen) => void;
 
@@ -163,7 +163,6 @@ export function createStage(
 	const tags: HTMLElement[] = [];
 	const weighs: { id: string; weigh: (weight: Weight) => void }[] = [];
 	let highlight: Highlight | undefined;
-	let extended: { points: readonly Vec3[]; facing?: true }[] = [];
 	const dashes = new LineSegments2(
 		new LineSegmentsGeometry(),
 		new LineMaterial({
@@ -635,7 +634,7 @@ export function createStage(
 		vanishingTag.hidden = !at;
 		if (!at) return;
 		const side = facingSide(seen[0]);
-		const pairs = extended.flatMap(({ points, facing }) => {
+		const pairs = (highlight?.members ?? []).flatMap(({ points, facing }) => {
 			const drawnAt = facing ? points.map(([x, y, z]): Vec3 => [x * side, y, z]) : points;
 			const [from, to] = extension(drawnAt, at, ...seen);
 			return [from[0], -from[1], 0, to[0], -to[1], 0];
@@ -648,13 +647,8 @@ export function createStage(
 		vanishingTag.style.top = `${at[1]}px`;
 	}
 
-	function setHighlight(next: Highlight | undefined, view: View) {
+	function setHighlight(next: Highlight | undefined) {
 		highlight = next;
-		extended = next?.family
-			? [...view.lines, ...view.hiddenReferences].flatMap((line) =>
-					line.kind === 'straight' && next.lit.includes(line.id) ? [line] : []
-				)
-			: [];
 		for (const { id, weigh } of weighs) weigh(weightOf(id));
 	}
 
@@ -695,7 +689,7 @@ export function createStage(
 		readout?: Readout
 	) {
 		last = [view, pose, camera, zoom, next, readout];
-		if (next !== highlight) setHighlight(next, view);
+		if (next !== highlight) setHighlight(next);
 		if (view !== drawn) {
 			drawn = view;
 			setLines(view);

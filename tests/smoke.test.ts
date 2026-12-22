@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { project } from '../src/lib/guides/head/projection.ts';
-import type { Vec3 } from '../src/lib/guides/lesson.ts';
+import { project } from '#lib/guides/head/projection.ts';
+import type { Vec3 } from '#lib/guides/lesson.ts';
 
 const pages = readdirSync('.svelte-kit/output/prerendered/pages', {
 	recursive: true,
@@ -588,6 +588,8 @@ test('hovering a line shows the rail card, a click keeps it and empty paper clea
 
 	await page.mouse.click(...chord);
 	await page.mouse.move(...paper);
+	await expect(card.getByRole('heading')).toHaveText('Chord');
+	await page.mouse.click(...paper, { button: 'right' });
 	await expect(card.getByRole('heading')).toHaveText('Chord');
 	await rail(page).getByRole('button', { name: 'Strong' }).click();
 	await expect(stage).toContainText('Front-back lines: they meet at a vanishing point');

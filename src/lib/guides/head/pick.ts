@@ -8,10 +8,8 @@ import {
 	paperLines,
 	project,
 	towardEye,
-	type Camera,
-	type Pose,
 	type ScreenPoint,
-	type StageSize
+	type Seen
 } from '#lib/guides/head/projection.ts';
 import { drawnPoints, type Show, type Vec3, type View } from '#lib/guides/lesson.ts';
 
@@ -23,9 +21,8 @@ const TIER_GAP = 100;
 const LEAD: Record<Show, number> = { bold: 1, normal: 0.5, faint: 0 };
 const PIECE = 0.05;
 const SKIN = 0.01;
+// shortcut: fixed steps can miss a part of the form thinner than one step; use sphere tracing when the form gets thin parts.
 const SIGHT = { step: 0.05, far: 3 };
-
-type Seen = readonly [Pose, Camera, StageSize, number];
 
 function nearest([x, y]: ScreenPoint, a: ScreenPoint, b: ScreenPoint) {
 	const [dx, dy] = [b[0] - a[0], b[1] - a[1]];

@@ -70,7 +70,7 @@ describe.each([
 		expect(pick(point, step('centre-line'), pose, camera, size, 1)).toBe('face-point');
 	});
 
-	it('finds the circle, the cross and the ellipse axes on the paper', () => {
+	it('finds the circle and the cross on the paper', () => {
 		const { circle, upright } = paperLines(pose, camera, size, 1);
 		const [cx, cy] = circle.centre;
 		const slant = circle.radius * Math.SQRT1_2;
@@ -87,6 +87,12 @@ describe.each([
 		const [x, y] = at([-0.1, 0.6, Math.sqrt(0.63)]);
 		expect(empty(x, y, 'ear-to-ear-axis')).toBeUndefined();
 	});
+});
+
+it('finds an end dot over the circle and the curve that cross there', () => {
+	const [cx, cy] = [size.width / 2, size.height / 2];
+	const { radius } = paperLines(pose, flat, size, 1).circle;
+	expect(pick([cx - radius, cy], step('brow-line'), pose, flat, size, 1)).toBe('brow-ends');
 });
 
 it('prefers the new line where two Paper lines lie on each other', () => {

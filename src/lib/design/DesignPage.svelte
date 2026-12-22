@@ -81,6 +81,7 @@
 		forced?: 'hover' | 'focus';
 		from?: typeof records;
 		loading?: boolean;
+		lit?: string;
 	}[] = [
 		{ label: 'Pose, defaults, no stored view', settings: asFound, tab: 'pose' },
 		{ label: 'Pose, changed, with a stored view', settings: changed, tab: 'pose' },
@@ -92,6 +93,7 @@
 			tab: 'layers',
 			from: withFaceChord
 		},
+		{ label: 'Pose, with a line lit', settings: asFound, tab: 'pose', lit: 'radius-to-f' },
 		{ label: 'Tabs hover', settings: asFound, tab: 'pose', forced: 'hover' },
 		{ label: 'Tabs focus', settings: asFound, tab: 'pose', forced: 'focus' },
 		{ label: 'Free view, Stage still loading', settings: asFound, tab: 'layers', loading: true }
@@ -172,6 +174,12 @@
 		<div class="stage-sample">
 			<Stage view={free} highlight={highlightOf(free, highlighted)} bind:highlighted />
 		</div>
+		{#each [{ label: 'A family lit, flat view', settings: asFound }, { label: 'A family lit, with a lens', settings: changed }] as const as { label, settings } (label)}
+			<p class="small muted">{label}</p>
+			<div class="stage-sample">
+				<Stage view={steps[5]!} highlight={cardOf(steps[5]!, 'chord')} {settings} />
+			</div>
+		{/each}
 	</div>
 {/snippet}
 
@@ -281,7 +289,7 @@
 
 {#snippet panelStates()}
 	<div class="cards">
-		{#each panels as { label, settings, tab, forced, from = records, loading } (label)}
+		{#each panels as { label, settings, tab, forced, from = records, loading, lit } (label)}
 			{@const base = loading ? free : from === records ? step : steps[5]!}
 			<div class="states">
 				<p class="small muted">{label}</p>
@@ -291,6 +299,7 @@
 						{base}
 						view={learnerView(base, from, settings.layers, settings.chords)}
 						inLesson={!loading}
+						highlight={highlightOf(base, lit)}
 						{forced}
 						{settings}
 						{tab}
@@ -511,7 +520,8 @@
 			fainter. A point label hides when its point faces away. A lit line goes bold with its family
 			and the rest dims; dashes run to the vanishing point. White in both themes.
 			<span class="readout">
-				canvas-paper canvas-form line-* rule radius-md type-ui type-ui-strong
+				canvas-paper canvas-form line-* raised rule radius-sm radius-md space-1 space-2 space-3
+				type-ui type-ui-strong type-small
 			</span>
 		</p>
 		{@render themes(stageStates)}
