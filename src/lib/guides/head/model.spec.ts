@@ -964,6 +964,42 @@ describe('mouth', () => {
 	});
 });
 
+describe('lip heights with the head tipped', () => {
+	const paper = (p: Vec3, yaw: number, up: number) => {
+		const [y, u] = [(yaw * Math.PI) / 180, (up * Math.PI) / 180];
+		const deep = p[2] * Math.cos(y) - p[0] * Math.sin(y);
+		return [p[0] * Math.cos(y) + p[2] * Math.sin(y), p[1] * Math.cos(u) + deep * Math.sin(u)];
+	};
+	const apart = (a: readonly number[], b: readonly number[]) =>
+		Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!);
+	const [top, foot] = line('lip-heights').points!;
+
+	it.each([
+		[0, 0],
+		[35, 30],
+		[35, -30],
+		[-60, 25]
+	])('keeps the marks and curves at the lips at yaw %i, up %i', (yaw, up) => {
+		for (const [level, lip, n] of [
+			['upper-lip-level', 'upper-lip-edge', 1],
+			['lower-lip-level', 'lower-lip-edge', 3]
+		] as const) {
+			const round = line(level).points!;
+			const mark = paper(mix(top!, foot!, n / 6), yaw, up);
+			expect(apart(paper(round[(round.length - 1) / 2]!, yaw, up), mark)).toBeLessThan(0.04);
+			const gaps = line(lip).points!.map((p) =>
+				Math.min(...round.map((q) => apart(paper(p, yaw, up), paper(q, yaw, up))))
+			);
+			expect(Math.min(...gaps)).toBeLessThan(0.005);
+		}
+	});
+
+	it('carries the heights forward from the chin', () => {
+		expect(line('lip-carry')).toMatchObject({ family: 'front-back' });
+		expect(line('lip-carry').points).toEqual([point('chin-point'), foot]);
+	});
+});
+
 describe('mouth depth', () => {
 	const depth = step('mouth-depth');
 	const mouthStep = step('mouth');

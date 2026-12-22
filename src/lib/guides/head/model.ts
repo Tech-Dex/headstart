@@ -1307,12 +1307,37 @@ function mouthLines(): Line[] {
 			kind: 'straight',
 			family: 'up-down',
 			parts: 6,
-			// long enough to show on both sides of the lips
-			markSize: 5,
 			helper: true,
-			points: [[0, LEVELS.nose, R], CHIN_POINT],
-			why: 'The three parts from the nose base to the chin, each halved. The upper lip reaches up to the first mark, the mouth is at the second, the lower lip reaches down to the third.'
+			points: [
+				[0, LEVELS.nose, MOUTH.front[2]],
+				[0, LEVELS.chin, MOUTH.front[2]]
+			],
+			why: 'The three parts from the nose base to the chin, each halved, carried forward to the front of the mouth. The upper lip reaches up to the first mark, the mouth is at the second, the lower lip reaches down to the third.'
 		},
+		{
+			id: 'lip-carry',
+			label: 'Forward from the chin',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'front-back',
+			helper: true,
+			points: [CHIN_POINT, [0, LEVELS.chin, MOUTH.front[2]]],
+			why: 'Carries the height of the chin forward, as far as the front of the mouth stands out.'
+		},
+		...(
+			[
+				['upper-lip-level', 'first', 'upper lip', MOUTH.lip],
+				['lower-lip-level', 'third', 'lower lip', -MOUTH.lip]
+			] as const
+		).map(([id, mark, lip, height]): Line => ({
+			...curve,
+			id,
+			label: `Round the mouth at the ${mark} mark`,
+			colour: '--line-skull',
+			helper: true,
+			points: edge(() => height),
+			why: `It stays at the height of the ${mark} mark all the way round the mouth. The ${lip} touches it at any angle of the head.`
+		})),
 		{
 			...curve,
 			id: 'mouth-line',
@@ -2267,7 +2292,9 @@ const MOUTH_DEPTH_STEPS = [
 ];
 const LIP_STEPS = [
 	bothSides('mouth-end'),
+	'lip-carry',
 	'lip-heights',
+	['upper-lip-level', 'lower-lip-level'],
 	'mouth-line',
 	'upper-lip-edge',
 	'lower-lip-edge'
@@ -2787,12 +2814,12 @@ const CONSTRUCTION: LessonData = {
 			slug: 'mouth',
 			title: 'Mouth',
 			caption:
-				'Now the heights. The gap from the nose base to the chin has three equal parts. Halve each part, which makes six. Count the marks from the nose base down. The mouth is at the second mark. The upper lip reaches up to the first mark, the lower lip down to the third, halfway to the chin. Draw the line of the mouth first, along the bend you drew. Then the upper lip: up to a peak on each side, with a small dip between the peaks. Then the lower lip: one full curve. Both lips are round and follow the bend, and the upper one stands a little in front of the lower one: look from the side. Real lips are thinner or fuller, so look at the person you draw.',
+				'Now the heights. The gap from the nose base to the chin has three equal parts; halve each, which makes six. Carry the gap forward, parallel to the radius to F, to the line down through the front of the mouth, so the marks lie at the lips and not behind them. Count from the top. The mouth is at the second mark. Draw a light curve round the mouth at the first mark and one at the third. Each keeps its height all the way round, so when you tip the head they bend on paper, and the lips still touch them. Now draw the line of the mouth along its bend. The upper lip rises to the first curve in two peaks with a dip between. The lower lip is one full curve down to the third. Real lips are thinner or fuller.',
 			onPaper:
-				'Mark the three heights. Draw the line of the mouth from corner to corner, then the upper lip with its dip, then the lower lip.',
+				'Rule the six parts down through the front of the mouth. Draw light curves round it at the first and third marks. Draw the line of the mouth, then both lips between the curves.',
 			show: {
 				...ruledShown,
-				...shownAs('normal', FACE),
+				...shownAs('normal', [...FACE, 'nose-out-half']),
 				...shownAs('faint', ['mouth-bend', ...bothSides('pupil')]),
 				...shownAs('bold', LIP_STEPS.flat())
 			},

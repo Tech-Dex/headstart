@@ -65,7 +65,7 @@ The order (wedge, tip, wings, nostrils, choose the lines to keep) follows Proko,
 
 1. Width: the 45% marks of the mouth rule, carried forward to the face, are the corners. The straight line between them is parallel to the ear-to-ear axis and the middle plane halves it. Each half is 0.28 R; the bars and the caption take this number from the head.
 2. Depth: the teeth stand in a curve, like the front of a barrel, and the lips lie over them. The mouth comes forward half as far as the nose: halve the line from the nose base to the tip, go straight down to the height of the mouth, and draw the bend from corner to corner through that mark. The corners stay on the face.
-3. Heights: halve the three parts between the nose base and the chin, which makes six. The upper lip reaches the first mark, the mouth is at the second, the lower lip reaches the third, halfway to the chin.
+3. Heights: halve the three parts between the nose base and the chin, which makes six. The marks go on the line through the front of the mouth, not on the face behind it, and a light curve round the mouth at the first and the third mark keeps its height all the way round. With the head tipped, marks on the face or straight marks no longer meet the lips on paper; these curves do. The upper lip reaches the first mark, the mouth is at the second, the lower lip reaches the third, halfway to the chin.
 4. The line of the mouth first, along the bend, then the upper lip with two peaks and a dip, then the lower lip. The upper lip stands a little in front of the lower one.
 
 The line of the mouth bends round the face, so in a turned view its far half looks shorter. The straight line through the corners keeps equal halves in the flat view.
