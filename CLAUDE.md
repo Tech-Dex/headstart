@@ -38,6 +38,8 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 - Only straight lines can be parallel. Never call a curve (the Brow line, the Centre line) parallel.
 - The Claim test checks parallels and caption numbers in the lesson data. No test reads caption text: check it against the drawing by hand, in the Done report's caption table.
 - When a Step draws an ellipse, the Stage draws and labels its major axis (the long one) and minor axis (the short one) before the ellipse itself, and the caption names the drawn line each one lies on. Say when this holds (for example, only in the flat view), and check it with a projection test.
+- The rule about the major and minor axis does not apply to an oval drawn through marks, such as the edge of the eye hollow.
+- One idea per Step: a caption has at most 150 words and an On paper text at most 35, and the Stage labels only the marks that Step uses.
 - Give every number in a caption a drawn reference (bar, bracket, labelled line).
 - When a length is taken from another line, the Stage marks the same length on both lines and draws how it is carried across; the caption says which earlier line it comes from.
 - A Step never sets the angle, lens, size or any learner setting. It draws on the form the learner set up, including settings added later, and its caption numbers come from that form.

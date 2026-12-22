@@ -834,9 +834,20 @@ describe('size of the eyeball on the paper', () => {
 		expect(copy![0]).toEqual([expect.closeTo(centre[0], 6), expect.closeTo(centre[1], 6)]);
 	});
 
+	it.each([0, 35, 88])('gives the ball of the lids one part more than four, at yaw %i', (yaw) => {
+		const pose = { yaw, up: -12, roll: 0 };
+		const [from, to] = paperPath('lid-rule', paperLines(pose, flat, size, 1))!;
+		const eyeball = ballOutline(BALLS.eyeball!, pose, flat, size, 1);
+		const lids = ballOutline(BALLS['lid-ball']!, pose, flat, size, 1);
+		const long = Math.hypot(to![0] - from![0], to![1] - from![1]);
+		expect(long).toBeCloseTo(lids.radial, 6);
+		expect((4 / 5) * long).toBeCloseTo(eyeball.radial, 6);
+		expect(from![0]).toBeCloseTo(eyeball.centre[0], 6);
+	});
+
 	it('is not drawn with a lens, where the length on the paper would be wrong', () => {
 		const sheet = paperLines(front, { kind: 'perspective', fov: 50 }, size, 1);
-		expect(paperPath('ball-rule', sheet)).toBeUndefined();
+		for (const id of ['ball-rule', 'lid-rule']) expect(paperPath(id, sheet)).toBeUndefined();
 		expect(carryBars('carry-ball', sheet)).toBeUndefined();
 	});
 });

@@ -723,33 +723,17 @@ function eyeLines(): Line[] {
 			colour: '--line-ink',
 			kind: 'paper',
 			helper: true,
-			why: 'A second ball round the same middle, bigger than the eyeball by one part of the eye heights line. The lids are cut out of it.'
+			why: 'A second ball round the same middle, bigger than the eyeball by a quarter of its radius. The lids are cut out of it.'
 		},
 		{
-			id: 'lid-part',
-			label: 'One part of the eye heights line',
+			id: 'lid-rule',
+			label: 'Radius of the eyeball, in four and one part more',
 			colour: '--line-ink',
-			kind: 'straight',
-			family: 'up-down',
-			facing: true,
-			points: [PUPIL, [PUPIL[0], PUPIL[1] - LID.thick, PUPIL[2]]],
-			why: 'One of the eight parts, from the pupil down. The lids are this thick.'
+			kind: 'paper',
+			parts: 5,
+			litWith: ['eyeball', 'lid-ball'],
+			why: 'The radius of the eyeball split into four equal parts, and carried on by one more. The last part is the thickness of the lids. Flat view only.'
 		},
-		...(
-			[
-				['inner', 'inner', INNER_CORNER, -1],
-				['outer', 'outer', OUTER_CORNER, 1]
-			] as const
-		).map(([name, label, from, way]): Line => ({
-			id: `lid-thick-${name}`,
-			label: `Thickness of the lids, ${label} corner`,
-			colour: '--line-ink',
-			kind: 'straight',
-			family: 'left-right',
-			facing: true,
-			points: [from, [from[0] + way * LID.thick, from[1], from[2]]],
-			why: 'The corner line carried on past the corner, as far as the bigger ball. It is as long as one part of the eye heights line.'
-		})),
 		...(
 			[
 				[
@@ -784,7 +768,7 @@ function eyeLines(): Line[] {
 					helper: true,
 					points: lid(rise, LID.thick + LIFT),
 					band: inner,
-					why: 'The same curve on the bigger ball, one part of the eye heights line further from the middle of the ball. The strip between the two edges is the thickness of the lid.'
+					why: 'The same curve on the bigger ball, a quarter of the radius further from the middle of the ball. The strip between the two edges is the thickness of the lid.'
 				})
 			];
 		})
@@ -862,7 +846,7 @@ const EYE_POINTS: readonly FeaturePoint[] = [
 		name: `${label} corner of the eye`,
 		at,
 		why: 'At the mark on the corner line, where the two lids meet.',
-		lines: ['eye-chord', `lid-thick-${name}`],
+		lines: ['eye-chord'],
 		sideLines: ['upper-lid', 'lower-lid']
 	})),
 	{
@@ -1918,8 +1902,7 @@ const EYELID_STEPS = [
 	bothSides('lower-lid')
 ];
 const THICKNESS_STEPS = [
-	'lid-part',
-	['lid-thick-inner', 'lid-thick-outer'],
+	'lid-rule',
 	'lid-ball',
 	[...bothSides('upper-lid'), ...bothSides('lower-lid')].map((id) => `${id}-front`)
 ];
@@ -2329,12 +2312,12 @@ const CONSTRUCTION: LessonData = {
 			slug: 'lid-thickness',
 			title: 'Thickness of the lids',
 			caption:
-				'The lids are as thick as one of the eight parts of the eye heights line: the thick black bar under the pupil. Carry the corner line on past each corner by the same length; on the head the three black bars are equally long. Draw a bigger ball through these two ends, round the same middle. Then draw both lid curves again on the bigger ball: every point moves one part straight out from the middle of the ball. The strip between the two curves is the thickness of the lid.',
+				'The lids have a thickness. Take it from the ball itself. Split the radius of the ball into four equal parts, and carry the line on by one part more. That last part is the thickness of the lids. Put the compass on the middle of the ball, open it to the end of the line and draw a bigger ball. Then draw both lid curves again on the bigger ball: every point moves one part straight out from the middle. Shade the strip between the two curves. This is exact in the flat view; with a lens the Stage hides the ruler.',
 			onPaper:
-				'In the flat view, draw a second circle, bigger by one part. Draw both curves again, one part further out, and shade the strip between.',
+				'In the flat view, split the radius of the ball into four and go one part further. Draw a bigger ball there, draw both curves again on it, and shade the strip between.',
 			show: {
 				...ruledShown,
-				...shownAs('normal', [...LID_EDGES, ...EYE_HEIGHTS]),
+				...shownAs('normal', LID_EDGES),
 				...shownAs('faint', [
 					'eye-chord',
 					'eyeball',

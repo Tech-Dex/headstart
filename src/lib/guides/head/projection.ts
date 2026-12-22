@@ -34,7 +34,7 @@ export type PaperLines = {
 	carryBack?: readonly ScreenPoint[];
 	slice?: ScreenPoint;
 	// R split in four, three of those parts split in four again, and one of the last carried to the eyeball, in the flat view only
-	ball?: Record<'rule' | 'parts' | 'source' | 'copy', readonly [ScreenPoint, ScreenPoint]>;
+	ball?: Record<'rule' | 'parts' | 'source' | 'copy' | 'lids', readonly [ScreenPoint, ScreenPoint]>;
 };
 
 export type EllipseAxes = Record<'major' | 'minor', readonly [ScreenPoint, ScreenPoint]>;
@@ -184,7 +184,8 @@ function ballRulers(centre: ScreenPoint, radius: number, ...seen: Seen): PaperLi
 		rule: from(centre, 1),
 		parts: from(beside, 3 / 4),
 		source: from(beside, 3 / 16),
-		copy: from(eye, 3 / 16)
+		copy: from(eye, 3 / 16),
+		lids: from(eye, BALLS['lid-ball']!.radius / R)
 	};
 }
 
@@ -239,6 +240,7 @@ export const paperPath = (id: string, sheet: PaperLines): readonly ScreenPoint[]
 		'carry-h': sheet.carryH,
 		'ball-rule': sheet.ball?.rule,
 		'ball-parts': sheet.ball?.parts,
+		'lid-rule': sheet.ball?.lids,
 		'carry-ball': sheet.ball && [sheet.ball.source[1], sheet.ball.copy[1]]
 	})[id];
 

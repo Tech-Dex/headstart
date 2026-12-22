@@ -676,8 +676,7 @@ describe('eyelids', () => {
 
 	it('draws the inner edge on the eyeball and the outer edge one part further from its middle', () => {
 		const middle = point('middle-mark-back');
-		const [top, bottom] = line('eye-heights').points!;
-		const part = (top![1] - bottom![1]) / 8;
+		const part = BALLS.eyeball!.radius / 4;
 		const out = (p: Vec3, side: number) =>
 			Math.hypot(p[0] - side * middle[0], p[1] - middle[1], p[2] - middle[2]);
 		for (const lid of ['upper-lid', 'lower-lid'])
@@ -701,19 +700,11 @@ describe('eyelids', () => {
 		expect(step('lid-thickness').drawIn.flat()).toContain('upper-lid-front');
 	});
 
-	it('marks the thickness on the corner line, as long as one part of the eye heights line', () => {
-		const [top, bottom] = line('eye-heights').points!;
-		const [from, to] = line('lid-part').points!;
-		expect(from).toEqual(point('pupil'));
-		expect(from![1] - to![1]).toBeCloseTo((top![1] - bottom![1]) / 8, 6);
-		expect(step('lid-thickness').drawIn[0]).toBe('lid-part');
-		for (const name of ['inner', 'outer']) {
-			const thick = line(`lid-thick-${name}`);
-			const [from, to] = thick.points!;
-			expect(thick).toMatchObject({ family: 'left-right' });
-			expect(close(from!, point(`${name}-corner`))).toBe(true);
-			expect(Math.abs(to![0] - from![0])).toBeCloseTo((top![1] - bottom![1]) / 8, 6);
-		}
+	it('measures the thickness on the radius of the ball before it draws the bigger ball', () => {
+		const { drawIn, show } = step('lid-thickness');
+		expect(drawIn.slice(0, 2)).toEqual(['lid-rule', 'lid-ball']);
+		expect(line('lid-rule').parts).toBe(5);
+		expect(show).toHaveProperty('eyeball');
 	});
 });
 

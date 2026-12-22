@@ -28,8 +28,8 @@ The cut goes straight back from the oval, parallel to the radius to F, as far as
 ## Eyelids
 
 1. The edge on the eyeball: from the inner to the outer corner mark on the corner line, over the second mark of the eye heights line for the upper lid and under the fifth for the lower lid.
-2. A bigger ball round the same middle, larger by one part of the eye heights line (0.04 R). The corner line carried on by one part past each corner ends on it.
-3. The edge on the bigger ball: every point of the first edge, one part further out from the middle of the ball. So the strip between the two edges is one part wide all the way round, and it shows from the front too.
+2. A bigger ball round the same middle. Split the radius of the eyeball into four and carry it on by one part: that is the radius of the bigger ball (15/64 R). Like the radius itself this holds from every side in the flat view, and no length has to be carried across.
+3. The edge on the bigger ball: every point of the first edge, one part further out from the middle of the ball. So the strip between the two edges is equally wide all the way round, and it shows from the front too.
 
 The Stage shades the strip, because the mesh grid (0.03 R) is nearly as coarse as the lid.
 

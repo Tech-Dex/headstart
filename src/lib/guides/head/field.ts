@@ -154,7 +154,7 @@ const eyesField: Field = ([side, y, z]) => {
 };
 
 // how high the upper lid and how low the lower lid is open, and how much bigger than the eyeball the lids are
-export const LID = { up: -EYE_LEVEL / 2, down: -EYE_LEVEL / 4, thick: -EYE_LEVEL / 4 };
+export const LID = { up: -EYE_LEVEL / 2, down: -EYE_LEVEL / 4, thick: EYE.radius / 4 };
 // at least the slope of the lid edges, so that the opening stays a distance
 const LID_SLOPE = 2;
 
