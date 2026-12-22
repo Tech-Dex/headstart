@@ -1,5 +1,11 @@
-import { BALL_RADIUS as R } from '#lib/guides/head/field.ts';
-import type { Vec3 } from '#lib/guides/lesson.ts';
+import {
+	BALL_RADIUS as R,
+	LEVEL_RADIUS,
+	LEVELS,
+	SLICE_OUT,
+	SLICE_RADIUS
+} from '#lib/guides/head/field.ts';
+import type { LineBase, Vec3 } from '#lib/guides/lesson.ts';
 
 export type Pose = { yaw: number; up: number; roll: number };
 export type Camera = { kind: 'orthographic' } | { kind: 'perspective'; fov: number };
@@ -14,6 +20,10 @@ export type PaperLines = {
 	upright: readonly [ScreenPoint, ScreenPoint];
 	level: readonly [ScreenPoint, ScreenPoint];
 	squareLine?: readonly [ScreenPoint, ScreenPoint];
+	// the radius of the circle, along the square line
+	thirds?: readonly [ScreenPoint, ScreenPoint];
+	// from the nearer ear point to the circle, along the square line
+	h?: readonly [ScreenPoint, ScreenPoint];
 };
 
 export type EllipseAxes = Record<'major' | 'minor', readonly [ScreenPoint, ScreenPoint]>;
@@ -24,11 +34,26 @@ export const END_DOTS: Readonly<Record<string, Vec3>> = {
 	'centre-ends': [1, 0, 0]
 };
 
-export const ELLIPSE_AXES: Readonly<Record<string, { axis: Vec3; which: keyof EllipseAxes }>> = {
+// where a flat cut square to an axis leaves a smaller circle than the ball's own
+export type Cut = { out: number; radius: number; nearer?: true };
+const WHOLE: Cut = { out: 0, radius: R };
+const SLICE: Cut = { out: SLICE_OUT, radius: SLICE_RADIUS, nearer: true };
+const level = (out: number): Cut => ({ out, radius: LEVEL_RADIUS });
+
+type EllipseAxis = { axis: Vec3; which: keyof EllipseAxes; cut?: Cut };
+export const ELLIPSE_AXES: Readonly<Record<string, EllipseAxis>> = {
 	'brow-major': { axis: [0, 1, 0], which: 'major' },
 	'brow-minor': { axis: [0, 1, 0], which: 'minor' },
 	'centre-major': { axis: [1, 0, 0], which: 'major' },
-	'centre-minor': { axis: [1, 0, 0], which: 'minor' }
+	'centre-minor': { axis: [1, 0, 0], which: 'minor' },
+	'slice-major': { axis: [1, 0, 0], which: 'major', cut: SLICE },
+	'slice-minor': { axis: [1, 0, 0], which: 'minor', cut: SLICE },
+	'hairline-major': { axis: [0, 1, 0], which: 'major', cut: level(LEVELS.hairline) },
+	'hairline-minor': { axis: [0, 1, 0], which: 'minor', cut: level(LEVELS.hairline) },
+	'nose-major': { axis: [0, 1, 0], which: 'major', cut: level(LEVELS.nose) },
+	'nose-minor': { axis: [0, 1, 0], which: 'minor', cut: level(LEVELS.nose) },
+	'chin-major': { axis: [0, 1, 0], which: 'major', cut: level(LEVELS.chin) },
+	'chin-minor': { axis: [0, 1, 0], which: 'minor', cut: level(LEVELS.chin) }
 };
 
 const FIT = 1.35;
@@ -90,14 +115,23 @@ export function paperLines(pose: Pose, camera: Camera, size: StageSize, zoom: nu
 	const across = Math.hypot(ex, ey);
 	const at = (dx: number, dy: number) =>
 		[centre[0] + radius * dx, centre[1] - radius * dy] as const;
-	return {
+	const flat = {
 		circle: { centre, radius },
 		upright: [at(s, -c), at(-s, c)],
-		level: [at(-c, -s), at(c, s)],
-		squareLine:
-			across < MIN_ACROSS
-				? undefined
-				: [at(-ey / across, ex / across), at(ey / across, -ex / across)]
+		level: [at(-c, -s), at(c, s)]
+	} as const;
+	if (across < MIN_ACROSS) return flat;
+	const [ux, uy] = [-ey / across, ex / across];
+	const up = uy < 0 ? -1 : 1;
+	const ear = project([facingSide(pose) * R, 0, 0], pose, camera, size, zoom);
+	const out = Math.hypot(ear[0] - centre[0], ear[1] - centre[1]);
+	const reach = Math.sqrt(radius ** 2 - out ** 2);
+	return {
+		...flat,
+		squareLine: [at(ux, uy), at(-ux, -uy)],
+		thirds: [centre, at(up * ux, up * uy)],
+		// NaN when a lens shows the ear point outside the circle
+		h: reach >= 0 ? [ear, [ear[0] + up * reach * ux, ear[1] - up * reach * uy]] : undefined
 	};
 }
 
@@ -131,21 +165,30 @@ export function ellipseAxes(
 	pose: Pose,
 	camera: Camera,
 	size: StageSize,
-	zoom: number
+	zoom: number,
+	{ out, radius, nearer }: Cut = WHOLE
 ): EllipseAxes | undefined {
 	const [nx, ny, nz] = turn(axis, pose);
 	const across = Math.hypot(nx, ny);
 	if (across < MIN_ACROSS) return undefined;
 	const [ux, uy] = [nx / across, ny / across];
+	const k = nearer ? out * facingSide(pose) : out;
 	const at = (c: number, s: number) =>
 		screen(
-			[R * (c * uy - s * nz * ux), R * (-c * ux - s * nz * uy), R * s * across],
+			[
+				k * nx + radius * (c * uy - s * nz * ux),
+				k * ny + radius * (-c * ux - s * nz * uy),
+				k * nz + radius * s * across
+			],
 			camera,
 			size,
 			zoom
 		);
-	// a lens shows the ellipse widest a little nearer than the middle of the ball
-	const s = camera.kind === 'orthographic' ? 0 : (across * R) / eyeDistance(camera.fov, size);
+	// a lens shows the ellipse widest a little nearer than its middle
+	const s =
+		camera.kind === 'orthographic'
+			? 0
+			: (across * radius) / (eyeDistance(camera.fov, size) - k * nz);
 	const c = Math.sqrt(1 - s ** 2);
 	return { major: [at(-c, s), at(c, s)], minor: [at(0, 1), at(0, -1)] };
 }
@@ -171,6 +214,19 @@ export function readout(
 }
 
 export const facingSide = (pose: Pose): 1 | -1 => (turn([1, 0, 0], pose)[2] >= 0 ? 1 : -1);
+
+// where the Stage draws a point of this line for the pose
+export function placed(
+	point: Vec3,
+	{ facing, beside }: Pick<LineBase, 'facing' | 'beside'>,
+	pose: Pose
+): Vec3 {
+	const [x, y, z] = point;
+	if (facing) return [x * facingSide(pose), y, z];
+	if (!beside) return point;
+	const [c, s] = [Math.cos(rad(pose.yaw)), Math.sin(rad(pose.yaw))];
+	return [x * c - z * s, y, x * s + z * c];
+}
 
 export function extension(
 	points: readonly Vec3[],

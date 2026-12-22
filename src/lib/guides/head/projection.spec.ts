@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+	ELLIPSE_AXES,
 	ellipseAxes,
 	endDots,
 	facesEye,
 	facingSide,
 	paperLines,
+	placed,
 	project,
 	extension,
 	readout,
@@ -384,6 +386,162 @@ describe('ellipse axes in the flat view', () => {
 			expect(offLine(minor, ears)).toBeLessThan(0.01);
 		}
 	);
+});
+
+describe('axes of a side slice and a level ring', () => {
+	const strong = { kind: 'perspective', fov: 50 } as const;
+	const poses = [
+		{ yaw: 35, up: -12, roll: 0 },
+		{ yaw: -50, up: 30, roll: 25 },
+		{ yaw: 80, up: -40, roll: 10 }
+	];
+	const HEIGHT = Math.sqrt(7) / 4;
+	const circleAt = {
+		slice: (a: number, side: number): Vec3 => [
+			side * 0.75,
+			HEIGHT * Math.sin(a),
+			HEIGHT * Math.cos(a)
+		],
+		hairline: (a: number): Vec3 => [0.75 * Math.sin(a), HEIGHT, 0.75 * Math.cos(a)],
+		nose: (a: number): Vec3 => [0.75 * Math.sin(a), -HEIGHT, 0.75 * Math.cos(a)],
+		chin: (a: number): Vec3 => [0.75 * Math.sin(a), -2 * HEIGHT, 0.75 * Math.cos(a)]
+	};
+	const axesOf = (name: string, pose: Pose, camera: Camera) => {
+		const { axis, cut } = ELLIPSE_AXES[`${name}-major`]!;
+		return ellipseAxes(axis, pose, camera, size, 1, cut)!;
+	};
+	const between = (
+		[a, b]: readonly [readonly [number, number], readonly [number, number]],
+		[c, d]: readonly [readonly [number, number], readonly [number, number]]
+	) => {
+		const [u, v] = [
+			[b[0] - a[0], b[1] - a[1]],
+			[d[0] - c[0], d[1] - c[1]]
+		] as const;
+		return (u[0] * v[0] + u[1] * v[1]) / Math.hypot(...u) / Math.hypot(...v);
+	};
+
+	for (const name of Object.keys(circleAt) as (keyof typeof circleAt)[])
+		for (const camera of [flat, strong])
+			it(`are the widest and narrowest part of the drawn ${name}, ${camera.kind}`, () => {
+				for (const pose of poses) {
+					const drawn = Array.from({ length: 3600 }, (_, i) =>
+						project(circleAt[name]((i * Math.PI) / 1800, facingSide(pose)), pose, camera, size, 1)
+					);
+					const { major, minor } = axesOf(name, pose, camera);
+					for (const [axis, pick] of [
+						[major, Math.max],
+						[minor, Math.min]
+					] as const) {
+						const [a, b] = axis;
+						const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+						for (const end of axis)
+							expect(
+								Math.min(...drawn.map(([x, y]) => Math.hypot(x - end[0], y - end[1])))
+							).toBeLessThan(0.5);
+						const widths = Array.from({ length: 180 }, (_, d) => {
+							const [c, s] = [Math.cos((d * Math.PI) / 180), Math.sin((d * Math.PI) / 180)];
+							const along = drawn.map(([x, y]) => x * c + y * s);
+							return Math.max(...along) - Math.min(...along);
+						});
+						expect(Math.abs(pick(...widths) - length)).toBeLessThan(0.5);
+					}
+				}
+			});
+
+	it('cross the ear-to-ear axis square at S, as long as the caption says, in the flat view', () => {
+		for (const pose of poses) {
+			const side = facingSide(pose);
+			const { circle, h, thirds } = paperLines(pose, flat, size, 1);
+			const { major, minor } = axesOf('slice', pose, flat);
+			const middle = project([0, 0, 0], pose, flat, size, 1);
+			const ear = project([side, 0, 0], pose, flat, size, 1);
+			const s = project([0.75 * side, 0, 0], pose, flat, size, 1);
+			expect(between(major, [middle, ear])).toBeCloseTo(0, 6);
+			expect(Math.abs(between(minor, [middle, ear]))).toBeCloseTo(1, 6);
+			for (const [a, b] of [major, minor]) {
+				expect((a[0] + b[0]) / 2).toBeCloseTo(s[0], 6);
+				expect((a[1] + b[1]) / 2).toBeCloseTo(s[1], 6);
+			}
+			const half = ([a, b]: typeof major) => Math.hypot(b[0] - a[0], b[1] - a[1]) / 2;
+			expect(half(major) / circle.radius).toBeCloseTo(0.661, 3);
+			expect(half(minor) / (2 * half(h!))).toBeCloseTo(0.661, 3);
+			expect(2 * half(thirds!)).toBeCloseTo(circle.radius, 6);
+			expect(between(thirds!, major) ** 2).toBeCloseTo(1, 6);
+			expect(between(h!, major) ** 2).toBeCloseTo(1, 6);
+		}
+	});
+
+	it.each([
+		['hairline', 0.661],
+		['nose', -0.661],
+		['chin', -1.323]
+	] as const)('put the %s on the up-down axis, three quarters of R each way', (name, height) => {
+		for (const pose of poses) {
+			const { circle, level, upright } = paperLines(pose, flat, size, 1);
+			const { major, minor } = axesOf(name, pose, flat);
+			expect(Math.abs(between(major, level))).toBeCloseTo(1, 6);
+			expect(Math.abs(between(minor, upright))).toBeCloseTo(1, 6);
+			expect(Math.hypot(major[1][0] - major[0][0], major[1][1] - major[0][1])).toBeCloseTo(
+				1.5 * circle.radius,
+				6
+			);
+			const on = project([0, height, 0], pose, flat, size, 1);
+			expect(Math.hypot((major[0][0] + major[1][0]) / 2 - on[0])).toBeLessThan(0.2);
+			expect(Math.hypot((major[0][1] + major[1][1]) / 2 - on[1])).toBeLessThan(0.2);
+		}
+	});
+});
+
+describe('guides of the side slice', () => {
+	it.each([
+		['flat', flat],
+		['mild', mild]
+	])('run h from the nearer ear point to the circle, square to the axis: %s', (_, camera) => {
+		for (const pose of [
+			{ yaw: 35, up: -12, roll: 0 },
+			{ yaw: -50, up: 30, roll: 25 }
+		]) {
+			const { circle, h } = paperLines(pose, camera, size, 1);
+			expect(h![0]).toEqual(project([facingSide(pose), 0, 0], pose, camera, size, 1));
+			expect(Math.hypot(h![1][0] - circle.centre[0], h![1][1] - circle.centre[1])).toBeCloseTo(
+				circle.radius,
+				6
+			);
+			expect(h![1][1]).toBeLessThan(h![0][1]);
+		}
+	});
+
+	it('are absent when the axis points straight at the learner', () => {
+		const seen = paperLines({ yaw: 90, up: 0, roll: 0 }, flat, size, 1);
+		expect(seen.h).toBeUndefined();
+		expect(seen.thirds).toBeUndefined();
+	});
+});
+
+describe('placed', () => {
+	const poses = [
+		{ yaw: 35, up: -12, roll: 0 },
+		{ yaw: -120, up: 40, roll: 30 }
+	];
+
+	it('keeps a line beside the head at one distance to the right, whatever the yaw', () => {
+		for (const pose of poses) {
+			const turned = { ...pose, yaw: 0 };
+			for (const y of [-1, 0.5]) {
+				const [x1, y1] = project(placed([1.2, y, 0], { beside: true }, pose), pose, mild, size, 1);
+				const [x2, y2] = project([1.2, y, 0], turned, mild, size, 1);
+				expect(x1).toBeCloseTo(x2, 6);
+				expect(y1).toBeCloseTo(y2, 6);
+			}
+		}
+	});
+
+	it('mirrors a facing line to the nearer side and leaves every other line', () => {
+		const pose = poses[0]!;
+		expect(placed([0.6, 0, 0.1], { facing: true }, pose)).toEqual([-0.6, 0, 0.1]);
+		expect(placed([0.6, 0, 0.1], {}, pose)).toEqual([0.6, 0, 0.1]);
+	});
 });
 
 describe('facing side', () => {

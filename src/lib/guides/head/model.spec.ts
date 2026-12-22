@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fieldOf } from '#lib/guides/head/field.ts';
+import { highlightOf } from '#lib/guides/highlight.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { boxReady, drawnPoints, type Line, type Vec3 } from '#lib/guides/lesson.ts';
@@ -47,11 +48,13 @@ describe('head model', () => {
 			'radius-to-f',
 			'brow-line',
 			'ear-to-ear-axis',
-			'centre-line'
+			'centre-line',
+			'side-slices',
+			'levels'
 		]);
 	});
 
-	it('starts flat: no form at Step 1, the bare ball from Step 2', () => {
+	it('starts flat: no form at Step 1, the bare ball from Step 2, no sides from Step 8', () => {
 		expect(lesson.steps.map((s) => s.form)).toEqual([
 			'none',
 			'ball',
@@ -59,7 +62,9 @@ describe('head model', () => {
 			'ball',
 			'ball',
 			'ball',
-			'ball'
+			'ball',
+			'sliced',
+			'sliced'
 		]);
 		expect(step('circle').show).toEqual({ circle: 'bold' });
 	});
@@ -166,9 +171,116 @@ describe('head model', () => {
 	it('shows the finished construction in the Free view', () => {
 		const { free } = resolveHead();
 		expect(free.lines.map((l) => l.id)).toContain('up-down-axis');
-		for (const id of ['square-line', 'centre-ends', 'centre-major', 'centre-minor'])
+		for (const { id } of lesson.lines.filter((l) => /-(ends|major|minor)$/.test(l.id)))
 			expect(free.show).not.toHaveProperty(id);
 		expect(Object.values(free.show)).not.toContain('bold');
+	});
+});
+
+describe('side slices', () => {
+	const slices = step('side-slices');
+
+	it('puts S and S′ three quarters of the way to E and E′', () => {
+		expect(point('slice-centre')).toEqual([0.75, 0, 0]);
+		expect(point('far-slice-centre')).toEqual([-0.75, 0, 0]);
+		expect(slices.caption).toContain('0.75 R');
+		expect(line('ear-quarters')).toMatchObject({ parts: 4, facing: true });
+	});
+
+	it('gives the size of the slice with R and h each in three parts', () => {
+		expect(slices.caption).toContain('0.66 R');
+		for (const id of ['radius-thirds', 'h'])
+			expect(line(id)).toMatchObject({ kind: 'paper', parts: 3 });
+	});
+
+	it('draws the axes of the ellipse before the ellipse', () => {
+		const order = (id: string) => slices.drawIn.indexOf(id);
+		for (const helper of ['ear-quarters', 'radius-thirds', 'h', 'slice-major', 'slice-minor']) {
+			expect(order(helper)).toBeGreaterThanOrEqual(0);
+			expect(order(helper)).toBeLessThan(order('side-slice'));
+		}
+	});
+
+	it('draws both slices on the ball, with their straight axes from edge to edge', () => {
+		for (const id of ['side-slice', 'far-side-slice']) {
+			const slice = line(id);
+			expect(slice.kind).toBe('curve');
+			for (const p of slice.points!) expect(Math.hypot(...p)).toBeCloseTo(1, 6);
+		}
+		for (const [id, on, family] of [
+			['slice-up-down', 'side-slice', 'up-down'],
+			['slice-front-back', 'side-slice', 'front-back'],
+			['far-slice-up-down', 'far-side-slice', 'up-down'],
+			['far-slice-front-back', 'far-side-slice', 'front-back']
+		] as const) {
+			expect(line(id).family).toBe(family);
+			for (const end of line(id).points!)
+				expect(distanceToPolyline(end, line(on).points!)).toBeLessThan(1e-3);
+		}
+	});
+});
+
+describe('levels', () => {
+	const levels = step('levels');
+	const tick = (id: string) => lesson.points.find((p) => p.id === id)!;
+	const TICKS = ['tick-top', 'tick-hairline', 'tick-brow', 'tick-nose', 'tick-chin'];
+
+	it('runs the proportion line from the top of the ball to the chin, parallel to the up-down axis', () => {
+		const rule = line('proportion-line');
+		expect(rule).toMatchObject({ kind: 'straight', family: 'up-down', beside: true });
+		const heights = rule.points!.map(([, y]) => y).sort((a, b) => a - b);
+		expect(heights[0]).toBeCloseTo(-1.323, 3);
+		expect(heights[1]).toBe(1);
+	});
+
+	it('puts a tick on it at the height of each level', () => {
+		for (const [id, ring] of [
+			['tick-hairline', 'hairline'],
+			['tick-brow', 'brow-line'],
+			['tick-nose', 'nose-level'],
+			['tick-chin', 'chin-level']
+		] as const) {
+			expect(line(ring).kind).toBe('curve');
+			for (const [, y] of line(ring).points!) expect(y).toBeCloseTo(tick(id).at[1], 6);
+		}
+		for (const id of TICKS)
+			expect(distanceToPolyline(tick(id).at, line('proportion-line').points!)).toBeLessThan(1e-6);
+	});
+
+	it('takes the hairline and the nose base through the ends of both slices', () => {
+		for (const [ring, end] of [
+			['hairline', 1],
+			['nose-level', 0]
+		] as const)
+			for (const id of ['slice-up-down', 'far-slice-up-down'])
+				expect(distanceToPolyline(line(id).points![end]!, line(ring).points!)).toBeLessThan(1e-3);
+	});
+
+	it('makes the three gaps of the face equal and says how long they are', () => {
+		const length = (id: string) => Math.hypot(...ends(line(id)));
+		for (const id of ['gap-brow', 'gap-nose', 'gap-chin']) expect(length(id)).toBeCloseTo(0.661, 3);
+		expect(length('gap-hairline')).toBeCloseTo(0.339, 3);
+		expect(line('gap-hairline').tag).toBe('0.34 R');
+		expect(line('gap-nose').tag).toBe('0.66 R');
+		expect(levels.caption).toContain('0.66 R');
+	});
+
+	it('lights the level of a tick and the gap above it', () => {
+		const lit = (id: string) => [...highlightOf(levels, id)!.lit].sort();
+		expect(lit('tick-top')).toEqual(['proportion-line', 'tick-top']);
+		expect(lit('tick-hairline')).toEqual(['gap-hairline', 'hairline', 'tick-hairline']);
+		expect(lit('tick-brow')).toEqual(['brow-line', 'gap-brow', 'tick-brow']);
+		expect(lit('tick-nose')).toEqual(['gap-nose', 'nose-level', 'tick-nose']);
+		expect(lit('tick-chin')).toEqual(['chin-level', 'gap-chin', 'tick-chin']);
+	});
+
+	it('draws the axes of each ring before the ring', () => {
+		for (const [name, ring] of [
+			['hairline', 'hairline'],
+			['nose', 'nose-level'],
+			['chin', 'chin-level']
+		])
+			expect(levels.drawIn.join(' ')).toContain(`${name}-major ${name}-minor ${ring}`);
 	});
 });
 
@@ -213,7 +325,9 @@ describe('box', () => {
 	it('can show from Step 7, when all three Reference lines are drawn, and in the Free view', () => {
 		const { free, records } = resolveHead();
 		expect(lesson.steps.filter((s) => boxReady(s, records)).map((s) => s.slug)).toEqual([
-			'centre-line'
+			'centre-line',
+			'side-slices',
+			'levels'
 		]);
 		expect(boxReady(free, records)).toBe(true);
 	});

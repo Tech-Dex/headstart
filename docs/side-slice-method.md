@@ -1,0 +1,33 @@
+# Side slices and levels with a ruler
+
+Used by the head Lesson, Step 8 (`side-slices`) and Step 9 (`levels`), after the [square-line method](centre-line-method.md).
+
+## Side slice
+
+1. Split the ear-to-ear axis from the middle of the ball to the nearer ear point into four equal parts. The third mark is the slice centre, S or S′.
+2. Split the radius of the circle, R, into three equal parts.
+3. Through S draw the major axis, at a right angle on paper to the ear-to-ear axis, about two parts of R each way.
+4. From the ear point draw h, at a right angle on paper to the ear-to-ear axis, up to the circle. Split it into three equal parts.
+5. The minor axis lies on the ear-to-ear axis, about two parts of h each way from S.
+
+Why it is true: a flat cut 3/4 R from the middle leaves a circle of radius √(1 − 9/16) R = 0.661 R, close to 2/3 R. Seen flat, its major axis keeps that length. Its minor axis is shortened by the depth of the ear-to-ear axis, and h is R shortened by the same amount.
+
+The 2/3 oval is Proko's rule. Loomis only says "a fairly thin slice on each side", so 3/4 is this Guide's choice, and the numbers are recorded as `measured`.
+
+## Levels
+
+The hairline and the nose base are the level circles through the tops and the bottoms of both slices. Each is 0.661 R from the brow line and 0.75 R in radius, the same two numbers as the slice with their roles swapped. The chin level is the nose base circle copied down by the same gap, so the three gaps of the face are equal, as Loomis asks.
+
+The nose base and chin circles give heights only. The face stands further forward than they do.
+
+## Where it holds
+
+- On the 3D form: exact at any lens. The ticks on the proportion line are at the true heights.
+- On paper: the ruler lengths are for the flat view. With a lens the minor axis still lies on the ear-to-ear axis, but the major axis moves off S and h no longer gives the width. At the default pose with the Strong lens the error is large.
+- Level side view (yaw 90°, up 0°): the ear-to-ear axis has no direction on paper. The Stage hides R, h and both axes.
+
+`projection.spec.ts` checks the flat view rules and compares the drawn axes with the projected circles at a flat and a strong lens.
+
+## The proportion line
+
+It stands at the head's right on the screen, not on one side of the head: the Stage turns it back by the yaw (`placed` in `projection.ts`), so the form never hides it. It still tilts and rolls with the head, so it stays parallel to the up-down axis.

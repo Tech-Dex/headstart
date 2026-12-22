@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { project } from '#lib/guides/head/projection.ts';
+import { placed, project } from '#lib/guides/head/projection.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
 const pages = readdirSync('.svelte-kit/output/prerendered/pages', {
@@ -24,7 +24,9 @@ const STEPS = [
 	'radius-to-f',
 	'brow-line',
 	'ear-to-ear-axis',
-	'centre-line'
+	'centre-line',
+	'side-slices',
+	'levels'
 ];
 const HEAD_SETTINGS = 'headstart:v2:head';
 
@@ -456,7 +458,10 @@ test('the lens note shows on its Steps only and its buttons change the lens in t
 		await expect(note, slug).toHaveCount(has ? 1 : 0);
 	}
 
-	await page.getByRole('button', { name: 'Back', exact: true }).click();
+	for (const slug of STEPS.slice(STEPS.indexOf('ear-to-ear-axis'), -1).reverse()) {
+		await page.getByRole('button', { name: 'Back', exact: true }).click();
+		await expect(page).toHaveURL(`/head/construction/${slug}/`);
+	}
 	await expect(note).toContainText('the middle you measure on paper is exactly M');
 	await expect(note).not.toContainText('Careful');
 	await note.getByRole('button', { name: 'Strong' }).click();
@@ -554,11 +559,13 @@ test('Compare lenses shows the three lenses, sets the one pressed and gives the 
 	await expect(drawer(page)).toContainText('Strong: side view');
 });
 
+const DEFAULT_POSE = { yaw: 35, up: -12, roll: 0 };
+
 async function onStage(page: Page, point: Vec3, fov = 0) {
 	const box = (await page.getByRole('region', { name: 'Stage' }).locator('canvas').boundingBox())!;
 	const [x, y] = project(
 		point,
-		{ yaw: 35, up: -12, roll: 0 },
+		DEFAULT_POSE,
 		fov ? { kind: 'perspective', fov } : { kind: 'orthographic' },
 		box,
 		1
@@ -697,4 +704,16 @@ test('the box waits for Step 7; its edges light their family', async ({ page }) 
 	await stage.scrollIntoViewIfNeeded();
 	await page.mouse.move(...(await onStage(page, [0.5, 1, 1])));
 	await expect(card).toHaveCount(0);
+});
+
+test('pointing at a tick lights its level and the gap above it', async ({ page }) => {
+	await page.goto('/head/construction/levels/');
+	await stageInk(page);
+	await hoverSwitch(page).check();
+	await page.getByRole('region', { name: 'Stage' }).scrollIntoViewIfNeeded();
+	const beside = placed([1.2, -Math.sqrt(7) / 4, 0], { beside: true }, DEFAULT_POSE);
+	await page.mouse.move(...(await onStage(page, beside)));
+	const card = rail(page).getByRole('region', { name: 'Highlighted point' });
+	await expect(card.getByRole('heading')).toHaveText('Nose base, bottoms of the side slices');
+	await expect(card).toContainText('Nose base level, Gap from brow to nose base');
 });

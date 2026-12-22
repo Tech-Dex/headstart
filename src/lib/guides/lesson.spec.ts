@@ -108,6 +108,19 @@ describe('learnerView', () => {
 		expect(seen.drawIn).toEqual(['chord', 'm']);
 	});
 
+	it('hides a tick with the line it marks', () => {
+		const ticked = {
+			...records,
+			points: [
+				{ id: 't', label: '', name: '', why: '', at: [0, 0, 0], lines: [], tickOn: 'jaw' } as const
+			]
+		};
+		const base = view({ jaw: 'normal', t: 'normal' }, 'ball', ticked);
+		const plain = { chords: 'wrap', box: false } as const;
+		expect(learnerView(base, ticked, { ...plain, layers: {} }).points).toHaveLength(1);
+		expect(learnerView(base, ticked, { ...plain, layers: { jaw: false } }).points).toEqual([]);
+	});
+
 	it('keeps the weight the Step gives a line the learner also shows', () => {
 		expect(
 			learnerView(step, records, { layers: { chord: true }, chords: 'wrap', box: false }).show.chord
@@ -130,7 +143,11 @@ describe('learnerView', () => {
 		const family = { id: 'x', label: '', why: '', reference: 'jaw' };
 		const boxed = {
 			...records,
-			lines: [...records.lines, straight('edge', { box: 'ball' }), straight('other', { box: 'sliced' })],
+			lines: [
+				...records.lines,
+				straight('edge', { box: 'ball' }),
+				straight('other', { box: 'sliced' })
+			],
 			families: [family]
 		};
 		const early = view({ brow: 'normal' }, 'ball', boxed);

@@ -4,14 +4,14 @@ import {
 	ellipseAxes,
 	END_DOTS,
 	endDots,
-	facingSide,
 	paperLines,
+	placed,
 	project,
 	towardEye,
 	type ScreenPoint,
 	type Seen
 } from '#lib/guides/head/projection.ts';
-import { drawnPoints, type Show, type Vec3, type View } from '#lib/guides/lesson.ts';
+import { carrierOf, drawnPoints, type Show, type Vec3, type View } from '#lib/guides/lesson.ts';
 
 const REACH = { point: 10, line: 8 };
 // what lies in front wins, however near the pointer the others are
@@ -43,19 +43,24 @@ function tierOf(point: Vec3, [pose, camera, size]: Seen, form: string) {
 }
 
 function paperDistance(id: string, at: ScreenPoint, seen: Seen) {
-	const { circle, upright, level, squareLine } = paperLines(...seen);
+	const { circle, upright, level, squareLine, thirds, h } = paperLines(...seen);
 	if (id === 'circle')
 		return Math.abs(Math.hypot(at[0] - circle.centre[0], at[1] - circle.centre[1]) - circle.radius);
 	const ellipse = ELLIPSE_AXES[id];
 	const ends = ellipse
-		? ellipseAxes(ellipse.axis, ...seen)?.[ellipse.which]
-		: { 'cross-upright': upright, 'cross-level': level, 'square-line': squareLine }[id];
+		? ellipseAxes(ellipse.axis, ...seen, ellipse.cut)?.[ellipse.which]
+		: {
+				'cross-upright': upright,
+				'cross-level': level,
+				'square-line': squareLine,
+				'radius-thirds': thirds,
+				h
+			}[id];
 	return ends ? nearest(at, ...ends) : Infinity;
 }
 
 export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undefined {
 	const [pose] = seen;
-	const mirrored = ([x, y, z]: Vec3): Vec3 => [x * facingSide(pose), y, z];
 	let best: { id: string; score: number } | undefined;
 	const offer = (id: string, distance: number, reach: number, tier: () => number) => {
 		if (distance > reach) return;
@@ -64,8 +69,8 @@ export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undef
 	};
 
 	for (const point of view.points) {
-		const halved = view.lines.find((line) => line.id === point.middleOf);
-		const home = halved?.facing ? mirrored(point.at) : point.at;
+		const carrier = view.lines.find((line) => line.id === carrierOf(point));
+		const home = carrier ? placed(point.at, carrier, pose) : point.at;
 		const [x, y] = project(home, ...seen);
 		offer(point.id, Math.hypot(x - at[0], y - at[1]), REACH.point, () =>
 			tierOf(home, seen, view.form) === TIER.behind ? TIER.behind : TIER.point
@@ -82,7 +87,7 @@ export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undef
 			else offer(line.id, paperDistance(line.id, at, seen), REACH.line, () => TIER.paper);
 			continue;
 		}
-		const points = drawnPoints(line, view.chords).map((p) => (line.facing ? mirrored(p) : p));
+		const points = drawnPoints(line, view.chords).map((p) => placed(p, line, pose));
 		for (const [i, end] of points.slice(1).entries()) {
 			const start = points[i]!;
 			const span = Math.hypot(end[0] - start[0], end[1] - start[1], end[2] - start[2]);

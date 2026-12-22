@@ -22,7 +22,15 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import type { Highlight } from '#lib/guides/highlight.ts';
-import { drawnPoints, type Line, type Show, type Vec3, type View } from '#lib/guides/lesson.ts';
+import {
+	carrierOf,
+	drawnPoints,
+	type Line,
+	type LineBase,
+	type Show,
+	type Vec3,
+	type View
+} from '#lib/guides/lesson.ts';
 import { fieldOf, normal } from './field.ts';
 import { grow } from './grow.ts';
 import type { Mesh as Built } from './mesher.ts';
@@ -36,6 +44,7 @@ import {
 	facingSide,
 	flatScale,
 	paperLines,
+	placed,
 	type Camera,
 	type PaperLines,
 	type Pose,
@@ -57,6 +66,9 @@ const DASH = { width: 1.5, on: 8, off: 6 };
 const DOT: Record<Show, number> = { bold: 5, normal: 4, faint: 3 };
 const ARROW = { size: 0.07, onMember: 0.96, onReference: 0.4 };
 const TICK = { half: 0.07, gap: 0.035 };
+// from just inside the proportion line to just past the bars
+const LEVEL_TICK = [-0.04, 0.09];
+const PAPER_TICK = 0.08;
 const DRAW_MS = 400;
 const FADE_MS = 800;
 
@@ -64,7 +76,15 @@ const TAG_AT: Readonly<Record<string, number | 'top'>> = {
 	'brow-major': 0.55,
 	'brow-minor': 'top',
 	'centre-major': 0.38,
-	'centre-minor': 0.5
+	'centre-minor': 0.5,
+	'slice-major': 0.15,
+	'slice-minor': 1,
+	'hairline-major': 0.2,
+	'hairline-minor': 'top',
+	'nose-major': 0.2,
+	'nose-minor': 'top',
+	'chin-major': 0.2,
+	'chin-minor': 'top'
 };
 const LEFT_ABOVE = 'calc(-100% - var(--space-2)) -100%';
 const AXIS_TAG = {
@@ -86,6 +106,15 @@ const UNIT_SQUARE = [
 	...UNIT_SEGMENT,
 	...[CORNER, 0, 0, CORNER, CORNER, 0],
 	...[CORNER, CORNER, 0, 0, CORNER, 0]
+];
+
+// a segment from -1 to 1 in equal parts, with a tick between them
+const unitParts = (parts: number) => [
+	...UNIT_SEGMENT,
+	...Array.from({ length: parts - 1 }, (_, i) => {
+		const x = (2 * (i + 1)) / parts - 1;
+		return [x, -PAPER_TICK, 0, x, PAPER_TICK, 0];
+	}).flat()
 ];
 
 function onSegment(object: Object3D, [a, b]: readonly [ScreenPoint, ScreenPoint]) {
@@ -111,6 +140,7 @@ export function createStage(
 	const head = new Group();
 	const lines = new Group();
 	const near = new Group();
+	const beside = new Group();
 	const paper = new Scene();
 	const flat = new OrthographicCamera(0, 1, 0, -1, -1, 1);
 	renderer.autoClear = false;
@@ -127,7 +157,9 @@ export function createStage(
 			polygonOffsetUnits: 1
 		})
 	);
-	head.add(form, lines, near);
+	head.add(form, lines, near, beside);
+	const homeOf = (line?: Pick<LineBase, 'facing' | 'beside'>) =>
+		line?.facing ? near : line?.beside ? beside : lines;
 
 	const cache = new Map<string, BufferGeometry>();
 	const asked = new Set<string>();
@@ -294,7 +326,7 @@ export function createStage(
 		stop();
 		reveals.clear();
 		weighs.length = 0;
-		for (const child of [...lines.children, ...near.children, ...paper.children]) {
+		for (const child of [lines, near, beside, paper].flatMap((home) => home.children)) {
 			child.removeFromParent();
 			child.traverse((part) => {
 				const mesh = part as Mesh;
@@ -340,6 +372,24 @@ export function createStage(
 		return made;
 	};
 
+	function addTag(id: string, text: string, translate: string) {
+		const tag = document.createElement('span');
+		tag.textContent = text;
+		tag.className = 'small';
+		tag.style.translate = translate;
+		labels.append(tag);
+		tags.push(tag);
+		addWeigh(id, (weight) => (tag.style.opacity = weight === 'dim' ? `${DIM}` : ''));
+		let revealed = true;
+		addReveal(id, (t) => (revealed = t === 1));
+		return (at: ScreenPoint | undefined) => {
+			tag.hidden = !revealed || !at;
+			if (!at) return;
+			tag.style.left = `${at[0]}px`;
+			tag.style.top = `${at[1]}px`;
+		};
+	}
+
 	function addPaper(line: Line, show: Show) {
 		const color = token(line.colour);
 		const axis = END_DOTS[line.id];
@@ -383,26 +433,29 @@ export function createStage(
 			const made = segments(line.id, UNIT_SEGMENT, color, HELPER[show]);
 			const holder = new Group().add(made);
 			paper.add(holder);
-			const tag = document.createElement('span');
-			tag.textContent = text;
-			tag.className = 'small';
-			tag.style.translate = translate;
-			labels.append(tag);
-			tags.push(tag);
-			addWeigh(line.id, (weight) => (tag.style.opacity = weight === 'dim' ? `${DIM}` : ''));
-			let revealed = true;
-			addReveal(line.id, (t) => (revealed = t === 1));
+			const placeTag = addTag(line.id, text, translate);
 			places.push((_, seen) => {
-				const ends = ellipseAxes(ellipse.axis, ...seen)?.[ellipse.which];
+				const ends = ellipseAxes(ellipse.axis, ...seen, ellipse.cut)?.[ellipse.which];
 				holder.visible = !!ends;
-				tag.hidden = true;
-				if (!ends) return;
+				if (!ends) return placeTag(undefined);
 				onSegment(made, ends);
 				const [a, b] = ends;
 				const along = tagAt === 'top' ? Number(b[1] < a[1]) : tagAt;
-				tag.hidden = !revealed || Math.hypot(b[0] - a[0], b[1] - a[1]) < MIN_TAGGED_PX;
-				tag.style.left = `${a[0] + along * (b[0] - a[0])}px`;
-				tag.style.top = `${a[1] + along * (b[1] - a[1])}px`;
+				const short = Math.hypot(b[0] - a[0], b[1] - a[1]) < MIN_TAGGED_PX;
+				placeTag(short ? undefined : [a[0] + along * (b[0] - a[0]), a[1] + along * (b[1] - a[1])]);
+			});
+			return;
+		}
+		if (line.parts) {
+			const made = segments(line.id, unitParts(line.parts), color, HELPER[show]);
+			const holder = new Group().add(made);
+			paper.add(holder);
+			const placeTag = addTag(line.id, line.tag ?? '', LEFT_ABOVE);
+			places.push(({ thirds, h }) => {
+				const ends = line.id === 'h' ? h : thirds;
+				holder.visible = !!ends;
+				placeTag(ends?.[1]);
+				if (ends) onSegment(made, ends);
 			});
 			return;
 		}
@@ -435,6 +488,13 @@ export function createStage(
 		);
 	}
 
+	function partTicks([a, b]: readonly Vec3[], parts: number): number[] {
+		return Array.from({ length: parts - 1 }, (_, i) => {
+			const [x, y, z] = new Vector3(...a!).lerp(new Vector3(...b!), (i + 1) / parts).toArray();
+			return [x, y - TICK.half, z, x, y + TICK.half, z];
+		}).flat();
+	}
+
 	function addMark(
 		id: string,
 		text: string,
@@ -462,8 +522,8 @@ export function createStage(
 		const unit = end.clone().sub(start).normalize();
 		const across = from.clone().sub(start).cross(unit).setLength(ARROW.size);
 		const arrows = [
-			{ at: from.lerp(to, ARROW.onMember), home: member.facing ? near : lines },
-			{ at: start.lerp(end, ARROW.onReference), home: reference.facing ? near : lines }
+			{ at: from.lerp(to, ARROW.onMember), home: homeOf(member) },
+			{ at: start.lerp(end, ARROW.onReference), home: homeOf(reference) }
 		];
 		for (const { at, home } of arrows) {
 			const tail = at.clone().addScaledVector(unit, -ARROW.size);
@@ -480,12 +540,13 @@ export function createStage(
 		}
 	}
 
-	function addSpaceLine(points: readonly Vec3[], { id, colour }: Line, show: Show) {
+	function addSpaceLine(points: readonly Vec3[], line: Line, show: Show) {
+		const { id, colour } = line;
 		const pairs = points.slice(1).flatMap((p, i) => [...points[i]!, ...p]);
 		const holder = new Group();
 		for (const pass of ['hidden', 'visible'] as const)
 			holder.add(segments(id, pairs, token(colour), show, pass));
-		lines.add(holder);
+		homeOf(line).add(holder);
 		return holder;
 	}
 
@@ -500,7 +561,10 @@ export function createStage(
 			if (line.markParallel) addParallelMarks(line, view);
 			const color = token(line.colour);
 			if (line.facing) {
-				near.add(segments(line.id, line.points.flat(), color, show));
+				const weight = line.parts ? HELPER[show] : show;
+				near.add(segments(line.id, line.points.flat(), color, weight));
+				if (line.parts)
+					near.add(segments(line.id, partTicks(line.points, line.parts), color, weight));
 				continue;
 			}
 			if (line.kind === 'plane') {
@@ -536,6 +600,13 @@ export function createStage(
 				continue;
 			}
 			addSpaceLine(drawnPoints(line, view.chords), line, show);
+			if (line.tag)
+				addMark(line.id, line.tag, 'small', {
+					home: homeOf(line),
+					inside: true,
+					at: new Vector3(...line.points[0]!).lerp(new Vector3(...line.points.at(-1)!), 0.5),
+					normal: new Vector3()
+				});
 		}
 		for (const line of view.hiddenReferences) {
 			if (line.kind === 'paper') continue;
@@ -545,6 +616,20 @@ export function createStage(
 		const field = fieldOf(view.form);
 		for (const point of view.points) {
 			const show = view.show[point.id]!;
+			const carrier = view.lines.find((line) => line.id === carrierOf(point));
+			const home = homeOf(carrier);
+			if (point.tickOn) {
+				const [x, y, z] = point.at;
+				const stroke = LEVEL_TICK.flatMap((dx) => [x + dx, y, z]);
+				home.add(segments(point.id, stroke, token('--line-ink'), show));
+				addMark(point.id, point.label, show === 'bold' ? 'ui-strong' : 'ui', {
+					home,
+					inside: true,
+					at: new Vector3(x + LEVEL_TICK[1]!, y, z),
+					normal: new Vector3()
+				});
+				continue;
+			}
 			const inside = field(point.at) < -0.01;
 			const radius = show === 'bold' ? 0.035 : 0.025;
 			const dot = new Mesh(
@@ -561,8 +646,6 @@ export function createStage(
 			addWeigh(point.id, (weight) =>
 				setSeeThrough(dot.material, weight === 'dim' ? DIM : 1, inside)
 			);
-			const halved = view.lines.find((line) => line.id === point.middleOf);
-			const home = halved?.facing ? near : lines;
 			home.add(dot);
 			if (inside) {
 				const halo = new Mesh(
@@ -594,9 +677,9 @@ export function createStage(
 					(weight) => (behind.material.opacity = HIDDEN.opacity * (weight === 'dim' ? DIM : 1))
 				);
 			}
-			if (halved && halved.kind !== 'paper')
+			if (carrier && carrier.kind !== 'paper')
 				home.add(
-					segments(point.id, halfTicks(halved.points, point.at), token(halved.colour), show)
+					segments(point.id, halfTicks(carrier.points, point.at), token(carrier.colour), show)
 				);
 			addMark(point.id, point.label, show === 'bold' ? 'ui-strong' : 'ui', {
 				home,
@@ -634,9 +717,8 @@ export function createStage(
 		overlay.visible = !!at;
 		vanishingTag.hidden = !at;
 		if (!at) return;
-		const side = facingSide(seen[0]);
-		const pairs = (highlight?.members ?? []).flatMap(({ points, facing }) => {
-			const drawnAt = facing ? points.map(([x, y, z]): Vec3 => [x * side, y, z]) : points;
+		const pairs = (highlight?.members ?? []).flatMap((line) => {
+			const drawnAt = line.points.map((p) => placed(p, line, seen[0]));
 			const [from, to] = extension(drawnAt, at, ...seen);
 			return [from[0], -from[1], 0, to[0], -to[1], 0];
 		});
@@ -658,6 +740,7 @@ export function createStage(
 		const [, pose, camera, zoom, , readout] = last;
 		head.rotation.set(-rad(pose.up), rad(pose.yaw), rad(pose.roll), 'ZXY');
 		near.scale.x = facingSide(pose);
+		beside.rotation.y = -rad(pose.yaw);
 		head.updateMatrixWorld();
 		const eye = makeCamera(camera, zoom);
 		renderer.clear();

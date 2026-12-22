@@ -3,7 +3,7 @@ import { highlightOf } from '#lib/guides/highlight.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { learnerView } from '#lib/guides/lesson.ts';
 
-const { lessons, free, records } = resolveHead();
+const { lessons, records } = resolveHead();
 const step = (slug: string) => lessons[0]!.steps.find((each) => each.slug === slug)!;
 
 describe('highlight of a line', () => {
@@ -53,7 +53,7 @@ describe('highlight of a line', () => {
 	});
 
 	it('lights the Reference line also when the learner has hidden it', () => {
-		const seen = learnerView(free, records, {
+		const seen = learnerView(step('centre-line'), records, {
 			layers: { 'up-down-axis': false },
 			chords: 'wrap',
 			box: false
@@ -65,7 +65,8 @@ describe('highlight of a line', () => {
 	});
 
 	it('measures the angle to the Reference line from the points', () => {
-		const lines = free.lines.map((line) =>
+		const seen = step('centre-line');
+		const lines = seen.lines.map((line) =>
 			line.id === 'up-down-tangent' && line.kind === 'straight'
 				? {
 						...line,
@@ -76,7 +77,7 @@ describe('highlight of a line', () => {
 					}
 				: line
 		);
-		expect(highlightOf({ ...free, lines }, 'up-down-tangent')!.reference!.angle).toBeCloseTo(45, 6);
+		expect(highlightOf({ ...seen, lines }, 'up-down-tangent')!.reference!.angle).toBeCloseTo(45, 6);
 	});
 
 	it.each([

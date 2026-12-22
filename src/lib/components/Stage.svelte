@@ -247,6 +247,7 @@
 	.labels :global(span) {
 		position: absolute;
 		translate: var(--space-2) -100%;
+		white-space: nowrap;
 		color: var(--line-ink);
 	}
 </style>

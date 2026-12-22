@@ -404,7 +404,7 @@
 
 	dl {
 		display: grid;
-		grid-template-columns: var(--space-5) 1fr;
+		grid-template-columns: max-content 1fr;
 		gap: var(--space-1) var(--space-2);
 		margin: var(--space-2) 0 0;
 	}

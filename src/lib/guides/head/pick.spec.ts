@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { pick } from '#lib/guides/head/pick.ts';
-import { facingSide, paperLines, project, type Camera } from '#lib/guides/head/projection.ts';
+import {
+	facingSide,
+	paperLines,
+	placed,
+	project,
+	type Camera
+} from '#lib/guides/head/projection.ts';
 import { view, type Line, type Vec3 } from '#lib/guides/lesson.ts';
 
 const size = { width: 800, height: 600 };
@@ -80,6 +86,23 @@ describe.each([
 		expect(found(upright[1][0], cy - 0.5 * circle.radius, 'centre-cross')).toBe('cross-upright');
 	});
 
+	it.each([35, -60, 150])('finds a tick and a gap beside the head at yaw %i', (yaw) => {
+		const turned = { ...pose, yaw };
+		const beside = (y: number, x: number) =>
+			at(placed([x, y, 0], { beside: true }, turned), turned);
+		const found = (p: readonly [number, number]) =>
+			pick(p, step('levels'), turned, camera, size, 1);
+		expect(found(beside(-0.661, 1.2))).toBe('tick-nose');
+		expect(found(beside(-0.33, 1.26))).toBe('gap-nose');
+	});
+
+	it('sees a line on the flat side and not the ball that was cut away', () => {
+		const near = facingSide(pose);
+		expect(pick(at([near * 0.75, 0.4, 0]), step('side-slices'), pose, camera, size, 1)).toBe(
+			near === 1 ? 'slice-up-down' : 'far-slice-up-down'
+		);
+	});
+
 	it('finds nothing on empty paper, on the bare form or on a plane', () => {
 		const empty = (x: number, y: number, slug: string) =>
 			pick([x, y], step(slug), pose, camera, size, 1);
@@ -87,6 +110,14 @@ describe.each([
 		const [x, y] = at([-0.1, 0.6, Math.sqrt(0.63)]);
 		expect(empty(x, y, 'ear-to-ear-axis')).toBeUndefined();
 	});
+});
+
+it('finds h and the radius in three parts on the paper', () => {
+	const { h, thirds } = paperLines(pose, flat, size, 1);
+	const along = ([a, b]: NonNullable<typeof h>, t: number) =>
+		[a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])] as const;
+	expect(pick(along(h!, 0.5), step('side-slices'), pose, flat, size, 1)).toBe('h');
+	expect(pick(along(thirds!, 0.8), step('side-slices'), pose, flat, size, 1)).toBe('radius-thirds');
 });
 
 it('finds an end dot over the circle and the curve that cross there', () => {

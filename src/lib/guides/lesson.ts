@@ -5,7 +5,7 @@ export type ShowMap = Readonly<Record<string, Show>>;
 export type ChordDisplay = 'wrap' | 'straight';
 export type Layers = Readonly<Record<string, boolean>>;
 
-interface LineBase {
+export interface LineBase {
 	id: string;
 	label: string;
 	colour: `--line-${string}`;
@@ -14,6 +14,12 @@ interface LineBase {
 	wrap?: readonly Vec3[];
 	// the Stage mirrors it to the side of the ball facing the learner
 	facing?: true;
+	// the Stage keeps it beside the head: it turns with every tilt but not with the yaw
+	beside?: true;
+	// the Stage marks this many equal parts on it
+	parts?: number;
+	// a short text the Stage writes at its middle, or at the end of a Paper line
+	tag?: string;
 	// the Stage marks it and the Reference line of its family as parallel
 	markParallel?: true;
 	// an edge of the box round this form; the learner switches the box on as a whole
@@ -36,6 +42,8 @@ export interface Point {
 	lines: readonly string[];
 	// the Stage marks equal halves on this line; the point follows the line's side
 	middleOf?: string;
+	// the Stage draws the point as a tick across this line, which it follows
+	tickOn?: string;
 }
 
 export interface Family {
@@ -130,7 +138,10 @@ export interface GuideModel {
 	resolve: (values: Record<string, number>) => ResolvedGuide;
 }
 
-const formatNumber = (n: NumberRecord) => `${Number(n.value.toFixed(2))} ${n.unit}`;
+export const formatNumber = (n: Pick<NumberRecord, 'value' | 'unit'>) =>
+	`${Number(n.value.toFixed(2))} ${n.unit}`;
+
+export const carrierOf = ({ middleOf, tickOn }: Point) => middleOf ?? tickOn;
 
 export function view(show: ShowMap, form: string, records: Records): View {
 	const lines = records.lines.filter((line) => line.id in show);
@@ -178,8 +189,10 @@ export function learnerView(
 		} else if (layers[id] === false) delete show[id];
 		else if (layers[id]) show[id] ??= 'normal';
 	}
-	for (const { id, middleOf } of records.points)
-		if (middleOf && !(middleOf in show)) delete show[id];
+	for (const point of records.points) {
+		const carrier = carrierOf(point);
+		if (carrier && !(carrier in show)) delete show[point.id];
+	}
 	return {
 		...view(show, base.form, records),
 		drawIn: base.drawIn.filter((id) => id in show),
