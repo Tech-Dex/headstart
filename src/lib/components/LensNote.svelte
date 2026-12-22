@@ -4,6 +4,7 @@
 	import type { LensNote } from '#lib/guides/lesson.ts';
 	import { getHeadSettings, type HeadSettings } from '#lib/state/head.svelte.ts';
 	import Button from './Button.svelte';
+	import StageNote from './StageNote.svelte';
 
 	let {
 		note,
@@ -14,7 +15,7 @@
 	const flat = $derived(settings.view.lens === 0);
 </script>
 
-<aside class={{ alert: !flat }} aria-label="Lens note">
+<StageNote label="Lens note" alert={!flat}>
 	<div class="text" role="status">
 		{#if flat}
 			<p class="ui">{note.flat}</p>
@@ -23,7 +24,7 @@
 			<p class="ui">{note.lens}</p>
 		{/if}
 	</div>
-	<div class="row">
+	<div class={['row', { alert: !flat }]}>
 		{#each LENSES as { label, fov } (label)}
 			{@const wayOut = !flat && fov === 0}
 			<Button
@@ -36,30 +37,9 @@
 			</Button>
 		{/each}
 	</div>
-</aside>
+</StageNote>
 
 <style>
-	aside {
-		display: grid;
-		gap: var(--space-3);
-		padding: var(--space-3);
-		color: var(--ink);
-		background: var(--raised);
-		border: 1px solid var(--rule);
-		border-radius: var(--radius-md);
-		box-shadow: var(--shadow-float);
-	}
-
-	.alert {
-		border: 2px solid var(--ink);
-	}
-
-	@media (width < 720px) {
-		aside {
-			box-shadow: none;
-		}
-	}
-
 	.text {
 		display: grid;
 		gap: var(--space-2);
@@ -71,7 +51,7 @@
 		gap: var(--space-2);
 	}
 
-	.alert .row > :global(:first-child) {
+	.alert > :global(:first-child) {
 		flex-basis: 100%;
 	}
 </style>

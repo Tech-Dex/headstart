@@ -162,6 +162,16 @@ describe('head model', () => {
 		expect(step('centre-line').caption).toMatch(/exact in the flat view.*with a lens/);
 	});
 
+	it('warns that proportions differ on every Step that sets a proportion of the head', () => {
+		expect(lesson.steps.filter((s) => s.proportionNote).map((s) => s.slug)).toEqual([
+			'slice-centre',
+			'levels',
+			'jaw-near-side',
+			'jaw-far-side',
+			'face-rules'
+		]);
+	});
+
 	it('carries a lens note on the brow line, chord and centre line Steps only', () => {
 		expect(lesson.steps.filter((s) => s.lensNote).map((s) => s.slug)).toEqual([
 			'brow-line',

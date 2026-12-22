@@ -444,23 +444,29 @@ test('the Stage keeps one size in the Free view and in every Step', async ({ pag
 	}
 });
 
-test('the lens note shows on its Steps only and its buttons change the lens in the Pose tab', async ({
+test("the notes show on their Steps only and the lens note's buttons change the lens in the Pose tab", async ({
 	page
 }) => {
 	const note = page.getByRole('complementary', { name: 'Lens note' });
+	const proportions = page.getByRole('complementary', { name: 'Proportion note' });
 	const lens = rail(page).getByRole('slider', { name: 'Lens' });
 	const pressed = rail(page).getByRole('button', { pressed: true });
 
 	await page.goto('/head/');
 	await stageInk(page);
 	await expect(note).toHaveCount(0);
+	await expect(proportions).toHaveCount(0);
 	await page.getByRole('button', { name: 'Start lesson' }).click();
 	for (const slug of STEPS) {
 		if (slug !== STEPS[0]) await page.getByRole('button', { name: 'Next' }).click();
 		await expect(page).toHaveURL(`/head/construction/${slug}/`);
 		const has = ['brow-line', 'ear-to-ear-axis', 'centre-line'].includes(slug);
 		await expect(note, slug).toHaveCount(has ? 1 : 0);
+		const sets = ['slice-centre', 'levels', 'jaw-near-side', 'jaw-far-side', 'face-rules'];
+		await expect(proportions, slug).toHaveCount(sets.includes(slug) ? 1 : 0);
 	}
+
+	await expect(proportions).toContainText('not hard rules');
 
 	for (const slug of STEPS.slice(STEPS.indexOf('ear-to-ear-axis'), -1).reverse()) {
 		await page.getByRole('button', { name: 'Back', exact: true }).click();

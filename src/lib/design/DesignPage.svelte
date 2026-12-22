@@ -14,6 +14,7 @@
 	import LensNote from '#lib/components/LensNote.svelte';
 	import LessonBar from '#lib/components/LessonBar.svelte';
 	import Notice from '#lib/components/Notice.svelte';
+	import ProportionNote from '#lib/components/ProportionNote.svelte';
 	import PathItem from '#lib/components/PathItem.svelte';
 	import RailCard from '#lib/components/RailCard.svelte';
 	import RangeField from '#lib/components/RangeField.svelte';
@@ -212,6 +213,10 @@
 			</div>
 		{/each}
 	</div>
+{/snippet}
+
+{#snippet proportionNoteStates()}
+	<div class="cards"><ProportionNote /></div>
 {/snippet}
 
 {#snippet lensDrawerStates()}
@@ -550,6 +555,15 @@
 			</span>
 		</p>
 		{@render themes(lensNoteStates)}
+		<h3 class="heading">ProportionNote</h3>
+		<p class="body muted">
+			On the Stage, in the place of the LensNote, on Steps that set a proportion of the head. Always
+			open, in the alert look of the LensNote.
+			<span class="readout">
+				raised ink shadow-float radius-md space-3 size-card-min type-heading type-ui
+			</span>
+		</p>
+		{@render themes(proportionNoteStates)}
 		<h3 class="heading">LensDrawer</h3>
 		<p class="body muted">
 			At the right edge of the Stage: a side view of the ball, the eye and its lines of sight. The

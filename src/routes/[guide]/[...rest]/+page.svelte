@@ -8,6 +8,7 @@
 	import LensDrawer from '#lib/components/LensDrawer.svelte';
 	import LensNote from '#lib/components/LensNote.svelte';
 	import LessonBar from '#lib/components/LessonBar.svelte';
+	import ProportionNote from '#lib/components/ProportionNote.svelte';
 	import Stage from '#lib/components/Stage.svelte';
 	import { highlightOf } from '#lib/guides/highlight.ts';
 	import { groupOf } from '#lib/guides/index.ts';
@@ -89,6 +90,8 @@
 			</section>
 			{#if data.step?.lensNote}
 				<div class="note"><LensNote note={data.step.lensNote} /></div>
+			{:else if data.step?.proportionNote}
+				<div class="note"><ProportionNote /></div>
 			{/if}
 			<LensDrawer stage={{ width, height }} oncompare={() => (comparing = true)} />
 		</div>

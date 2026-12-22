@@ -100,6 +100,8 @@ export interface StepData {
 	show: ShowMap;
 	drawIn: DrawIn;
 	lensNote?: LensNote;
+	// the Step sets a proportion of the head, and real heads differ
+	proportionNote?: true;
 	// shown only while they are on the side of the head facing the learner
 	nearOnly?: readonly string[];
 	form: string;
