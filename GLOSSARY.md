@@ -117,6 +117,9 @@ The flat side left when the ball is cut square to the ear-to-ear axis, three qua
 **Slice centre**:
 The middle of a side slice: S on the side of E, S′ on the side of E′.
 
+**Soft side**:
+The rounded edge between the flat side and the ball, made by cutting the edge of the Side slice between two marks and softening the cut.
+
 **Level**:
 A height on the head (hairline, brow, nose base, chin), drawn as a ring square to the up-down axis.
 
@@ -128,6 +131,12 @@ C, the middle of the chin, straight down from F and as far forward as F.
 
 **Jaw corner**:
 The point where the jaw turns towards the chin: J on the side of S, J′ on the side of S′.
+
+**Cheek point**:
+K, where the cheekbone stands out most: on the front edge of the Soft side, halfway in height between the Brow line and the nose base.
+
+**Cheek line**:
+The curve where the front of the face turns to the side, from the Brow line through the Cheek point to the jaw line.
 
 **Face rule**:
 A straight line from one side of the head to the other at the height of the brows' ends, the eyes, the nose base or the mouth. By default the Stage draws it wrapped round the face.
