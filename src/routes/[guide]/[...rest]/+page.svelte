@@ -9,6 +9,7 @@
 	import LensNote from '#lib/components/LensNote.svelte';
 	import LessonBar from '#lib/components/LessonBar.svelte';
 	import Stage from '#lib/components/Stage.svelte';
+	import { highlightOf } from '#lib/guides/highlight.ts';
 	import { groupOf } from '#lib/guides/index.ts';
 	import { learnerView } from '#lib/guides/lesson.ts';
 	import { HeadSettings, setHeadSettings } from '#lib/state/head.svelte.ts';
@@ -20,11 +21,14 @@
 	let stage = $state<{ savePng: (name: string) => Promise<void> }>();
 	let ready = $state(false);
 	let drawing = $state(false);
+	let highlighted = $state<string>();
 	let comparing = $state(false);
 	let [width, height] = $state([1, 1]);
 
 	const base = $derived(data.step ?? data.free);
 	const view = $derived(learnerView(base, data.records, settings.layers, settings.chords));
+
+	const highlight = $derived(highlightOf(view, highlighted));
 
 	// the panel covers the Stage: the focus goes in with it and back to the button that opened it
 	const holdFocus: Attachment<HTMLElement> = (panel) => {
@@ -58,6 +62,7 @@
 			{base}
 			{view}
 			inLesson={!!data.step}
+			{highlight}
 			{top}
 			onsave={ready ? () => stage?.savePng(`${data.guide.id}.png`) : undefined}
 		/>
@@ -72,7 +77,15 @@
 				bind:clientWidth={width}
 				bind:clientHeight={height}
 			>
-				<Stage bind:this={stage} {view} at={data.number} bind:ready bind:drawing />
+				<Stage
+					bind:this={stage}
+					{view}
+					at={data.number}
+					{highlight}
+					bind:highlighted
+					bind:ready
+					bind:drawing
+				/>
 			</section>
 			{#if data.step?.lensNote}
 				<div class="note"><LensNote note={data.step.lensNote} /></div>
@@ -103,7 +116,10 @@
 		{:else}
 			<section class="free" aria-label="Free view">
 				<h2 class="heading">Free view</h2>
-				<p class="body">Drag the head to turn it. Start lesson to build it step by step.</p>
+				<p class="body">
+					Drag the head to turn it. Hover a line to see why it is there; click it to keep it lit.
+					Start lesson to build the head step by step.
+				</p>
 			</section>
 		{/if}
 	</div>

@@ -3,6 +3,7 @@
 	import type { Snippet } from 'svelte';
 	import { Tabs } from 'bits-ui';
 	import { LENSES } from '#lib/guides/head/lens.ts';
+	import type { Highlight } from '#lib/guides/highlight.ts';
 	import type { Records, View } from '#lib/guides/lesson.ts';
 	import {
 		getHeadSettings,
@@ -13,6 +14,7 @@
 	import Button from './Button.svelte';
 	import Field from './Field.svelte';
 	import LayerList from './LayerList.svelte';
+	import RailCard from './RailCard.svelte';
 	import RangeField from './RangeField.svelte';
 
 	let {
@@ -20,6 +22,7 @@
 		base,
 		view,
 		inLesson,
+		highlight,
 		top,
 		onsave,
 		tab = 'pose',
@@ -30,6 +33,7 @@
 		base: View;
 		view: View;
 		inLesson: boolean;
+		highlight?: Highlight;
 		top: Snippet;
 		onsave?: () => void;
 		tab?: 'pose' | 'layers';
@@ -195,6 +199,7 @@
 			</div>
 		{/snippet}
 	</Tabs.Root>
+	{#if highlight}<RailCard {highlight} />{/if}
 	<div class="foot">
 		<Button disabled={!settings.viewChanged} onclick={() => settings.resetView()}>
 			Reset view

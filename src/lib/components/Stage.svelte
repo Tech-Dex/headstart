@@ -3,6 +3,10 @@
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
+	import { pick } from '#lib/guides/head/pick.ts';
+	import { readout } from '#lib/guides/head/projection.ts';
+	import { direction } from '#lib/guides/claims.ts';
+	import type { Highlight } from '#lib/guides/highlight.ts';
 	import type { View } from '#lib/guides/lesson.ts';
 	import type { Stage3D } from '#lib/guides/head/scene.ts';
 	import { getHeadSettings } from '#lib/state/head.svelte.ts';
@@ -10,13 +14,23 @@
 	let {
 		view,
 		at,
+		highlight,
+		highlighted = $bindable(),
 		ready = $bindable(false),
 		drawing = $bindable(false)
-	}: { view: View; at?: number; ready?: boolean; drawing?: boolean } = $props();
+	}: {
+		view: View;
+		at?: number;
+		highlight?: Highlight;
+		highlighted?: string;
+		ready?: boolean;
+		drawing?: boolean;
+	} = $props();
 
 	const settings = getHeadSettings();
 	const DEGREES_PER_PIXEL = 0.4;
 	const DEGREES_PER_KEY = 5;
+	const CLICK_SLOP = 4;
 	const KEYS: Record<string, [number, number]> = {
 		ArrowLeft: [-1, 0],
 		ArrowRight: [1, 0],
@@ -28,13 +42,20 @@
 	let canvas: HTMLCanvasElement;
 	let labels: HTMLDivElement;
 	let stage = $state.raw<Stage3D>();
-	let drag: { x: number; y: number } | undefined;
+	let size = $state.raw({ width: 1, height: 1 });
+	let drag: { x: number; y: number; turning: boolean } | undefined;
+	let hovered = $state<string>();
+	let pinned: string | undefined;
 	let previousStep: number | undefined;
 
 	onMount(() => {
 		let made: Stage3D | undefined;
 		let gone = false;
-		const resize = new ResizeObserver(() => stage?.resize(frame.clientWidth, frame.clientHeight));
+		const measure = () => {
+			size = { width: frame.clientWidth, height: frame.clientHeight };
+			made?.resize(size.width, size.height);
+		};
+		const resize = new ResizeObserver(measure);
 		import('#lib/guides/head/scene.ts')
 			.then(({ createStage }) => {
 				if (gone) return;
@@ -44,7 +65,7 @@
 					() => (ready = true),
 					(on) => (drawing = on)
 				);
-				stage.resize(frame.clientWidth, frame.clientHeight);
+				measure();
 				resize.observe(frame);
 			})
 			.catch((error: unknown) => console.error('stage:', error));
@@ -55,10 +76,31 @@
 		};
 	});
 
-	$effect(() => stage?.draw(view, settings.pose, settings.camera, settings.view.zoom));
+	const reading = $derived.by(() => {
+		const family = highlight?.family;
+		const reference = [...view.lines, ...view.hiddenReferences].find(
+			(line) => line.id === family?.reference
+		);
+		if (!family || !reference?.points) return undefined;
+		return {
+			label: family.label,
+			...readout(
+				direction(reference.points),
+				settings.pose,
+				settings.camera,
+				size,
+				settings.view.zoom
+			)
+		};
+	});
+
+	$effect(() =>
+		stage?.draw(view, settings.pose, settings.camera, settings.view.zoom, highlight, reading)
+	);
 
 	$effect(() => {
 		if (!stage) return;
+		if (at !== previousStep) focusOn(undefined, undefined);
 		const forward = at !== undefined && (previousStep === undefined || at > previousStep);
 		previousStep = at;
 		if (forward && (view.fadeIn || view.drawIn.length > 0)) stage.play();
@@ -81,16 +123,54 @@
 
 	function down(event: PointerEvent) {
 		canvas.setPointerCapture(event.pointerId);
-		drag = { x: event.clientX, y: event.clientY };
+		drag = { x: event.clientX, y: event.clientY, turning: false };
+	}
+
+	function focusOn(hover: string | undefined, pin: string | undefined) {
+		hovered = hover;
+		pinned = pin;
+		highlighted = hover ?? pin;
+	}
+
+	function under(event: PointerEvent) {
+		if (!stage || drawing) return undefined;
+		const box = canvas.getBoundingClientRect();
+		return pick(
+			[event.clientX - box.left, event.clientY - box.top],
+			view,
+			settings.pose,
+			settings.camera,
+			size,
+			settings.view.zoom
+		);
+	}
+
+	function up(event: PointerEvent) {
+		if (drag && !drag.turning) {
+			const id = under(event);
+			focusOn(event.pointerType === 'mouse' ? id : undefined, id);
+		}
+		drag = undefined;
+	}
+
+	function replay() {
+		focusOn(undefined, undefined);
+		stage?.play();
 	}
 
 	function move(event: PointerEvent) {
-		if (!drag) return;
+		if (!drag) return focusOn(under(event), pinned);
+		if (!drag.turning) {
+			if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < CLICK_SLOP) return;
+			focusOn(undefined, pinned);
+			drag = { x: event.clientX, y: event.clientY, turning: true };
+			return;
+		}
 		settings.rotate(
 			(event.clientX - drag.x) * DEGREES_PER_PIXEL,
 			-(event.clientY - drag.y) * DEGREES_PER_PIXEL
 		);
-		drag = { x: event.clientX, y: event.clientY };
+		drag = { x: event.clientX, y: event.clientY, turning: true };
 	}
 </script>
 
@@ -100,15 +180,23 @@
 		tabindex="0"
 		aria-label="Head: drag or use the arrow keys to turn it"
 		onkeydown={key}
+		class:hovered
 		onpointerdown={down}
 		onpointermove={move}
-		onpointerup={() => (drag = undefined)}
+		onpointerup={up}
+		onpointerleave={() => focusOn(undefined, pinned)}
 		onpointercancel={() => (drag = undefined)}
 	></canvas>
 	<div class="labels" bind:this={labels}></div>
+	{#if reading}
+		<p class="reading ui" role="status">
+			{reading.label} lines:
+			{reading.kind === 'vanishing' ? 'they meet at a vanishing point' : 'parallel on screen'}
+		</p>
+	{/if}
 	{#if at !== undefined}
 		<StageToolbar>
-			<Button variant="quiet" onclick={() => stage?.play()}>Replay</Button>
+			<Button variant="quiet" onclick={replay}>Replay</Button>
 		</StageToolbar>
 	{/if}
 </div>
@@ -128,6 +216,23 @@
 		height: 100%;
 		touch-action: none;
 		cursor: grab;
+	}
+
+	canvas.hovered {
+		cursor: pointer;
+	}
+
+	.reading {
+		position: absolute;
+		bottom: var(--space-3);
+		left: 50%;
+		translate: -50%;
+		white-space: nowrap;
+		padding: var(--space-1) var(--space-2);
+		pointer-events: none;
+		background: var(--raised);
+		border: 1px solid var(--rule);
+		border-radius: var(--radius-sm);
 	}
 
 	canvas:focus-visible {

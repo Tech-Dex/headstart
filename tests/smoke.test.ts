@@ -1,5 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { project } from '../src/lib/guides/head/projection.ts';
+import type { Vec3 } from '../src/lib/guides/lesson.ts';
 
 const pages = readdirSync('.svelte-kit/output/prerendered/pages', {
 	recursive: true,
@@ -550,4 +552,66 @@ test('Compare lenses shows the three lenses, sets the one pressed and gives the 
 	await expect(compare).toBeFocused();
 	await expect(rail(page).getByRole('slider', { name: 'Lens' })).toHaveValue('50');
 	await expect(drawer(page)).toContainText('Strong: side view');
+});
+
+async function onStage(page: Page, point: Vec3, fov = 0) {
+	const box = (await page.getByRole('region', { name: 'Stage' }).locator('canvas').boundingBox())!;
+	const [x, y] = project(
+		point,
+		{ yaw: 35, up: -12, roll: 0 },
+		fov ? { kind: 'perspective', fov } : { kind: 'orthographic' },
+		box,
+		1
+	);
+	return [box.x + x, box.y + y] as const;
+}
+
+test('hovering a line shows the rail card, a click keeps it and empty paper clears it', async ({
+	page
+}) => {
+	await page.goto('/head/construction/ear-to-ear-axis/');
+	await stageInk(page);
+	const card = rail(page).getByRole('region', { name: 'Highlighted line' });
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const chord = await onStage(page, [-0.6, 0, 0.5]);
+	const paper = await onStage(page, [0, -1.25, 0]);
+	const yaw = rail(page).getByRole('slider', { name: 'Yaw' });
+
+	await expect(card).toHaveCount(0);
+	await page.mouse.move(...chord);
+	await expect(card.getByRole('heading')).toHaveText('Chord');
+	await expect(card).toContainText('Parallel to Radius to F');
+	await expect(card).toContainText('0° to Radius to F');
+	await expect(stage).toContainText('Front-back lines: parallel on screen');
+	await page.mouse.move(...paper);
+	await expect(card).toHaveCount(0);
+
+	await page.mouse.click(...chord);
+	await page.mouse.move(...paper);
+	await expect(card.getByRole('heading')).toHaveText('Chord');
+	await rail(page).getByRole('button', { name: 'Strong' }).click();
+	await expect(stage).toContainText('Front-back lines: they meet at a vanishing point');
+	await rail(page).getByRole('button', { name: 'Flat' }).click();
+	await page.mouse.click(...paper);
+	await expect(card).toHaveCount(0);
+	await expect(yaw).toHaveValue('35');
+});
+
+test('the Free view lights a point and a curve; Start lesson clears a kept highlight', async ({
+	page
+}) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	await page.mouse.move(...(await onStage(page, [0, 0, 1])));
+	const point = rail(page).getByRole('region', { name: 'Highlighted point' });
+	await expect(point.getByRole('heading')).toHaveText('F, face point');
+	await expect(point).toContainText('Brow line, Centre line');
+
+	await page.mouse.click(...(await onStage(page, [Math.SQRT1_2, 0, Math.SQRT1_2])));
+	const line = rail(page).getByRole('region', { name: 'Highlighted line' });
+	await expect(line).toContainText('A curve: follow it round the form.');
+	await expect(line).not.toContainText(/parallel/i);
+	await page.getByRole('button', { name: 'Start lesson' }).click();
+	await expect(page).toHaveURL(`/head/construction/${STEPS[0]}/`);
+	await expect(line).toHaveCount(0);
 });

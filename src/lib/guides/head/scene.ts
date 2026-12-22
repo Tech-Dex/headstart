@@ -21,6 +21,7 @@ import {
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import type { Highlight } from '#lib/guides/highlight.ts';
 import { drawnPoints, type Line, type Show, type Vec3, type View } from '#lib/guides/lesson.ts';
 import { headField, normal } from './field.ts';
 import { grow } from './grow.ts';
@@ -30,6 +31,7 @@ import {
 	END_DOTS,
 	ellipseAxes,
 	endDots,
+	extension,
 	eyeDistance,
 	facingSide,
 	flatScale,
@@ -37,6 +39,7 @@ import {
 	type Camera,
 	type PaperLines,
 	type Pose,
+	type Readout,
 	type ScreenPoint
 } from './projection.ts';
 
@@ -46,6 +49,10 @@ const PLANE_OPACITY: Record<Show, number> = { bold: 0.25, normal: 0.18, faint: 0
 // one weight down, so an ellipse still shows where its helper lines cover it
 const HELPER: Record<Show, Show> = { bold: 'normal', normal: 'faint', faint: 'faint' };
 const HIDDEN = { width: 0.7, opacity: 0.45 };
+// with a highlight on: hidden parts of its lines stay stronger than everything else
+const LIT_HIDDEN = 0.75;
+const DIM = 0.2;
+const DASH = { width: 1.5, on: 8, off: 6 };
 const DOT: Record<Show, number> = { bold: 5, normal: 4, faint: 3 };
 const ARROW = { size: 0.07, onMember: 0.96, onReference: 0.4 };
 const TICK = { half: 0.07, gap: 0.035 };
@@ -66,6 +73,7 @@ const AXIS_TAG = {
 const MIN_TAGGED_PX = 8;
 
 type Seen = Parameters<typeof paperLines>;
+type Weight = 'lit' | 'dim' | undefined;
 type Place = (paper: PaperLines, seen: Seen) => void;
 
 const UNIT_RING = Array.from({ length: 96 }, (_, i) => {
@@ -153,6 +161,30 @@ export function createStage(
 	}[] = [];
 	let places: Place[] = [];
 	const tags: HTMLElement[] = [];
+	const weighs: { id: string; weigh: (weight: Weight) => void }[] = [];
+	let highlight: Highlight | undefined;
+	let extended: { points: readonly Vec3[]; facing?: true }[] = [];
+	const dashes = new LineSegments2(
+		new LineSegmentsGeometry(),
+		new LineMaterial({
+			color: token('--line-perspective'),
+			linewidth: DASH.width,
+			dashed: true,
+			dashSize: DASH.on,
+			gapSize: DASH.off,
+			depthTest: false
+		})
+	);
+	const vanishing = new Mesh(
+		new CircleGeometry(DOT.normal, 16),
+		new MeshBasicMaterial({ color: token('--line-perspective'), depthTest: false })
+	);
+	const overlay = new Scene().add(dashes, vanishing);
+	const vanishingTag = document.createElement('span');
+	vanishingTag.textContent = 'vanishing point';
+	vanishingTag.className = 'small';
+	vanishingTag.hidden = true;
+	labels.append(vanishingTag);
 	const reveals = new Map<string, ((t: number) => void)[]>();
 	let playing: { items: ((t: number) => void)[][]; fade: boolean; start?: number } | undefined;
 	let frame = 0;
@@ -166,6 +198,21 @@ export function createStage(
 			done = t;
 			reveal(t);
 		});
+	}
+
+	const weightOf = (id: string): Weight =>
+		highlight && (highlight.lit.includes(id) ? 'lit' : 'dim');
+
+	function addWeigh(id: string, weigh: (weight: Weight) => void) {
+		weighs.push({ id, weigh });
+		weigh(weightOf(id));
+	}
+
+	function setSeeThrough(material: MeshBasicMaterial, opacity: number, always: boolean) {
+		const transparent = always || opacity < 1;
+		if (material.transparent !== transparent) material.needsUpdate = true;
+		material.transparent = transparent;
+		material.opacity = opacity;
 	}
 
 	function fade(t: number) {
@@ -247,6 +294,7 @@ export function createStage(
 	function clearLines() {
 		stop();
 		reveals.clear();
+		weighs.length = 0;
 		for (const child of [...lines.children, ...near.children, ...paper.children]) {
 			child.removeFromParent();
 			child.traverse((part) => {
@@ -273,14 +321,19 @@ export function createStage(
 		const material = new LineMaterial({
 			color,
 			side: DoubleSide,
-			linewidth: WIDTH[show] * (hidden ? HIDDEN.width : 1),
 			transparent: true,
-			opacity: OPACITY[show] * (hidden ? HIDDEN.opacity : 1),
 			...(hidden && { depthFunc: GreaterDepth, depthWrite: false }),
 			...(pass === 'top' && { depthTest: false, depthWrite: false })
 		});
 		const made = new LineSegments2(new LineSegmentsGeometry().setPositions(positions), material);
 		made.renderOrder = RENDER_ORDER[pass];
+		addWeigh(id, (weight) => {
+			const as = weight === 'lit' ? 'bold' : weight === 'dim' ? 'faint' : show;
+			const opacity = weight === 'dim' ? DIM : OPACITY[as];
+			const behind = weight === 'lit' ? LIT_HIDDEN : HIDDEN.opacity;
+			material.linewidth = WIDTH[as] * (hidden ? HIDDEN.width : 1);
+			material.opacity = opacity * (hidden ? behind : 1);
+		});
 		addReveal(id, (t) => {
 			made.visible = t > 0;
 			if (t > 0) made.geometry.setPositions(t < 1 ? grow(positions, t) : positions);
@@ -299,6 +352,7 @@ export function createStage(
 				);
 				dot.renderOrder = RENDER_ORDER.top + 1;
 				paper.add(dot);
+				addWeigh(line.id, (weight) => (dot.material.opacity = weight === 'dim' ? DIM : 1));
 				return dot;
 			});
 			addReveal(line.id, (t) => dots.forEach((dot) => dot.scale.setScalar(t)));
@@ -336,6 +390,7 @@ export function createStage(
 			tag.style.translate = translate;
 			labels.append(tag);
 			tags.push(tag);
+			addWeigh(line.id, (weight) => (tag.style.opacity = weight === 'dim' ? `${DIM}` : ''));
 			let revealed = true;
 			addReveal(line.id, (t) => (revealed = t === 1));
 			places.push((_, seen) => {
@@ -394,6 +449,7 @@ export function createStage(
 		const mark = { el, revealed: true, ...place };
 		marks.push(mark);
 		addReveal(id, (t) => (mark.revealed = t === 1));
+		addWeigh(id, (weight) => (el.style.opacity = weight === 'dim' ? `${DIM}` : ''));
 	}
 
 	function addParallelMarks(member: Line, view: View) {
@@ -425,6 +481,15 @@ export function createStage(
 		}
 	}
 
+	function addSpaceLine(points: readonly Vec3[], { id, colour }: Line, show: Show) {
+		const pairs = points.slice(1).flatMap((p, i) => [...points[i]!, ...p]);
+		const holder = new Group();
+		for (const pass of ['hidden', 'visible'] as const)
+			holder.add(segments(id, pairs, token(colour), show, pass));
+		lines.add(holder);
+		return holder;
+	}
+
 	function setLines(view: View) {
 		clearLines();
 		for (const line of view.lines) {
@@ -452,20 +517,31 @@ export function createStage(
 						color,
 						side: DoubleSide,
 						transparent: true,
-						opacity: PLANE_OPACITY[show],
 						depthTest: false,
 						depthWrite: false
 					})
 				);
 				plane.renderOrder = 1;
 				lines.add(plane);
-				addReveal(line.id, (t) => (plane.material.opacity = PLANE_OPACITY[show] * t));
+				let drawnPart = 1;
+				let strength = 1;
+				const paint = () => (plane.material.opacity = PLANE_OPACITY[show] * drawnPart * strength);
+				addReveal(line.id, (t) => {
+					drawnPart = t;
+					paint();
+				});
+				addWeigh(line.id, (weight) => {
+					strength = weight === 'dim' ? DIM : 1;
+					paint();
+				});
 				continue;
 			}
-			const points = drawnPoints(line, view.chords);
-			const pairs = points.slice(1).flatMap((p, i) => [...points[i]!, ...p]);
-			for (const pass of ['hidden', 'visible'] as const)
-				lines.add(segments(line.id, pairs, color, show, pass));
+			addSpaceLine(drawnPoints(line, view.chords), line, show);
+		}
+		for (const line of view.hiddenReferences) {
+			if (line.kind === 'paper') continue;
+			const holder = addSpaceLine(line.points, line, 'normal');
+			addWeigh(line.id, (weight) => (holder.visible = weight === 'lit'));
 		}
 		for (const point of view.points) {
 			const show = view.show[point.id]!;
@@ -482,6 +558,9 @@ export function createStage(
 			dot.position.set(...point.at);
 			dot.renderOrder = inside ? 6 : 3;
 			addReveal(point.id, (t) => dot.scale.setScalar(t));
+			addWeigh(point.id, (weight) =>
+				setSeeThrough(dot.material, weight === 'dim' ? DIM : 1, inside)
+			);
 			const halved = view.lines.find((line) => line.id === point.middleOf);
 			const home = halved?.facing ? near : lines;
 			home.add(dot);
@@ -496,6 +575,7 @@ export function createStage(
 				);
 				halo.renderOrder = 5;
 				dot.add(halo);
+				addWeigh(point.id, (weight) => (halo.visible = weight !== 'dim'));
 			} else {
 				const behind = new Mesh(
 					dot.geometry,
@@ -509,6 +589,10 @@ export function createStage(
 				);
 				behind.renderOrder = 2;
 				dot.add(behind);
+				addWeigh(
+					point.id,
+					(weight) => (behind.material.opacity = HIDDEN.opacity * (weight === 'dim' ? DIM : 1))
+				);
 			}
 			if (halved && halved.kind !== 'paper')
 				home.add(
@@ -545,9 +629,38 @@ export function createStage(
 		return lens;
 	}
 
+	function placeExtensions(seen: Seen, readout: Readout | undefined) {
+		const at = readout?.kind === 'vanishing' ? readout.at : undefined;
+		overlay.visible = !!at;
+		vanishingTag.hidden = !at;
+		if (!at) return;
+		const side = facingSide(seen[0]);
+		const pairs = extended.flatMap(({ points, facing }) => {
+			const drawnAt = facing ? points.map(([x, y, z]): Vec3 => [x * side, y, z]) : points;
+			const [from, to] = extension(drawnAt, at, ...seen);
+			return [from[0], -from[1], 0, to[0], -to[1], 0];
+		});
+		dashes.geometry.dispose();
+		dashes.geometry = new LineSegmentsGeometry().setPositions(pairs);
+		dashes.computeLineDistances();
+		vanishing.position.set(at[0], -at[1], 0);
+		vanishingTag.style.left = `${at[0]}px`;
+		vanishingTag.style.top = `${at[1]}px`;
+	}
+
+	function setHighlight(next: Highlight | undefined, view: View) {
+		highlight = next;
+		extended = next?.family
+			? [...view.lines, ...view.hiddenReferences].flatMap((line) =>
+					line.kind === 'straight' && next.lit.includes(line.id) ? [line] : []
+				)
+			: [];
+		for (const { id, weigh } of weighs) weigh(weightOf(id));
+	}
+
 	function render() {
 		if (!last) return;
-		const [, pose, camera, zoom] = last;
+		const [, pose, camera, zoom, , readout] = last;
 		head.rotation.set(-rad(pose.up), rad(pose.yaw), rad(pose.roll), 'ZXY');
 		near.scale.x = facingSide(pose);
 		head.updateMatrixWorld();
@@ -558,6 +671,8 @@ export function createStage(
 		const sheet = paperLines(...seen);
 		for (const place of places) place(sheet, seen);
 		renderer.render(paper, flat);
+		placeExtensions(seen, readout);
+		if (overlay.visible) renderer.render(overlay, flat);
 		for (const { el, revealed, home, inside, at, normal, ahead } of marks) {
 			const p = at.clone().applyMatrix4(home.matrixWorld);
 			const n = normal.clone().transformDirection(home.matrixWorld);
@@ -571,8 +686,16 @@ export function createStage(
 		}
 	}
 
-	function draw(view: View, pose: Pose, camera: Camera, zoom: number) {
-		last = [view, pose, camera, zoom];
+	function draw(
+		view: View,
+		pose: Pose,
+		camera: Camera,
+		zoom: number,
+		next?: Highlight,
+		readout?: Readout
+	) {
+		last = [view, pose, camera, zoom, next, readout];
+		if (next !== highlight) setHighlight(next, view);
 		if (view !== drawn) {
 			drawn = view;
 			setLines(view);
@@ -593,12 +716,13 @@ export function createStage(
 		ink.scale(sheet.width / size.width, sheet.height / size.height);
 		ink.textBaseline = 'middle';
 		const origin = canvas.getBoundingClientRect();
-		for (const el of [...marks.map((mark) => mark.el), ...tags]) {
+		for (const el of [...marks.map((mark) => mark.el), ...tags, vanishingTag]) {
 			if (el.hidden) continue;
 			const box = el.getBoundingClientRect();
 			const style = getComputedStyle(el);
 			ink.font = style.font;
 			ink.fillStyle = style.color;
+			ink.globalAlpha = Number(style.opacity);
 			ink.fillText(el.textContent, box.left - origin.left, box.top - origin.top + box.height / 2);
 		}
 		return new Promise<Blob | null>((done) => sheet.toBlob(done));
@@ -622,6 +746,11 @@ export function createStage(
 			clearLines();
 			for (const geometry of cache.values()) geometry.dispose();
 			form.material.dispose();
+			for (const part of [dashes, vanishing]) {
+				part.geometry.dispose();
+				part.material.dispose();
+			}
+			vanishingTag.remove();
 			renderer.dispose();
 		}
 	};

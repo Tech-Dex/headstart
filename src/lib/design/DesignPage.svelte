@@ -15,10 +15,12 @@
 	import LessonBar from '#lib/components/LessonBar.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PathItem from '#lib/components/PathItem.svelte';
+	import RailCard from '#lib/components/RailCard.svelte';
 	import RangeField from '#lib/components/RangeField.svelte';
 	import Stage from '#lib/components/Stage.svelte';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import { resolveHead } from '#lib/guides/head/model.ts';
+	import { highlightOf } from '#lib/guides/highlight.ts';
 	import { learnerView } from '#lib/guides/lesson.ts';
 	import { HeadSettings, setHeadSettings, VIEW_RANGES } from '#lib/state/head.svelte.ts';
 	import { GUIDES } from '#lib/guides/index.ts';
@@ -95,6 +97,18 @@
 		{ label: 'Free view, Stage still loading', settings: asFound, tab: 'layers', loading: true }
 	];
 
+	let highlighted = $state<string>();
+	const cardOf = (view: typeof free, id: string) => highlightOf(view, id)!;
+	const cards = [
+		{ label: 'A line and its family', highlight: cardOf(steps[5]!, 'chord') },
+		{ label: 'The Reference line', highlight: cardOf(steps[5]!, 'radius-to-f') },
+		{ label: 'Nothing parallel drawn', highlight: cardOf(steps[3]!, 'radius-to-f') },
+		{ label: 'A curve', highlight: cardOf(free, 'brow-line') },
+		{ label: 'A Paper line', highlight: cardOf(free, 'circle') },
+		{ label: 'A point', highlight: cardOf(free, 'ear-point') },
+		{ label: 'A point, its lines not drawn yet', highlight: cardOf(steps[2]!, 'face-point') }
+	];
+
 	const soonGuide = GUIDES.find((guide) => guide.status === 'soon')!;
 	const readyGuide = GUIDES.find((guide) => guide.id === 'head')!;
 	const cardStates = [
@@ -152,8 +166,12 @@
 	<div class="states">
 		<p class="small muted">Empty frame while the 3D loads</p>
 		<div class="stage-sample"></div>
-		<p class="small muted">Ready: the Free view; drag to turn the head</p>
-		<div class="stage-sample"><Stage view={free} /></div>
+		<p class="small muted">
+			Ready: the Free view; drag to turn the head, hover or click a line to light it
+		</p>
+		<div class="stage-sample">
+			<Stage view={free} highlight={highlightOf(free, highlighted)} bind:highlighted />
+		</div>
 	</div>
 {/snippet}
 
@@ -287,6 +305,17 @@
 						{/snippet}
 					</ControlPanel>
 				</div>
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet railCardStates()}
+	<div class="cards">
+		{#each cards as { label, highlight } (label)}
+			<div class="states">
+				<p class="small muted">{label}</p>
+				<div class="card-sample"><RailCard {highlight} /></div>
 			</div>
 		{/each}
 	</div>
@@ -437,6 +466,17 @@
 			</span>
 		</p>
 		{@render themes(layerListStates)}
+		<h3 class="heading">RailCard</h3>
+		<p class="body muted">
+			In the Rail above its foot, while a line or a point is lit. A straight line names what it is
+			parallel to and its angle to the Reference line. A curve is followed, a Paper line gives its
+			reason only, a point names the lines that make it.
+			<span class="readout">
+				panel rule ink space-1 space-2 space-3 space-4 type-ui-strong type-ui type-label
+				type-readout
+			</span>
+		</p>
+		{@render themes(railCardStates)}
 	</section>
 
 	<section>
@@ -468,7 +508,8 @@
 		<h3 class="heading">Stage</h3>
 		<p class="body muted">
 			The 3D head on white paper. New lines bold, kept lines normal, guide lines faint, hidden parts
-			fainter. A point label hides when its point faces away. White in both themes.
+			fainter. A point label hides when its point faces away. A lit line goes bold with its family
+			and the rest dims; dashes run to the vanishing point. White in both themes.
 			<span class="readout">
 				canvas-paper canvas-form line-* rule radius-md type-ui type-ui-strong
 			</span>
@@ -679,6 +720,11 @@
 		width: var(--size-rail);
 		max-width: 100%;
 		height: calc(2 * var(--size-rail));
+		border: 1px solid var(--rule);
+	}
+
+	.card-sample {
+		background: var(--panel);
 		border: 1px solid var(--rule);
 	}
 

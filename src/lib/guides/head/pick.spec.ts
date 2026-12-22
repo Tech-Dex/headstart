@@ -84,7 +84,7 @@ describe.each([
 		const empty = (x: number, y: number, slug: string) =>
 			pick([x, y], step(slug), pose, camera, size, 1);
 		expect(empty(5, 5, 'centre-line')).toBeUndefined();
-		const [x, y] = at([0.4, 0.6, Math.sqrt(0.48)]);
+		const [x, y] = at([-0.1, 0.6, Math.sqrt(0.63)]);
 		expect(empty(x, y, 'ear-to-ear-axis')).toBeUndefined();
 	});
 });
