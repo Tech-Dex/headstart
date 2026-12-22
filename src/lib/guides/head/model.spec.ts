@@ -552,7 +552,7 @@ describe('chin shape', () => {
 describe('soft side', () => {
 	const soft = step('soft-side');
 	const form = fieldOf(soft.form);
-	const EDGE: Vec3 = [0.75, 0, 0.6614];
+	const EDGE: Vec3 = [0.75, 0.6614, 0];
 	const QUARTER_OF_HALF = 0.1654;
 	const ON_FORM = 0.006;
 	// the edge that was cut off stood out this far, and the straight cut lies as deep inside the round edge
@@ -560,41 +560,42 @@ describe('soft side', () => {
 	const walked = (points: readonly Vec3[]) =>
 		points.slice(1).reduce((sum, p, i) => sum + Math.hypot(...sub(p, points[i]!)), 0);
 
-	it('marks a quarter of the front half of the line through S and the same length along the brow line', () => {
+	it('marks a quarter of the upper half of the line through S and the same length over the ball, towards its top', () => {
 		const half = line('soft-quarters');
-		expect(half).toMatchObject({ family: 'front-back', facing: true, parts: 4 });
+		expect(half).toMatchObject({ family: 'up-down', facing: true, parts: 4 });
 		expect(half.points![0]).toEqual(point('slice-centre'));
-		expect(close(half.points![1]!, line('slice-front-back').points![1]!)).toBe(true);
+		expect(close(half.points![1]!, line('slice-up-down').points![1]!)).toBe(true);
 
-		const [flat, brow] = [line('soft-length'), line('soft-brow-length')];
-		expect([flat.tag, brow.tag]).toEqual(['¼', '¼']);
-		for (const bar of [flat, brow]) {
+		const [flat, ball] = [line('soft-length'), line('soft-ball-length')];
+		expect([flat.tag, ball.tag]).toEqual(['¼', '¼']);
+		for (const bar of [flat, ball]) {
 			expect(close(bar.points![0]!, EDGE, 1e-4)).toBe(true);
 			expect(walked(bar.points!)).toBeCloseTo(QUARTER_OF_HALF, 3);
 		}
 		expect(flat.points!.at(-1)).toEqual(point('soft-flat-mark'));
-		expect(brow.points!.at(-1)).toEqual(point('soft-brow-mark'));
-		for (const p of brow.points!) expect([p[1], Math.hypot(...p)]).toEqual([0, expect.closeTo(1)]);
+		expect(ball.points!.at(-1)).toEqual(point('soft-ball-mark'));
+		for (const p of ball.points!) expect([p[2], Math.hypot(...p)]).toEqual([0, expect.closeTo(1)]);
 	});
 
-	it('swings the length round the edge from one mark to the other', () => {
+	it('swings the length round the outside of the edge from one mark to the other', () => {
 		const swing = line('soft-swing').points!;
 		expect(close(swing[0]!, point('soft-flat-mark'))).toBe(true);
-		expect(close(swing.at(-1)!, point('soft-brow-mark'))).toBe(true);
+		expect(close(swing.at(-1)!, point('soft-ball-mark'))).toBe(true);
 		for (const p of swing) {
-			expect(p[1]).toBe(0);
+			expect(p[2]).toBe(0);
 			expect(Math.hypot(...sub(p, EDGE))).toBeCloseTo(QUARTER_OF_HALF, 3);
 		}
+		expect(Math.max(...swing.map((p) => p[0]))).toBeCloseTo(0.915, 2);
 	});
 
 	it('cuts straight from mark to mark before it draws the soft curve, just outside the cut', () => {
 		const order = soft.drawIn.flat();
-		const drawn = ['soft-length', 'soft-swing', 'soft-brow-length', 'soft-cut', 'soft-curve'];
+		const drawn = ['soft-length', 'soft-swing', 'soft-ball-length', 'soft-cut', 'soft-curve'];
 		expect(order.filter((id) => drawn.includes(id))).toEqual(drawn);
 		const cut = line('soft-cut');
 		expect(cut).toMatchObject({ kind: 'straight', facing: true });
 		expect(cut.family).toBeUndefined();
-		expect(cut.points).toEqual([point('soft-flat-mark'), point('soft-brow-mark')]);
+		expect(cut.points).toEqual([point('soft-flat-mark'), point('soft-ball-mark')]);
 		for (const t of [0.25, 0.5, 0.75]) {
 			const deep = -form(mix(cut.points![0]!, cut.points![1]!, t));
 			expect(deep).toBeGreaterThan(0.02);
@@ -602,37 +603,47 @@ describe('soft side', () => {
 		}
 	});
 
-	it('draws only the front part of the two rings, each square to the ear-to-ear axis through its mark', () => {
-		for (const [id, mark] of [
-			['soft-flat-ring', 'soft-flat-mark'],
-			['soft-brow-ring', 'soft-brow-mark']
-		] as const)
-			for (const [ringId, side] of both(id)) {
-				const ring = line(ringId);
-				expect(ring.kind).toBe('curve');
-				const at = point(side === 1 ? mark : `far-${mark}`);
-				expect(distanceToPolyline(at, ring.points!)).toBeLessThan(ON_FORM);
-				const heights = ring.points!.map((p) => p[1]);
-				expect(Math.min(...heights)).toBeCloseTo(-0.411, 3);
-				expect(Math.max(...heights)).toBeCloseTo(0.411, 3);
-				for (const [x, , z] of ring.points!) {
-					expect(x).toBeCloseTo(at[0], 2);
-					expect(z).toBeGreaterThan(0.2);
-				}
+	it('draws a full circle on the flat side, three quarters as big as the slice', () => {
+		for (const [id, side] of both('soft-flat-ring')) {
+			const ring = line(id);
+			expect(ring.kind).toBe('curve');
+			expect(close(ring.points![0]!, ring.points!.at(-1)!)).toBe(true);
+			for (const [x, y, z] of ring.points!) {
+				expect(x).toBeCloseTo(side * 0.75, 2);
+				expect(Math.hypot(y, z)).toBeCloseTo(0.4961, 3);
 			}
+		}
+	});
+
+	it('follows the edge on the ball from the front over the top to the back, square to the ear-to-ear axis', () => {
+		for (const [id, side] of both('soft-ball-ring')) {
+			const ring = line(id);
+			expect(ring.kind).toBe('curve');
+			const mark = point(side === 1 ? 'soft-ball-mark' : 'far-soft-ball-mark');
+			expect(distanceToPolyline(mark, ring.points!)).toBeLessThan(ON_FORM);
+			for (const [x] of ring.points!) expect(x).toBeCloseTo(mark[0], 6);
+			// both ends are under the brow line, where the soft edge starts to get narrower
+			const [front, back] = [ring.points![0]!, ring.points!.at(-1)!];
+			expect(front[2]).toBeGreaterThan(0.6);
+			expect(back[2]).toBeLessThan(-0.6);
+			for (const [, y] of [front, back]) {
+				expect(y).toBeLessThan(-0.4);
+				expect(y).toBeGreaterThan(-0.46);
+			}
+		}
 	});
 
 	it('lays its marks, the soft curve and the rings on the form, and its measures close to it', () => {
-		for (const id of ['soft-flat-mark', 'soft-brow-mark'])
+		for (const id of ['soft-flat-mark', 'soft-ball-mark'])
 			for (const [mark] of both(id))
 				expect(Math.abs(form(point(mark))), mark).toBeLessThan(ON_FORM);
-		for (const id of ['soft-curve', 'soft-flat-ring', 'soft-brow-ring'])
+		for (const id of ['soft-curve', 'soft-flat-ring', 'soft-ball-ring'])
 			for (const [curve] of both(id))
 				for (const p of line(curve).points!) expect(Math.abs(form(p)), curve).toBeLessThan(ON_FORM);
-		for (const id of ['soft-quarters', 'soft-length', 'soft-brow-length'])
+		for (const id of ['soft-quarters', 'soft-length', 'soft-ball-length'])
 			for (const p of line(id).points!)
 				expect(Math.abs(form(p)), id).toBeLessThan(
-					id === 'soft-quarters' && p[2] === 0 ? ON_FORM : NEAR_FORM
+					id === 'soft-quarters' && p[1] === 0 ? ON_FORM : NEAR_FORM
 				);
 	});
 

@@ -163,17 +163,18 @@ const jawShapeField: Field = (p) => {
 	return block + t * t * (3 - 2 * t) * (round - block);
 };
 
-// Two marks, each a quarter of the front half of the line through S from the edge of the flat side: one back
-// on that line, one forward along the brow line. The edge is soft between them.
+// Two marks, each a quarter of the upper half of the line through S from the top edge of the flat side: one down
+// on that line, one over the ball towards its top. The edge is soft between them.
 const SOFT_MARK = SLICE_RADIUS / 4;
 const softTurn = Math.acos(SLICE_OUT / BALL_RADIUS) + SOFT_MARK / BALL_RADIUS;
 export const SOFT_SIDE = {
-	edge: [SLICE_OUT, 0, SLICE_RADIUS],
-	flat: [SLICE_OUT, 0, SLICE_RADIUS - SOFT_MARK],
-	brow: [BALL_RADIUS * Math.cos(softTurn), 0, BALL_RADIUS * Math.sin(softTurn)],
+	edge: [SLICE_OUT, SLICE_RADIUS, 0],
+	flat: [SLICE_OUT, SLICE_RADIUS - SOFT_MARK, 0],
+	ball: [BALL_RADIUS * Math.cos(softTurn), BALL_RADIUS * Math.sin(softTurn), 0],
 	// full down to here, and gone at the nose base, where the jaw joins
 	full: LEVELS.nose + 0.25 * BALL_RADIUS
 } as const satisfies Record<string, Vec3 | number>;
+// shortcut: matched by hand to SOFT_MARK, so that the edge is soft from mark to mark; work it out from the marks when a setting can move them
 const SOFT_WIDE = 0.112;
 
 // the field of the jaw shape form with a soft edge between the flat side and the face
