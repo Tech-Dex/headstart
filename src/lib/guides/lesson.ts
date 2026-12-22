@@ -26,6 +26,8 @@ export interface LineBase {
 	halves?: true;
 	// its text sits on the left of it
 	tagLeft?: true;
+	// its text sits under it
+	tagBelow?: true;
 	// a construction line that only carries a length or a direction: the Stage draws it one weight down
 	helper?: true;
 	// a short text the Stage writes at its middle, or at the end of a Paper line

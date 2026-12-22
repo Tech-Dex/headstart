@@ -1,6 +1,6 @@
 # Jaw, chin and face rules with a ruler
 
-Used by the head Lesson, Step 11 (`jaw-near-side`), Step 12 (`jaw-far-side`), Step 13 (`chin-shape`), Step 14 (`chin-under`) and Step 15 (`face-rules`), after the [side slices and levels](side-slice-method.md).
+Used by the head Lesson, Step 11 (`jaw-near-side`), Step 12 (`jaw-far-side`), Step 13 (`chin-shape`), Step 14 (`chin-under`) and Step 16 (`face-rules`), after the [side slices and levels](side-slice-method.md). Step 15 (`soft-side`) has its own file: [soft side](soft-side-method.md).
 
 ## Chin point C
 
@@ -52,7 +52,7 @@ Sources: Andrew Loomis, [Drawing the Head and Hands](https://archive.org/details
 
 ## The form
 
-`jawField` in `field.ts` is the tightest skin round the ball, both jaw corners and the front edge of the chin, cut by the two flat sides. So the line from F to C, the line from J to the chin and the front edge of the chin lie exactly on it. `field.spec.ts` checks this. `jawShapeField` rounds that skin below the mouth; from the mouth up it is the same, so the face rules and their marks do not move. Every later form is built on it.
+`jawField` in `field.ts` is the tightest skin round the ball, both jaw corners and the front edge of the chin, cut by the two flat sides. So the line from F to C, the line from J to the chin and the front edge of the chin lie exactly on it. `field.spec.ts` checks this. `jawShapeField` rounds that skin below the mouth; from the mouth up it is the same, so the chin does not move the face rules and their marks. Step 15 softens its sides, and every later form is built on that one (`faceField`): the wraps of the face rules lie on it, and their straight chords still end on the lines of the block.
 
 ## Where it holds
 

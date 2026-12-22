@@ -581,6 +581,7 @@ function softSideLines(): Line[] {
 			kind: 'straight',
 			family: 'front-back',
 			tag: '¼',
+			tagBelow: true,
 			points: [edge, flat],
 			why: 'One of the four parts, from the edge back to the mark on the flat side.'
 		},
@@ -2877,7 +2878,7 @@ const CONSTRUCTION: LessonData = {
 			caption:
 				'The side slice left a hard edge, as if the head were sawn off. Cut that edge off, then soften the cut. Work on the side nearer to you, at the height of the brow line. Split the line from the slice centre forward to the edge into four equal parts. The first part back from the edge gives a mark on the flat side. Swing the same length round the edge, forward onto the brow line: there is the second mark. The two lengths marked ¼ are equal on the head; on paper they can look different. Join the marks with a straight line: the cut. Now bend it out a little into a soft curve. From both marks follow the old edge up and down. Below these two curves the soft edge gets narrower, and at the height of the nose base it is gone. Copy it across.',
 			onPaper:
-				'At the brow line, mark a quarter of the way back from the edge, and as far forward. Join the marks, bend the line outwards, then follow the edge up and down.',
+				'Mark a quarter of the way back from the edge. Judge the same length forward on the brow line by eye. Join the marks, bend the line outwards, then follow the edge up and down.',
 			show: {
 				...jawShown,
 				...shownAs('normal', [

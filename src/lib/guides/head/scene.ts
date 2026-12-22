@@ -818,7 +818,7 @@ export function createStage(
 			// a level bar has the names of points at its ends
 			translate: line.tagLeft
 				? LEFT_ABOVE
-				: line.facing && line.family === 'left-right'
+				: line.tagBelow || (line.facing && line.family === 'left-right')
 					? CENTRED_BELOW
 					: ''
 		});
