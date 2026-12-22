@@ -486,6 +486,13 @@ describe('chin shape', () => {
 		expect(surfaceDistance(round, [0, -1.15, 0.8], [0, 0, 1])).toBeCloseTo(0.2, 2);
 	});
 
+	it('leaves the corners out once the learner has rubbed them out', () => {
+		const block = ['jaw-line', 'far-jaw-line', 'chin-edge'];
+		for (const id of block) expect(step('chin-shape').show[id]).toBe('faint');
+		const after = lesson.steps.slice(lesson.steps.indexOf(step('chin-shape')) + 1);
+		for (const { show } of after) for (const id of block) expect(show[id]).toBeUndefined();
+	});
+
 	it('bends the jaw line softly from the jaw corner to the middle of the chin', () => {
 		const points = line('jaw-curve').points!;
 		const from = points.findIndex((p) => close(p, point('jaw-corner'), 0.02));
@@ -567,8 +574,8 @@ describe('face rules', () => {
 	it('ends the rules on lines that are already drawn', () => {
 		for (const [rule, on] of [
 			['eye-rule', 'slice-up-down'],
-			['nose-rule', 'jaw-line'],
-			['mouth-rule', 'jaw-line']
+			['nose-rule', 'jaw-curve'],
+			['mouth-rule', 'jaw-curve']
 		] as const) {
 			expect(distanceToPolyline(line(rule).points![1]!, line(on).points!)).toBeLessThan(0.002);
 			expect(rules.show).toHaveProperty(on);

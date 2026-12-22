@@ -467,10 +467,10 @@ function jawEdge(): Vec3[] {
 			t
 		);
 	return [
-		// the jaw corner itself ends the line down from the side slice
+		// each part starts where the one before it ends
 		...sweep(0, 1, 24, (t) => onJaw(between(corner, chin, t), side)).slice(1),
-		...sweep(0, 1, 24, (t) => onJaw(chin, round(t))),
-		...sweep(chin[0], 0, 6, (x) => onJaw([x, chin[1], chin[2]], front))
+		...sweep(0, 1, 24, (t) => onJaw(chin, round(t))).slice(1),
+		...sweep(chin[0], 0, 6, (x) => onJaw([x, chin[1], chin[2]], front)).slice(1)
 	];
 }
 // down the front of the face, round the chin and back under it, in the middle plane
@@ -480,8 +480,8 @@ function chinRoll(): Vec3[] {
 	const back: Vec3 = [0, JAW_ROUND.corner[1], 0];
 	return [
 		...sweep(LEVELS.nose, y, 12, (at) => surface([0, at, z], 0)),
-		...sweep(0, Math.PI / 2, 16, (turn) => surface([0, y, z], turn)),
-		...sweep(0, 1, 16, (t) => surface(between([0, y, z], back, t), Math.PI / 2))
+		...sweep(0, Math.PI / 2, 16, (turn) => surface([0, y, z], turn)).slice(1),
+		...sweep(0, 1, 16, (t) => surface(between([0, y, z], back, t), Math.PI / 2)).slice(1)
 	];
 }
 function jawShapeLines(): Line[] {
@@ -2715,7 +2715,7 @@ const CONSTRUCTION: LessonData = {
 			slug: 'chin-under',
 			title: 'Under the chin',
 			caption:
-				'The jaw has an underside. It lies between the two jaw lines you drew and runs from the chin back to the ball. The jaw line is the edge where the side of the face turns under. At the chin this edge is not a fold: the front rolls round into the underside like the side of a ball. Show the roll with one curve down the middle: straight down the front of the face, round the chin, then back under it towards the ball. Tip the head to see how it works. With the head tipped well up you see the underside, so draw the jaw line and the underside below it. With the head level or tipped down the underside is hidden.',
+				'The jaw has an underside. It lies between the two jaw lines you drew and runs from the chin back to the ball. The jaw line is the edge where the side of the face turns under. At the chin this edge is not a fold: the front rolls round into the underside. Show the roll with one curve down the middle: straight down the front of the face, round the chin, then back under it towards the ball. Tip the head to see how it works. With the head tipped well up you see the underside, so draw the jaw line and the underside below it. With the head level or tipped down the underside is hidden.',
 			onPaper:
 				'With the head tipped well up, draw one curve down the middle of the face, round the chin and back under it. Draw no edge across the chin.',
 			show: {
@@ -2747,7 +2747,7 @@ const CONSTRUCTION: LessonData = {
 					...JAW_SIDES[0]!,
 					...bothSides('jaw-curve')
 				]),
-				...shownAs('faint', ['jaw-corners', ...JAW_BLOCK]),
+				...shownAs('faint', ['jaw-corners']),
 				...shownAs('bold', RULE_STEPS.flat())
 			},
 			drawIn: RULE_STEPS,
