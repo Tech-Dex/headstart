@@ -101,11 +101,22 @@ const BOX_EDGES: readonly [string, string, keyof typeof BOX_WHY, Corner, Corner]
 	['box-bottom-far', 'Bottom box edge by E′', 'front-back', [-1, -1, -1], [-1, -1, 1]]
 ];
 
+const AXES = [0, 1, 2] as const;
 function boxEdges(form: string): Line[] {
+	const [left, bottom, back] = AXES.map((axis) => -reachOf(form, axis, -1)) as [
+		number,
+		number,
+		number
+	];
+	const [right, top, front] = AXES.map((axis) => reachOf(form, axis, 1)) as [
+		number,
+		number,
+		number
+	];
 	const at = ([x, y, z]: Corner): Vec3 => [
-		x * reachOf(form, 0, x),
-		y * reachOf(form, 1, y),
-		z * reachOf(form, 2, z)
+		x > 0 ? right : left,
+		y > 0 ? top : bottom,
+		z > 0 ? front : back
 	];
 	return BOX_EDGES.map(([id, label, family, from, to]) => ({
 		id: `${form}-${id}`,

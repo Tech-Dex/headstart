@@ -515,7 +515,7 @@ export function surfaceDistance(field: Field, from: Vec3, direction: Vec3, far =
 		from[2] + (direction[2] * t) / length
 	];
 	let [inside, outside] = [0, far];
-	for (let i = 0; i < 50; i++) {
+	for (let i = 0; i < 32; i++) {
 		const mid = (inside + outside) / 2;
 		if (field(at(mid)) < 0) inside = mid;
 		else outside = mid;
