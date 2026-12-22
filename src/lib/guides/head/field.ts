@@ -119,6 +119,42 @@ const jawField: Field = ([side, y, z]) => {
 	return Math.max(Math.min(chinFront(p), jawSide(p), jawBack(p)), flat);
 };
 
+// the mouth is a third of the way from the nose base to the chin
+export const MOUTH_LEVEL = LEVELS.nose + (LEVELS.chin - LEVELS.nose) / 3;
+
+// from the height of the jaw corners down to the chin, touching the line down from F
+const CHIN_RADIUS = (corner[1] - LEVELS.chin) / 2;
+export const CHIN_BALL = {
+	centre: [0, LEVELS.chin + CHIN_RADIUS, BALL_RADIUS - CHIN_RADIUS],
+	radius: CHIN_RADIUS
+} as const satisfies { centre: Vec3; radius: number };
+// The skin of the jaw again, but round balls as big as the chin ball instead of the sharp marks: one
+// inside each jaw corner and one on each side of the middle of the chin.
+const rounded = (a: Vec3, b: Vec3): Field => {
+	const scale = BALL_RADIUS - CHIN_RADIUS;
+	const small = ([x, y, z]: Vec3): Vec3 => [x / scale, y / scale, z / scale];
+	const skin = pulled(small(a), small(b));
+	return (p) => scale * skin(small(p)) - CHIN_RADIUS;
+};
+const CHIN_SIDE = 0.09;
+const roundChin: Vec3 = [CHIN_SIDE, CHIN_BALL.centre[1], CHIN_BALL.centre[2]];
+const roundCorner: Vec3 = [corner[0] - 0.6 * CHIN_RADIUS, corner[1] + 0.8 * CHIN_RADIUS, 0];
+const flip = ([x, y, z]: Vec3): Vec3 => [-x, y, z];
+const roundFront = rounded(roundChin, flip(roundChin));
+const roundSide = rounded(roundChin, roundCorner);
+const roundBack = rounded(roundCorner, flip(roundCorner));
+
+// The field of the jaw form with a round chin and round jaw corners. From the mouth up it is still the block,
+// because the face rules end on it; from there it turns round little by little down to the middle of the chin ball.
+const jawShapeField: Field = (p) => {
+	const block = jawField(p);
+	const t = clamp((MOUTH_LEVEL - p[1]) / (MOUTH_LEVEL - CHIN_BALL.centre[1]), 0, 1);
+	if (t === 0) return block;
+	const near: Vec3 = [Math.abs(p[0]), p[1], p[2]];
+	const round = Math.min(roundFront(near), roundSide(near), roundBack(near));
+	return block + t * t * (3 - 2 * t) * (round - block);
+};
+
 // four marks on the edge of the hollow, seen straight from the front, and how far back it is cut
 export const HOLLOW = {
 	inner: INNER_X / 2,
@@ -142,13 +178,13 @@ export const hollowEdge = (turn: number) =>
 // shortcut: rounds the rim of the hollow, but the mesher still leaves it a little rough close up; use a finer grid round the eyes when the budget has room.
 const RIM = 0.05;
 
-// the field of the jaw form with an eyeball in a hollow on each side
+// the field of the jaw shape form with an eyeball in a hollow on each side
 const eyesField: Field = ([side, y, z]) => {
 	const x = Math.abs(side);
 	const oval = size((x - EYE.centre[0]) / HOLLOW_WIDE, (y - HOLLOW_MIDDLE) / HOLLOW_TALL, 0) - 1;
 	const hollow = Math.max(oval * HOLLOW_TALL, HOLLOW.back - z);
 	const ball = size(x - EYE.centre[0], y - EYE.centre[1], z - EYE.centre[2]) - EYE.radius;
-	const head = jawField([x, y, z]);
+	const head = jawShapeField([x, y, z]);
 	const round = Math.max(0, RIM - Math.abs(head + hollow)) ** 2 / (4 * RIM);
 	return Math.min(Math.max(head, -hollow) + round, ball);
 };
@@ -179,7 +215,7 @@ const ridge = Array.from({ length: BROW_PIECES + 1 }, (_, i) => {
 	const t = i / BROW_PIECES;
 	const x = BROW.start[0] + t * (BROW.tail[0] - BROW.start[0]);
 	const y = browHeight(x);
-	const at: Vec3 = [x, y, surfaceDistance(jawField, [x, y, 0], [0, 0, 1])];
+	const at: Vec3 = [x, y, surfaceDistance(jawShapeField, [x, y, 0], [0, 0, 1])];
 	return { at, thick: BROW_THICK.start + t * (BROW_THICK.tail - BROW_THICK.start) };
 });
 const ridgeMiddle = ridge[BROW_PIECES / 2]!.at;
@@ -204,7 +240,7 @@ const browsField: Field = (p) => {
 	return least;
 };
 
-const wingZ = surfaceDistance(jawField, [INNER_X, LEVELS.nose, 0], [0, 0, 1]);
+const wingZ = surfaceDistance(jawShapeField, [INNER_X, LEVELS.nose, 0], [0, 0, 1]);
 export const NOSE = {
 	root: [0, EYE_LEVEL, BALL_RADIUS],
 	base: [0, LEVELS.nose, BALL_RADIUS],
@@ -298,19 +334,18 @@ const noseShapeField: Field = (p) => {
 	return Math.max(noseBodyField(p), -bar(near, back, front, radius, radius));
 };
 
-// the mouth is a third of the way from the nose base to the chin; each lip is half as high as that third
-export const MOUTH_LEVEL = LEVELS.nose + (LEVELS.chin - LEVELS.nose) / 3;
+// each lip is half as high as the way from the nose base to the mouth
 const LIP = (LEVELS.nose - LEVELS.chin) / 6;
 const MOUTH_SHARE = 0.45;
 const MOUTH_HALF =
-	MOUTH_SHARE * surfaceDistance(jawField, [0, MOUTH_LEVEL, 0], [BALL_RADIUS, 0, 0]);
+	MOUTH_SHARE * surfaceDistance(jawShapeField, [0, MOUTH_LEVEL, 0], [BALL_RADIUS, 0, 0]);
 export const MOUTH = {
 	percent: 100 * MOUTH_SHARE,
 	half: MOUTH_HALF,
 	corner: [
 		MOUTH_HALF,
 		MOUTH_LEVEL,
-		surfaceDistance(jawField, [MOUTH_HALF, MOUTH_LEVEL, 0], [0, 0, 1])
+		surfaceDistance(jawShapeField, [MOUTH_HALF, MOUTH_LEVEL, 0], [0, 0, 1])
 	],
 	// half as far forward as the nose
 	front: [0, MOUTH_LEVEL, (NOSE.base[2] + NOSE.tip[2]) / 2],
@@ -459,6 +494,7 @@ const FIELDS: Readonly<Record<string, Field>> = {
 	ball: ballField,
 	sliced: slicedField,
 	jaw: jawField,
+	'jaw-shape': jawShapeField,
 	eyes: eyesField,
 	lids: lidsField,
 	brows: browsField,
@@ -474,20 +510,21 @@ const FIELDS: Readonly<Record<string, Field>> = {
 const CHIN: Vec3 = [0, LEVELS.chin + 0.001, BALL_RADIUS - 0.001];
 const EAR_SIDE = onEar(EAR_WIDE - 0.02, EAR_TOP, -0.02);
 const WITH_EARS: readonly Vec3[] = [
-	CHIN,
+	CHIN_BALL.centre,
 	NOSE_BALLS.tip.centre,
 	EAR_SIDE,
 	[-EAR_SIDE[0], EAR_SIDE[1], EAR_SIDE[2]]
 ];
 const FAR_PARTS: Readonly<Record<string, readonly Vec3[]>> = {
 	jaw: [CHIN],
-	eyes: [CHIN],
-	lids: [CHIN],
-	brows: [CHIN, ridge[0]!.at],
-	nose: [CHIN, [0, LEVELS.nose + 0.001, NOSE.tip[2] - 0.01]],
-	'nose-shape': [CHIN, NOSE_BALLS.tip.centre],
-	'mouth-bend': [CHIN, NOSE_BALLS.tip.centre],
-	mouth: [CHIN, NOSE_BALLS.tip.centre],
+	'jaw-shape': [CHIN_BALL.centre],
+	eyes: [CHIN_BALL.centre],
+	lids: [CHIN_BALL.centre],
+	brows: [CHIN_BALL.centre, ridge[0]!.at],
+	nose: [CHIN_BALL.centre, [0, LEVELS.nose + 0.001, NOSE.tip[2] - 0.01]],
+	'nose-shape': [CHIN_BALL.centre, NOSE_BALLS.tip.centre],
+	'mouth-bend': [CHIN_BALL.centre, NOSE_BALLS.tip.centre],
+	mouth: [CHIN_BALL.centre, NOSE_BALLS.tip.centre],
 	ears: WITH_EARS,
 	'ears-inside': WITH_EARS
 };

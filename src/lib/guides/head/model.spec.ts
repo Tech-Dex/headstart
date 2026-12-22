@@ -60,6 +60,7 @@ describe('head model', () => {
 			'levels',
 			'jaw-near-side',
 			'jaw-far-side',
+			'chin-shape',
 			'face-rules',
 			'corner-line',
 			'eyeballs',
@@ -93,10 +94,11 @@ describe('head model', () => {
 			'sliced',
 			'jaw',
 			'jaw',
-			'jaw',
-			'jaw',
-			'jaw',
-			'jaw',
+			'jaw-shape',
+			'jaw-shape',
+			'jaw-shape',
+			'jaw-shape',
+			'jaw-shape',
 			'eyes',
 			'eyes',
 			'lids',
@@ -204,6 +206,7 @@ describe('head model', () => {
 			'levels',
 			'jaw-near-side',
 			'jaw-far-side',
+			'chin-shape',
 			'face-rules',
 			'corner-line',
 			'eyeballs',
@@ -444,6 +447,46 @@ describe('jaw and chin', () => {
 			expect(touch(id, [side * 0.5625, point('jaw-corner')[1], 0])).toBe(true);
 			expect(points.at(-1)![0]).toBe(side * 0.25);
 			for (const p of points) expect(Math.abs(jaw(p))).toBeLessThan(0.002);
+		}
+	});
+});
+
+describe('chin shape', () => {
+	const shape = step('chin-shape');
+	const [block, round] = [fieldOf('jaw'), fieldOf('jaw-shape')];
+
+	it('fits the ball between the height of the jaw corners and the chin, on the line down from F', () => {
+		const { centre, radius } = BALLS['chin-ball']!;
+		expect(centre[1] + radius).toBeCloseTo(line('jaw-corners').points![0]![1], 6);
+		expect(centre[1] - radius).toBeCloseTo(point('chin-point')[1], 6);
+		expect(centre[2] + radius).toBeCloseTo(point('chin-point')[2], 6);
+		for (const id of ['jaw-corners', 'face-drop']) expect(shape.show[id]).toBe('normal');
+	});
+
+	it('takes the hard corners off and keeps the height and the front of the block', () => {
+		for (const id of ['chin-point', 'jaw-corner', 'far-jaw-corner'])
+			expect(Math.abs(block(point(id)))).toBeLessThan(0.002);
+		expect(round(point('chin-point'))).toBeGreaterThan(0.03);
+		expect(round([0.24, -1.31, 0.99])).toBeGreaterThan(0.05);
+		expect(surfaceDistance(round, [0, -1.15, 0.8], [0, -1, 0])).toBeCloseTo(0.173, 2);
+		expect(surfaceDistance(round, [0, -1.15, 0.8], [0, 0, 1])).toBeCloseTo(0.2, 2);
+	});
+
+	it('leaves the block as it is from the mouth up, where the face rules end', () => {
+		for (const y of [-0.2, -0.661, -0.8819])
+			for (let a = 0; a <= 180; a += 10) {
+				const way: Vec3 = [Math.cos((a * Math.PI) / 180), 0, Math.sin((a * Math.PI) / 180)];
+				const [was, is] = [block, round].map((form) => surfaceDistance(form, [0, y, 0], way));
+				expect(is).toBeCloseTo(was!, 3);
+			}
+	});
+
+	it('draws one curve on each side that meet at the middle of the chin, on the form', () => {
+		for (const [id, side] of both('jaw-curve')) {
+			const points = line(id).points!;
+			expect(points[0]).toEqual([expect.closeTo(side * 0.75, 6), expect.closeTo(-0.661, 3), 0]);
+			expect(points.at(-1)![0]).toBeCloseTo(0, 6);
+			for (const p of points) expect(Math.abs(round(p))).toBeLessThan(0.01);
 		}
 	});
 });
@@ -1149,7 +1192,7 @@ describe('outline', () => {
 			'bridge-curve',
 			'brow',
 			'upper-lid',
-			'jaw-line'
+			'jaw-curve'
 		]) {
 			expect(outline.show, id).toHaveProperty(id);
 			expect(free.show, id).toHaveProperty(id);
@@ -1166,6 +1209,7 @@ describe('box', () => {
 		['sliced', 0.01],
 		// the mesher rounds the sharp edge of the chin by up to half a cell
 		['jaw', 0.025],
+		['jaw-shape', 0.025],
 		['eyes', 0.025],
 		['lids', 0.025],
 		['brows', 0.025],
@@ -1193,6 +1237,7 @@ describe('box', () => {
 		'ball',
 		'sliced',
 		'jaw',
+		'jaw-shape',
 		'eyes',
 		'lids',
 		'brows',
@@ -1232,6 +1277,7 @@ describe('box', () => {
 			'levels',
 			'jaw-near-side',
 			'jaw-far-side',
+			'chin-shape',
 			'face-rules',
 			'corner-line',
 			'eyeballs',
@@ -1259,11 +1305,12 @@ describe('box', () => {
 });
 
 describe('caption length', () => {
-	it.each(lesson.steps.slice(13).map((s) => [s.slug, s] as const))(
-		'keeps %s short enough to follow',
-		(_, { caption, onPaper }) => {
-			expect(caption.split(' ').length).toBeLessThanOrEqual(150);
-			expect(onPaper.split(' ').length).toBeLessThanOrEqual(35);
-		}
-	);
+	it.each(
+		lesson.steps
+			.filter((s, i) => i > 13 || s.slug === 'chin-shape')
+			.map((s) => [s.slug, s] as const)
+	)('keeps %s short enough to follow', (_, { caption, onPaper }) => {
+		expect(caption.split(' ').length).toBeLessThanOrEqual(150);
+		expect(onPaper.split(' ').length).toBeLessThanOrEqual(35);
+	});
 });

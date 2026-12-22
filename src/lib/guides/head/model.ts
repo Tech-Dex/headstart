@@ -432,6 +432,49 @@ const RULE_PIECES = 48;
 // keeps a rule clear of the meshed form under it
 const LIFT = 0.004;
 
+// inside the jaw; every place on the block is straight out from here
+const JAW_MIDDLE: Vec3 = [0, (LEVELS.nose + LEVELS.chin) / 2, R / 2];
+function jawShapeLines(): Line[] {
+	const [cornerX, cornerY] = JAW.corner;
+	const block: readonly Vec3[] = [
+		[SLICE_OUT, LEVELS.nose, 0],
+		[halfWidth((LEVELS.nose + cornerY) / 2), (LEVELS.nose + cornerY) / 2, 0],
+		[cornerX, cornerY, 0],
+		JAW.chinEnd,
+		CHIN_POINT
+	];
+	const curve = block.slice(1).flatMap((to, i) => {
+		const from = block[i]!;
+		return Array.from({ length: 24 }, (_, k): Vec3 => {
+			const t = (k + 1) / 24;
+			const way = [0, 1, 2].map(
+				(axis) => from[axis]! + t * (to[axis]! - from[axis]!) - JAW_MIDDLE[axis]!
+			) as unknown as Vec3;
+			const reach = surfaceDistance(fieldOf('jaw-shape'), JAW_MIDDLE, way) + LIFT;
+			const length = Math.hypot(...way);
+			return JAW_MIDDLE.map((m, axis) => m + (way[axis]! * reach) / length) as unknown as Vec3;
+		});
+	});
+	return [
+		{
+			id: 'chin-ball',
+			label: 'Ball of the chin',
+			colour: '--line-ink',
+			kind: 'paper',
+			helper: true,
+			why: 'Its top is as high as the jaw corners, its lowest place is at the chin, and its front touches the line down from F.'
+		},
+		...onBothSides({
+			id: 'jaw-curve',
+			label: 'Round jaw line',
+			colour: '--line-jaw',
+			kind: 'curve',
+			points: [block[0]!, ...curve],
+			why: 'From the bottom of the side slice round the jaw corner, along the jaw and round the ball of the chin to the middle.'
+		})
+	];
+}
+
 // a chord through the up-down axis, and the level curve round the front of the face between its ends
 function faceRule(
 	id: string,
@@ -1905,6 +1948,7 @@ function records(): Records {
 		},
 		...gapLines(),
 		...jawLines(),
+		...jawShapeLines(),
 		...ruleLines(),
 		...measureLines(),
 		...eyeLines(),
@@ -1924,6 +1968,7 @@ function records(): Records {
 		...boxEdges('sliced'),
 		...[
 			'jaw',
+			'jaw-shape',
 			'eyes',
 			'lids',
 			'brows',
@@ -2312,6 +2357,8 @@ const EAR_STEPS = [
 ];
 const EAR_PARTS = ['ear-ridge', 'ear-ridge-arm', 'ear-root', 'ear-flap'];
 const EAR_INSIDE_STEPS = ['ear-heights', ...EAR_PARTS.map(bothSides)];
+const JAW_BLOCK = [...JAW_SIDES[1]!, 'chin-edge'];
+const JAW_SHAPE_STEPS = ['chin-ball', bothSides('jaw-curve')];
 const jawShown = {
 	...axesDrawn,
 	...shownAs('normal', [
@@ -2330,8 +2377,8 @@ const ruledShown = {
 	...shownAs('normal', [
 		'face-drop',
 		'chin-point',
-		'chin-edge',
-		...JAW_SIDES.flat(),
+		...JAW_SIDES[0]!,
+		...bothSides('jaw-curve'),
 		'half-upper',
 		'half-lower',
 		'tick-eyes'
@@ -2571,6 +2618,23 @@ const CONSTRUCTION: LessonData = {
 			form: 'jaw'
 		},
 		{
+			slug: 'chin-shape',
+			title: 'Shape the chin',
+			caption:
+				'The jaw is still a block, with hard corners and a straight front edge. Now round it. Draw a ball for the chin. It fits between two heights you have: its top is as high as the line from J to J′, and it sits on the level of the chin. Its front touches the line down from F. Now draw the jaw again over the block, with one soft curve on each side. Start at the bottom of the side slice, go round the jaw corner and forward along the jaw. Then turn round the ball to the middle of the chin. The upper part of the jaw stays as it is. Keep the curves and rub out the hard edges and the ball. This is one simple chin, not a rule. Real chins are round, square or pointed, so look at the person you draw.',
+			onPaper:
+				'Draw a ball between the height of the jaw corners and the chin. Draw a soft curve round each jaw corner and round the ball, then rub out the hard edges.',
+			show: {
+				...jawShown,
+				...shownAs('normal', ['face-drop', 'chin-point', 'jaw-corners', ...JAW_SIDES[0]!]),
+				...shownAs('faint', JAW_BLOCK),
+				...shownAs('bold', JAW_SHAPE_STEPS.flat())
+			},
+			drawIn: JAW_SHAPE_STEPS,
+			proportionNote: true,
+			form: 'jaw-shape'
+		},
+		{
 			slug: 'face-rules',
 			title: 'Face rules',
 			caption:
@@ -2579,13 +2643,18 @@ const CONSTRUCTION: LessonData = {
 				'In the flat view, rule straight lines for the eyes, the nose base and the mouth, and draw the curve of each round the face. Mark the parts out from the middle of each straight line, then go forward from each mark, parallel to the radius to F, to the curve. Seen straight from the front, the mark and the dot are the same place.',
 			show: {
 				...jawShown,
-				...shownAs('normal', ['face-drop', 'chin-point', 'chin-edge', ...JAW_SIDES.flat()]),
-				...shownAs('faint', ['jaw-corners']),
+				...shownAs('normal', [
+					'face-drop',
+					'chin-point',
+					...JAW_SIDES[0]!,
+					...bothSides('jaw-curve')
+				]),
+				...shownAs('faint', ['jaw-corners', ...JAW_BLOCK]),
 				...shownAs('bold', RULE_STEPS.flat())
 			},
 			drawIn: RULE_STEPS,
 			proportionNote: true,
-			form: 'jaw'
+			form: 'jaw-shape'
 		},
 		{
 			slug: 'corner-line',
@@ -2609,7 +2678,7 @@ const CONSTRUCTION: LessonData = {
 			},
 			drawIn: CORNER_LINE_STEPS,
 			proportionNote: true,
-			form: 'jaw'
+			form: 'jaw-shape'
 		},
 		{
 			slug: 'eyeballs',
@@ -2625,7 +2694,7 @@ const CONSTRUCTION: LessonData = {
 			},
 			drawIn: EYEBALL_STEPS,
 			proportionNote: true,
-			form: 'jaw'
+			form: 'jaw-shape'
 		},
 		{
 			slug: 'eye-heights',
@@ -2642,7 +2711,7 @@ const CONSTRUCTION: LessonData = {
 			},
 			drawIn: HEIGHT_STEPS,
 			proportionNote: true,
-			form: 'jaw'
+			form: 'jaw-shape'
 		},
 		{
 			slug: 'eye-hollows',

@@ -75,14 +75,13 @@ describe('eyes form', () => {
 		expect(eyes([0.375, -0.34, 0.9])).toBeLessThan(0);
 	});
 
-	it('keeps the brow line, the middle of the face and the lower face of the jaw form', () => {
+	it('keeps the brow line, the middle of the face and the front of the chin of the jaw form', () => {
 		for (const p of [
 			[0, 0, 1],
 			[0.375, 0, Math.sqrt(1 - 0.375 ** 2)],
 			[0, EYE, 1],
 			[0, -0.6614, 1],
-			CORNER,
-			CHIN_END
+			[0, -1.15, 1]
 		] as const)
 			expect(eyes(p)).toBeCloseTo(0, 3);
 	});

@@ -1,6 +1,6 @@
 # Jaw, chin and face rules with a ruler
 
-Used by the head Lesson, Step 11 (`jaw-near-side`), Step 12 (`jaw-far-side`) and Step 13 (`face-rules`), after the [side slices and levels](side-slice-method.md).
+Used by the head Lesson, Step 11 (`jaw-near-side`), Step 12 (`jaw-far-side`), Step 13 (`chin-shape`) and Step 14 (`face-rules`), after the [side slices and levels](side-slice-method.md).
 
 ## Chin point C
 
@@ -19,6 +19,14 @@ Loomis (*Drawing the Head and Hands*, Plate 1): "We drop the middle line straigh
 ## Ends of the chin
 
 A quarter of R each side of C: the first of the four parts of the ear-to-ear axis, carried forward beside the radius to F, then down beside the line from F. Every leg belongs to a Parallel family, so the length stays the same.
+
+## Round chin
+
+1. Draw a ball for the chin between two heights that are already there: the line from J to J′ and the chin. Its front touches the line down from F.
+2. Draw the jaw again over the block, one soft curve on each side: from the bottom of the side slice round the jaw corner, along the jaw and round the ball to the middle of the chin.
+3. Rub out the hard edges. C, J and J′ stay as marks of the block; the round form passes inside C.
+
+The size of the ball and how round the corners are is this Guide's choice.
 
 ## Face rules
 
@@ -40,7 +48,7 @@ Sources: Andrew Loomis, [Drawing the Head and Hands](https://archive.org/details
 
 ## The form
 
-`jawField` in `field.ts` is the tightest skin round the ball, both jaw corners and the front edge of the chin, cut by the two flat sides. So the line from F to C, the line from J to the chin and the front edge of the chin lie exactly on it. `field.spec.ts` checks this.
+`jawField` in `field.ts` is the tightest skin round the ball, both jaw corners and the front edge of the chin, cut by the two flat sides. So the line from F to C, the line from J to the chin and the front edge of the chin lie exactly on it. `field.spec.ts` checks this. `jawShapeField` rounds that skin below the mouth; from the mouth up it is the same, so the face rules and their marks do not move. Every later form is built on it.
 
 ## Where it holds
 

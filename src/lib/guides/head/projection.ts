@@ -1,4 +1,5 @@
 import {
+	CHIN_BALL,
 	BALL_RADIUS as R,
 	EYE,
 	LEVEL_RADIUS,
@@ -74,6 +75,7 @@ type Ball = { centre: Vec3; radius: number; facing?: true };
 export const BALLS: Readonly<Record<string, Ball>> = {
 	eyeball: { centre: EYE.centre, radius: EYE.radius, facing: true },
 	'lid-ball': { centre: EYE.centre, radius: EYE.radius + LID.thick, facing: true },
+	'chin-ball': CHIN_BALL,
 	'tip-ball': NOSE_BALLS.tip,
 	'wing-ball': NOSE_BALLS.wing,
 	'far-wing-ball': { ...NOSE_BALLS.wing, centre: [-WING_X, WING_Y, WING_Z] }
