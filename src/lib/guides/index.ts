@@ -126,6 +126,11 @@ export const GUIDES: readonly Guide[] = [
 			},
 			{
 				author: 'Proko',
+				title: 'How to Draw Lips: Anatomy and Structure',
+				url: 'https://www.proko.com/course-lesson/how-to-draw-lips-anatomy-and-structure/notes'
+			},
+			{
+				author: 'Proko',
 				title: 'How to Draw Ears: Anatomy and Structure',
 				url: 'https://www.proko.com/course-lesson/how-to-draw-ears-anatomy-and-structure/notes'
 			}

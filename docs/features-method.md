@@ -64,8 +64,9 @@ The order (wedge, tip, wings, nostrils, choose the lines to keep) follows Proko,
 ## Mouth
 
 1. Width: the 45% marks of the mouth rule, carried forward to the face, are the corners. The straight line between them is parallel to the ear-to-ear axis and the middle plane halves it. Each half is 0.28 R; the bars and the caption take this number from the head.
-2. Heights: halve the three parts between the nose base and the chin, which makes six. The upper lip reaches the first mark, the mouth is at the second, the lower lip reaches the third, halfway to the chin.
-3. The line of the mouth first, then the upper lip with two peaks and a dip, then the lower lip.
+2. Depth: the teeth stand in a curve, like the front of a barrel, and the lips lie over them. The mouth comes forward half as far as the nose: halve the line from the nose base to the tip, go straight down to the height of the mouth, and draw the bend from corner to corner through that mark. The corners stay on the face.
+3. Heights: halve the three parts between the nose base and the chin, which makes six. The upper lip reaches the first mark, the mouth is at the second, the lower lip reaches the third, halfway to the chin.
+4. The line of the mouth first, along the bend, then the upper lip with two peaks and a dip, then the lower lip. The upper lip stands a little in front of the lower one.
 
 The line of the mouth bends round the face, so in a turned view its far half looks shorter. The straight line through the corners keeps equal halves in the flat view.
 
@@ -74,6 +75,8 @@ The line of the mouth bends round the face, so in a turned view its far half loo
 1. Height: from the brow line, which is as high as S and E, to the nose base. The front edge is on the up-down line through S.
 2. Back corner: from the middle between S and E go back, parallel to the radius to F. From the middle between S and the back end of the slice go out, parallel to the ear-to-ear axis. They meet at the corner, so no length is carried.
 3. From the corner straight down is the back line. The ear touches it at its widest place. The top is round, the lobe half as wide.
+
+The inside comes in its own Step, on six equal marks down the front edge: the Y ridge starts at the fourth mark, beside the back edge, and splits at the second; the rim starts in the bowl near the third; the front flap is just below the third; the lobe is below the fourth. The bowl in front of the ridge is the deepest place.
 
 The ear leans back because the lobe sits further forward than the top. Its top and bottom edges on the plate belong to no family and are not drawn.
 
@@ -89,7 +92,8 @@ The outline is where the surface turns away from the eye, so it is a Paper line 
 - Westmore's brow rule, as cited in [Facial Plast Surg 2013; 29(01)](https://thieme-connect.de/products/ejournals/html/10.1055/s-0033-1333841): the start above the inner corner and the wing, the peak above the outer edge of the iris, the tail on the line from the wing past the outer corner. Read through a search summary only.
 - Wacom, [How to draw a mouth](https://wacom.com/en-br/discover/draw/how-to-draw-a-mouth): the mouth "lies on the first subdividing line between nose and chin", is at most as wide as the distance between the pupils, and its line is drawn first. Tuts+ (above): the peaks of the upper lip; "nearly always thinner than the lower".
 - Proko, [How to Draw Ears](https://www.proko.com/course-lesson/how-to-draw-ears-anatomy-and-structure/notes): from the brow to the bottom of the nose, starting "about center of the cranium"; it leans back at the top and stands out at the back, not at the front.
-- This Guide's choice, because no source gives a number: the place of the mouth corners, the lip heights, and the width, the shape and the stand-out of the ear. The upper lip is as high as the lower one at its peaks and lower only at the dip.
+- Proko, [How to Draw Lips](https://www.proko.com/course-lesson/how-to-draw-lips-anatomy-and-structure/notes): "the lips wrap around the cylinder" of the teeth, and their centre "gets pushed outward". The ears page (above) names the inner parts: the Y, the bowl, the flap and a rim that starts "at about the halfway mark".
+- This Guide's choice, because no source gives a number: how far the mouth comes forward, how far the upper lip stands in front of the lower, the marks of the inner parts of the ear, the place of the mouth corners, the lip heights, and the width, the shape and the stand-out of the ear. The upper lip is as high as the lower one at its peaks and lower only at the dip.
 - Also this Guide's choice: the depth and the size of the eyeball, the edge and the depth of the hollow, the lid heights and thickness, the height of the brow ends, the exact place of the peak and how far the nose sticks out.
 
 ## Face chords set to Straight
@@ -98,7 +102,7 @@ The rules and their percentage dots then move to straight lines inside the head.
 
 ## The form
 
-`eyesField`, `lidsField`, `browsField`, `noseField`, `noseShapeField`, `mouthField` and `earsField` in `field.ts` each add one feature to the form before; `noseShapeField` replaces the wedge. The mesher rounds sharp edges by up to one cell (0.03 R), so the rim of each hollow looks a little rough close up.
+`eyesField`, `lidsField`, `browsField`, `noseField`, `noseShapeField`, `mouthBendField`, `mouthField`, `earsField` and `earsInsideField` in `field.ts` each add one feature to the form before; `noseShapeField` replaces the wedge and `earsInsideField` the plain ear. The mesher lays every vertex on the surface and halves the triangles where the surface bends, so small features stay smooth on the 0.03 R grid. Sharp edges, such as the rim of each hollow, are still a little rough very close up.
 
 ## Where it holds
 

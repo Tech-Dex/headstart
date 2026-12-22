@@ -41,8 +41,10 @@ const STEPS = [
 	'nose',
 	'nose-shape',
 	'mouth-width',
+	'mouth-depth',
 	'mouth',
 	'ears',
+	'ear-inside',
 	'outline'
 ];
 const HEAD_SETTINGS = 'headstart:v2:head';

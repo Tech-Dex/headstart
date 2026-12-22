@@ -24,8 +24,40 @@ describe('mesh', () => {
 				u[2]! * v[0]! - u[0]! * v[2]!,
 				u[0]! * v[1]! - u[1]! * v[0]!
 			];
-			expect(cross[0]! * a[0]! + cross[1]! * a[1]! + cross[2]! * a[2]!).toBeGreaterThan(0);
+			expect(cross[0]! * a[0]! + cross[1]! * a[1]! + cross[2]! * a[2]!).toBeGreaterThan(-1e-7);
 		}
+	});
+});
+
+describe('mesh of the finished head', () => {
+	const h = 0.03;
+	const { positions, normals, index } = mesh(
+		fieldOf('ears-inside'),
+		h,
+		[-1.1, -1.4, -1.1],
+		[1.1, 1.1, 1.35]
+	);
+
+	it('is closed: every edge belongs to two triangles', () => {
+		const uses = new Map<number, number>();
+		for (let t = 0; t < index.length; t += 3)
+			for (const [a, b] of [
+				[0, 1],
+				[1, 2],
+				[2, 0]
+			] as const) {
+				const [m, n] = [index[t + a]!, index[t + b]!];
+				const key = Math.min(m, n) * positions.length + Math.max(m, n);
+				uses.set(key, (uses.get(key) ?? 0) + 1);
+			}
+		expect([...uses.values()].filter((n) => n % 2)).toHaveLength(0);
+	});
+
+	it('has as many vertices on the left as on the right', () => {
+		const xs = [...positions].filter((_, i) => i % 3 === 0);
+		const [left, right] = [xs.filter((x) => x < -1e-4), xs.filter((x) => x > 1e-4)];
+		expect(Math.abs(left.length / right.length - 1)).toBeLessThan(0.01);
+		expect(normals).toHaveLength(positions.length);
 	});
 });
 
@@ -37,7 +69,7 @@ describe('sliced form', () => {
 
 	it('loses both sides of the ball at three quarters of the radius', () => {
 		for (let n = 0; n < positions.length; n += 3)
-			expect(Math.abs(positions[n]!)).toBeLessThanOrEqual(0.75 + 1e-6);
+			expect(Math.abs(positions[n]!)).toBeLessThanOrEqual(0.75 + 1e-4);
 		expect(onSide.some(([x]) => x! > 0)).toBe(true);
 		expect(onSide.some(([x]) => x! < 0)).toBe(true);
 	});

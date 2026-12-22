@@ -20,6 +20,7 @@ import {
 	browCircle,
 	browHeight,
 	EAR,
+	EAR_INSIDE,
 	earEdge,
 	EYE,
 	HOLLOW,
@@ -1177,6 +1178,16 @@ const MOUTH_POINTS: readonly FeaturePoint[] = [
 		lines: ['mouth-rule', 'mouth-chord', 'mouth-line', 'upper-lip-edge', 'lower-lip-edge']
 	}
 ];
+const MOUTH_FRONT: Point = {
+	id: 'mouth-front',
+	label: 'Front',
+	name: 'Front of the mouth',
+	at: MOUTH.front,
+	labelBelow: true,
+	why: 'Half as far forward as the tip of the nose, at the height of the mouth.',
+	faces: FORWARD,
+	lines: ['mouth-drop', 'mouth-bend']
+};
 const EAR_CORNERS = ([1, -1] as const).map((side): Point => ({
 	id: side === 1 ? 'ear-corner' : 'far-ear-corner',
 	label: 'Back',
@@ -1224,7 +1235,7 @@ function mouthLines(): Line[] {
 	const edge = (height: (x: number) => number, lift = 0) =>
 		sweep(-MOUTH.half, MOUTH.half, LIP_CURVE, (x) => {
 			const [ax, ay, az] = ahead('mouth', [x, MOUTH_LEVEL + height(x), 0]);
-			return [ax, ay, az + lift];
+			return [ax, ay, az + lift * (1 - (x / MOUTH.half) ** 2)];
 		});
 	const curve = { colour: '--line-ink', kind: 'curve' } as const;
 	const middle: Vec3 = [0, MOUTH_LEVEL, MOUTH.corner[2]];
@@ -1249,6 +1260,36 @@ function mouthLines(): Line[] {
 			points: [middle, MOUTH.corner],
 			why: `From the middle plane to the corner of the mouth: ${inR(MOUTH.half)} on this head. The other half is as long.`
 		}),
+		{
+			id: 'nose-out-half',
+			label: 'How far the nose sticks out, in two',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'front-back',
+			parts: 2,
+			points: [NOSE.base, NOSE.tip],
+			why: 'From the nose base to the tip. The mouth comes forward as far as its middle.'
+		},
+		{
+			id: 'mouth-drop',
+			label: 'Down to the front of the mouth',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'up-down',
+			helper: true,
+			points: [[0, LEVELS.nose, MOUTH.front[2]], MOUTH.front],
+			why: 'From the middle of the nose length straight down to the height of the mouth.'
+		},
+		{
+			...curve,
+			id: 'mouth-bend',
+			label: 'Bend of the mouth',
+			points: sweep(-Math.PI / 2, Math.PI / 2, LIP_CURVE, (turn) => {
+				const x = MOUTH.half * Math.sin(turn);
+				return ahead('mouth-bend', [x, MOUTH_LEVEL, 0]);
+			}),
+			why: 'From corner to corner through the front mark: the teeth stand in this curve, and the lips lie over them.'
+		},
 		{
 			id: 'lip-heights',
 			label: 'Nose base to chin, in six',
@@ -1294,6 +1335,21 @@ const earCurve = (from: number, to: number, inset: number) =>
 		const reach = surfaceDistance((p) => earEdge(p) + inset, EAR_CENTRE, way, 1);
 		return onEar(EAR_CENTRE[0] + reach * way[0], EAR_CENTRE[1] + reach * way[1], LIFT);
 	});
+
+// a bent line on the face of the ear, rounded where it turns
+const onEarFace = (marks: readonly (readonly [number, number])[]) => {
+	const [first, middle] = marks as [readonly [number, number], readonly [number, number]];
+	const last = marks[2];
+	return sweep(0, 1, 24, (t) => {
+		const mix = (axis: 0 | 1) =>
+			last
+				? first[axis] * (1 - t) ** 2 +
+					(4 * middle[axis] - first[axis] - last[axis]) * t * (1 - t) +
+					last[axis] * t ** 2
+				: first[axis] + (middle[axis] - first[axis]) * t;
+		return onEar(mix(0), mix(1), LIFT);
+	});
+};
 
 function earLines(): Line[] {
 	const { corner, rim } = EAR;
@@ -1359,6 +1415,48 @@ function earLines(): Line[] {
 			label: 'Rim of the ear',
 			points: earCurve(0.95, -0.4, rim),
 			why: 'Runs inside the edge of the ear, round the top and down the back towards the lobe.'
+		}),
+		{
+			...guide,
+			id: 'ear-heights',
+			label: 'Height of the ear, in six',
+			family: 'up-down',
+			parts: 6,
+			helper: true,
+			points: [SLICE_CENTRE, [SLICE_OUT, LEVELS.nose, 0]],
+			why: 'The front edge of the ear in three equal parts, each halved. The ridge splits at the second mark, the flap is just below the third, the lobe starts at the fourth.'
+		},
+		...onBothSides({
+			...curve,
+			id: 'ear-ridge',
+			label: 'Inner ridge',
+			points: onEarFace([EAR_INSIDE.stem.from, EAR_INSIDE.stem.to, EAR_INSIDE.upper.to]),
+			why: 'The stem and the upper arm of a Y. The stem follows the back edge up from the lobe; the arm turns in under the rim.'
+		}),
+		...onBothSides({
+			...curve,
+			id: 'ear-ridge-arm',
+			label: 'Lower arm of the ridge',
+			points: onEarFace([EAR_INSIDE.lower.from, EAR_INSIDE.lower.to]),
+			why: 'The thinner arm of the Y. It splits off at the second mark and runs forward under the rim.'
+		}),
+		...onBothSides({
+			...curve,
+			id: 'ear-root',
+			label: 'Start of the rim',
+			points: onEarFace([EAR_INSIDE.root.from, EAR_INSIDE.root.to]),
+			why: 'The rim starts inside the bowl, near half of the height of the ear.'
+		}),
+		...onBothSides({
+			...curve,
+			id: 'ear-flap',
+			label: 'Front flap',
+			points: sweep(-0.5 * Math.PI, 0.5 * Math.PI, 16, (turn) => {
+				const { from, to, thick } = EAR_INSIDE.flap;
+				const end = turn < 0 ? from : to;
+				return onEar(end[0] + thick * Math.cos(turn), end[1] + thick * Math.sin(turn), LIFT);
+			}),
+			why: 'A small flap at the front edge, just below the third mark. It covers part of the bowl.'
 		})
 	];
 }
@@ -1789,7 +1887,18 @@ function records(): Records {
 		},
 		...boxEdges('ball'),
 		...boxEdges('sliced'),
-		...['jaw', 'eyes', 'lids', 'brows', 'nose', 'nose-shape', 'mouth', 'ears'].flatMap(boxEdges)
+		...[
+			'jaw',
+			'eyes',
+			'lids',
+			'brows',
+			'nose',
+			'nose-shape',
+			'mouth-bend',
+			'mouth',
+			'ears',
+			'ears-inside'
+		].flatMap(boxEdges)
 	];
 	const points: Point[] = [
 		{
@@ -1882,6 +1991,7 @@ function records(): Records {
 		...dotPoints(),
 		...featurePoints([...EYE_POINTS, ...BROW_POINTS, WING_POINT, ...MOUTH_POINTS]),
 		...NOSE_POINTS,
+		MOUTH_FRONT,
 		...EAR_CORNERS
 	];
 	const families: Family[] = [
@@ -2138,6 +2248,13 @@ const MOUTH_WIDTH_STEPS = [
 	'mouth-chord',
 	bothSides('mouth-bar')
 ];
+const MOUTH_DEPTH_STEPS = [
+	bothSides('mouth-end'),
+	'nose-out-half',
+	'mouth-drop',
+	'mouth-front',
+	'mouth-bend'
+];
 const LIP_STEPS = [
 	bothSides('mouth-end'),
 	'lip-heights',
@@ -2156,6 +2273,8 @@ const EAR_STEPS = [
 	bothSides('ear'),
 	bothSides('ear-rim')
 ];
+const EAR_PARTS = ['ear-ridge', 'ear-ridge-arm', 'ear-root', 'ear-flap'];
+const EAR_INSIDE_STEPS = ['ear-heights', ...EAR_PARTS.map(bothSides)];
 const jawShown = {
 	...axesDrawn,
 	...shownAs('normal', [
@@ -2638,10 +2757,27 @@ const CONSTRUCTION: LessonData = {
 			form: 'nose-shape'
 		},
 		{
+			slug: 'mouth-depth',
+			title: 'The mouth comes forward',
+			caption:
+				'The mouth is not flat. The teeth stand in a curve, like the front of a barrel, and the lips lie over them. So the middle of the mouth is further forward than the corners. On this head it comes forward half as far as the nose. Halve the straight line from the nose base to the tip. From the middle mark rule a line down, parallel to the up-down axis, to the height of the mouth: there is the front of the mouth. Now draw the bend: one curve from corner to corner through the front mark. The corners stay back on the face. Turn the head to the side: the mouth stands out under the nose, then the face goes back in above the chin. On real people it stands out more or less.',
+			onPaper:
+				'Halve the length of the nose, rule down from the middle to the height of the mouth, and mark the front. Draw a curve from corner to corner through it.',
+			show: {
+				...ruledShown,
+				...shownAs('normal', [...FACE, 'mouth-chord', 'nose-base', 'nose-tip']),
+				...shownAs('faint', bothSides('pupil')),
+				...shownAs('bold', MOUTH_DEPTH_STEPS.flat())
+			},
+			drawIn: MOUTH_DEPTH_STEPS,
+			proportionNote: true,
+			form: 'mouth-bend'
+		},
+		{
 			slug: 'mouth',
 			title: 'Mouth',
 			caption:
-				'Now the heights. The gap from the nose base to the chin has three equal parts. Halve each part, which makes six. The mouth is at the second mark. The upper lip reaches up to the first mark, the lower lip down to the third, halfway to the chin. Draw the line of the mouth first, from corner to corner round the front of the face. Then the upper lip: up to a peak on each side, with a small dip between the peaks. Then the lower lip: one full curve. Real lips are thinner or fuller, so look at the person you draw.',
+				'Now the heights. The gap from the nose base to the chin has three equal parts. Halve each part, which makes six. The mouth is at the second mark. The upper lip reaches up to the first mark, the lower lip down to the third, halfway to the chin. Draw the line of the mouth first, along the bend you drew. Then the upper lip: up to a peak on each side, with a small dip between the peaks. Then the lower lip: one full curve. Both lips are round and follow the bend, and the upper one stands a little in front of the lower one: look from the side. Real lips are thinner or fuller, so look at the person you draw.',
 			onPaper:
 				'Mark the three heights. Draw the line of the mouth from corner to corner, then the upper lip with its dip, then the lower lip.',
 			show: {
@@ -2673,6 +2809,23 @@ const CONSTRUCTION: LessonData = {
 			form: 'ears'
 		},
 		{
+			slug: 'ear-inside',
+			title: 'Inside the ear',
+			caption:
+				'Now fill the ear. Split its height on the front edge into three equal parts and halve each, which makes six. Inside the rim runs a ridge shaped like a Y. Start it at the fourth mark and go up beside the back edge. At the second mark it splits: a wide arm goes on up under the rim, a thin arm goes forward. In front of the ridge is the bowl, the deepest place. The rim starts inside the bowl, near the third mark, so draw a short line there. Just below the third mark a small flap stands at the front edge, over the bowl. Below the fourth mark is the lobe, soft and plain. Shade the bowl darkest. Copy it across. No two ears are alike, so look at the one you draw.',
+			onPaper:
+				'Mark six equal parts down the front edge. Draw the Y ridge, the start of the rim and the flap, then shade the bowl.',
+			show: {
+				...ruledShown,
+				...shownAs('normal', [...FACE, ...LIPS, ...['ear', 'ear-rim'].flatMap(bothSides)]),
+				...shownAs('faint', bothSides('pupil')),
+				...shownAs('bold', EAR_INSIDE_STEPS.flat())
+			},
+			drawIn: EAR_INSIDE_STEPS,
+			proportionNote: true,
+			form: 'ears-inside'
+		},
+		{
 			slug: 'outline',
 			title: 'Outline',
 			caption:
@@ -2681,14 +2834,18 @@ const CONSTRUCTION: LessonData = {
 				'Draw one firm line round the head, then the edges of the nose, lips and ears that stand in front. Rub out the construction lines.',
 			show: {
 				...shownAs('faint', Object.keys(ruledShown)),
-				...shownAs('normal', [...FACE, ...LIPS, ...['ear', 'ear-rim'].flatMap(bothSides)]),
+				...shownAs('normal', [
+					...FACE,
+					...LIPS,
+					...['ear', 'ear-rim', ...EAR_PARTS].flatMap(bothSides)
+				]),
 				...shownAs('faint', ['mouth-chord', ...bothSides('pupil')]),
 				'centre-line': 'normal',
 				outline: 'bold'
 			},
 			drawIn: ['outline'],
 			proportionNote: true,
-			form: 'ears'
+			form: 'ears-inside'
 		}
 	]
 };

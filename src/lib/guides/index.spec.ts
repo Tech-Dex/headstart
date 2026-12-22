@@ -80,6 +80,7 @@ describe('readyGuides', () => {
 			'RapidFireArt',
 			'Wacom',
 			'Wacom',
+			'Proko',
 			'Proko'
 		]);
 	});

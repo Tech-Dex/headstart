@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALLS } from '#lib/guides/head/projection.ts';
-import { fieldOf } from '#lib/guides/head/field.ts';
+import { fieldOf, surfaceDistance } from '#lib/guides/head/field.ts';
 import { highlightOf } from '#lib/guides/highlight.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
@@ -71,8 +71,10 @@ describe('head model', () => {
 			'nose',
 			'nose-shape',
 			'mouth-width',
+			'mouth-depth',
 			'mouth',
 			'ears',
+			'ear-inside',
 			'outline'
 		]);
 	});
@@ -102,9 +104,11 @@ describe('head model', () => {
 			'nose',
 			'nose-shape',
 			'nose-shape',
+			'mouth-bend',
 			'mouth',
 			'ears',
-			'ears'
+			'ears-inside',
+			'ears-inside'
 		]);
 		expect(step('circle').show).toEqual({ circle: 'bold' });
 	});
@@ -211,8 +215,10 @@ describe('head model', () => {
 			'nose',
 			'nose-shape',
 			'mouth-width',
+			'mouth-depth',
 			'mouth',
 			'ears',
+			'ear-inside',
 			'outline'
 		]);
 	});
@@ -953,8 +959,71 @@ describe('mouth', () => {
 			] as const)
 				expect(close(line(id).points!.at(end)!, point(corner), 0.03)).toBe(true);
 		}
-		for (const y of [level + 0.05, level - 0.055]) expect(form([0, y, 1.02])).toBeLessThan(0);
-		expect(form([0, level - 0.2, 1.01])).toBeGreaterThan(0);
+		for (const y of [level + 0.05, level - 0.055]) expect(form([0, y, 1.13])).toBeLessThan(0);
+		expect(form([0, level - 0.25, 1.01])).toBeGreaterThan(0);
+	});
+});
+
+describe('mouth depth', () => {
+	const depth = step('mouth-depth');
+	const middle = (id: string) => mix(line(id).points![0]!, line(id).points![1]!, 0.5);
+
+	it('takes the front of the mouth from half of the length of the nose', () => {
+		expect(line('nose-out-half')).toMatchObject({ family: 'front-back', parts: 2 });
+		expect(line('nose-out-half').points).toEqual([point('nose-base'), point('nose-tip')]);
+		expect(line('mouth-drop')).toMatchObject({ family: 'up-down' });
+		expect(close(line('mouth-drop').points![0]!, middle('nose-out-half'))).toBe(true);
+		expect(close(line('mouth-drop').points![1]!, point('mouth-front'))).toBe(true);
+	});
+
+	it('bends from corner to corner through the front mark, on the form', () => {
+		const bend = line('mouth-bend').points!;
+		expect(close(bend[0]!, point('far-mouth-end'), 0.03)).toBe(true);
+		expect(close(bend.at(-1)!, point('mouth-end'), 0.03)).toBe(true);
+		expect(close(bend[(bend.length - 1) / 2]!, point('mouth-front'), 0.02)).toBe(true);
+		for (const p of bend) expect(Math.abs(fieldOf(depth.form)(p))).toBeLessThan(0.02);
+	});
+
+	it('gives lips that stand out, the upper one in front of the lower one and behind the nose', () => {
+		const front = (y: number) => surfaceDistance(fieldOf('mouth'), [0, y, 0], [0, 0, 1]);
+		const [upper, lower, chin] = [front(-0.83), front(-0.935), front(-1.2)];
+		expect(upper).toBeGreaterThan(lower + 0.005);
+		expect(lower).toBeGreaterThan(chin + 0.1);
+		expect(upper).toBeLessThan(point('nose-tip')[2] - 0.05);
+	});
+});
+
+describe('inside of the ear', () => {
+	const inside = step('ear-inside');
+	const [top, foot] = line('ear-heights').points!;
+	const mark = (n: number) => top![1] + (n / 6) * (foot![1] - top![1]);
+	const ends6 = (id: string) => [line(id).points![0]!, line(id).points!.at(-1)!] as const;
+
+	it('puts the parts at the marks that the caption names', () => {
+		expect(line('ear-heights')).toMatchObject({ family: 'up-down', parts: 6 });
+		expect(top).toEqual(point('slice-centre'));
+		expect(foot![1]).toBeCloseTo(-0.6614, 3);
+		expect(ends6('ear-ridge')[0][1]).toBeCloseTo(mark(4), 2);
+		expect(ends6('ear-ridge-arm')[0][1]).toBeCloseTo(mark(2), 2);
+		expect(Math.abs(ends6('ear-root')[1][1] - mark(3))).toBeLessThan(0.02);
+		const flap = line('ear-flap').points!;
+		const flapAt = flap[flap.length / 2 - 0.5]![1];
+		expect(flapAt).toBeLessThan(mark(3));
+		expect(flapAt).toBeGreaterThan(mark(3.6));
+	});
+
+	it('draws each part on the form', () => {
+		for (const name of ['ear-ridge', 'ear-ridge-arm', 'ear-root', 'ear-flap'])
+			for (const [id] of both(name))
+				for (const p of line(id).points!)
+					expect(Math.abs(fieldOf(inside.form)(p)), id).toBeLessThan(0.02);
+	});
+
+	it('makes the bowl deeper than the ridge beside it', () => {
+		const form = fieldOf(inside.form);
+		const ridge = line('ear-ridge').points![6]!;
+		expect(form(mix(ridge, [ridge[0] - 0.03, ridge[1], ridge[2]], 1))).toBeLessThan(0);
+		expect(form([ridge[0] - 0.045, -0.36, ridge[2] + 0.075])).toBeGreaterThan(0);
 	});
 });
 
@@ -1020,7 +1089,7 @@ describe('outline', () => {
 
 	it('draws only the outline on the form of the ears', () => {
 		expect(outline.drawIn).toEqual(['outline']);
-		expect(outline.form).toBe('ears');
+		expect(outline.form).toBe('ears-inside');
 		expect(line('outline')).toMatchObject({ kind: 'paper' });
 		expect(Object.values(outline.show).filter((show) => show === 'bold')).toHaveLength(1);
 		expect(outline.show['centre-line']).toBe('normal');
@@ -1028,12 +1097,14 @@ describe('outline', () => {
 
 	it('ends in the head of the Free view, with every feature and the outline', () => {
 		const { free } = resolveHead();
-		expect(free.form).toBe('ears');
+		expect(free.form).toBe('ears-inside');
 		for (const id of [
 			'outline',
 			'mouth-chord',
 			'ear',
 			'far-ear',
+			'ear-ridge',
+			'far-ear-flap',
 			'mouth-line',
 			'upper-lip-edge',
 			'lower-lip-edge',
@@ -1064,8 +1135,10 @@ describe('box', () => {
 		// and the sharp tip of the nose by up to one cell
 		['nose', 0.05],
 		['nose-shape', 0.05],
+		['mouth-bend', 0.05],
 		['mouth', 0.05],
-		['ears', 0.05]
+		['ears', 0.05],
+		['ears-inside', 0.05]
 	])('fits the meshed %s on every side', (form, tolerance) => {
 		const { positions } = mesh(fieldOf(form), 0.05, [-2, -2, -2], [2, 2, 2]);
 		const corners = edgesOf(form).flatMap((edge) => edge.points!);
@@ -1088,8 +1161,10 @@ describe('box', () => {
 		'brows',
 		'nose',
 		'nose-shape',
+		'mouth-bend',
 		'mouth',
-		'ears'
+		'ears',
+		'ears-inside'
 	])('has four different edges of the %s in each family', (form) => {
 		const own = edgesOf(form);
 		for (const family of lesson.families)
@@ -1131,8 +1206,10 @@ describe('box', () => {
 			'nose',
 			'nose-shape',
 			'mouth-width',
+			'mouth-depth',
 			'mouth',
 			'ears',
+			'ear-inside',
 			'outline'
 		]);
 		expect(boxReady(free, records)).toBe(true);
