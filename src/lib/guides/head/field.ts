@@ -52,7 +52,10 @@ export function browHeight(x: number) {
 
 export type Field = (p: Vec3) => number;
 
-const ballField: Field = ([x, y, z]) => Math.hypot(x, y, z) - BALL_RADIUS;
+// Math.hypot is several times slower, and the mesher calls this for every sample
+const size = (x: number, y: number, z: number) => Math.sqrt(x * x + y * y + z * z);
+
+const ballField: Field = ([x, y, z]) => size(x, y, z) - BALL_RADIUS;
 const slicedField: Field = (p) => Math.max(ballField(p), Math.abs(p[0]) - SLICE_OUT);
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -77,7 +80,7 @@ function pulled(a: Vec3, b: Vec3): Field {
 	const steep = 1 - dot(slope, slope);
 	const cost = (p: Vec3, u: number, v: number) => {
 		const w = plus(plus(p, a, -u), b, -v);
-		return Math.hypot(w[0], w[1], w[2]) + BALL_RADIUS * (u + v - 1);
+		return size(w[0], w[1], w[2]) + BALL_RADIUS * (u + v - 1);
 	};
 	const along = (p: Vec3, end: Vec3, length: number) => {
 		const s = dot(p, end) / length;
@@ -98,7 +101,7 @@ function pulled(a: Vec3, b: Vec3): Field {
 			const [u, v] = weights(p);
 			const off = plus(plus(p, a, -u), b, -v);
 			const w = plus(p, off, -1);
-			const [x, y] = weights(plus(w, slope, -Math.hypot(...off) / Math.sqrt(steep)));
+			const [x, y] = weights(plus(w, slope, -size(...off) / Math.sqrt(steep)));
 			if (x >= 0 && y >= 0 && x + y <= 1) least = Math.min(least, cost(p, x, y));
 		}
 		return least;
@@ -131,8 +134,8 @@ const eyesField: Field = ([side, y, z]) => {
 	const x = Math.abs(side);
 	const [cx, cy, cz] = SOCKET.centre;
 	const [a, b, c] = SOCKET.size;
-	const hollow = (Math.hypot((x - cx) / a, (y - cy) / b, (z - cz) / c) - 1) * b;
-	const ball = Math.hypot(x - EYE.centre[0], y - EYE.centre[1], z - EYE.centre[2]) - EYE.radius;
+	const hollow = (size((x - cx) / a, (y - cy) / b, (z - cz) / c) - 1) * b;
+	const ball = size(x - EYE.centre[0], y - EYE.centre[1], z - EYE.centre[2]) - EYE.radius;
 	const head = jawField([x, y, z]);
 	const round = Math.max(0, RIM - Math.abs(head + hollow)) ** 2 / (4 * RIM);
 	return Math.min(Math.max(head, -hollow) + round, ball);
@@ -149,14 +152,14 @@ const ridge = Array.from({ length: BROW_PIECES + 1 }, (_, i) => {
 });
 const ridgeMiddle = ridge[BROW_PIECES / 2]!.at;
 const ridgeReach = Math.max(
-	...ridge.map(({ at, thick }) => Math.hypot(...plus(at, ridgeMiddle, -1)) + thick)
+	...ridge.map(({ at, thick }) => size(...plus(at, ridgeMiddle, -1)) + thick)
 );
 
 // the field of the eyes form with a ridge along each brow
 const browsField: Field = (p) => {
 	const base = eyesField(p);
 	const near: Vec3 = [Math.abs(p[0]), p[1], p[2]];
-	if (Math.hypot(...plus(near, ridgeMiddle, -1)) - ridgeReach > base) return base;
+	if (size(...plus(near, ridgeMiddle, -1)) - ridgeReach > base) return base;
 	let least = base;
 	for (let i = 0; i < BROW_PIECES; i++) {
 		const [a, b] = [ridge[i]!, ridge[i + 1]!];
@@ -164,7 +167,7 @@ const browsField: Field = (p) => {
 		const from = plus(near, a.at, -1);
 		const t = clamp(dot(from, along) / dot(along, along), 0, 1);
 		const thick = a.thick + t * (b.thick - a.thick);
-		least = Math.min(least, Math.hypot(...plus(from, along, -t)) - thick);
+		least = Math.min(least, size(...plus(from, along, -t)) - thick);
 	}
 	return least;
 };
@@ -183,7 +186,7 @@ const cross = (a: Vec3, b: Vec3): Vec3 => [
 ];
 // square to the side plane of the nose, away from the middle plane
 const noseSide = cross(plus(NOSE.tip, NOSE.root, -1), plus(NOSE.wing, NOSE.root, -1));
-const noseSideLength = Math.hypot(...noseSide);
+const noseSideLength = size(...noseSide);
 // inside the head, in front of the eye corners
 const NOSE_BACK = 0.76 * BALL_RADIUS;
 
