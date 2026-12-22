@@ -11,6 +11,9 @@ _Avoid_: canvas, viewer, scene
 **Lens note**:
 The note on the Stage that says what the lens does to the Claim of the current Step, with buttons that set the learner's lens.
 
+**Proportion note**:
+The note on the Stage, always open on Steps that set a proportion of the head, that says real heads differ.
+
 **Lens drawer**:
 The drawer at the right edge of the Stage that shows from the side where the eye is for the learner's lens. Compare lenses opens Flat, Mild and Strong side by side.
 
