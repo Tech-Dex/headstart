@@ -7,7 +7,7 @@ Used by the head Lesson, Step 14 (`eyes`), Step 15 (`brows`) and Step 16 (`nose`
 Each eye is a ball in a hollow, so its corners lie behind the marks on the eye rule.
 
 1. Split the radius to F into four. From the third mark go straight down to the height of the eyes.
-2. Through that end rule a line parallel to the ear-to-ear axis. All four eye corners lie on it, and its three equal parts are an eye, a gap, an eye.
+2. Through that end rule the corner line, parallel to the ear-to-ear axis. All four eye corners lie on it, and its three equal parts are an eye, a gap, an eye.
 3. From the marks on the eye rule go straight back, parallel to the radius to F, to that line: the corners.
 4. The eyeball fits between the corners; the pupil is at its front, less than 0.01 R from the pupil dot of the eye rule.
 5. Split the way from the height of the brow line down to the pupil into four and add one part. The upper lid peaks at the second mark, the lower lid at the end.
@@ -35,9 +35,13 @@ A wedge with a flat underside.
 
 - Loomis, [Drawing the Head and Hands](https://archive.org/details/andrew-loomis-drawing-the-head-hands): the lids are "covers over the two balls"; the bridge of the nose "must lie on the middle line at the top and extend out from the middle line at the bottom".
 - Tuts+, [Basics of the Face](https://design.tutsplus.com/tutorials/human-anatomy-fundamentals-basics-of-the-face--cms-20417): one eye between the eyes, the hollow at the root of the nose level with the eyes. RapidFireArt, [Eyes](https://rapidfireart.com/2017/09/08/): three equal spaces, the eyes in the outer two.
-- Wacom, [How to draw a nose](https://wacom.com/en-kr/discover/draw/how-to-draw-a-nose): a pyramid with the wings at its lower corners, as wide as the gap between the eyes. Read through a search summary only.
+- Wacom, [How to draw a nose](https://wacom.com/en-kr/discover/draw/how-to-draw-a-nose): a pyramid with the wings at its lower corners, as wide as the gap between the eyes.
 - Westmore's brow rule, as cited in [Facial Plast Surg 2013; 29(01)](https://thieme-connect.de/products/ejournals/html/10.1055/s-0033-1333841): the start above the inner corner and the wing, the peak above the outer edge of the iris, the tail on the line from the wing past the outer corner. Read through a search summary only.
 - This Guide's choice, because no source gives a number: the depth of the eyes, the lid heights, the height of the brow ends, the exact place of the peak and how far the nose sticks out.
+
+## Face chords set to Straight
+
+The rules and their percentage dots then move to straight lines inside the head. Steps 15 and 16 build on the front of the face, so they show their own marks there (`wing`, `outer-mark`), which do not move.
 
 ## The form
 

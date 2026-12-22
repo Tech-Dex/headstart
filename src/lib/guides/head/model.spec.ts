@@ -616,10 +616,10 @@ describe('brows', () => {
 	it('ends the brow on the straight line from the wing of the nose past the outer corner of the eye', () => {
 		const reach = line('brow-reach');
 		expect(reach.kind === 'straight' && reach.family).toBeFalsy();
-		const wrapOf = (id: string) => lesson.points.find((p) => p.id === id)!.wrap!;
-		expect(close(reach.points![0]!, wrapOf('nose-wing'))).toBe(true);
+		expect(close(reach.points![0]!, point('wing'))).toBe(true);
 		expect(close(reach.points![1]!, point('brow-tail'))).toBe(true);
-		expect(distanceToPolyline(wrapOf('eye-outer'), reach.points!)).toBeLessThan(0.01);
+		expect(distanceToPolyline(point('outer-mark'), reach.points!)).toBeLessThan(0.01);
+		for (const id of ['wing', 'outer-mark']) expect(brows.show).toHaveProperty(id);
 		expect(point('brow-tail')[1]).toBeCloseTo(point('brow-start')[1], 6);
 	});
 
@@ -635,6 +635,19 @@ describe('brows', () => {
 		}
 		expect(brows.drawIn.at(-1)).toEqual(['brow', 'far-brow']);
 	});
+});
+
+it('keeps the marks of the brows and the nose on the face when the face chords are straight', () => {
+	const record = (id: string) => lesson.points.find((p) => p.id === id)!;
+	for (const [id, dot] of [
+		['wing', 'nose-wing'],
+		['outer-mark', 'eye-outer']
+	] as const) {
+		expect(record(id)).not.toHaveProperty('wrap');
+		expect(close(point(id), record(dot).wrap!, 0.006)).toBe(true);
+	}
+	for (const { slug, points } of ['brows', 'nose'].map(step))
+		for (const { id, wrap } of points) expect(wrap, `${slug} ${id}`).toBeUndefined();
 });
 
 describe('nose', () => {
@@ -666,10 +679,10 @@ describe('nose', () => {
 	it('rules the nose base from wing to wing, through the wing dots', () => {
 		const base = line('wing-chord');
 		expect(base).toMatchObject({ kind: 'straight', family: 'left-right' });
-		const wing = lesson.points.find((p) => p.id === 'nose-wing')!.wrap!;
+		const wing = point('wing');
 		expect(close(base.points![1]!, wing)).toBe(true);
 		expect(close(base.points![0]!, [-wing[0], wing[1], wing[2]])).toBe(true);
-		expect(nose.show).toHaveProperty('nose-wing');
+		expect(nose.show).toHaveProperty('wing');
 	});
 
 	it('joins root, tip and wings with straight edges that belong to no family', () => {

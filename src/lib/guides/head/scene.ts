@@ -32,7 +32,7 @@ import {
 	type Vec3,
 	type View
 } from '#lib/guides/lesson.ts';
-import { fieldOf, normal } from './field.ts';
+import { fieldOf, normal, SLICE_OUT } from './field.ts';
 import { grow } from './grow.ts';
 import type { Mesh as Built } from './mesher.ts';
 import {
@@ -627,8 +627,8 @@ export function createStage(
 		return Array.from({ length: parts - 1 }, (_, i) => {
 			const [x, y, z] = new Vector3(...a!).lerp(new Vector3(...b!), (i + 1) / parts).toArray();
 			return upright
-				? // across the face on the middle plane, along the flat side elsewhere
-					a![0] === 0
+				? // along the flat side, across the face in front of it
+					Math.abs(a![0]) < SLICE_OUT
 					? [x - TICK.half, y, z, x + TICK.half, y, z]
 					: [x, y, z - TICK.half, x, y, z + TICK.half]
 				: [x, y - TICK.half, z, x, y + TICK.half, z];

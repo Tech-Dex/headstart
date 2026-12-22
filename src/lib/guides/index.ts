@@ -103,6 +103,21 @@ export const GUIDES: readonly Guide[] = [
 				author: 'Proko',
 				title: 'How to Draw the Head from Any Angle',
 				url: 'https://proko.com/course-lesson/how-to-draw-the-head-from-any-angle'
+			},
+			{
+				author: 'Tuts+',
+				title: 'Human Anatomy Fundamentals: Basics of the Face',
+				url: 'https://design.tutsplus.com/tutorials/human-anatomy-fundamentals-basics-of-the-face--cms-20417'
+			},
+			{
+				author: 'RapidFireArt',
+				title: 'How to Draw a Pair of Realistic Eyes',
+				url: 'https://rapidfireart.com/2017/09/08/'
+			},
+			{
+				author: 'Wacom',
+				title: 'How to draw a nose step by step',
+				url: 'https://wacom.com/en-kr/discover/draw/how-to-draw-a-nose'
 			}
 		],
 		model: async () => (await import('#lib/guides/head/model.ts')).HEAD_MODEL

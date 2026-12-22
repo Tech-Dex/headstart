@@ -72,10 +72,13 @@ describe('readyGuides', () => {
 		expect(readyGuides().map((guide) => guide.id)).toEqual(['head']);
 	});
 
-	it('gives head its sources, Loomis first, then Proko', () => {
+	it('gives head its sources, Loomis first', () => {
 		expect(readyGuides()[0]?.sources.map((source) => source.author)).toEqual([
 			'Andrew Loomis',
-			'Proko'
+			'Proko',
+			'Tuts+',
+			'RapidFireArt',
+			'Wacom'
 		]);
 	});
 

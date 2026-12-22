@@ -33,8 +33,6 @@ export const sliceCircle = (side: 1 | -1) =>
 export const levelCircle = (y: number) =>
 	ring((a) => [LEVEL_RADIUS * Math.sin(a), y, LEVEL_RADIUS * Math.cos(a)]);
 
-// The start is above the inner corner of the eye, the peak above the middle of the pupil and the
-// outer corner, the tail on the line from the wing of the nose past the outer corner.
 const BROW_END = EYE_LEVEL / 4;
 const [INNER_X, OUTER_X] = [EYE.centre[0] - EYE.radius, EYE.centre[0] + EYE.radius];
 export const BROW = {
@@ -126,7 +124,7 @@ const SOCKET = {
 	centre: [EYE.centre[0], EYE_LEVEL - 0.015, 1.05],
 	size: [0.28, 0.14, 0.43]
 } as const;
-// rounds the rim of the hollow, which the mesher would leave ragged
+// shortcut: rounds the rim of the hollow, but the mesher still leaves it a little rough close up; use a finer grid round the eyes when the budget has room.
 const RIM = 0.05;
 
 // the field of the jaw form with an eyeball in a hollow on each side
@@ -235,7 +233,7 @@ export function fieldOf(form: string): Field {
 	return field;
 }
 
-// shortcut: assumes `from` is inside the form and the ray leaves it once within `far`; upgrade to sphere tracing when the form gets concave.
+// shortcut: assumes `from` is inside the form and the ray leaves it once within `far`; from the middle of the head or straight forward to the face this holds for every form so far; upgrade to sphere tracing for a ray that crosses a hollow.
 export function surfaceDistance(field: Field, from: Vec3, direction: Vec3, far = 10) {
 	const length = Math.hypot(...direction);
 	const at = (t: number): Vec3 => [
