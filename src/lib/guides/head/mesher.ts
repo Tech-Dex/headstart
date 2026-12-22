@@ -15,7 +15,7 @@ const EDGES = [1, 2, 4].flatMap((bit) =>
 // tells when the surface cannot reach it.
 const BLOCK = 4;
 
-// The field must be the same on both sides of x = 0: only one half is sampled, and the grid reaches as far to the left as to the right.
+// shortcut: the field must be the same on both sides of x = 0, because only one half is sampled; sample both halves when a form differs from side to side
 export function mesh(field: Field, h: number, from: Vec3, hi: Vec3): Mesh {
 	const half = Math.ceil(hi[0] / h);
 	const lo: Vec3 = [-half * h, from[1], from[2]];
@@ -103,6 +103,7 @@ const PASSES = 2;
 
 // Lays every vertex on the surface, and halves the edges where the surface bends. A split edge is split
 // for both of its triangles, so the mesh stays closed.
+// shortcut: at a sharp crease a few tiny triangles fold over, which shows from about 3x zoom; give creases their own vertices when learners need to look closer
 function smooth(
 	field: Field,
 	h: number,
@@ -114,7 +115,7 @@ function smooth(
 	const e = h / 8;
 	const settle = (n: number) => {
 		const other = twin[n];
-		if (other !== undefined && other !== n && normals[3 * other] !== undefined) {
+		if (other !== undefined && normals[3 * other] !== undefined) {
 			for (const list of [positions, normals]) {
 				list[3 * n] = -list[3 * other]!;
 				list[3 * n + 1] = list[3 * other + 1]!;

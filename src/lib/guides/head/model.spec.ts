@@ -491,7 +491,7 @@ describe('chin shape', () => {
 		const from = points.findIndex((p) => close(p, point('jaw-corner'), 0.02));
 		expect(from).toBeGreaterThan(0);
 		const ways = points
-			.slice(from + 2)
+			.slice(from + 1)
 			.map((p, i, all) => (i ? p.map((v, k) => v - all[i - 1]![k]!) : [0, 0, 0]))
 			.filter((way) => Math.hypot(...way) > 1e-4)
 			.map((way) => way.map((v) => v / Math.hypot(...way)));

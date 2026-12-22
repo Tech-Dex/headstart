@@ -38,7 +38,7 @@ describe('mesh of the finished head', () => {
 		[1.1, 1.1, 1.35]
 	);
 
-	it('is closed: every edge belongs to two triangles', () => {
+	it('is closed: no edge has an open side', () => {
 		const uses = new Map<number, number>();
 		for (let t = 0; t < index.length; t += 3)
 			for (const [a, b] of [

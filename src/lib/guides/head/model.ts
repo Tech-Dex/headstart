@@ -438,18 +438,19 @@ const between = (a: Vec3, b: Vec3, t: number): Vec3 => [
 	a[1] + t * (b[1] - a[1]),
 	a[2] + t * (b[2] - a[2])
 ];
+// from inside the round jaw out to its surface
+const onJaw = (from: Vec3, towards: Vec3): Vec3 => {
+	const size = Math.hypot(...towards);
+	const way: Vec3 = [towards[0] / size, towards[1] / size, towards[2] / size];
+	const reach = surfaceDistance(fieldOf('jaw-shape'), from, way) + LIFT;
+	return [from[0] + reach * way[0], from[1] + reach * way[1], from[2] + reach * way[2]];
+};
 // Straight down, the line fits a level head only and cuts across below the chin when the head is tipped up;
 // further forward, it lies above the bottom of the chin.
 const CHIN_LEAN = Math.PI / 6;
 // from the jaw corner along the jaw, round the end of the chin and across its front to the middle
 function jawEdge(): Vec3[] {
 	const { chin, corner } = JAW_ROUND;
-	const edge = (from: Vec3, towards: Vec3): Vec3 => {
-		const size = Math.hypot(...towards);
-		const way: Vec3 = [towards[0] / size, towards[1] / size, towards[2] / size];
-		const reach = surfaceDistance(fieldOf('jaw-shape'), from, way) + LIFT;
-		return [from[0] + reach * way[0], from[1] + reach * way[1], from[2] + reach * way[2]];
-	};
 	const along: Vec3 = [chin[0] - corner[0], chin[1] - corner[1], chin[2] - corner[2]];
 	const length = Math.hypot(...along);
 	const width = Math.hypot(along[0], along[1]);
@@ -466,19 +467,16 @@ function jawEdge(): Vec3[] {
 			t
 		);
 	return [
-		...sweep(0, 1, 24, (t) => edge(between(corner, chin, t), side)),
-		...sweep(0, 1, 24, (t) => edge(chin, round(t))),
-		...sweep(chin[0], 0, 6, (x) => edge([x, chin[1], chin[2]], front))
+		// the jaw corner itself ends the line down from the side slice
+		...sweep(0, 1, 24, (t) => onJaw(between(corner, chin, t), side)).slice(1),
+		...sweep(0, 1, 24, (t) => onJaw(chin, round(t))),
+		...sweep(chin[0], 0, 6, (x) => onJaw([x, chin[1], chin[2]], front))
 	];
 }
 // down the front of the face, round the chin and back under it, in the middle plane
 function chinRoll(): Vec3[] {
 	const [, y, z] = JAW_ROUND.chin;
-	const surface = (from: Vec3, turn: number): Vec3 => {
-		const way: Vec3 = [0, -Math.sin(turn), Math.cos(turn)];
-		const reach = surfaceDistance(fieldOf('jaw-shape'), from, way) + LIFT;
-		return [0, from[1] + reach * way[1], from[2] + reach * way[2]];
-	};
+	const surface = (from: Vec3, turn: number) => onJaw(from, [0, -Math.sin(turn), Math.cos(turn)]);
 	const back: Vec3 = [0, JAW_ROUND.corner[1], 0];
 	return [
 		...sweep(LEVELS.nose, y, 12, (at) => surface([0, at, z], 0)),
@@ -1381,7 +1379,10 @@ function mouthLines(): Line[] {
 			tag: inR(MOUTH.half),
 			points: [middle, MOUTH.corner],
 			why: `From the middle plane to the corner of the mouth: ${inR(MOUTH.half)} on this head. The other half is as long.`
-		}).map((bar, i): Line => (i ? { ...bar, tagLeft: true } : { ...bar, tag: undefined })),
+		}).map((bar): Line =>
+			// one label is enough: both bars are as long
+			bar.id === 'far-mouth-bar' ? { ...bar, tagLeft: true } : { ...bar, tag: undefined }
+		),
 		{
 			id: 'nose-out-half',
 			label: 'How far the nose sticks out, in two',

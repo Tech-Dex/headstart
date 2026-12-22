@@ -473,7 +473,7 @@ export const EAR_INSIDE = {
 	flap: { from: [0.02, 3 * EAR_SIXTH + 0.035], to: [0.035, 3.6 * EAR_SIXTH], thick: 0.035 },
 	knob: { from: [0.14, 4 * EAR_SIXTH], to: [0.125, 4.1 * EAR_SIXTH], thick: 0.033 }
 } as const satisfies Record<string, EarBar>;
-export const EAR_HOLLOW = { centre: [0.12, 3.15 * EAR_SIXTH], wide: 0.075, tall: 0.12 } as const;
+const EAR_HOLLOW = { centre: [0.12, 3.15 * EAR_SIXTH], wide: 0.075, tall: 0.12 } as const;
 const HOLLOW_DEEP = 0.075;
 const LOBE_TOP = 4.1 * EAR_SIXTH;
 const EAR_SOFT = 0.02;

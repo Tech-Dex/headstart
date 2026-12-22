@@ -30,7 +30,7 @@ The user found an earlier version with a ball for the chin hard to follow; a cut
 
 ## Under the chin
 
-The underside lies between the two jaw lines and runs from the chin back to the ball. It meets the ball a little below and behind the line from J to J′, which is inside the head. The jaw line is the edge where the side of the face turns under. At the chin the front rolls into the underside: one curve in the middle plane goes down the face, round the chin and back under it. The underside slopes up towards the back by about 16°, so it shows only when the head is tipped up more than that.
+The underside lies between the two jaw lines and runs from the chin back to the ball. It meets the ball a little below and behind the line from J to J′, which is inside the head. The jaw line is the edge where the side of the face turns under. At the chin the front rolls into the underside: one curve in the middle plane goes down the face, round the chin and back under it. The underside slopes up towards the back by about 18°, so it shows only when the head is tipped up more than that.
 
 ## Face rules
 
