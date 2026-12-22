@@ -3,6 +3,7 @@ import {
 	EYE,
 	LEVEL_RADIUS,
 	LEVELS,
+	LID,
 	SLICE_OUT,
 	SLICE_RADIUS
 } from '#lib/guides/head/field.ts';
@@ -31,6 +32,8 @@ export type PaperLines = {
 	// the same swing the other way, to the end away from the middle of the ball
 	carryBack?: readonly ScreenPoint[];
 	slice?: ScreenPoint;
+	// R split in four, three of those parts split in four again, and one of the last carried to the eyeball, in the flat view only
+	ball?: Record<'rule' | 'parts' | 'source' | 'copy', readonly [ScreenPoint, ScreenPoint]>;
 };
 
 export type EllipseAxes = Record<'major' | 'minor', readonly [ScreenPoint, ScreenPoint]>;
@@ -61,6 +64,12 @@ export const ELLIPSE_AXES: Readonly<Record<string, EllipseAxis>> = {
 	'nose-minor': { axis: [0, 1, 0], which: 'minor', cut: level(LEVELS.nose) },
 	'chin-major': { axis: [0, 1, 0], which: 'major', cut: level(LEVELS.chin) },
 	'chin-minor': { axis: [0, 1, 0], which: 'minor', cut: level(LEVELS.chin) }
+};
+
+// the balls round the middle of the eye whose outline the Stage draws
+export const EYE_BALLS: Readonly<Record<string, number>> = {
+	eyeball: EYE.radius,
+	'lid-ball': EYE.radius + LID.thick
 };
 
 const FIT = 1.35;
@@ -148,6 +157,31 @@ function carry(centre: ScreenPoint, ear: ScreenPoint, topOfR: ScreenPoint, topOf
 	};
 }
 
+// the second ruler lies beside the first, this far out in R
+const RULER_GAP = 0.09;
+// both run up through the back of the skull, clear of the face
+const RULER_WAY = [-Math.cos(Math.PI / 3), Math.sin(Math.PI / 3)] as const;
+
+function ballRulers(centre: ScreenPoint, radius: number, ...seen: Seen): PaperLines['ball'] {
+	const [pose] = seen;
+	const back = turn([0, 0, 1], pose)[0] >= 0 ? 1 : -1;
+	const [ux, uy] = [back * RULER_WAY[0], -RULER_WAY[1]];
+	const from = (start: ScreenPoint, length: number) =>
+		[start, [start[0] + length * radius * ux, start[1] + length * radius * uy]] as const;
+	const beside: ScreenPoint = [
+		centre[0] + back * RULER_GAP * radius * uy,
+		centre[1] - back * RULER_GAP * radius * ux
+	];
+	const [ex, ey, ez] = EYE.centre;
+	const eye = project([facingSide(pose) * ex, ey, ez], ...seen);
+	return {
+		rule: from(centre, 1),
+		parts: from(beside, 3 / 4),
+		source: from(beside, 3 / 16),
+		copy: from(eye, 3 / 16)
+	};
+}
+
 export function paperLines(pose: Pose, camera: Camera, size: StageSize, zoom: number): PaperLines {
 	const centre = [size.width / 2, size.height / 2] as const;
 	const radius =
@@ -163,7 +197,10 @@ export function paperLines(pose: Pose, camera: Camera, size: StageSize, zoom: nu
 	const flat = {
 		circle: { centre, radius },
 		upright: [at(s, -c), at(-s, c)],
-		level: [at(-c, -s), at(c, s)]
+		level: [at(-c, -s), at(c, s)],
+		...(camera.kind === 'orthographic' && {
+			ball: ballRulers(centre, radius, pose, camera, size, zoom)
+		})
 	} as const;
 	if (across < MIN_ACROSS) return flat;
 	const [ux, uy] = [-ey / across, ex / across];
@@ -193,14 +230,18 @@ export const paperPath = (id: string, sheet: PaperLines): readonly ScreenPoint[]
 		'radius-thirds': sheet.thirds,
 		h: sheet.h,
 		'carry-r': sheet.carryR,
-		'carry-h': sheet.carryH
+		'carry-h': sheet.carryH,
+		'ball-rule': sheet.ball?.rule,
+		'ball-parts': sheet.ball?.parts,
+		'carry-ball': sheet.ball && [sheet.ball.source[1], sheet.ball.copy[1]]
 	})[id];
 
 // the carried length, marked on its source and on each line it is brought to
 export function carryBars(
 	id: string,
-	{ thirds, h, slice, carryR, carryH, carryBack }: PaperLines
+	{ thirds, h, slice, carryR, carryH, carryBack, ball }: PaperLines
 ): (readonly [ScreenPoint, ScreenPoint])[] | undefined {
+	if (id === 'carry-ball') return ball && [ball.source, ball.copy];
 	if (!thirds || !h || !slice || !carryR || !carryH || !carryBack) return undefined;
 	return id === 'carry-r'
 		? [
@@ -273,8 +314,8 @@ export function ellipseAxes(
 	return { major: [at(-c, s), at(c, s)], minor: [at(0, 1), at(0, -1)] };
 }
 
-// the ellipse an eyeball fills on the screen, on the side facing the learner; a circle in the flat view
-export function eyeballOutline(...[pose, camera, size, zoom]: Seen) {
+// the ellipse that a ball of this radius round the middle of the eyeball fills on the screen, on the side facing the learner; a circle in the flat view
+export function eyeballOutline(ball: number, ...[pose, camera, size, zoom]: Seen) {
 	const [ex, ey, ez] = EYE.centre;
 	const [x, y, z] = turn([facingSide(pose) * ex, ey, ez], pose);
 	const angle = Math.atan2(-y, x);
@@ -285,13 +326,13 @@ export function eyeballOutline(...[pose, camera, size, zoom]: Seen) {
 	const off = Math.hypot(x, y);
 	if (camera.kind === 'orthographic') {
 		const scale = flatScale(size, zoom);
-		const radius = scale * EYE.radius;
+		const radius = scale * ball;
 		return { centre: at(scale * off), radial: radius, across: radius, angle };
 	}
 	const f = focal(camera.fov, size, zoom);
 	const deep = eyeDistance(camera.fov, size) - z;
 	const middle = Math.atan2(off, deep);
-	const half = Math.asin(EYE.radius / Math.hypot(off, deep));
+	const half = Math.asin(ball / Math.hypot(off, deep));
 	const [near, far] = [f * Math.tan(middle - half), f * Math.tan(middle + half)];
 	return {
 		centre: at((near + far) / 2),

@@ -88,6 +88,22 @@ describe('eyes form', () => {
 	});
 });
 
+describe('lids form', () => {
+	const lids = fieldOf('lids');
+	const EYE = -0.1616;
+
+	it('covers the ball with a thicker ball, open between the two lid lines', () => {
+		for (const side of [1, -1]) {
+			expect(lids([side * 0.375, EYE, 0.9375])).toBeCloseTo(0, 3);
+			expect(lids([side * 0.375, EYE + 0.06, 0.96])).toBeGreaterThan(0);
+			expect(lids([side * 0.375, EYE + 0.1, 0.94])).toBeLessThan(-0.005);
+			expect(lids([side * 0.375, EYE - 0.02, 0.96])).toBeGreaterThan(0);
+			expect(lids([side * 0.375, EYE - 0.06, 0.95])).toBeLessThan(-0.005);
+		}
+		expect(lids([0, 0, 1])).toBeCloseTo(0, 3);
+	});
+});
+
 describe('brows form', () => {
 	const brows = fieldOf('brows');
 

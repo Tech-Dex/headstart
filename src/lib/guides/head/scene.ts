@@ -41,6 +41,7 @@ import {
 	END_DOTS,
 	ellipseAxes,
 	endDots,
+	EYE_BALLS,
 	eyeballOutline,
 	extension,
 	eyeDistance,
@@ -78,6 +79,7 @@ const PAPER_TICK = 0.08;
 const DRAW_MS = 400;
 // a carried length is shown on its source, then travels, then is laid down
 const CARRY = { slots: 4, leave: 0.3, land: 0.7, cap: 5, arrow: 8, tag: 20 };
+const BAND = { opacity: 0.55, offset: -8 };
 const FADE_MS = 800;
 
 const TAG_AT: Readonly<Record<string, number | 'top'>> = {
@@ -438,7 +440,7 @@ export function createStage(
 		// over the axes they are laid on
 		bars.renderOrder = RENDER_ORDER.top + 1;
 		paper.add(holder);
-		const placeTags = Array.from({ length: line.id === 'carry-r' ? 2 : 4 }, () =>
+		const placeTags = Array.from({ length: line.id === 'carry-h' ? 4 : 2 }, () =>
 			addTag(line.id, line.tag ?? '', '-50% -50%')
 		);
 		let done = 1;
@@ -460,7 +462,12 @@ export function createStage(
 				if (!a || !b) return place(undefined);
 				const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
 				// clear of the lines on the other side: a source is tagged on its outer side
-				const away = line.id === 'carry-h' && i === 0 ? sheet.circle.centre : sheet.h![0];
+				const away =
+					line.id === 'carry-ball'
+						? sheet.ball!.rule[0]
+						: line.id === 'carry-h' && i === 0
+							? sheet.circle.centre
+							: sheet.h![0];
 				const [nx, ny] = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
 				const side = (away[0] - a[0]) * nx + (away[1] - a[1]) * ny > 0 ? -1 : 1;
 				const off = i >= 2 ? CARRY.tag * Math.sign(ny || 1) : CARRY.tag * side;
@@ -591,11 +598,12 @@ export function createStage(
 			return;
 		}
 		if (isCarry(line.id)) return addCarry(line, color, show);
-		if (line.id === 'eyeball') {
-			const made = segments(line.id, UNIT_RING, color, show);
+		const ball = EYE_BALLS[line.id];
+		if (ball) {
+			const made = segments(line.id, UNIT_RING, color, line.helper ? HELPER[show] : show);
 			paper.add(made);
 			places.push((_, seen) => {
-				const { centre, radial, across, angle } = eyeballOutline(...seen);
+				const { centre, radial, across, angle } = eyeballOutline(ball, ...seen);
 				made.position.set(centre[0], -centre[1], 0);
 				made.rotation.z = -angle;
 				made.scale.set(radial, across, 1);
@@ -634,16 +642,18 @@ export function createStage(
 		);
 	}
 
-	function partTicks([a, b]: readonly Vec3[], parts: number): number[] {
+	function partTicks({ points, parts = 1, markSize = 1 }: Line): number[] {
+		const [a, b] = points!;
+		const tick = TICK.half * markSize;
 		const upright = a![0] === b![0] && a![2] === b![2];
 		return Array.from({ length: parts - 1 }, (_, i) => {
 			const [x, y, z] = new Vector3(...a!).lerp(new Vector3(...b!), (i + 1) / parts).toArray();
 			return upright
 				? // along the flat side, across the face in front of it
 					Math.abs(a![0]) < SLICE_OUT
-					? [x - TICK.half, y, z, x + TICK.half, y, z]
-					: [x, y, z - TICK.half, x, y, z + TICK.half]
-				: [x, y - TICK.half, z, x, y + TICK.half, z];
+					? [x - tick, y, z, x + tick, y, z]
+					: [x, y, z - tick, x, y, z + tick]
+				: [x, y - tick, z, x, y + tick, z];
 		}).flat();
 	}
 
@@ -698,6 +708,44 @@ export function createStage(
 		}
 	}
 
+	function addBand(line: Line, home: Object3D) {
+		const { points, band } = line;
+		if (!points || !band) return;
+		const quads = points.slice(1).flatMap((b, i) => {
+			const [a, c, d] = [points[i]!, band[i]!, band[i + 1]!];
+			return [...a, ...b, ...d, ...a, ...d, ...c];
+		});
+		const geometry = new BufferGeometry();
+		geometry.setAttribute('position', new BufferAttribute(new Float32Array(quads), 3));
+		const strip = new Mesh(
+			geometry,
+			new MeshBasicMaterial({
+				color: token(line.colour),
+				side: DoubleSide,
+				transparent: true,
+				depthWrite: false,
+				// over the rounded edge that the mesher leaves here
+				polygonOffset: true,
+				polygonOffsetFactor: BAND.offset,
+				polygonOffsetUnits: BAND.offset
+			})
+		);
+		strip.renderOrder = 1;
+		home.add(strip);
+		let drawnPart = 1;
+		let strength = 1;
+		const paint = () => (strip.material.opacity = BAND.opacity * drawnPart * strength);
+		addReveal(line.id, (t) => {
+			drawnPart = t;
+			paint();
+		});
+		addWeigh(line.id, (weight) => {
+			strength = weight === 'dim' ? DIM : 1;
+			paint();
+		});
+		paint();
+	}
+
 	function addSpaceLine(points: readonly Vec3[], line: Line, show: Show) {
 		const { id, colour } = line;
 		const pairs = points.slice(1).flatMap((p, i) => [...points[i]!, ...p]);
@@ -737,8 +785,7 @@ export function createStage(
 			const weight = line.helper || (line.facing && line.parts) ? HELPER[show] : show;
 			if (line.facing) {
 				near.add(segments(line.id, line.points.flat(), color, weight));
-				if (line.parts)
-					near.add(segments(line.id, partTicks(line.points, line.parts), color, weight));
+				if (line.parts) near.add(segments(line.id, partTicks(line), color, weight));
 				addLineTag(line);
 				continue;
 			}
@@ -775,8 +822,8 @@ export function createStage(
 				continue;
 			}
 			const holder = addSpaceLine(drawnPoints(line, view.chords), line, weight);
-			if (line.parts)
-				holder.add(segments(line.id, partTicks(line.points, line.parts), color, HELPER[show]));
+			addBand(line, holder);
+			if (line.parts) holder.add(segments(line.id, partTicks(line), color, HELPER[show]));
 			if (line.halves && show === 'bold')
 				holder.add(
 					segments(line.id, halfTicks(line.points, [0, 0, 1], midpoint(line.points)), color, show)

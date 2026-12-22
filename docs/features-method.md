@@ -8,7 +8,7 @@ Used by the head Lesson, Step 14 (`eyeballs`), Step 15 (`eye-hollows`), Step 16 
 2. Through that end rule the corner line, parallel to the ear-to-ear axis.
 3. The lines that carry the 25, 50 and 75% marks forward from the straight half of the eye rule cross the corner line. Mark the same numbers there. The four corners split the line into three equal parts: an eye, a gap, an eye.
 4. The middle of the ball is the 50% mark and the ball reaches the 25% and the 75% mark: its radius is a quarter of half the eye rule, 0.1875 R.
-5. In the flat view the outline is a circle of that radius from every side. The marks on the corner line move closer together on paper when the head turns, so take the opening of the compass from the front, or from R: three quarters of a quarter of the radius of the circle.
+5. In the flat view the outline is a circle of that radius from every side, but the marks on the corner line move closer together on paper when the head turns. So the size comes from R, the radius of the circle, which does not change either: split R into four, take three parts as one length and split it into four again. One of these is the radius of the ball, 3/16 R. With a lens this length on paper is wrong, so the Stage hides the ruler.
 6. The front of the ball is less than 0.01 R from the 50% dot on the face, where the line from the 50% mark arrives.
 
 ## Eye hollows
@@ -21,13 +21,16 @@ The edge is an oval on the front of the face, given by four marks.
 | Inner side | halfway from the up-down axis to the 25% mark on the straight eye rule, carried forward |
 | Outer side | halfway from the 75% mark to the end of the straight eye rule, carried forward |
 
-The eye heights line touches the front of the ball, parallel to the up-down axis, from the height of the brow line to as far below the eyes, in eight equal parts. Its top is found from the third mark on the radius to F: across to straight above the 50% mark, then forward to straight above the front of the ball.
+The eye heights line touches the front of the ball, parallel to the up-down axis, from the height of the brow line to as far below the eyes, halved three times, so in eight equal parts. Its top is found from the third mark on the radius to F: across to straight above the 50% mark, then forward to straight above the front of the ball.
 
 The cut goes straight back from the oval, parallel to the radius to F, as far as the corner line. At the outer mark the face is already that far back, so the cut runs out.
 
 ## Eyelids
 
-On the eye heights line the pupil is at the fourth mark, the top of the upper lid at the second and the bottom of the lower lid at the fifth. Join corner, mark and corner with curves on the ball.
+1. A second ball round the same middle, bigger by one part of the eye heights line (0.04 R). The lids are cut out of it.
+2. Corners: from the two corner marks on the corner line straight forward to the bigger ball.
+3. Heights: the upper lid peaks at the second mark of the eye heights line, the lower lid at the fifth. Join corner, mark and corner.
+4. Depth: the same curves again, straight behind on the eyeball. The strip between the two is the thickness of the lid. The Stage shades it, because the mesh grid (0.03 R) is nearly as coarse as the lid.
 
 ## Brows
 
@@ -53,7 +56,7 @@ A wedge with a flat underside.
 - Tuts+, [Basics of the Face](https://design.tutsplus.com/tutorials/human-anatomy-fundamentals-basics-of-the-face--cms-20417): one eye between the eyes, the hollow at the root of the nose level with the eyes. RapidFireArt, [Eyes](https://rapidfireart.com/2017/09/08/): three equal spaces, the eyes in the outer two.
 - Wacom, [How to draw a nose](https://wacom.com/en-kr/discover/draw/how-to-draw-a-nose): a pyramid with the wings at its lower corners, as wide as the gap between the eyes.
 - Westmore's brow rule, as cited in [Facial Plast Surg 2013; 29(01)](https://thieme-connect.de/products/ejournals/html/10.1055/s-0033-1333841): the start above the inner corner and the wing, the peak above the outer edge of the iris, the tail on the line from the wing past the outer corner. Read through a search summary only.
-- This Guide's choice, because no source gives a number: the depth and the size of the eyeball, the edge and the depth of the hollow, the lid heights, the height of the brow ends, the exact place of the peak and how far the nose sticks out.
+- This Guide's choice, because no source gives a number: the depth and the size of the eyeball, the edge and the depth of the hollow, the lid heights and thickness, the height of the brow ends, the exact place of the peak and how far the nose sticks out.
 
 ## Face chords set to Straight
 
@@ -61,7 +64,7 @@ The rules and their percentage dots then move to straight lines inside the head.
 
 ## The form
 
-`eyesField`, `browsField` and `noseField` in `field.ts` each add one feature to the form before. The mesher rounds sharp edges by up to one cell (0.03 R), so the rim of each hollow looks a little rough close up.
+`eyesField`, `lidsField`, `browsField` and `noseField` in `field.ts` each add one feature to the form before. The mesher rounds sharp edges by up to one cell (0.03 R), so the rim of each hollow looks a little rough close up.
 
 ## Where it holds
 

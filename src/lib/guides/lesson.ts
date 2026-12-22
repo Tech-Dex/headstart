@@ -12,12 +12,16 @@ export interface LineBase {
 	why: string;
 	// the curve round the face with the same two ends, for a face chord only
 	wrap?: readonly Vec3[];
+	// the Stage shades the strip from this curve to these points, one for each of its own
+	band?: readonly Vec3[];
 	// the Stage mirrors it to the side of the ball facing the learner
 	facing?: true;
 	// the Stage keeps it beside the head: it turns with every tilt but not with the yaw
 	beside?: true;
 	// the Stage marks this many equal parts on it
 	parts?: number;
+	// how long those marks are, 1 unless given
+	markSize?: number;
 	// the Stage marks its two halves as equal
 	halves?: true;
 	// its text sits on the left of it

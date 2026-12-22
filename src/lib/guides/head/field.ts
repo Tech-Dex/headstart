@@ -153,6 +153,23 @@ const eyesField: Field = ([side, y, z]) => {
 	return Math.min(Math.max(head, -hollow) + round, ball);
 };
 
+// how high the upper lid and how low the lower lid is open, and how much bigger than the eyeball the lids are
+export const LID = { up: -EYE_LEVEL / 2, down: -EYE_LEVEL / 4, thick: -EYE_LEVEL / 4 };
+// at least the slope of the lid edges, so that the opening stays a distance
+const LID_SLOPE = 1.5;
+
+// the field of the eyes form with lids: a bigger ball round each eyeball, open straight ahead between the lid edges
+const lidsField: Field = (p) => {
+	const base = eyesField(p);
+	const x = Math.abs(p[0]) - EYE.centre[0];
+	const y = p[1] - EYE.centre[1];
+	const shell = size(x, y, p[2] - EYE.centre[2]) - EYE.radius - LID.thick;
+	if (shell >= base) return base;
+	const bend = 1 - (x / EYE.radius) ** 2;
+	const open = Math.min(LID.up * bend - y, y + LID.down * bend) / LID_SLOPE;
+	return Math.min(base, Math.max(shell, open));
+};
+
 const BROW_THICK = { start: 0.04, tail: 0.02 };
 const BROW_PIECES = 6;
 const ridge = Array.from({ length: BROW_PIECES + 1 }, (_, i) => {
@@ -167,9 +184,9 @@ const ridgeReach = Math.max(
 	...ridge.map(({ at, thick }) => size(...plus(at, ridgeMiddle, -1)) + thick)
 );
 
-// the field of the eyes form with a ridge along each brow
+// the field of the lids form with a ridge along each brow
 const browsField: Field = (p) => {
-	const base = eyesField(p);
+	const base = lidsField(p);
 	const near: Vec3 = [Math.abs(p[0]), p[1], p[2]];
 	if (size(...plus(near, ridgeMiddle, -1)) - ridgeReach > base) return base;
 	let least = base;
@@ -220,6 +237,7 @@ const FIELDS: Readonly<Record<string, Field>> = {
 	sliced: slicedField,
 	jaw: jawField,
 	eyes: eyesField,
+	lids: lidsField,
 	brows: browsField,
 	nose: noseField
 };
@@ -229,6 +247,7 @@ const CHIN: Vec3 = [0, LEVELS.chin + 0.001, BALL_RADIUS - 0.001];
 const FAR_PARTS: Readonly<Record<string, readonly Vec3[]>> = {
 	jaw: [CHIN],
 	eyes: [CHIN],
+	lids: [CHIN],
 	brows: [CHIN, ridge[0]!.at],
 	nose: [CHIN, [0, LEVELS.nose + 0.001, NOSE.tip[2] - 0.01]]
 };

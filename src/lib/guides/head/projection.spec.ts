@@ -786,7 +786,7 @@ describe('outline of an eyeball', () => {
 			for (const yaw of [-70, -35, 0, 35, 88]) {
 				const pose = { yaw, up: -12, roll: 10 };
 				const side = facingSide(pose);
-				const { centre: at, radial, across, angle } = eyeballOutline(pose, camera, size, 1);
+				const { centre: at, radial, across, angle } = eyeballOutline(0.1875, pose, camera, size, 1);
 				let most = 0;
 				for (let i = 0; i < 60; i++)
 					for (let j = 0; j < 120; j++) {
@@ -807,4 +807,30 @@ describe('outline of an eyeball', () => {
 			}
 		}
 	);
+});
+
+describe('size of the eyeball on the paper', () => {
+	const size = { width: 1280, height: 800 };
+	const flat = { kind: 'orthographic' } as const;
+
+	it.each([0, 35, -35, 88])('is a quarter of three quarters of R at yaw %i', (yaw) => {
+		const pose = { yaw, up: -12, roll: 0 };
+		const sheet = paperLines(pose, flat, size, 1);
+		const long = ([a, b]: readonly (readonly [number, number])[]) =>
+			Math.hypot(b![0] - a![0], b![1] - a![1]);
+		const { centre, radial } = eyeballOutline(0.1875, pose, flat, size, 1);
+		expect(long(paperPath('ball-rule', sheet)!)).toBeCloseTo(sheet.circle.radius, 6);
+		expect(long(paperPath('ball-parts', sheet)!)).toBeCloseTo(0.75 * sheet.circle.radius, 6);
+		const [source, copy] = carryBars('carry-ball', sheet)!;
+		expect(long(source!)).toBeCloseTo(long(paperPath('ball-parts', sheet)!) / 4, 6);
+		expect(long(copy!)).toBeCloseTo(long(source!), 6);
+		expect(long(copy!)).toBeCloseTo(radial, 6);
+		expect(copy![0]).toEqual([expect.closeTo(centre[0], 6), expect.closeTo(centre[1], 6)]);
+	});
+
+	it('is not drawn with a lens, where the length on the paper would be wrong', () => {
+		const sheet = paperLines(front, { kind: 'perspective', fov: 50 }, size, 1);
+		expect(paperPath('ball-rule', sheet)).toBeUndefined();
+		expect(carryBars('carry-ball', sheet)).toBeUndefined();
+	});
 });
