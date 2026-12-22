@@ -621,6 +621,13 @@ describe('soft side', () => {
 		}
 	});
 
+	it('draws the two axes of that circle before the circle, with the long axis of the slice they lie on', () => {
+		const order = soft.drawIn.flat();
+		const drawn = ['soft-major', 'soft-minor', 'soft-flat-ring'];
+		expect(order.filter((id) => drawn.includes(id))).toEqual(drawn);
+		for (const id of ['slice-major', 'ear-to-ear-axis']) expect(soft.show).toHaveProperty(id);
+	});
+
 	it('follows the edge on the ball from the front over the top to the back, square to the ear-to-ear axis', () => {
 		for (const [id, side] of both('soft-ball-ring')) {
 			const ring = line(id);
@@ -779,7 +786,7 @@ describe('cheek line', () => {
 		const inwards = line('cheek-jaw-in');
 		expect(inwards.points).toEqual([mark, path.at(-1)]);
 		expect(inwards.family).toBeUndefined();
-		expect(Math.hypot(...ends(inwards))).toBeCloseTo(0.06, 1);
+		expect(Math.hypot(...ends(inwards))).toBeCloseTo(0.09, 2);
 		for (const id of ['chin-side-parts', 'jaw-curve', 'cheek-edge'])
 			expect(cheek.show).toHaveProperty(id);
 	});
@@ -1474,10 +1481,6 @@ describe('ears', () => {
 	});
 });
 
-let ears: ReturnType<typeof mesh> | undefined;
-const earsMesh = () =>
-	(ears ??= mesh(fieldOf('ears-inside'), 0.04, [-1.5, -1.5, -1.5], [1.5, 1.5, 1.5]));
-
 describe('outline', () => {
 	const outline = step('outline');
 
@@ -1487,6 +1490,8 @@ describe('outline', () => {
 		project(p, { yaw, up, roll: 0 }, flat, size, 1);
 	const [middle, side] = [onPaper([0, 0, 0], 0, 0), onPaper([1, 0, 0], 0, 0)];
 	const R = side[0] - middle[0];
+
+	const ON_PAPER = 0.005;
 
 	it('stands out 1.024 R at K on the far side, turned halfway and level', () => {
 		const form = fieldOf(outline.form);
@@ -1499,13 +1504,13 @@ describe('outline', () => {
 				return (onPaper([reach * way[0], y, reach * way[2]], 45, 0)[0] - middle[0]) / R;
 			})
 		);
-		expect(far).toBeCloseTo(1.024, 2);
+		expect(Math.abs(far - 1.024)).toBeLessThan(ON_PAPER);
 	});
 
-	it.each([15, 25, 35].flatMap((yaw) => [-20, 0, 20].map((up) => [yaw, up] as const)))(
+	const { positions } = mesh(fieldOf('ears-inside'), 0.04, [-1.5, -1.5, -1.5], [1.5, 1.5, 1.5]);
+	it.each([25, 30, 35, 40].flatMap((yaw) => [-20, 0, 20].map((up) => [yaw, up] as const)))(
 		'has a far side that stands out at the cheekbone and goes in below it, yaw %i, up %i',
 		(yaw, up) => {
-			const { positions } = earsMesh();
 			const k = point('cheek-point');
 			// the cheek further to the right on the paper is the far one
 			const [near, other] = ([1, -1] as const).map((s) => onPaper([s * k[0], k[1], k[2]], yaw, up));

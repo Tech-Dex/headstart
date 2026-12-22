@@ -10,7 +10,7 @@ Work in the flat view, at the top of the side slice nearer to you. There the edg
 2. Swing the same length over the edge onto the ball, straight towards the top of the head. That is the second mark.
 3. Join the marks with a straight line: the cut.
 4. Bend the cut out into a soft curve.
-5. Draw a full circle through the lower mark, round the slice centre. It is three quarters as big as the slice, so on paper it is the same oval, smaller.
+5. Draw a full circle through the lower mark, round the slice centre. In the flat view it is the same ellipse as the slice, three quarters as big: its major axis lies on the major axis of the slice and its minor axis on the ear-to-ear axis (`projection.spec.ts`).
 6. From the upper mark follow the old edge to the front and to the back. Low down, a quarter of R above the nose base, the soft edge starts to get narrower, and at the height of the nose base it is gone. Copy it across.
 
 A first version put the marks at the front, on the brow line, and drew only the front of both curves. The user found it hard to read there, so the marks moved to the top and the inner circle is drawn in full.
@@ -51,13 +51,13 @@ One curve through three marks. It shows where the front of the face turns to the
 
 1. The first mark is on the brow line, where the outer line of the soft side crosses it.
 2. The second is K.
-3. The third is the mark on the straight jaw line where the cut across the corner of the chin ended, a quarter of the way from the end of the chin to the jaw corner. The chin is round now, so go in from that mark (about 0.06 R) to the round jaw line and end there.
+3. The third is the mark on the straight jaw line where the cut across the corner of the chin ended, a quarter of the way from the end of the chin to the jaw corner. The chin is round now, so go in from that mark (about 0.09 R along the drawn line; the mark is 0.06 R off the nearest skin) to the round jaw line and end there.
 
 The curve has no family and is drawn lightly, because the face rolls over it. The caption says how it helps with shading: with the light in front, the side behind the line gets darker. There is no light control.
 
 ## The far cheek in the outline
 
-Step 33 says that on a head turned less than halfway to the side the far side of the face stands out a little at the cheekbone and then goes in towards the chin. `model.spec.ts` checks this on paper, in the flat view, at yaw 15, 25 and 35 with the head tipped by -20, 0 and 20. Turned halfway (yaw 45) the outline at K is 1.024 R from the up-down axis, but it is about as far out at the brow. Turned further, the brow stands out more than the cheekbone and the nose starts to cross the outline, so the sentence does not hold there.
+Step 33 says that when the head is turned a little less than halfway to the side and not tipped much, the far side of the face stands out a little at the cheekbone and then goes in towards the chin. `model.spec.ts` checks this on paper, in the flat view, at yaw 25, 30, 35 and 40 with the head tipped by -20, 0 and 20. Near the front view (yaw 5) the ear is what stands out there, and at yaw 15 with the head tipped by 45 or more the sentence is not true. Turned halfway (yaw 45) the outline at K is 1.024 R from the up-down axis, but it is about as far out at the brow. Turned further, the brow stands out more than the cheekbone and the nose starts to cross the outline, so the sentence does not hold there.
 
 ## Where the numbers come from
 

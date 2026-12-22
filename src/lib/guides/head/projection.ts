@@ -6,7 +6,8 @@ import {
 	LID,
 	NOSE_BALLS,
 	SLICE_OUT,
-	SLICE_RADIUS
+	SLICE_RADIUS,
+	SOFT_SIDE
 } from '#lib/guides/head/field.ts';
 import type { Mesh } from '#lib/guides/head/mesher.ts';
 import type { LineBase, Vec3 } from '#lib/guides/lesson.ts';
@@ -50,6 +51,7 @@ export const END_DOTS: Readonly<Record<string, Vec3>> = {
 export type Cut = { out: number; radius: number; nearer?: true };
 const WHOLE: Cut = { out: 0, radius: R };
 const SLICE: Cut = { out: SLICE_OUT, radius: SLICE_RADIUS, nearer: true };
+const SOFT: Cut = { out: SLICE_OUT, radius: SOFT_SIDE.flat[1], nearer: true };
 const level = (out: number): Cut => ({ out, radius: LEVEL_RADIUS });
 
 type EllipseAxis = { axis: Vec3; which: keyof EllipseAxes; cut?: Cut };
@@ -60,6 +62,8 @@ export const ELLIPSE_AXES: Readonly<Record<string, EllipseAxis>> = {
 	'centre-minor': { axis: [1, 0, 0], which: 'minor' },
 	'slice-major': { axis: [1, 0, 0], which: 'major', cut: SLICE },
 	'slice-minor': { axis: [1, 0, 0], which: 'minor', cut: SLICE },
+	'soft-major': { axis: [1, 0, 0], which: 'major', cut: SOFT },
+	'soft-minor': { axis: [1, 0, 0], which: 'minor', cut: SOFT },
 	'hairline-major': { axis: [0, 1, 0], which: 'major', cut: level(LEVELS.hairline) },
 	'hairline-minor': { axis: [0, 1, 0], which: 'minor', cut: level(LEVELS.hairline) },
 	'nose-major': { axis: [0, 1, 0], which: 'major', cut: level(LEVELS.nose) },

@@ -198,8 +198,10 @@ const K_TURN = Math.atan2(CHEEK_K[0], CHEEK_K[2]);
 const RISE = 0.22;
 const FALL = CHEEK_LEVEL - LEVELS.nose;
 // Towards the nose the hill sinks a little and towards the ear it gets lower and narrower, so its two ends
-// run out into the skin. The shape between the three marks was chosen by eye.
+// run out into the skin.
+// shortcut: the shape between the three marks is set by eye; work it out from the marks when a setting can move them
 const EAR_SHARE = 0.4;
+const EAR_NARROW = 0.4;
 const NOSE_SINK = 0.12;
 // the share of CHEEK_OUT by which the skin stands out here: all of it at K, none at the nose and the lower mark
 const cheekShare = ([side, y, z]: Vec3) => {
@@ -208,7 +210,7 @@ const cheekShare = ([side, y, z]: Vec3) => {
 	const back = (Math.atan2(Math.abs(side), z) - K_TURN) / (Math.PI / 2 - K_TURN);
 	const toEar = clamp(back, 0, 1);
 	const down = y - (CHEEK_LEVEL + NOSE_SINK * Math.min(0, back));
-	const upright = hill(down / ((down > 0 ? RISE : FALL) * (1 - 0.4 * toEar)));
+	const upright = hill(down / ((down > 0 ? RISE : FALL) * (1 - EAR_NARROW * toEar)));
 	if (back < 0) return upright * hill(back / 0.75);
 	if (back > 1) return upright * EAR_SHARE * hill((back - 1) / 0.5);
 	return upright * (1 - (1 - EAR_SHARE) * toEar * toEar * (3 - 2 * toEar));

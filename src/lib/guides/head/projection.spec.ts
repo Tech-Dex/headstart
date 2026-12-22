@@ -410,6 +410,11 @@ describe('axes of a side slice and a level ring', () => {
 			HEIGHT * Math.sin(a),
 			HEIGHT * Math.cos(a)
 		],
+		soft: (a: number, side: number): Vec3 => [
+			side * 0.75,
+			0.75 * HEIGHT * Math.sin(a),
+			0.75 * HEIGHT * Math.cos(a)
+		],
 		hairline: (a: number): Vec3 => [0.75 * Math.sin(a), HEIGHT, 0.75 * Math.cos(a)],
 		nose: (a: number): Vec3 => [0.75 * Math.sin(a), -HEIGHT, 0.75 * Math.cos(a)],
 		chin: (a: number): Vec3 => [0.75 * Math.sin(a), -2 * HEIGHT, 0.75 * Math.cos(a)]
@@ -456,6 +461,19 @@ describe('axes of a side slice and a level ring', () => {
 					}
 				}
 			});
+
+	it('of the circle inside the slice lie on those of the slice, three quarters as long, in the flat view', () => {
+		for (const pose of poses) {
+			const [slice, soft] = [axesOf('slice', pose, flat), axesOf('soft', pose, flat)];
+			for (const which of ['major', 'minor'] as const) {
+				const [a, b] = slice[which];
+				const on = (t: number) => [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+				for (const [i, t] of [0.125, 0.875].entries())
+					for (const k of [0, 1] as const)
+						expect(soft[which][i as 0 | 1][k]).toBeCloseTo(on(t)[k]!, 6);
+			}
+		}
+	});
 
 	it('cross the ear-to-ear axis square at S, as long as the caption says, in the flat view', () => {
 		for (const pose of poses) {

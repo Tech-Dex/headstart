@@ -91,6 +91,8 @@ const TAG_AT: Readonly<Record<string, number | 'top'>> = {
 	'centre-minor': 0.5,
 	'slice-major': 0.85,
 	'slice-minor': 1,
+	'soft-major': 0.9,
+	'soft-minor': 0,
 	'hairline-major': 0.2,
 	'hairline-minor': 'top',
 	'nose-major': 0.2,
@@ -616,7 +618,8 @@ export function createStage(
 			const made = segments(line.id, square ? UNIT_SQUARE : UNIT_SEGMENT, color, HELPER[show]);
 			const holder = new Group().add(made);
 			paper.add(holder);
-			const placeTag = addTag(line.id, text, translate);
+			// a faint axis is only there for another line to lie on
+			const placeTag = show === 'faint' ? () => {} : addTag(line.id, text, translate);
 			places.push(({ circle }, seen) => {
 				const ends = ellipseAxes(ellipse.axis, ...seen, ellipse.cut)?.[ellipse.which];
 				holder.visible = !!ends;
@@ -629,7 +632,7 @@ export function createStage(
 				placeTag(
 					short ? undefined : [a[0] + along * (b[0] - a[0]), a[1] + along * (b[1] - a[1])],
 					// a tag at the end of its axis points away from it
-					tagAt === 1 && b[0] > a[0] ? RIGHT_ABOVE : translate
+					(tagAt === 1 && b[0] > a[0]) || (tagAt === 0 && a[0] > b[0]) ? RIGHT_ABOVE : translate
 				);
 			});
 			return;

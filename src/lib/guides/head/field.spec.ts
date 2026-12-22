@@ -192,7 +192,7 @@ describe('cheekbone form', () => {
 	const k = [K_SIDE, K_LEVEL, surfaceDistance(flat, [K_SIDE, K_LEVEL, 0], [0, 0, 1])] as const;
 	const kTurn = (Math.atan2(k[0], k[2]) * 180) / Math.PI;
 
-	it('stands out 0.05 R at K, and less everywhere else', () => {
+	it('stands out 0.05 R at K, and nowhere more', () => {
 		expect(flat(k) - bone(k)).toBeCloseTo(0.05, 4);
 		for (let y = -1.4; y < 1; y += 0.05)
 			for (let turn = 0; turn <= 180; turn += 5) {

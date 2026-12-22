@@ -677,8 +677,9 @@ function cheekPath(): Vec3[] {
 			const middle = between(b, c, t);
 			return between(between(between(a, b, t), middle, t), between(middle, between(c, d, t), t), t);
 		});
+	const pieces = 36;
 	const above = bent(start, between(start, k, 1 / 3), fromK(-upper / 3), k, 12);
-	const below = bent(k, fromK(lower / 3), between(k, end, 2 / 3), end, 36);
+	const below = bent(k, fromK(lower / 3), between(k, end, 2 / 3), end, pieces);
 	// out from the up-down axis at K, and from the middle of the round jaw at the end
 	const inner = between(JAW_ROUND.chin, JAW_ROUND.corner, 1 / 4);
 	const laid = (p: Vec3, from: Vec3) => onForm('cheekbone', from, minus(p, from));
@@ -686,7 +687,7 @@ function cheekPath(): Vec3[] {
 		start,
 		...above.slice(1, -1).map((p) => laid(p, [0, p[1], 0])),
 		k,
-		...below.slice(1, -1).map((p, i) => laid(p, between([0, k[1], 0], inner, (i + 1) / 36))),
+		...below.slice(1, -1).map((p, i) => laid(p, between([0, k[1], 0], inner, (i + 1) / pieces))),
 		end
 	];
 }
@@ -2309,6 +2310,20 @@ function records(): Records {
 			kind: 'paper',
 			why: 'The short axis of the side slice ellipse. It lies on the ear-to-ear axis.'
 		},
+		{
+			id: 'soft-major',
+			label: 'Inner circle major axis',
+			colour: '--line-planes',
+			kind: 'paper',
+			why: 'The long axis of the circle inside the side slice. In the flat view it lies on the long axis of the side slice and is three quarters as long.'
+		},
+		{
+			id: 'soft-minor',
+			label: 'Inner circle minor axis',
+			colour: '--line-planes',
+			kind: 'paper',
+			why: 'The short axis of the circle inside the side slice. In the flat view it lies on the ear-to-ear axis.'
+		},
 		...sliceLines(),
 		{
 			id: 'up-down-drop',
@@ -2772,6 +2787,7 @@ const SOFT_STEPS = [
 	SOFT_MARKS[1]!,
 	'soft-cut',
 	bothSides('soft-curve'),
+	['soft-major', 'soft-minor'],
 	bothSides('soft-flat-ring'),
 	bothSides('soft-ball-ring')
 ];
@@ -3102,7 +3118,7 @@ const CONSTRUCTION: LessonData = {
 			slug: 'soft-side',
 			title: 'Soften the sides',
 			caption:
-				'The side slice left a hard edge. Cut it off, then soften the cut. Work in the flat view, at the top of the nearer slice. Split the line from the slice centre up to the edge into four equal parts. The first part down from the edge gives a mark on the flat side. Swing the same length over the edge onto the ball, towards the top of the head: the second mark. The two lengths marked ¼ are equal on the head; on paper they can look different. Join the marks with a straight line: the cut. Bend it out into a soft curve. Draw a full circle through the lower mark, round the slice centre. From the upper mark follow the old edge to the front and back. Between these lines the edge is soft. Low down it gets narrower; at the nose base it is gone.',
+				'The side slice left a hard edge. Cut it off, then soften it. Work in the flat view, at the top of the nearer slice. Split the line from the slice centre up to the edge into quarters. The first quarter from the edge gives the first mark. Swing the same length over the edge onto the ball: the second mark. The lengths marked ¼ are equal on the head, not always on paper. Join the marks with a straight cut and bend it out. Round the slice centre draw a circle through the lower mark: an ellipse three quarters as big as the slice. Its major axis lies on that of the slice, its minor axis on the ear-to-ear axis. Follow the old edge through the upper mark to front and back. Between these lines the edge is soft; low down it narrows and ends at the nose base.',
 			onPaper:
 				'In the flat view, draw a second oval inside the slice, three quarters as big. Put a mark outside the top edge by eye. Join the marks, bend the line outwards, follow the edge.',
 			show: {
@@ -3113,6 +3129,7 @@ const CONSTRUCTION: LessonData = {
 					...JAW_SIDES[0]!,
 					...bothSides('jaw-curve')
 				]),
+				'slice-major': 'faint',
 				...shownAs('bold', SOFT_STEPS.flat())
 			},
 			drawIn: SOFT_STEPS,
@@ -3473,7 +3490,7 @@ const CONSTRUCTION: LessonData = {
 			slug: 'outline',
 			title: 'Outline',
 			caption:
-				'Last, draw the outline: the edge where the head turns away from you. Go round the skull, down past the ear, along the jaw to the chin and up the other side of the face. On a head turned less than halfway to the side, that far side stands out a little at the cheekbone, then goes in towards the chin. Where the nose, a lip or an ear stands in front of something, draw its edge too. The outline is not a line on the head. Turn the head and it moves, so draw it for the view you have. Press harder here than on the lines of the construction, then rub those out. What is left is a head.',
+				'Last, draw the outline: the edge where the head turns away from you. Go round the skull, down past the ear, along the jaw to the chin and up the other side of the face. When the head is turned a little less than halfway to the side and not tipped much, that far side stands out a little at the cheekbone, then goes in towards the chin. Where the nose, a lip or an ear stands in front of something, draw its edge too. The outline is not a line on the head. Turn the head and it moves, so draw it for the view you have. Press harder here than on the lines of the construction, then rub those out. What is left is a head.',
 			onPaper:
 				'Draw one firm line round the head, then the edges of the nose, lips and ears that stand in front. Rub out the construction lines.',
 			show: {
