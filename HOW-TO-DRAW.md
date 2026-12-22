@@ -58,7 +58,7 @@ These are Photoshop-style shortcuts, not all tested in PhotoCraft.
 File > Export, choose PNG. Hide guides and sketch first. Keep the `.pcraft` file for later edits.
 
 ## Brushes missing
-Edit > Presets > Export/Import Presets > Import Presets > OK. In the File name box, type the full path of the downloaded `DrawingBrushes.json` and press Enter. This works up to PhotoCraft 0.23; version 0.24 took this entry out of the menu.
+Edit > Presets > Export/Import Presets > Import Presets > OK. In the File name box, type the full path of the downloaded `DrawingBrushes.json` and press Enter.
 
 ## Practice (about 20 minutes)
 1. 5 min: straight lines, circles and ellipses. Draw from the shoulder.

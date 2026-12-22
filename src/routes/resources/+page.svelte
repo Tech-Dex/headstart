@@ -69,12 +69,6 @@
 				The perspective guides and the cone of vision start hidden. Show the one you need in the
 				group <b>5 Guides</b>.
 			</li>
-			<li>
-				For the brushes, use <b>Edit &gt; Presets &gt; Export/Import Presets</b>, pick
-				<b>Import Presets</b> and choose <code class="ui-strong">DrawingBrushes.json</code>. This
-				works up to PhotoCraft 0.23. Version 0.24 took this entry out of the menu, so newer versions
-				cannot load the brushes this way.
-			</li>
 		</ol>
 	</section>
 
