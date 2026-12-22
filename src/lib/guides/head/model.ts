@@ -2366,7 +2366,7 @@ function records(): Records {
 			return onBothSides({
 				id: `proto-${name}`,
 				label: name,
-				colour: '--line-nose',
+				colour: name === 'b' ? '--line-brow' : '--line-nose',
 				kind: 'curve',
 				points: sweep(0, 1, 40, (t) => onForm('jaw', CENTRE, between(JAW.chinEnd, mark, t))),
 				why: 'prototype'
@@ -3086,7 +3086,7 @@ const CONSTRUCTION: LessonData = {
 			show: {
 				...jawShown,
 				...shownAs('normal', JAW_SIDES.flat()),
-				...shownAs('bold', bothSides('proto-b'))
+				...shownAs('bold', [...bothSides('proto-a'), ...bothSides('proto-b')])
 			},
 			drawIn: ['proto-b'],
 			proportionNote: true,
