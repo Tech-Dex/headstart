@@ -106,6 +106,18 @@ function pulled(a: Vec3, b: Vec3): Field {
 	};
 }
 
+// PROTOTYPE: set by the worker before it loads this module
+const CHEEK = (globalThis as { CHEEK?: { soft: boolean; bump: number } }).CHEEK ?? {
+	soft: false,
+	bump: 0
+};
+const SOFT_CUT = 0.112;
+const cutSide = (body: number, flat: number, y: number) => {
+	const hard = Math.max(body, flat);
+	const wide = CHEEK.soft ? SOFT_CUT * clamp((y - LEVELS.nose) / 0.25, 0, 1) : 0;
+	return wide > 0 ? hard + Math.max(0, wide - Math.abs(body - flat)) ** 2 / (4 * wide) : hard;
+};
+
 const { corner, chinEnd } = JAW;
 const chinFront = pulled(chinEnd, [-chinEnd[0], chinEnd[1], chinEnd[2]]);
 const jawSide = pulled(chinEnd, corner);
@@ -115,8 +127,8 @@ const jawField: Field = ([side, y, z]) => {
 	const flat = p[0] - SLICE_OUT;
 	const ball = ballField(p);
 	// shortcut: the jaw of today leaves the ball below 0.1 R, and deep inside only the sign counts; work the height out from JAW when a setting can change it
-	if (y > 0.1 || ball < -0.2) return Math.max(ball, flat);
-	return Math.max(Math.min(chinFront(p), jawSide(p), jawBack(p)), flat);
+	if (y > 0.1 || ball < -0.2) return cutSide(ball, flat, y);
+	return cutSide(Math.min(chinFront(p), jawSide(p), jawBack(p)), flat, y);
 };
 
 // the mouth is a third of the way from the nose base to the chin
@@ -148,13 +160,40 @@ const roundBack = rounded(roundCorner, flip(roundCorner));
 
 // The field of the jaw form with a round chin and round jaw corners. From the mouth up it is still the block,
 // because the face rules end on it; from there it turns round little by little down to the middle of the chin ball.
-const jawShapeField: Field = (p) => {
+const jawShapePlain: Field = (p) => {
 	const block = jawField(p);
 	const t = clamp((MOUTH_LEVEL - p[1]) / (MOUTH_LEVEL - CHIN_BALL.centre[1]), 0, 1);
 	if (t === 0) return block;
 	const near: Vec3 = [Math.abs(p[0]), p[1], p[2]];
 	const round = Math.min(roundFront(near), roundSide(near), roundBack(near));
 	return block + t * t * (3 - 2 * t) * (round - block);
+};
+
+// PROTOTYPE: the marks of the soft cut and of the cheekbone
+export const SOFT_MARK = SLICE_RADIUS / 4;
+const softAngle = Math.acos(SLICE_OUT) + SOFT_MARK;
+export const SOFT_RING = { x: Math.cos(softAngle), radius: Math.sin(softAngle) };
+const CHEEK_LEVEL = LEVELS.nose / 2;
+export const CHEEK_MARKS = {
+	k: [SOFT_RING.x, CHEEK_LEVEL, Math.sqrt(SOFT_RING.radius ** 2 - CHEEK_LEVEL ** 2)],
+	back: [SLICE_OUT, CHEEK_LEVEL, 0],
+	low: [SOFT_RING.x, LEVELS.nose, surfaceDistance(jawShapePlain, [SOFT_RING.x, LEVELS.nose, 0], [0, 0, 1])]
+} as const satisfies Record<string, Vec3>;
+// how far the skin is pushed out here: most at K, a low ridge back to the ear, nothing at the nose and the lower mark
+const hill = (t: number) => (Math.abs(t) >= 1 ? 0 : (1 - t * t) ** 2);
+const K_TURN = Math.atan2(CHEEK_MARKS.k[0], CHEEK_MARKS.k[2]);
+const cheekOut = (x: number, y: number, z: number) => {
+	const back = (Math.atan2(x, z) - K_TURN) / (Math.PI / 2 - K_TURN);
+	if (back <= -0.75 || back >= 1.5) return 0;
+	const toEar = clamp(back, 0, 1);
+	const share = back < 0 ? hill(back / 0.75) : back < 1 ? 1 - 0.6 * toEar * toEar * (3 - 2 * toEar) : 0.4 * hill((back - 1) / 0.5);
+	const down = y - (CHEEK_LEVEL + 0.12 * Math.min(0, back));
+	return share * hill(down / (down > 0 ? 0.22 : 0.38 - 0.18 * toEar));
+};
+const jawShapeField: Field = (p) => {
+	const base = jawShapePlain(p);
+	if (!CHEEK.bump || Math.abs(base) > 0.3) return base;
+	return base - CHEEK.bump * cheekOut(Math.abs(p[0]), p[1], p[2]);
 };
 
 // four marks on the edge of the hollow, seen straight from the front, and how far back it is cut
