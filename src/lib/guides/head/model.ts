@@ -524,7 +524,7 @@ function jawShapeLines(): Line[] {
 			label: 'Cut across the corner of the chin',
 			colour: '--line-nose',
 			kind: 'straight',
-			points: [between(CHIN_POINT, JAW.chinEnd, 1 / 2), between(JAW.chinEnd, JAW.corner, 1 / 4)],
+			points: [between(CHIN_POINT, JAW.chinEnd, 1 / 2), JAW_MARK],
 			why: 'A short straight line from mark to mark. It takes the hard corner off, and the round line runs just inside it.'
 		}),
 		{
@@ -651,13 +651,48 @@ const outFrom = (form: string, y: number, turn: number) =>
 function cheekMarks() {
 	const [side, y] = CHEEK_K;
 	return {
+		start: ahead('cheekbone', [side, 0, 0]),
 		k: ahead('cheekbone', [side, y, 0]),
 		back: outFrom('cheekbone', y, Math.PI / 2),
 		low: ahead('cheekbone', [side, LEVELS.nose, 0])
 	};
 }
+const minus = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const JAW_MARK = between(JAW.chinEnd, JAW.corner, 1 / 4);
+// a smooth curve on the skin from the brow line through K to the place on the round jaw line nearest to the jaw mark
+function cheekPath(): Vec3[] {
+	const { start, k } = cheekMarks();
+	const apart = (a: Vec3, b: Vec3) => Math.hypot(...minus(a, b));
+	const end = jawEdge().reduce((a, b) => (apart(b, JAW_MARK) < apart(a, JAW_MARK) ? b : a));
+	const [upper, lower] = [apart(start, k), apart(k, end)];
+	// at K the curve runs in a direction between those of its two parts, closer to the shorter one
+	const atK = between(
+		between(CENTRE, minus(k, start), 1 / upper),
+		between(CENTRE, minus(end, k), 1 / lower),
+		upper / (upper + lower)
+	);
+	const fromK = (by: number): Vec3 => [k[0] + by * atK[0], k[1] + by * atK[1], k[2] + by * atK[2]];
+	const bent = (a: Vec3, b: Vec3, c: Vec3, d: Vec3, pieces: number) =>
+		sweep(0, 1, pieces, (t) => {
+			const middle = between(b, c, t);
+			return between(between(between(a, b, t), middle, t), between(middle, between(c, d, t), t), t);
+		});
+	const above = bent(start, between(start, k, 1 / 3), fromK(-upper / 3), k, 12);
+	const below = bent(k, fromK(lower / 3), between(k, end, 2 / 3), end, 36);
+	// out from the up-down axis at K, and from the middle of the round jaw at the end
+	const inner = between(JAW_ROUND.chin, JAW_ROUND.corner, 1 / 4);
+	const laid = (p: Vec3, from: Vec3) => onForm('cheekbone', from, minus(p, from));
+	return [
+		start,
+		...above.slice(1, -1).map((p) => laid(p, [0, p[1], 0])),
+		k,
+		...below.slice(1, -1).map((p, i) => laid(p, between([0, k[1], 0], inner, (i + 1) / 36))),
+		end
+	];
+}
 function cheekLines(): Line[] {
 	const { k, back, low } = cheekMarks();
+	const path = cheekPath();
 	const side = { colour: '--line-planes', kind: 'curve' } as const;
 	const down = (from: number, to: number) =>
 		sweep(from, to, 24, (y) => ahead('cheekbone', [k[0], y, 0]));
@@ -726,6 +761,22 @@ function cheekLines(): Line[] {
 				back
 			],
 			why: 'From the lower mark back up to the back mark. The cheekbone runs out here.'
+		}),
+		...onBothSides({
+			id: 'cheek-jaw-in',
+			label: 'From the jaw mark in to the round jaw line',
+			colour: '--line-ink',
+			kind: 'straight',
+			helper: true,
+			points: [JAW_MARK, path.at(-1)!],
+			why: 'The mark is on the straight jaw line. The chin is round now, so the cheek line ends a little further in, on the round one.'
+		}),
+		...onBothSides({
+			...side,
+			id: 'cheek-line',
+			label: 'Cheek line',
+			points: path,
+			why: 'From the brow line through K to the jaw line. The front of the face turns to the side here.'
 		})
 	];
 }
@@ -1202,13 +1253,33 @@ const SOFT_POINTS: readonly FeaturePoint[] = [
 const CHEEK_MARKS = cheekMarks();
 const CHEEK_POINTS: readonly FeaturePoint[] = [
 	{
+		id: 'cheek-start',
+		label: 'Start mark',
+		name: 'Start of the cheek line',
+		at: CHEEK_MARKS.start,
+		why: 'Where the outer line of the soft side crosses the brow line.',
+		unwritten: true,
+		lines: ['brow-line'],
+		sideLines: ['cheek-edge', 'cheek-line']
+	},
+	{
+		id: 'cheek-jaw-mark',
+		label: 'Jaw mark',
+		name: 'Mark on the straight jaw line',
+		at: JAW_MARK,
+		why: 'The mark where the cut across the corner of the chin ended: a quarter of the way from the end of the chin to the jaw corner.',
+		unwritten: true,
+		lines: [],
+		sideLines: ['chin-side-parts', 'chin-cut', 'cheek-jaw-in']
+	},
+	{
 		id: 'cheek-point',
 		label: 'K',
 		name: 'Cheek point',
 		at: CHEEK_MARKS.k,
 		why: 'Where the cheekbone stands out most: on the outer edge of the soft side, halfway in height between the brow line and the nose base.',
 		lines: [],
-		sideLines: ['cheek-edge', 'cheek-level', 'cheek-down']
+		sideLines: ['cheek-edge', 'cheek-level', 'cheek-down', 'cheek-line']
 	},
 	{
 		id: 'cheek-back-mark',
@@ -2714,6 +2785,14 @@ const CHEEK_STEPS = [
 	CHEEK_DOTS[2]!,
 	bothSides('cheek-under')
 ];
+const CHEEK_LINE_STEPS = [
+	bothSides('cheek-start'),
+	bothSides('cheek-point'),
+	bothSides('chin-side-parts'),
+	bothSides('cheek-jaw-mark'),
+	bothSides('cheek-jaw-in'),
+	bothSides('cheek-line')
+];
 const jawShown = {
 	...axesDrawn,
 	...shownAs('normal', [
@@ -3065,6 +3144,35 @@ const CONSTRUCTION: LessonData = {
 			form: 'cheekbone'
 		},
 		{
+			slug: 'cheek-line',
+			title: 'Cheek line',
+			caption:
+				'The cheek line shows where the front of the face turns to the side. It is one curve through three marks. The first is on the brow line, where the outer line of the soft side crosses it. The second is K. The third is a mark you know from the chin: on the straight jaw line, a quarter of the way from the end of the chin to the jaw corner. The chin is round now, so go in from that mark to the round jaw line and end there. Draw from the brow line down to K, then let the curve swing in towards the chin. Draw it lightly: it is not a sharp edge, the face rolls over it. It helps you shade later: with the light in front, the front of the face is light and the side behind this line gets darker. Copy it across.',
+			onPaper:
+				'Mark where the soft edge crosses the brow line, K, and a quarter of the jaw line from the chin. Join the three with one light curve. End it on the round jaw line.',
+			show: {
+				...skinShown,
+				...shownAs('normal', [
+					'face-drop',
+					'chin-point',
+					...JAW_SIDES[0]!,
+					...bothSides('jaw-curve'),
+					...bothSides('cheek-edge')
+				]),
+				...shownAs('bold', CHEEK_LINE_STEPS.flat())
+			},
+			drawIn: CHEEK_LINE_STEPS,
+			nearOnly: [
+				'cheek-start',
+				'cheek-point',
+				'chin-side-parts',
+				'cheek-jaw-mark',
+				'cheek-jaw-in'
+			].flatMap(bothSides),
+			proportionNote: true,
+			form: 'cheekbone'
+		},
+		{
 			slug: 'face-rules',
 			title: 'Face rules',
 			caption:
@@ -3365,7 +3473,7 @@ const CONSTRUCTION: LessonData = {
 			slug: 'outline',
 			title: 'Outline',
 			caption:
-				'Last, draw the outline: the edge where the head turns away from you. Go round the skull, down past the ear, along the jaw to the chin and up the other side of the face. Where the nose, a lip or an ear stands in front of something, draw its edge too. The outline is not a line on the head. Turn the head and it moves, so draw it for the view you have. Press harder here than on the lines of the construction, then rub those out. What is left is a head.',
+				'Last, draw the outline: the edge where the head turns away from you. Go round the skull, down past the ear, along the jaw to the chin and up the other side of the face. On a head turned less than halfway to the side, that far side stands out a little at the cheekbone, then goes in towards the chin. Where the nose, a lip or an ear stands in front of something, draw its edge too. The outline is not a line on the head. Turn the head and it moves, so draw it for the view you have. Press harder here than on the lines of the construction, then rub those out. What is left is a head.',
 			onPaper:
 				'Draw one firm line round the head, then the edges of the nose, lips and ears that stand in front. Rub out the construction lines.',
 			show: {

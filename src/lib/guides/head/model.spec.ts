@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BALLS } from '#lib/guides/head/projection.ts';
+import { BALLS, project } from '#lib/guides/head/projection.ts';
 import { fieldOf, surfaceDistance } from '#lib/guides/head/field.ts';
 import { highlightOf } from '#lib/guides/highlight.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
@@ -64,6 +64,7 @@ describe('head model', () => {
 			'chin-under',
 			'soft-side',
 			'cheekbone',
+			'cheek-line',
 			'face-rules',
 			'corner-line',
 			'eyeballs',
@@ -100,6 +101,7 @@ describe('head model', () => {
 			'jaw-shape',
 			'jaw-shape',
 			'soft-side',
+			'cheekbone',
 			'cheekbone',
 			'cheekbone',
 			'cheekbone',
@@ -216,6 +218,7 @@ describe('head model', () => {
 			'chin-under',
 			'soft-side',
 			'cheekbone',
+			'cheek-line',
 			'face-rules',
 			'corner-line',
 			'eyeballs',
@@ -746,6 +749,48 @@ describe('cheekbone', () => {
 			for (const [i, x] of point(id).entries())
 				expect(Math.abs(x - was[i]!), id).toBeLessThan(tolerance);
 		expect(before(point('mouth-end'))).toBe(form(point('mouth-end')));
+	});
+});
+
+describe('cheek line', () => {
+	const cheek = step('cheek-line');
+	const path = line('cheek-line').points!;
+
+	it('runs from the brow line through K to the round jaw line, on the form', () => {
+		const start = point('cheek-start');
+		expect(start[0]).toBeCloseTo(point('soft-ball-mark')[0], 6);
+		expect(distanceToPolyline(start, line('brow-line').points!)).toBeLessThan(0.006);
+		expect(distanceToPolyline(start, line('cheek-edge').points!)).toBeLessThan(0.001);
+		expect(path[0]).toEqual(start);
+		expect(path).toContainEqual(point('cheek-point'));
+		expect(distanceToPolyline(path.at(-1)!, line('jaw-curve').points!)).toBeLessThan(1e-6);
+		const form = fieldOf(cheek.form);
+		for (const [id] of both('cheek-line')) {
+			expect(line(id).kind).toBe('curve');
+			expect(line(id).family).toBeUndefined();
+			for (const p of line(id).points!) expect(Math.abs(form(p))).toBeLessThan(0.006);
+		}
+	});
+
+	it('goes in to its end from the mark of the chin cut, a quarter of the way to the jaw corner', () => {
+		const [chin, corner] = line('chin-side-parts').points!;
+		const mark = point('cheek-jaw-mark');
+		expect(close(mark, mix(chin!, corner!, 1 / 4))).toBe(true);
+		const inwards = line('cheek-jaw-in');
+		expect(inwards.points).toEqual([mark, path.at(-1)]);
+		expect(inwards.family).toBeUndefined();
+		expect(Math.hypot(...ends(inwards))).toBeCloseTo(0.06, 1);
+		for (const id of ['chin-side-parts', 'jaw-curve', 'cheek-edge'])
+			expect(cheek.show).toHaveProperty(id);
+	});
+
+	it('bends smoothly, with no corner at K', () => {
+		for (const [i, p] of path.slice(1, -1).entries())
+			expect(degrees(sub(p, path[i]!), sub(path[i + 2]!, p))).toBeLessThan(12);
+	});
+
+	it('changes no form', () => {
+		expect(cheek.form).toBe(step('cheekbone').form);
 	});
 });
 
@@ -1429,8 +1474,56 @@ describe('ears', () => {
 	});
 });
 
+let ears: ReturnType<typeof mesh> | undefined;
+const earsMesh = () =>
+	(ears ??= mesh(fieldOf('ears-inside'), 0.04, [-1.5, -1.5, -1.5], [1.5, 1.5, 1.5]));
+
 describe('outline', () => {
 	const outline = step('outline');
+
+	const flat = { kind: 'orthographic' } as const;
+	const size = { width: 1000, height: 1000 };
+	const onPaper = (p: Vec3, yaw: number, up: number) =>
+		project(p, { yaw, up, roll: 0 }, flat, size, 1);
+	const [middle, side] = [onPaper([0, 0, 0], 0, 0), onPaper([1, 0, 0], 0, 0)];
+	const R = side[0] - middle[0];
+
+	it('stands out 1.024 R at K on the far side, turned halfway and level', () => {
+		const form = fieldOf(outline.form);
+		const y = -0.3307;
+		const far = Math.max(
+			...Array.from({ length: 721 }, (_, i) => {
+				const turn = (i * Math.PI) / 720 - Math.PI / 4;
+				const way: Vec3 = [Math.sin(turn), 0, Math.cos(turn)];
+				const reach = surfaceDistance(form, [0, y, 0], way, 2);
+				return (onPaper([reach * way[0], y, reach * way[2]], 45, 0)[0] - middle[0]) / R;
+			})
+		);
+		expect(far).toBeCloseTo(1.024, 2);
+	});
+
+	it.each([15, 25, 35].flatMap((yaw) => [-20, 0, 20].map((up) => [yaw, up] as const)))(
+		'has a far side that stands out at the cheekbone and goes in below it, yaw %i, up %i',
+		(yaw, up) => {
+			const { positions } = earsMesh();
+			const k = point('cheek-point');
+			// the cheek further to the right on the paper is the far one
+			const [near, other] = ([1, -1] as const).map((s) => onPaper([s * k[0], k[1], k[2]], yaw, up));
+			const far = near![0] > other![0] ? near! : other!;
+			const widest = (height: number) => {
+				let most = -Infinity;
+				for (let i = 0; i < positions.length; i += 3) {
+					const [x, y] = onPaper([positions[i]!, positions[i + 1]!, positions[i + 2]!], yaw, up);
+					if (Math.abs(y - height) < 0.03 * R) most = Math.max(most, x);
+				}
+				return (most - middle[0]) / R;
+			};
+			const atCheek = widest(far[1]);
+			// a third of R higher and lower: about the brow line and the nose base
+			expect(atCheek).toBeGreaterThan(widest(far[1] - 0.33 * R) + 0.01);
+			expect(atCheek).toBeGreaterThan(widest(far[1] + 0.33 * R) + 0.03);
+		}
+	);
 
 	it('draws only the outline on the form of the ears', () => {
 		expect(outline.drawIn).toEqual(['outline']);
@@ -1550,6 +1643,7 @@ describe('box', () => {
 			'chin-under',
 			'soft-side',
 			'cheekbone',
+			'cheek-line',
 			'face-rules',
 			'corner-line',
 			'eyeballs',
@@ -1582,7 +1676,7 @@ describe('caption length', () => {
 			.filter(
 				(s, i) =>
 					i > lesson.steps.indexOf(step('face-rules')) ||
-					['soft-side', 'cheekbone'].includes(s.slug) ||
+					['soft-side', 'cheekbone', 'cheek-line'].includes(s.slug) ||
 					s.slug.startsWith('chin-')
 			)
 			.map((s) => [s.slug, s] as const)

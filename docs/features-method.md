@@ -1,6 +1,6 @@
 # Eyes, brows, nose, mouth and ears with a ruler
 
-Used by the head Lesson, Step 18 (`corner-line`), 19 (`eyeballs`), 20 (`eye-heights`), 21 (`eye-hollows`), 22 (`eyelids`), 23 (`lid-thickness`), 24 (`brows`), 25 (`nose`), 26 (`nose-shape`), 27 (`mouth-width`), 28 (`mouth-depth`), 29 (`mouth`), 30 (`ears`), 31 (`ear-inside`) and 32 (`outline`), after the [jaw and face rules](jaw-method.md). Each Step teaches one thing, shows only the marks it needs, and marks points before it joins them.
+Used by the head Lesson, Step 19 (`corner-line`), 20 (`eyeballs`), 21 (`eye-heights`), 22 (`eye-hollows`), 23 (`eyelids`), 24 (`lid-thickness`), 25 (`brows`), 26 (`nose`), 27 (`nose-shape`), 28 (`mouth-width`), 29 (`mouth-depth`), 30 (`mouth`), 31 (`ears`), 32 (`ear-inside`) and 33 (`outline`), after the [jaw and face rules](jaw-method.md). Each Step teaches one thing, shows only the marks it needs, and marks points before it joins them.
 
 ## Corner line and eyeballs
 
@@ -98,7 +98,7 @@ The outline is where the surface turns away from the eye, so it is a Paper line 
 
 ## Face chords set to Straight
 
-The rules and their percentage dots then move to straight lines inside the head. Steps 24 and 25 build on the front of the face, so they show their own marks there (`wing`, `outer-mark`), which do not move.
+The rules and their percentage dots then move to straight lines inside the head. Steps 25 and 26 build on the front of the face, so they show their own marks there (`wing`, `outer-mark`), which do not move.
 
 ## The form
 

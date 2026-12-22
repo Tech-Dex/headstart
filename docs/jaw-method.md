@@ -1,6 +1,6 @@
 # Jaw, chin and face rules with a ruler
 
-Used by the head Lesson, Step 11 (`jaw-near-side`), Step 12 (`jaw-far-side`), Step 13 (`chin-shape`), Step 14 (`chin-under`) and Step 17 (`face-rules`), after the [side slices and levels](side-slice-method.md). Steps 15 (`soft-side`) and 16 (`cheekbone`) have their own file: [soft side and cheekbone](soft-side-method.md).
+Used by the head Lesson, Step 11 (`jaw-near-side`), Step 12 (`jaw-far-side`), Step 13 (`chin-shape`), Step 14 (`chin-under`) and Step 18 (`face-rules`), after the [side slices and levels](side-slice-method.md). Steps 15 (`soft-side`), 16 (`cheekbone`) and 17 (`cheek-line`) have their own file: [soft side, cheekbone and cheek line](soft-side-method.md).
 
 ## Chin point C
 

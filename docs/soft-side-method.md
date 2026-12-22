@@ -1,6 +1,6 @@
-# Soft side and cheekbone
+# Soft side, cheekbone and cheek line
 
-Used by the head Lesson, Step 15 (`soft-side`) and Step 16 (`cheekbone`), after the [jaw and chin](jaw-method.md) and before the face rules.
+Used by the head Lesson, Step 15 (`soft-side`), Step 16 (`cheekbone`) and Step 17 (`cheek-line`), after the [jaw and chin](jaw-method.md) and before the face rules.
 
 ## Soft side: method
 
@@ -45,12 +45,27 @@ Work on the side nearer to you, in the flat view.
 
 K, the marks and the lines lie on the skin after it has grown. The mouth corner does not move, and the wing of the nose and the tail of the brow move less than 0.002 R (`model.spec.ts`).
 
+## Cheek line: method
+
+One curve through three marks. It shows where the front of the face turns to the side; the form does not change.
+
+1. The first mark is on the brow line, where the outer line of the soft side crosses it.
+2. The second is K.
+3. The third is the mark on the straight jaw line where the cut across the corner of the chin ended, a quarter of the way from the end of the chin to the jaw corner. The chin is round now, so go in from that mark (about 0.06 R) to the round jaw line and end there.
+
+The curve has no family and is drawn lightly, because the face rolls over it. The caption says how it helps with shading: with the light in front, the side behind the line gets darker. There is no light control.
+
+## The far cheek in the outline
+
+Step 33 says that on a head turned less than halfway to the side the far side of the face stands out a little at the cheekbone and then goes in towards the chin. `model.spec.ts` checks this on paper, in the flat view, at yaw 15, 25 and 35 with the head tipped by -20, 0 and 20. Turned halfway (yaw 45) the outline at K is 1.024 R from the up-down axis, but it is about as far out at the brow. Turned further, the brow stands out more than the cheekbone and the nose starts to cross the outline, so the sentence does not hold there.
+
 ## Where the numbers come from
 
 Loomis, [Drawing the Head and Hands](https://archive.org/details/andrew-loomis-drawing-the-head-hands), plates and text viewed:
 
 - Plate 1 slices the sides off the ball and leaves the edge hard.
 - Plate 9 (basic and secondary planes) puts narrow planes between the front and the side of the head, drawn with straight lines. It gives no width.
+- Plate 14 (creating any desired type) draws the line of the cheek on the square and the wide head: from beside the brow out over the cheekbone, then in towards the mouth and the chin. That is the path of the cheek line; the places of its marks are this Guide's choice.
 - Page 31: "squaring the planes, softening them only enough to relieve their broken-stone effect". That is the order here: a straight cut first, then the soft curve.
 
 No source found gives marks for this edge. The quarter, the width of the blend and the height where it ends are this Guide's choice.
