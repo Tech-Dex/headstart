@@ -8,7 +8,8 @@ Used by the head Lesson, Step 14 (`eyeballs`), Step 15 (`eye-hollows`), Step 16 
 2. Through that end rule the corner line, parallel to the ear-to-ear axis.
 3. The lines that carry the 25, 50 and 75% marks forward from the straight half of the eye rule cross the corner line. Mark the same numbers there. The four corners split the line into three equal parts: an eye, a gap, an eye.
 4. The middle of the ball is the 50% mark and the ball reaches the 25% and the 75% mark: its radius is a quarter of half the eye rule, 0.1875 R.
-5. In the flat view the outline is a circle of that radius from every side. The marks on the corner line move closer together on paper when the head turns, so take the opening of the compass from the front.
+5. In the flat view the outline is a circle of that radius from every side. The marks on the corner line move closer together on paper when the head turns, so take the opening of the compass from the front, or from R: three quarters of a quarter of the radius of the circle.
+6. The front of the ball is less than 0.01 R from the 50% dot on the face, where the line from the 50% mark arrives.
 
 ## Eye hollows
 
@@ -16,21 +17,23 @@ The edge is an oval on the front of the face, given by four marks.
 
 | Mark | Where |
 |---|---|
-| Top, bottom | on a line that touches the front of the ball, from the height of the brow line to as far below the eyes, in eight parts: the first mark and the end |
+| Top, bottom | the first mark and the end of the eye heights line |
 | Inner side | halfway from the up-down axis to the 25% mark on the straight eye rule, carried forward |
 | Outer side | halfway from the 75% mark to the end of the straight eye rule, carried forward |
+
+The eye heights line touches the front of the ball, parallel to the up-down axis, from the height of the brow line to as far below the eyes, in eight equal parts. Its top is found from the third mark on the radius to F: across to straight above the 50% mark, then forward to straight above the front of the ball.
 
 The cut goes straight back from the oval, parallel to the radius to F, as far as the corner line. At the outer mark the face is already that far back, so the cut runs out.
 
 ## Eyelids
 
-Split the way from the height of the brow line down to the pupil into four and add one part. The upper lid peaks at the second mark, the lower lid at the end. Join corner, mark and corner with curves on the ball.
+On the eye heights line the pupil is at the fourth mark, the top of the upper lid at the second and the bottom of the lower lid at the fifth. Join corner, mark and corner with curves on the ball.
 
 ## Brows
 
 | Mark | Height | Place |
 |---|---|---|
-| Start | one part of the lid line under the brow line | straight above the inner corner |
+| Start | the first mark on the eye heights line | straight above the inner corner |
 | Peak | the brow line | above the middle between pupil and outer corner |
 | Tail | as high as the start | on the straight line from the wing dot past the outer corner dot |
 

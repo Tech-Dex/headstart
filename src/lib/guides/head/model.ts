@@ -527,10 +527,37 @@ function hollowLines(): Line[] {
 			why: 'From the middle mark straight forward to the front of the face, where the edge of the hollow is.'
 		}
 	]);
+	const deep = EYE.centre[2];
 	return [
 		{
-			id: 'hollow-heights',
-			label: 'Heights of the hollow',
+			id: 'heights-across',
+			label: 'Across to the eye heights',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'left-right',
+			facing: true,
+			points: [
+				[0, 0, deep],
+				[x, 0, deep]
+			],
+			why: 'From the third mark on the radius to F across, straight above the corner line, as far as the 50% mark.'
+		},
+		{
+			id: 'heights-forward',
+			label: 'Forward to the eye heights',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'front-back',
+			facing: true,
+			points: [
+				[x, 0, deep],
+				[x, 0, front]
+			],
+			why: 'From there forward, straight above the line from the 50% mark to the front of the ball.'
+		},
+		{
+			id: 'eye-heights',
+			label: 'Eye heights',
 			colour: '--line-ink',
 			kind: 'straight',
 			family: 'up-down',
@@ -540,7 +567,7 @@ function hollowLines(): Line[] {
 				[x, 0, front],
 				[x, HOLLOW.bottom, front]
 			],
-			why: 'From the height of the brow line down past the front of the eyeball, and as far again, in eight equal parts. The hollow reaches from the first mark to the end.'
+			why: 'From the height of the brow line down past the front of the eyeball, and as far again, in eight equal parts. The pupil is at the fourth mark. The hollow reaches from the first mark to the end, the upper lid to the second mark, the lower lid to the fifth.'
 		},
 		...sides,
 		...onBothSides({
@@ -621,20 +648,6 @@ function eyeLines(): Line[] {
 			why: 'The outline of the ball of the eye. In the flat view it is a circle of the same size from every side; its middle is the 50% mark.'
 		},
 		...hollowLines(),
-		{
-			id: 'lid-heights',
-			label: 'Lid heights',
-			colour: '--line-ink',
-			kind: 'straight',
-			family: 'up-down',
-			facing: true,
-			parts: 5,
-			points: [
-				[PUPIL[0], 0, PUPIL[2]],
-				[PUPIL[0], EYE_LEVEL - LID_PART, PUPIL[2]]
-			],
-			why: 'From the height of the brow line down through the pupil, in five equal parts. The pupil is at the fourth mark, the upper lid at the second and the lower lid at the end.'
-		},
 		...onBothSides({
 			id: 'upper-lid',
 			label: 'Upper lid',
@@ -735,7 +748,7 @@ const EYE_POINTS: readonly FeaturePoint[] = [
 		at: PUPIL,
 		why: 'The front of the eyeball, halfway between the two corners.',
 		labelBelow: true,
-		lines: ['lid-heights']
+		lines: ['eye-heights']
 	}
 ];
 const OUTER_MARK = ahead('jaw', [OUTER_CORNER[0], OUTER_CORNER[1], 0]);
@@ -845,7 +858,7 @@ function browLines(): Line[] {
 			...faceRule(
 				'brow-rule',
 				{ y: BROW.start[1], colour: '--line-brows', label: 'Brow rule' },
-				'The height of the start and the tail of the brows: one part of the lid line under the brow line.',
+				'The height of the start and the tail of the brows: the first mark on the eye heights line.',
 				'brows'
 			),
 			helper: true
@@ -1696,7 +1709,9 @@ const EYEBALL_STEPS = [
 	'eyeball'
 ];
 const HOLLOW_STEPS = [
-	'hollow-heights',
+	'heights-across',
+	'heights-forward',
+	'eye-heights',
 	'hollow-in',
 	'hollow-in-forward',
 	'hollow-out',
@@ -1708,7 +1723,7 @@ const EYELID_STEPS = [
 	bothSides('inner-corner'),
 	bothSides('outer-corner'),
 	bothSides('pupil'),
-	'lid-heights',
+	'eye-heights',
 	bothSides('upper-lid'),
 	bothSides('lower-lid')
 ];
@@ -2011,9 +2026,9 @@ const CONSTRUCTION: LessonData = {
 			slug: 'eyeballs',
 			title: 'Eyeballs',
 			caption:
-				'Each eye is a ball that sits in the head. Find the ball before you draw any part of the eye you can see. How far back is it? Split the radius to F into four equal parts. From the third mark go straight down, parallel to the up-down axis, to the height of the eyes. Through that end rule a straight line, parallel to the ear-to-ear axis: the corner line. Now carry the numbers of the eye rule onto it. The thin lines run forward from the marks on the straight half of the eye rule, parallel to the radius to F. Where they cross the corner line, mark the same numbers again: inner corner {eye-inner}, middle of the eye {eye-pupil}, outer corner {eye-outer}. They are still parts of the straight half of the eye rule. The corners of both eyes split the corner line into three equal parts: an eye, a gap as wide as an eye, and an eye. Draw the ball. Its middle is the {eye-pupil} mark and it reaches as far as the {eye-inner} mark and the {eye-outer} mark, so its radius is {eyeball-radius}. In the flat view a ball is a circle of the same size from every side: open the compass from the {eye-pupil} mark to the {eye-inner} mark with the head seen from the front, and keep that opening when the head turns. Most of the ball is still inside the head; the next Step cuts it free. The Stage draws the ball on the side nearer to you; do the same for the other eye. On paper measure in the flat view.',
+				'Each eye is a ball that sits in the head. Find the ball before you draw any part of the eye you can see. How far back is it? As far as three quarters of the radius to F. Split the radius to F into four equal parts. From the third mark go straight down, parallel to the up-down axis, to the height of the eyes. Through that end rule a straight line, parallel to the ear-to-ear axis: the corner line. Now carry the numbers of the eye rule onto it. The thin lines run forward from the marks on the straight half of the eye rule, parallel to the radius to F. Where they cross the corner line, mark the same numbers again: inner corner {eye-inner}, middle of the eye {eye-pupil}, outer corner {eye-outer}. They are still parts of the straight half of the eye rule. The corners of both eyes split the corner line into three equal parts: an eye, a gap as wide as an eye, and an eye. Draw the ball. Its middle is the {eye-pupil} mark and it reaches as far as the {eye-inner} mark and the {eye-outer} mark, so its radius is {eyeball-radius}. In the flat view a ball is a circle of the same size from every side: open the compass from the {eye-pupil} mark to the {eye-inner} mark with the head seen from the front, and keep that opening when the head turns. On the paper the marks then move closer together, so the circle passes them; on the head the ball still ends there. The thin line from the {eye-pupil} mark goes on to the face. The front of the ball is almost exactly where it arrives. Most of the ball is still inside the head; the next Step cuts it free. The Stage draws the ball on the side nearer to you; do the same for the other eye. On paper measure in the flat view. Set Face chords to Straight in the Layers tab to see the two rows of numbers apart.',
 			onPaper:
-				'In the flat view, go three quarters of the way along the radius to F, down to the height of the eyes, and rule the corner line there. Carry the inner corner, the middle and the outer corner onto it from the straight eye rule. With the head seen from the front, open the compass from the middle to the inner corner. Draw the ball with that opening round the middle mark, however far the head is turned.',
+				'In the flat view, go three quarters of the way along the radius to F, down to the height of the eyes, and rule the corner line there. Carry the inner corner, the middle and the outer corner onto it from the straight eye rule. For the size, split R, the radius of the circle, into four, and one of those parts into four again. Open the compass to three of the small parts. Draw the ball with that opening round the middle mark, however far the head is turned. Last, go forward from the middle mark to the face: there is the front of the ball.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', [
@@ -2033,15 +2048,19 @@ const CONSTRUCTION: LessonData = {
 			slug: 'eye-hollows',
 			title: 'Eye hollows',
 			caption:
-				'Now cut a hollow round each ball, so that you can see it. The edge of the hollow is an oval on the front of the face, and four marks give it. For the top and the bottom, rule a line that touches the front of the ball, parallel to the up-down axis. It starts at the height of the brow line and goes as far below the eyes as it starts above them. Split it into eight equal parts: the top of the oval is at the first mark, the bottom at the end. For the two sides, use the straight half of the eye rule. Mark halfway between the up-down axis and the {eye-inner} mark, and halfway between the {eye-outer} mark and the end of the rule. Carry both marks forward, parallel to the radius to F, to the front of the face. Join the four marks with a soft oval. How deep to cut? From the oval go straight back, parallel to the radius to F, as far as the corner line. Near the outer side the face itself bends back that far, so the cut runs out there. The ball fills most of the hollow; the brow bone and the cheek cover its top and its bottom. The Stage draws the marks on the side nearer to you; do the same for the other eye. On paper measure in the flat view.',
+				'Now cut a hollow round each ball, so that you can see it. The edge of the hollow is an oval on the front of the face, and four marks give it. For the top and the bottom you need a line that touches the front of the ball, parallel to the up-down axis. Find its top first, at the height of the brow line. From the third mark on the radius to F go across, parallel to the ear-to-ear axis, until you are straight above the {eye-pupil} mark. Then go forward, parallel to the radius to F, until you are straight above the front of the ball. From there rule the line down through the front of the ball, and carry it on below by the same length. This is the eye heights line. Split it into eight equal parts, four above the front of the ball and four below: the top of the oval is at the first mark, the bottom at the end. For the two sides, use the straight half of the eye rule. Mark halfway between the up-down axis and the {eye-inner} mark, and halfway between the {eye-outer} mark and the end of the rule. Carry both marks forward, parallel to the radius to F, to the front of the face. Join the four marks with a soft oval. How deep to cut? From the oval go straight back, parallel to the radius to F, until you are as far back as the corner line. The green line at the inner side shows this depth. The cut is deepest there. Near the outer side the face itself bends back that far, so the cut runs out. The ball fills most of the hollow; the brow bone and the cheek cover its top and its bottom. The Stage draws the marks on the side nearer to you; do the same for the other eye. On paper measure in the flat view.',
 			onPaper:
-				'In the flat view, with the head turned a little, rule a line down past the front of the ball, from the height of the brow line to as far below the eyes, and split it into eight. The oval reaches from the first mark to the end. Mark its two sides on the straight eye rule, halfway from the up-down axis to the inner corner and halfway from the outer corner to the end, and carry them forward to the face. Join the marks with an oval and draw its walls straight back to the corner line.',
+				'In the flat view, with the head turned a little, go across and forward from the third mark on the radius to F until you are straight above the front of the ball. Rule a line down to the front of the ball and as far again below it, and split it into eight. The oval reaches from the first mark to the end. Mark its two sides on the straight eye rule, halfway from the up-down axis to the inner corner and halfway from the outer corner to the end, and carry them forward to the face. Join the marks with an oval. At the inner side go straight back, parallel to the radius to F, to the corner line: the hollow is that deep.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', [
+					'eye-quarters',
+					'eye-drop',
+					'eye-pupil-forward',
 					'eye-half',
 					'eye-chord',
 					'eyeball',
+					...bothSides('middle-mark-back'),
 					...bothSides('eye-inner'),
 					...bothSides('eye-outer')
 				]),
@@ -2055,9 +2074,9 @@ const CONSTRUCTION: LessonData = {
 			slug: 'eyelids',
 			title: 'Eyelids',
 			caption:
-				'The lids are two covers over the ball. Mark their points, then join them. The corners are the two marks you made on the corner line, inner and outer. The pupil is at the front of the ball, straight ahead of its middle. Now the heights. Use the line that touches the front of the ball again, parallel to the up-down axis: four equal parts from the height of the brow line down to the pupil, and one more below it. The upper lid is highest at the second mark, the lower lid is lowest at the end. The lids lie on the ball, a little behind these marks. Join them: from the inner corner over the second mark to the outer corner, and back under the pupil through the lowest point. Bend both curves round the ball. The Stage draws the marks on the side nearer to you; do the same for the other eye. On paper measure in the flat view.',
+				'The lids are two covers over the ball. Mark their points, then join them. The corners are the two marks you made on the corner line, inner and outer. The pupil is at the front of the ball, straight ahead of its middle. Now the heights. Use the eye heights line of the hollow again, with its eight equal parts, parallel to the up-down axis. The pupil is at the fourth mark. The upper lid is highest at the second mark, the lower lid is lowest at the fifth, one part below the pupil. The lids lie on the ball, a little behind these marks. Join them: from the inner corner over the second mark to the outer corner, and back under the pupil through the lowest point. Bend both curves round the ball. The Stage draws the eye heights line on the side nearer to you; the other eye has the same heights. On paper measure in the flat view.',
 			onPaper:
-				'In the flat view, with the head turned a little, mark the pupil at the front of the ball. Split the way from the height of the brow line down to it into four: the upper lid peaks at the second mark, the lower lid one part below the pupil. Join the marks and the two corners with two curves that bend round the ball.',
+				'In the flat view, with the head turned a little, mark the pupil at the front of the ball, the fourth mark of the eye heights line. The upper lid peaks at the second mark, the lower lid at the fifth. Join the marks and the two corners with two curves that bend round the ball.',
 			show: {
 				...ruledShown,
 				...shownAs('faint', bothSides('hollow-rim')),
@@ -2072,7 +2091,7 @@ const CONSTRUCTION: LessonData = {
 			slug: 'brows',
 			title: 'Brows',
 			caption:
-				'The brow follows the bone over the eye. Mark three points, then join them. First the height of its two ends: the first mark under the brow line on the lid line you split. At that height draw the brow rule round the face, from one side of the head to the other. The start: from the inner corner of the eye go straight up, parallel to the up-down axis, to the height of the brow rule, then straight forward, parallel to the radius to F, to the front of the face. The peak: on the corner line, halve the way from behind the pupil to the outer corner. From that middle go up and forward the same way, but up to the height of the brow line. The tail: from the wing of the nose, marked on the nose base rule, draw a straight line past the outer corner mark of the eye rule. Carry it on until it is as high as the brow rule. This line is parallel to nothing; it only gives the end of the brow. Join start, peak and tail with one soft arch. The brow is a ridge on the head, thicker at the start and thinner at the tail. Do the same on the other side. On paper measure in the flat view. Set Face chords to Straight in the Layers tab to see the brow rule as a straight line, parallel to the ear-to-ear axis.',
+				'The brow follows the bone over the eye. Mark three points, then join them. First the height of its two ends: the first mark on the eye heights line you split. At that height draw the brow rule round the face, from one side of the head to the other. The start: from the inner corner of the eye go straight up, parallel to the up-down axis, to the height of the brow rule, then straight forward, parallel to the radius to F, to the front of the face. The peak: on the corner line, halve the way from behind the pupil to the outer corner. From that middle go up and forward the same way, but up to the height of the brow line. The tail: from the wing of the nose, marked on the nose base rule, draw a straight line past the outer corner mark of the eye rule. Carry it on until it is as high as the brow rule. This line is parallel to nothing; it only gives the end of the brow. Join start, peak and tail with one soft arch. The brow is a ridge on the head, thicker at the start and thinner at the tail. Do the same on the other side. On paper measure in the flat view. Set Face chords to Straight in the Layers tab to see the brow rule as a straight line, parallel to the ear-to-ear axis.',
 			onPaper:
 				'In the flat view, with the head turned a little, draw the brow rule a quarter of the way from the brow line down to the pupil. Mark the start above and in front of the inner corner. Mark the peak as high as the brow line, above and in front of the middle between the pupil and the outer corner. Mark the tail where the line from the wing of the nose past the outer corner mark is as high as the brow rule. Join the three marks with one arch.',
 			show: {
@@ -2081,7 +2100,7 @@ const CONSTRUCTION: LessonData = {
 					...LIDS,
 					'eye-rule',
 					'eye-chord',
-					'lid-heights',
+					'eye-heights',
 					'nose-rule',
 					...bothSides('outer-mark'),
 					...bothSides('wing')

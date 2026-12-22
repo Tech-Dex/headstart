@@ -564,12 +564,28 @@ describe('eyeballs', () => {
 describe('eye hollows', () => {
 	const form = fieldOf('eyes');
 
+	it('finds the top of the eye heights line across and forward from the third mark on the radius to F', () => {
+		const [across, forward] = [line('heights-across'), line('heights-forward')];
+		expect(across).toMatchObject({ family: 'left-right' });
+		expect(forward).toMatchObject({ family: 'front-back' });
+		expect(across.points![0]).toEqual(line('eye-drop').points![0]);
+		expect(across.points![1]![0]).toBe(point('middle-mark-back')[0]);
+		expect(forward.points![0]).toEqual(across.points![1]);
+		expect(forward.points![1]).toEqual(line('eye-heights').points![0]);
+		for (const id of ['eye-quarters', 'eye-drop', 'eye-pupil-forward', 'middle-mark-back'])
+			expect(step('eye-hollows').show).toHaveProperty(id);
+	});
+
+	it('has the front of the ball where the 50% line reaches the face, almost exactly', () => {
+		expect(close(line('eye-pupil-forward').points![1]!, point('pupil'), 0.01)).toBe(true);
+	});
+
 	it('draws the edge of the hollow through four marks taken from lines on the Stage', () => {
 		const rim = line('hollow-rim').points!;
 		const flat = (p: Vec3): Vec3 => [p[0], p[1], 0];
 		const outline = rim.map(flat);
-		const [top, bottom] = line('hollow-heights').points!;
-		expect(line('hollow-heights')).toMatchObject({ family: 'up-down', parts: 8 });
+		const [top, bottom] = line('eye-heights').points!;
+		expect(line('eye-heights')).toMatchObject({ family: 'up-down', parts: 8 });
 		expect(top![1]).toBe(0);
 		expect((top![1] + bottom![1]) / 2).toBeCloseTo(point('pupil')[1], 6);
 		expect(distanceToPolyline([0.375, bottom![1] / 8, 0], outline)).toBeLessThan(0.002);
@@ -621,11 +637,11 @@ describe('eyelids', () => {
 	});
 
 	it('takes the lid heights from the gap between the brow line and the eye rule', () => {
-		const heights = line('lid-heights');
-		expect(heights).toMatchObject({ family: 'up-down', parts: 5 });
+		const heights = line('eye-heights');
+		expect(heights).toMatchObject({ family: 'up-down', parts: 8 });
 		const [top, bottom] = heights.points!;
 		expect(top![1]).toBe(0);
-		const mark = (n: number) => top![1] + (n / 5) * (bottom![1] - top![1]);
+		const mark = (n: number) => top![1] + (n / 8) * (bottom![1] - top![1]);
 		expect(mark(4)).toBeCloseTo(point('pupil')[1], 6);
 		for (const [lid, n] of [
 			['upper-lid', 2],
@@ -650,7 +666,7 @@ describe('eyelids', () => {
 				expect(close(points.at(-1)!, point(`${prefix}outer-corner`), 0.006)).toBe(true);
 			}
 		const order = eyes.drawIn.flat();
-		expect(order.indexOf('lid-heights')).toBeLessThan(order.indexOf('upper-lid'));
+		expect(order.indexOf('eye-heights')).toBeLessThan(order.indexOf('upper-lid'));
 		expect(order.indexOf('outer-corner')).toBeLessThan(order.indexOf('upper-lid'));
 	});
 });
@@ -663,10 +679,10 @@ describe('brows', () => {
 	it('rules the height of the ends one part of the lid line under the brow line', () => {
 		const rule = line('brow-rule');
 		expect(rule).toMatchObject({ kind: 'straight', family: 'left-right' });
-		const [top, bottom] = line('lid-heights').points!;
-		expect(rule.points![0]![1]).toBeCloseTo(top![1] + (bottom![1] - top![1]) / 5, 6);
+		const [top, bottom] = line('eye-heights').points!;
+		expect(rule.points![0]![1]).toBeCloseTo(top![1] + (bottom![1] - top![1]) / 8, 6);
 		expect(rule.points![0]![1]).toBeCloseTo(height, 3);
-		expect(brows.show).toHaveProperty('lid-heights');
+		expect(brows.show).toHaveProperty('eye-heights');
 	});
 
 	it('finds the start over the inner corner and the peak over the middle of pupil and outer corner', () => {
