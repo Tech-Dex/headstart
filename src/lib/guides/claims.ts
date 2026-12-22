@@ -11,7 +11,7 @@ export function claimErrors(lesson: ResolvedLesson): string[] {
 		slugs.add(step.slug);
 		for (const id of Object.keys(step.show))
 			if (!ids.has(id)) at(`Step "${step.slug}" shows "${id}", which is no line or point`);
-		for (const id of step.drawIn)
+		for (const id of step.drawIn.flat())
 			if (step.show[id] !== 'bold')
 				at(`Step "${step.slug}" draws in "${id}", which is not bold there`);
 		for (const number of step.numbers)

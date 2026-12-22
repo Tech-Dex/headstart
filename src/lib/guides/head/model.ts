@@ -169,7 +169,7 @@ const RINGS = [
 		label: 'Chin level',
 		id: 'chin-level',
 		colour: '--line-jaw',
-		why: 'The nose base ring copied straight down by the same gap. It gives the height of the chin; the jaw comes later.',
+		why: 'The nose base ring copied straight down, as far below the nose base as the nose base is below the brow line. It gives the height of the chin; the jaw comes later.',
 		centre: 'on the up-down axis carried on down'
 	}
 ] as const;
@@ -240,7 +240,7 @@ function tickPoints(): Point[] {
 		why:
 			name === 'top'
 				? 'Where the proportion line starts, as high as the top of the ball.'
-				: 'Where this level crosses the proportion line. The bar beside it is the gap to the tick above.',
+				: 'The height of this level on the proportion line. The bar beside it is the gap to the tick above.',
 		at: [RULE_X, y, 0],
 		lines,
 		tickOn: 'proportion-line'
@@ -425,7 +425,7 @@ function records(): Records {
 			kind: 'paper',
 			parts: 3,
 			tag: 'R',
-			why: 'The radius of the circle in three equal parts. The major axis of the side slice is about two of them each way from S.'
+			why: 'The radius of the circle in three equal parts. In the flat view the major axis of the side slice is about two of them each way from the slice centre.'
 		},
 		{
 			id: 'h',
@@ -434,14 +434,14 @@ function records(): Records {
 			kind: 'paper',
 			parts: 3,
 			tag: 'h',
-			why: 'From the nearer ear point to the circle, at a right angle on the paper to the ear-to-ear axis. In the flat view the minor axis of the side slice is about two of its three parts each way from S.'
+			why: 'From the nearer ear point to the circle, at a right angle on the paper to the ear-to-ear axis. In the flat view the minor axis of the side slice is about two of its three parts each way from the slice centre.'
 		},
 		{
 			id: 'slice-major',
 			label: 'Side slice major axis',
 			colour: '--line-skull',
 			kind: 'paper',
-			why: 'The long axis of the side slice ellipse. In the flat view it crosses the ear-to-ear axis at a right angle on the paper.'
+			why: 'The long axis of the side slice ellipse. In the flat view it crosses the ear-to-ear axis at the slice centre, at a right angle on the paper.'
 		},
 		{
 			id: 'slice-minor',
@@ -451,6 +451,18 @@ function records(): Records {
 			why: 'The short axis of the side slice ellipse. It lies on the ear-to-ear axis.'
 		},
 		...sliceLines(),
+		{
+			id: 'up-down-drop',
+			label: 'Up-down axis, carried on down',
+			colour: '--line-axes',
+			kind: 'straight',
+			family: 'up-down',
+			points: [
+				[0, -AXIS_OUT, 0],
+				[0, LEVELS.chin, 0]
+			],
+			why: 'The up-down axis, made longer down to the height of the chin. The middle of the chin ring sits at its end.'
+		},
 		...ringLines(),
 		{
 			id: 'proportion-line',
@@ -463,7 +475,7 @@ function records(): Records {
 				[RULE_X, LEVELS.chin, 0],
 				[RULE_X, R, 0]
 			],
-			why: 'A ruler beside the head, from the top of the ball to the chin. Each level crosses it at a tick.'
+			why: 'A ruler beside the head, from the top of the ball to the chin. Each tick is at the height of a level.'
 		},
 		...gapLines(),
 		...boxEdges('ball'),
@@ -575,6 +587,14 @@ function records(): Records {
 			measure: () => sliceReach([0, 1, 0])
 		},
 		{
+			id: 'top-gap',
+			value: R - LEVELS.hairline,
+			unit: 'R',
+			ref: 'gap-hairline',
+			source: 'measured',
+			measure: () => surfaceDistance(fieldOf('sliced'), [0, LEVELS.hairline, 0], [0, 1, 0])
+		},
+		{
 			id: 'ring-radius',
 			value: LEVEL_RADIUS,
 			unit: 'R',
@@ -604,38 +624,31 @@ const axesDrawn = {
 	'up-down-axis': 'normal'
 } as const;
 
-const SLICED = [
-	'slice-centre',
-	'far-slice-centre',
-	'side-slice',
-	'far-side-slice',
-	'slice-up-down',
-	'far-slice-up-down',
-	'slice-front-back',
-	'far-slice-front-back'
+const SLICE_CENTRES = ['slice-centre', 'far-slice-centre'];
+// both sides together: which one is nearer, with its axes drawn, depends on the pose
+const SLICE_OUTLINES = [
+	['side-slice', 'far-side-slice'],
+	['slice-up-down', 'far-slice-up-down'],
+	['slice-front-back', 'far-slice-front-back']
 ];
 const SLICE_STEPS = [
 	'ear-quarters',
-	'slice-centre',
-	'far-slice-centre',
+	SLICE_CENTRES,
 	'radius-thirds',
 	'slice-major',
 	'h',
 	'slice-minor',
-	...SLICED.slice(2)
+	...SLICE_OUTLINES
 ];
 const LEVEL_STEPS = [
-	...RINGS.flatMap(({ name, id }) => [`${name}-major`, `${name}-minor`, id]),
+	'up-down-drop',
+	...RINGS.flatMap(({ name, id }) => [[`${name}-major`, `${name}-minor`], id]),
 	'proportion-line',
 	'tick-top',
-	'tick-hairline',
-	'gap-hairline',
-	'tick-brow',
-	'gap-brow',
-	'tick-nose',
-	'gap-nose',
-	'tick-chin',
-	'gap-chin'
+	['tick-hairline', 'gap-hairline'],
+	['tick-brow', 'gap-brow'],
+	['tick-nose', 'gap-nose'],
+	['tick-chin', 'gap-chin']
 ];
 const shownAs = (show: Show, ids: readonly string[]): ShowMap =>
 	Object.fromEntries(ids.map((id) => [id, show]));
@@ -792,10 +805,10 @@ const CONSTRUCTION: LessonData = {
 			slug: 'side-slices',
 			title: 'Side slices',
 			caption:
-				'Cut a flat side off each side of the ball. Split the ear-to-ear axis, from the middle to the ear point nearer to you, into four equal parts. The third mark, {slice-out} out, is the slice centre: S on the side of E, S′ on the side of E′. Mark the other one just as far out. The cut leaves a circle, seen as an ellipse. Its major axis (the long one) crosses the ear-to-ear axis at the slice centre, at a right angle on the paper: {slice-radius} each way, about two of the three parts of R. Its minor axis (the short one) lies on the ear-to-ear axis: each way about two of the three parts of h, the line from the ear point, at a right angle to the axis, to the circle. These lengths are for the flat view; a lens changes them. Last, draw two straight lines through each slice centre, one parallel to the up-down axis and one parallel to the radius to F.',
+				'Cut a flat side off each side of the ball. Split the ear-to-ear axis, from the middle to the ear point nearer to you, into four equal parts. The third mark, {slice-out} out, is the slice centre: S on the side of E, S′ on the side of E′. Mark the other one just as far out. The cut leaves a circle, seen as an ellipse. Draw it in the flat view; a lens moves and stretches these lines. Its major axis (the long one) crosses the ear-to-ear axis at the slice centre, at a right angle on the paper: {slice-radius} each way, about two of the three parts of R. Its minor axis (the short one) lies on the ear-to-ear axis: each way about two of the three parts of h, the line from the ear point to the circle, at a right angle to the axis on the paper. The other slice is its mirror image. Last, draw two straight lines through each slice centre, one parallel to the up-down axis and one parallel to the radius to F.',
 			onPaper:
-				'Mark S three quarters of the way to the ear point, draw the long and the short axis through it, then the ellipse round them. In a level side view the ear-to-ear axis is only a dot: turn the head a little first.',
-			show: { ...axesDrawn, ...shownAs('bold', SLICE_STEPS) },
+				'In the flat view, mark the slice centre three quarters of the way to the ear point, draw the long and the short axis through it, then the ellipse round them. In a level side view the ear-to-ear axis is only a dot: turn the head a little first.',
+			show: { ...axesDrawn, ...shownAs('bold', SLICE_STEPS.flat()) },
 			drawIn: SLICE_STEPS,
 			form: 'sliced'
 		},
@@ -803,10 +816,14 @@ const CONSTRUCTION: LessonData = {
 			slug: 'levels',
 			title: 'Proportion line and levels',
 			caption:
-				'The side slices give the heights of the face. Draw the hairline: a ring round the ball through the tops of both side slices. Draw the nose base level the same way, through their bottoms. Copy that ring straight down by the same gap: the chin level. In the flat view the major axis of each ring is {ring-radius} each way, at a right angle on the paper to the up-down axis; the minor axis lies on the up-down axis, carried on down for the chin. The rings give heights only; the jaw comes later. Beside the ball draw the proportion line, parallel to the up-down axis, from the top of the ball to the chin, with a tick where each level crosses it. Hairline to brow, brow to nose base and nose base to chin are equal: {gap} each. Click a tick to light its level and its gap.',
+				'The side slices give the heights of the face. Draw the hairline: a ring round the ball through the tops of both side slices. Draw the nose base level the same way, through their bottoms. Copy that ring straight down, as far below the nose base as the nose base is below the brow line: the chin level. In the flat view the major axis of each ring is {ring-radius} each way, at a right angle on the paper to the up-down axis; the minor axis lies on the up-down axis, which you carry on down for the chin. The rings give heights only; the jaw comes later. Beside the ball draw the proportion line, parallel to the up-down axis, from the top of the ball to the chin, with a tick at the height of each level. On the head the gaps from hairline to brow, brow to nose base and nose base to chin are equal: {gap} each. Click a tick to light its level and its gap.',
 			onPaper:
-				'Draw a ring through the tops of the side slices and one through their bottoms, copy the lower ring down by the same gap, then rule a line beside the ball and tick each level on it.',
-			show: { ...axesDrawn, ...shownAs('normal', SLICED), ...shownAs('bold', LEVEL_STEPS) },
+				'Draw a ring through the tops of the side slices and one through their bottoms, copy the lower ring down as far again as it is below the brow line, then rule a line beside the ball and tick each level on it.',
+			show: {
+				...axesDrawn,
+				...shownAs('normal', [...SLICE_CENTRES, ...SLICE_OUTLINES.flat()]),
+				...shownAs('bold', LEVEL_STEPS.flat())
+			},
 			drawIn: LEVEL_STEPS,
 			form: 'sliced'
 		}

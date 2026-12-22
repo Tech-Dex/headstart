@@ -133,6 +133,13 @@ describe('Claim test', () => {
 		]);
 	});
 
+	it('checks every line of a draw-in group', () => {
+		expect(errors(lesson([one, { ...two, drawIn: [['centre', 'member']] }]))).toEqual([]);
+		expect(errors(lesson([one, { ...two, drawIn: [['centre', 'axis']] }]))).toEqual([
+			'fixture: Step "two" draws in "axis", which is not bold there'
+		]);
+	});
+
 	it('fails when a caption number has no drawn reference shown in its Step', () => {
 		const hidden = {
 			...two,

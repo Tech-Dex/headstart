@@ -44,6 +44,7 @@ import {
 	facingSide,
 	flatScale,
 	paperLines,
+	paperSegment,
 	placed,
 	type Camera,
 	type PaperLines,
@@ -108,7 +109,6 @@ const UNIT_SQUARE = [
 	...[CORNER, CORNER, 0, 0, CORNER, 0]
 ];
 
-// a segment from -1 to 1 in equal parts, with a tick between them
 const unitParts = (parts: number) => [
 	...UNIT_SEGMENT,
 	...Array.from({ length: parts - 1 }, (_, i) => {
@@ -264,7 +264,7 @@ export function createStage(
 	function play() {
 		stop();
 		if (!drawn) return;
-		const items = drawn.drawIn.map((id) => reveals.get(id) ?? []);
+		const items = drawn.drawIn.map((item) => [item].flat().flatMap((id) => reveals.get(id) ?? []));
 		for (const reveal of items.flat()) reveal(0);
 		if (drawn.fadeIn) fade(0);
 		playing = { items, fade: drawn.fadeIn };
@@ -451,8 +451,8 @@ export function createStage(
 			const holder = new Group().add(made);
 			paper.add(holder);
 			const placeTag = addTag(line.id, line.tag ?? '', LEFT_ABOVE);
-			places.push(({ thirds, h }) => {
-				const ends = line.id === 'h' ? h : thirds;
+			places.push((sheet) => {
+				const ends = paperSegment(line.id, sheet);
 				holder.visible = !!ends;
 				placeTag(ends?.[1]);
 				if (ends) onSegment(made, ends);

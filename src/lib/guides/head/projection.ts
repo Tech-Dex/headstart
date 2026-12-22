@@ -135,6 +135,15 @@ export function paperLines(pose: Pose, camera: Camera, size: StageSize, zoom: nu
 	};
 }
 
+export const paperSegment = (id: string, sheet: PaperLines) =>
+	({
+		'cross-upright': sheet.upright,
+		'cross-level': sheet.level,
+		'square-line': sheet.squareLine,
+		'radius-thirds': sheet.thirds,
+		h: sheet.h
+	})[id];
+
 export function endDots(
 	axis: Vec3,
 	pose: Pose,
@@ -215,7 +224,6 @@ export function readout(
 
 export const facingSide = (pose: Pose): 1 | -1 => (turn([1, 0, 0], pose)[2] >= 0 ? 1 : -1);
 
-// where the Stage draws a point of this line for the pose
 export function placed(
 	point: Vec3,
 	{ facing, beside }: Pick<LineBase, 'facing' | 'beside'>,

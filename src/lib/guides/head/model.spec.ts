@@ -194,7 +194,8 @@ describe('side slices', () => {
 	});
 
 	it('draws the axes of the ellipse before the ellipse', () => {
-		const order = (id: string) => slices.drawIn.indexOf(id);
+		const order = (id: string) => slices.drawIn.findIndex((item) => [item].flat().includes(id));
+		expect(slices.drawIn).toContainEqual(['side-slice', 'far-side-slice']);
 		for (const helper of ['ear-quarters', 'radius-thirds', 'h', 'slice-major', 'slice-minor']) {
 			expect(order(helper)).toBeGreaterThanOrEqual(0);
 			expect(order(helper)).toBeLessThan(order('side-slice'));
@@ -265,6 +266,13 @@ describe('levels', () => {
 		expect(levels.caption).toContain('0.66 R');
 	});
 
+	it('carries the up-down axis on down to the middle of the chin ring', () => {
+		const [from, to] = line('up-down-drop').points!;
+		expect(from).toEqual(line('up-down-axis').points![0]);
+		expect(to![1]).toBeCloseTo(tick('tick-chin').at[1], 6);
+		expect(levels.show).toHaveProperty('up-down-drop');
+	});
+
 	it('lights the level of a tick and the gap above it', () => {
 		const lit = (id: string) => [...highlightOf(levels, id)!.lit].sort();
 		expect(lit('tick-top')).toEqual(['proportion-line', 'tick-top']);
@@ -280,7 +288,7 @@ describe('levels', () => {
 			['nose', 'nose-level'],
 			['chin', 'chin-level']
 		])
-			expect(levels.drawIn.join(' ')).toContain(`${name}-major ${name}-minor ${ring}`);
+			expect(levels.drawIn.flat().join(' ')).toContain(`${name}-major ${name}-minor ${ring}`);
 	});
 });
 

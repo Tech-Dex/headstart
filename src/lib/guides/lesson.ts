@@ -65,13 +65,16 @@ export interface LensNote {
 	lens: string;
 }
 
+// the lines of a group draw in together
+export type DrawIn = readonly (string | readonly string[])[];
+
 export interface StepData {
 	slug: string;
 	title: string;
 	caption: string;
 	onPaper: string;
 	show: ShowMap;
-	drawIn: readonly string[];
+	drawIn: DrawIn;
 	lensNote?: LensNote;
 	form: string;
 }
@@ -84,7 +87,7 @@ export interface View {
 	families: Family[];
 	// not drawn, but a drawn line belongs to its family: a highlight shows it
 	hiddenReferences: Line[];
-	drawIn: readonly string[];
+	drawIn: DrawIn;
 	fadeIn: boolean;
 	chords: ChordDisplay;
 }
@@ -195,7 +198,11 @@ export function learnerView(
 	}
 	return {
 		...view(show, base.form, records),
-		drawIn: base.drawIn.filter((id) => id in show),
+		drawIn: base.drawIn.flatMap((item): DrawIn => {
+			if (typeof item === 'string') return item in show ? [item] : [];
+			const drawn = item.filter((id) => id in show);
+			return drawn.length > 0 ? [drawn] : [];
+		}),
 		fadeIn: base.fadeIn,
 		chords
 	};

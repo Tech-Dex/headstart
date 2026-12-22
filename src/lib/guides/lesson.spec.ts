@@ -108,6 +108,16 @@ describe('learnerView', () => {
 		expect(seen.drawIn).toEqual(['chord', 'm']);
 	});
 
+	it('leaves a hidden line out of a draw-in group and drops an empty group', () => {
+		const grouped = { ...step, drawIn: [['chord', 'brow'], ['chord'], 'brow'] };
+		const seen = learnerView(grouped, records, {
+			layers: { chord: false },
+			chords: 'wrap',
+			box: false
+		});
+		expect(seen.drawIn).toEqual([['brow'], 'brow']);
+	});
+
 	it('hides a tick with the line it marks', () => {
 		const ticked = {
 			...records,

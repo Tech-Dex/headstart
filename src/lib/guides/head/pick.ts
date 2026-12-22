@@ -5,6 +5,7 @@ import {
 	END_DOTS,
 	endDots,
 	paperLines,
+	paperSegment,
 	placed,
 	project,
 	towardEye,
@@ -43,19 +44,14 @@ function tierOf(point: Vec3, [pose, camera, size]: Seen, form: string) {
 }
 
 function paperDistance(id: string, at: ScreenPoint, seen: Seen) {
-	const { circle, upright, level, squareLine, thirds, h } = paperLines(...seen);
+	const sheet = paperLines(...seen);
+	const { circle } = sheet;
 	if (id === 'circle')
 		return Math.abs(Math.hypot(at[0] - circle.centre[0], at[1] - circle.centre[1]) - circle.radius);
 	const ellipse = ELLIPSE_AXES[id];
 	const ends = ellipse
 		? ellipseAxes(ellipse.axis, ...seen, ellipse.cut)?.[ellipse.which]
-		: {
-				'cross-upright': upright,
-				'cross-level': level,
-				'square-line': squareLine,
-				'radius-thirds': thirds,
-				h
-			}[id];
+		: paperSegment(id, sheet);
 	return ends ? nearest(at, ...ends) : Infinity;
 }
 
