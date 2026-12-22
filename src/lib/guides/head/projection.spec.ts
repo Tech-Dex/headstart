@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { fieldOf } from '#lib/guides/head/field.ts';
+import { mesh } from '#lib/guides/head/mesher.ts';
 import {
+	contour,
 	ELLIPSE_AXES,
 	ellipseAxes,
 	endDots,
@@ -849,5 +852,27 @@ describe('size of the eyeball on the paper', () => {
 		const sheet = paperLines(front, { kind: 'perspective', fov: 50 }, size, 1);
 		for (const id of ['ball-rule', 'lid-rule']) expect(paperPath(id, sheet)).toBeUndefined();
 		expect(carryBars('carry-ball', sheet)).toBeUndefined();
+	});
+});
+
+describe('contour', () => {
+	const ball = mesh(fieldOf('ball'), 0.05, [-1.2, -1.2, -1.2], [1.2, 1.2, 1.2]);
+	const pose = { yaw: 35, up: -12, roll: 10 };
+
+	it.each([
+		['flat', { kind: 'orthographic' }],
+		['strong', { kind: 'perspective', fov: 50 }]
+	] as const)('runs all the way round the circle of the bare ball, %s', (_, camera) => {
+		const pairs = contour(ball, pose, camera, size);
+		const { centre, radius } = paperLines(pose, camera, size, 1).circle;
+		const sectors = new Set<number>();
+		expect(pairs.length % 6).toBe(0);
+		for (let i = 0; i < pairs.length; i += 3) {
+			const [x, y] = project([pairs[i]!, pairs[i + 1]!, pairs[i + 2]!], pose, camera, size, 1);
+			const [dx, dy] = [x - centre[0], y - centre[1]];
+			expect(Math.abs(Math.hypot(dx, dy) - radius)).toBeLessThan(0.005 * radius);
+			sectors.add(Math.floor(((Math.atan2(dy, dx) + Math.PI) / (2 * Math.PI)) * 35.99));
+		}
+		expect(sectors.size).toBe(36);
 	});
 });

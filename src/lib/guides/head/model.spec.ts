@@ -16,6 +16,11 @@ const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const degrees = (u: Vec3, v: Vec3) =>
 	(Math.acos(Math.min(1, Math.abs(dot(u, v)) / Math.hypot(...u) / Math.hypot(...v))) * 180) /
 	Math.PI;
+const mix = (a: Vec3, b: Vec3, t: number): Vec3 => [
+	a[0] + t * (b[0] - a[0]),
+	a[1] + t * (b[1] - a[1]),
+	a[2] + t * (b[2] - a[2])
+];
 const ends = (l: Line): Vec3 => sub(l.points!.at(-1)!, l.points![0]!);
 
 function distanceToPolyline(p: Vec3, points: readonly Vec3[]) {
@@ -64,7 +69,11 @@ describe('head model', () => {
 			'lid-thickness',
 			'brows',
 			'nose',
-			'nose-shape'
+			'nose-shape',
+			'mouth-width',
+			'mouth',
+			'ears',
+			'outline'
 		]);
 	});
 
@@ -91,7 +100,11 @@ describe('head model', () => {
 			'lids',
 			'brows',
 			'nose',
-			'nose-shape'
+			'nose-shape',
+			'nose-shape',
+			'mouth',
+			'ears',
+			'ears'
 		]);
 		expect(step('circle').show).toEqual({ circle: 'bold' });
 	});
@@ -196,7 +209,11 @@ describe('head model', () => {
 			'lid-thickness',
 			'brows',
 			'nose',
-			'nose-shape'
+			'nose-shape',
+			'mouth-width',
+			'mouth',
+			'ears',
+			'outline'
 		]);
 	});
 
@@ -885,6 +902,153 @@ describe('nose shape', () => {
 	});
 });
 
+describe('mouth', () => {
+	const width = step('mouth-width');
+	const mouth = step('mouth');
+	const form = fieldOf('mouth');
+	const level = -0.8819;
+
+	it('joins the corners with a chord of the left-right family that the middle plane halves', () => {
+		const chord = line('mouth-chord');
+		expect(chord).toMatchObject({ kind: 'straight', family: 'left-right', halves: true });
+		const dot = lesson.points.find((p) => p.id === 'mouth-corner')!;
+		expect(close(chord.points![1]!, dot.wrap!, 0.006)).toBe(true);
+		expect(close(chord.points![1]!, point('mouth-end'))).toBe(true);
+		expect(close(chord.points![0]!, point('far-mouth-end'))).toBe(true);
+	});
+
+	it('gives the half width of the mouth on two equal bars, measured on the head', () => {
+		for (const [id, side] of both('mouth-bar')) {
+			expect(line(id)).toMatchObject({ family: 'left-right', tag: '0.28 R' });
+			expect(ends(line(id))[0]).toBeCloseTo(side * 0.2838, 3);
+			expect(width.show[id]).toBe('bold');
+		}
+		expect(width.caption).toContain('0.28 R');
+		expect(width.numbers.map((n) => n.ref)).toEqual(['mouth-half', 'mouth-bar']);
+	});
+
+	it('takes the lip heights from the gap between the nose base and the chin in six', () => {
+		const heights = line('lip-heights');
+		expect(heights).toMatchObject({ family: 'up-down', parts: 6 });
+		const [top, bottom] = heights.points!;
+		const mark = (n: number) => top![1] + (n / 6) * (bottom![1] - top![1]);
+		expect(mark(2)).toBeCloseTo(level, 3);
+		const ys = (id: string) => line(id).points!.map((p) => p[1]);
+		expect(Math.max(...ys('upper-lip-edge'))).toBeCloseTo(mark(1), 3);
+		expect(Math.min(...ys('lower-lip-edge'))).toBeCloseTo(mark(3), 3);
+		const upper = line('upper-lip-edge').points!;
+		expect(upper[(upper.length - 1) / 2]![1]).toBeLessThan(mark(1) - 0.01);
+	});
+
+	it('draws marks first, then lines on lips that stand out from the face', () => {
+		const order = mouth.drawIn.flat();
+		expect(order.indexOf('mouth-end')).toBeLessThan(order.indexOf('mouth-line'));
+		expect(order.indexOf('lip-heights')).toBeLessThan(order.indexOf('upper-lip-edge'));
+		for (const id of ['mouth-line', 'upper-lip-edge', 'lower-lip-edge']) {
+			expect(line(id).kind).toBe('curve');
+			for (const p of line(id).points!) expect(Math.abs(form(p))).toBeLessThan(0.02);
+			for (const [end, corner] of [
+				[0, 'far-mouth-end'],
+				[-1, 'mouth-end']
+			] as const)
+				expect(close(line(id).points!.at(end)!, point(corner), 0.03)).toBe(true);
+		}
+		for (const y of [level + 0.05, level - 0.055]) expect(form([0, y, 1.02])).toBeLessThan(0);
+		expect(form([0, level - 0.2, 1.01])).toBeGreaterThan(0);
+	});
+});
+
+describe('ears', () => {
+	const ears = step('ears');
+	const form = fieldOf('ears');
+
+	it('finds the back corner of the ear from E and the front-back line through S', () => {
+		const [out, wide] = [line('ear-out'), line('ear-wide')];
+		expect(out).toMatchObject({ family: 'left-right', parts: 2 });
+		expect(wide).toMatchObject({ family: 'front-back', parts: 2 });
+		expect(out.points).toEqual([point('slice-centre'), point('ear-point')]);
+		expect(wide.points![0]).toEqual(point('slice-centre'));
+		expect(close(wide.points![1]!, line('slice-front-back').points![0]!)).toBe(true);
+		const middle = (id: string) => mix(line(id).points![0]!, line(id).points![1]!, 0.5);
+		for (const [carry, from, family] of [
+			['ear-carry-back', 'ear-out', 'front-back'],
+			['ear-carry-out', 'ear-wide', 'left-right']
+		] as const) {
+			expect(line(carry)).toMatchObject({ family });
+			expect(close(line(carry).points![0]!, middle(from))).toBe(true);
+			expect(close(line(carry).points![1]!, point('ear-corner'))).toBe(true);
+		}
+		for (const id of ['ear-point', 'far-ear-point', 'slice-centre', 'far-slice-centre'])
+			expect(ears.show[id]).toBe('normal');
+	});
+
+	it('draws each ear from the brow line to the nose base, on the form', () => {
+		for (const [id, side] of both('ear')) {
+			const points = line(id).points!;
+			const range = (axis: 0 | 1 | 2) => {
+				const all = points.map((p) => (axis ? p[axis] : side * p[0]));
+				return [Math.min(...all), Math.max(...all)] as const;
+			};
+			expect(range(1)[1]).toBeCloseTo(0, 1);
+			expect(range(1)[0]).toBeCloseTo(-0.661, 1);
+			expect(Math.abs(range(1)[1])).toBeLessThan(0.01);
+			expect(Math.abs(range(1)[0] + 0.6614)).toBeLessThan(0.01);
+			expect(Math.abs(range(2)[0] + 0.3307)).toBeLessThan(0.01);
+			expect(Math.abs(range(2)[1])).toBeLessThan(0.01);
+			expect(Math.abs(range(0)[1] - 0.875)).toBeLessThan(0.01);
+			for (const p of points) expect(Math.abs(form(p))).toBeLessThan(0.02);
+		}
+		const [top, foot] = line('ear-back').points!;
+		expect(line('ear-back')).toMatchObject({ family: 'up-down' });
+		expect(top).toEqual(point('ear-corner'));
+		expect(foot![1]).toBeCloseTo(-0.6614, 3);
+	});
+
+	it('marks the back corner on the side of the lines that find it', () => {
+		expect([...ears.nearOnly].sort()).toEqual(['ear-corner', 'far-ear-corner']);
+	});
+
+	it('leaves a gap behind the ear and joins it to the head in front', () => {
+		for (const side of [1, -1]) {
+			expect(form([side * 0.8, -0.18, -0.28])).toBeLessThan(0);
+			expect(form([side * 0.765, -0.18, -0.32])).toBeGreaterThan(0);
+			expect(form([side * 0.75, -0.18, -0.05])).toBeLessThan(0);
+		}
+	});
+});
+
+describe('outline', () => {
+	const outline = step('outline');
+
+	it('draws only the outline on the form of the ears', () => {
+		expect(outline.drawIn).toEqual(['outline']);
+		expect(outline.form).toBe('ears');
+		expect(line('outline')).toMatchObject({ kind: 'paper' });
+		expect(Object.values(outline.show).filter((show) => show === 'bold')).toHaveLength(1);
+	});
+
+	it('ends in the head of the Free view, with every feature and the outline', () => {
+		const { free } = resolveHead();
+		expect(free.form).toBe('ears');
+		for (const id of [
+			'outline',
+			'ear',
+			'far-ear',
+			'mouth-line',
+			'upper-lip-edge',
+			'lower-lip-edge',
+			'nostril',
+			'bridge-curve',
+			'brow',
+			'upper-lid',
+			'jaw-line'
+		]) {
+			expect(outline.show, id).toHaveProperty(id);
+			expect(free.show, id).toHaveProperty(id);
+		}
+	});
+});
+
 describe('box', () => {
 	const edges = lesson.lines.filter((l) => l.box);
 	const edgesOf = (form: string) => edges.filter((l) => l.box === form);
@@ -899,7 +1063,9 @@ describe('box', () => {
 		['brows', 0.025],
 		// and the sharp tip of the nose by up to one cell
 		['nose', 0.05],
-		['nose-shape', 0.05]
+		['nose-shape', 0.05],
+		['mouth', 0.05],
+		['ears', 0.05]
 	])('fits the meshed %s on every side', (form, tolerance) => {
 		const { positions } = mesh(fieldOf(form), 0.05, [-2, -2, -2], [2, 2, 2]);
 		const corners = edgesOf(form).flatMap((edge) => edge.points!);
@@ -913,17 +1079,25 @@ describe('box', () => {
 		}
 	});
 
-	it.each(['ball', 'sliced', 'jaw', 'eyes', 'lids', 'brows', 'nose', 'nose-shape'])(
-		'has four different edges of the %s in each family',
-		(form) => {
-			const own = edgesOf(form);
-			for (const family of lesson.families)
-				expect(own.filter((edge) => edge.family === family.id)).toHaveLength(4);
-			const places = own.map((edge) => JSON.stringify([...edge.points!].sort()));
-			expect(new Set(places).size).toBe(12);
-			expect(new Set(own.map((edge) => edge.label)).size).toBe(12);
-		}
-	);
+	it.each([
+		'ball',
+		'sliced',
+		'jaw',
+		'eyes',
+		'lids',
+		'brows',
+		'nose',
+		'nose-shape',
+		'mouth',
+		'ears'
+	])('has four different edges of the %s in each family', (form) => {
+		const own = edgesOf(form);
+		for (const family of lesson.families)
+			expect(own.filter((edge) => edge.family === family.id)).toHaveLength(4);
+		const places = own.map((edge) => JSON.stringify([...edge.points!].sort()));
+		expect(new Set(places).size).toBe(12);
+		expect(new Set(own.map((edge) => edge.label)).size).toBe(12);
+	});
 
 	it('names an edge by the ear point on its side', () => {
 		for (const [name, id] of [
@@ -955,7 +1129,11 @@ describe('box', () => {
 			'lid-thickness',
 			'brows',
 			'nose',
-			'nose-shape'
+			'nose-shape',
+			'mouth-width',
+			'mouth',
+			'ears',
+			'outline'
 		]);
 		expect(boxReady(free, records)).toBe(true);
 	});

@@ -39,7 +39,11 @@ const STEPS = [
 	'lid-thickness',
 	'brows',
 	'nose',
-	'nose-shape'
+	'nose-shape',
+	'mouth-width',
+	'mouth',
+	'ears',
+	'outline'
 ];
 const HEAD_SETTINGS = 'headstart:v2:head';
 // CI draws the Stage without a GPU, so a test that walks every Step needs time for each of them

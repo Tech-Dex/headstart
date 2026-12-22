@@ -118,6 +118,16 @@ export const GUIDES: readonly Guide[] = [
 				author: 'Wacom',
 				title: 'How to draw a nose step by step',
 				url: 'https://wacom.com/en-kr/discover/draw/how-to-draw-a-nose'
+			},
+			{
+				author: 'Wacom',
+				title: 'How to draw a mouth step by step',
+				url: 'https://wacom.com/en-br/discover/draw/how-to-draw-a-mouth'
+			},
+			{
+				author: 'Proko',
+				title: 'How to Draw Ears: Anatomy and Structure',
+				url: 'https://www.proko.com/course-lesson/how-to-draw-ears-anatomy-and-structure/notes'
 			}
 		],
 		model: async () => (await import('#lib/guides/head/model.ts')).HEAD_MODEL

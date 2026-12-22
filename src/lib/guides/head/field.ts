@@ -298,6 +298,109 @@ const noseShapeField: Field = (p) => {
 	return Math.max(noseBodyField(p), -bar(near, back, front, radius, radius));
 };
 
+// the mouth is a third of the way from the nose base to the chin; each lip is half as high as that third
+export const MOUTH_LEVEL = LEVELS.nose + (LEVELS.chin - LEVELS.nose) / 3;
+const LIP = (LEVELS.nose - LEVELS.chin) / 6;
+const MOUTH_SHARE = 0.45;
+const MOUTH_HALF =
+	MOUTH_SHARE * surfaceDistance(jawField, [0, MOUTH_LEVEL, 0], [BALL_RADIUS, 0, 0]);
+export const MOUTH = {
+	percent: 100 * MOUTH_SHARE,
+	half: MOUTH_HALF,
+	corner: [
+		MOUTH_HALF,
+		MOUTH_LEVEL,
+		surfaceDistance(jawField, [MOUTH_HALF, MOUTH_LEVEL, 0], [0, 0, 1])
+	],
+	lip: LIP
+} as const satisfies { percent: number; half: number; corner: Vec3; lip: number };
+const LIP_PEAK = MOUTH_HALF / 4;
+const LIP_DIP = 0.8 * LIP;
+// how high the upper lip and how low the lower lip reaches, this far out from the middle
+export function lipEdges(x: number) {
+	const out = Math.abs(x);
+	const t = out / LIP_PEAK;
+	const u = (out - LIP_PEAK) / (MOUTH_HALF - LIP_PEAK);
+	return {
+		upper: t < 1 ? LIP_DIP + (LIP - LIP_DIP) * t * t * (3 - 2 * t) : LIP * (1 - u) * (1 + 0.4 * u),
+		lower: LIP * (1 - (out / MOUTH_HALF) ** 2)
+	};
+}
+const LIP_SUNK = 0.015;
+const LIP_PIECES = [0, LIP_PEAK, 0.6 * MOUTH_HALF, MOUTH_HALF].map((x) => {
+	const { upper, lower } = lipEdges(x);
+	const z = surfaceDistance(jawField, [x, MOUTH_LEVEL, 0], [0, 0, 1]) - LIP_SUNK;
+	const at = (half: number, side: 1 | -1) => ({
+		at: [x, MOUTH_LEVEL + side * half, z] as Vec3,
+		thick: Math.max(half, 0.01)
+	});
+	return [at(upper / 2, 1), at(lower / 2, -1)] as const;
+});
+const LIPS_MIDDLE: Vec3 = [0, MOUTH_LEVEL, BALL_RADIUS];
+const LIPS_REACH = MOUTH_HALF + LIP;
+const LIP_SOFT = 0.02;
+
+// the field of the nose form with two lips
+const mouthField: Field = (p) => {
+	const base = noseShapeField(p);
+	const near: Vec3 = [Math.abs(p[0]), p[1], p[2]];
+	if (size(...plus(near, LIPS_MIDDLE, -1)) - LIPS_REACH > base + LIP_SOFT) return base;
+	let lips = Infinity;
+	for (let i = 1; i < LIP_PIECES.length; i++)
+		for (const lip of [0, 1] as const) {
+			const [a, b] = [LIP_PIECES[i - 1]![lip], LIP_PIECES[i]![lip]];
+			lips = Math.min(lips, bar(near, a.at, b.at, a.thick, b.thick));
+		}
+	return soft(base, lips, LIP_SOFT);
+};
+
+// The ear is a plate with its front edge on the up-down line through S. Its back edge stands out
+// from the flat side half of the way to E.
+const EAR_BACK: Vec3 = [(SLICE_OUT + BALL_RADIUS) / 2, 0, -SLICE_RADIUS / 2];
+const EAR_WIDE = size(EAR_BACK[0] - SLICE_OUT, 0, EAR_BACK[2]);
+const EAR_TOP = EAR_WIDE / 2;
+const EAR_LOBE = EAR_TOP / 2;
+export const EAR = { corner: EAR_BACK, rim: 0.05 };
+const EAR_THICK = 0.09;
+const EAR_BOWL = 0.035;
+const EAR_ROUND = 0.015;
+const [earX, earZ] = [(EAR_BACK[0] - SLICE_OUT) / EAR_WIDE, EAR_BACK[2] / EAR_WIDE];
+// on the plate: back from its front edge, down from its top, out from its outer face
+export const onEar = (back: number, down: number, out: number): Vec3 => [
+	SLICE_OUT + back * earX - out * earZ,
+	-down,
+	back * earZ + out * earX
+];
+// the edge of the ear on the plate: round at the top, half as wide at the lobe
+export const earEdge: Field = ([back, down]) =>
+	bar(
+		[back, down, 0],
+		[EAR_TOP, EAR_TOP, 0],
+		[EAR_LOBE, -LEVELS.nose - EAR_LOBE, 0],
+		EAR_TOP,
+		EAR_LOBE
+	);
+const EAR_MIDDLE = onEar(EAR_TOP, -LEVELS.nose / 2, -EAR_THICK / 2);
+const EAR_REACH = -LEVELS.nose / 2 + EAR_LOBE;
+
+// the field of the mouth form with an ear on each side
+const earsField: Field = (p) => {
+	const base = mouthField(p);
+	const near: Vec3 = [Math.abs(p[0]), p[1], p[2]];
+	if (size(...plus(near, EAR_MIDDLE, -1)) - EAR_REACH > base) return base;
+	const x = near[0] - SLICE_OUT;
+	const out = x * -earZ + p[2] * earX;
+	const edge = earEdge([x * earX + p[2] * earZ, -p[1], 0]);
+	const [side, face] = [
+		edge + EAR_ROUND,
+		Math.abs(out + EAR_THICK / 2) - EAR_THICK / 2 + EAR_ROUND
+	];
+	const plate =
+		size(Math.max(side, 0), Math.max(face, 0), 0) + Math.min(0, Math.max(side, face)) - EAR_ROUND;
+	const bowl = Math.max(edge + EAR.rim, -out - EAR_BOWL);
+	return Math.min(base, Math.max(plate, -bowl));
+};
+
 const FIELDS: Readonly<Record<string, Field>> = {
 	// no form is drawn yet, but the lines already follow the ball
 	none: ballField,
@@ -308,18 +411,23 @@ const FIELDS: Readonly<Record<string, Field>> = {
 	lids: lidsField,
 	brows: browsField,
 	nose: noseField,
-	'nose-shape': noseShapeField
+	'nose-shape': noseShapeField,
+	mouth: mouthField,
+	ears: earsField
 };
 
 // shortcut: a hand-kept place inside each form next to each part that reaches further than the head axes do; measure the form's bounds when a setting can move those parts
 const CHIN: Vec3 = [0, LEVELS.chin + 0.001, BALL_RADIUS - 0.001];
+const EAR_SIDE = onEar(EAR_WIDE - 0.02, EAR_TOP, -0.02);
 const FAR_PARTS: Readonly<Record<string, readonly Vec3[]>> = {
 	jaw: [CHIN],
 	eyes: [CHIN],
 	lids: [CHIN],
 	brows: [CHIN, ridge[0]!.at],
 	nose: [CHIN, [0, LEVELS.nose + 0.001, NOSE.tip[2] - 0.01]],
-	'nose-shape': [CHIN, NOSE_BALLS.tip.centre]
+	'nose-shape': [CHIN, NOSE_BALLS.tip.centre],
+	mouth: [CHIN, NOSE_BALLS.tip.centre],
+	ears: [CHIN, NOSE_BALLS.tip.centre, EAR_SIDE, [-EAR_SIDE[0], EAR_SIDE[1], EAR_SIDE[2]]]
 };
 
 export function reachOf(form: string, axis: 0 | 1 | 2, side: 1 | -1) {

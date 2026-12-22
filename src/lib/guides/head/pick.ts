@@ -12,6 +12,7 @@ import {
 	placed,
 	project,
 	towardEye,
+	underPointer,
 	type ScreenPoint,
 	type Seen
 } from '#lib/guides/head/projection.ts';
@@ -33,7 +34,9 @@ const LEAD: Record<Show, number> = { bold: 1, normal: 0.5, faint: 0 };
 const PIECE = 0.05;
 const SKIN = 0.01;
 // shortcut: fixed steps can miss a part of the form thinner than one step; use sphere tracing when the form gets thin parts.
-const SIGHT = { step: 0.05, far: 3 };
+const SIGHT = { step: 0.03, far: 3 };
+// the whole head lies this near to its middle
+const HEAD = 2;
 
 function nearest([x, y]: ScreenPoint, a: ScreenPoint, b: ScreenPoint) {
 	const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
@@ -81,6 +84,26 @@ function paperDistance(id: string, at: ScreenPoint, seen: Seen) {
 	const along = (points: readonly ScreenPoint[] = []) =>
 		points.slice(1).map((end, i) => nearest(at, points[i]!, end));
 	return Math.min(Infinity, ...along(path), ...(id === 'carry-h' ? along(sheet.carryBack) : []));
+}
+
+function hitsForm(at: ScreenPoint, seen: Seen, form: string) {
+	const field = fieldOf(form);
+	const [pose, camera, size] = seen;
+	const from = underPointer(at, ...seen);
+	const eye = towardEye(from, pose, camera, size);
+	for (let t = -HEAD; t < HEAD; t += SIGHT.step)
+		if (field([from[0] + t * eye[0], from[1] + t * eye[1], from[2] + t * eye[2]]) < 0) return true;
+	return false;
+}
+
+// shortcut: finds only the outer edge, not the edges of the nose and the ears in front of the head; read the drawn contour when those need a highlight.
+function onOutline([x, y]: ScreenPoint, seen: Seen, form: string) {
+	const hit = hitsForm([x, y], seen, form);
+	return [0, 1, 2, 3, 4, 5, 6, 7].some((i) => {
+		const turn = (i * Math.PI) / 4;
+		const near = [x + REACH.line * Math.cos(turn), y + REACH.line * Math.sin(turn)] as const;
+		return hitsForm(near, seen, form) !== hit;
+	});
 }
 
 export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undefined {
@@ -136,5 +159,6 @@ export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undef
 			}
 		}
 	}
+	if (!best && 'outline' in view.show && onOutline(at, seen, view.form)) return 'outline';
 	return best?.id;
 }

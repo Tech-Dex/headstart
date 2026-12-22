@@ -19,6 +19,8 @@ import {
 	BROW,
 	browCircle,
 	browHeight,
+	EAR,
+	earEdge,
 	EYE,
 	HOLLOW,
 	LID,
@@ -29,11 +31,15 @@ import {
 	levelCircle,
 	LEVEL_RADIUS,
 	LEVELS,
+	lipEdges,
 	middleCircle,
+	MOUTH,
+	MOUTH_LEVEL,
 	NOSE,
 	NOSE_BALLS,
 	noseBodyField,
 	NOSTRIL,
+	onEar,
 	reachOf,
 	SLICE_OUT,
 	SLICE_RADIUS,
@@ -66,7 +72,6 @@ const HALF_X = 1.12 * R;
 
 const CHIN_POINT: Vec3 = [0, LEVELS.chin, R];
 const QUARTER = JAW.chinEnd[0];
-const MOUTH_LEVEL = LEVELS.nose + (LEVELS.chin - LEVELS.nose) / 3;
 
 const inR = (value: number) => formatNumber({ value, unit: 'R' });
 
@@ -809,7 +814,7 @@ const DOTS: readonly { id: string; name: string; rule: Rule; percent: number; wh
 		id: 'mouth-corner',
 		name: 'Corner of the mouth',
 		rule: 'mouth',
-		percent: 45,
+		percent: MOUTH.percent,
 		why: 'Between the inner corner of the eye and the pupil.'
 	}
 ];
@@ -1161,6 +1166,27 @@ function noseShapeLines(): Line[] {
 	];
 }
 
+const MOUTH_AND_EAR_POINTS: readonly FeaturePoint[] = [
+	{
+		id: 'mouth-end',
+		label: 'Corner',
+		name: 'Corner of the mouth, on the face',
+		at: MOUTH.corner,
+		labelBelow: true,
+		why: 'The mouth mark of the mouth rule, on the face.',
+		lines: ['mouth-rule', 'mouth-chord', 'mouth-line', 'upper-lip-edge', 'lower-lip-edge']
+	}
+];
+const EAR_CORNERS = ([1, -1] as const).map((side): Point => ({
+	id: side === 1 ? 'ear-corner' : 'far-ear-corner',
+	label: 'Back',
+	name: `Back corner of the ear, on the side of ${side === 1 ? 'E' : 'E′'}`,
+	at: mirrored(EAR.corner, side),
+	why: 'Where the line back from halfway to the ear point meets the line out from halfway to the back of the slice.',
+	faces: [side, 0, 0],
+	lines: ['ear-carry-back', 'ear-carry-out', 'ear-back']
+}));
+
 const NOSE_POINTS: readonly Point[] = [
 	{
 		id: 'nose-root',
@@ -1191,6 +1217,148 @@ const NOSE_POINTS: readonly Point[] = [
 		lines: ['nose-out', 'bridge', 'nose-edge', 'far-nose-edge']
 	}
 ];
+
+const LIP_CURVE = 48;
+
+function mouthLines(): Line[] {
+	const edge = (height: (x: number) => number, lift = 0) =>
+		sweep(-MOUTH.half, MOUTH.half, LIP_CURVE, (x) => {
+			const [ax, ay, az] = ahead('mouth', [x, MOUTH_LEVEL + height(x), 0]);
+			return [ax, ay, az + lift];
+		});
+	const curve = { colour: '--line-ink', kind: 'curve' } as const;
+	const middle: Vec3 = [0, MOUTH_LEVEL, MOUTH.corner[2]];
+	return [
+		{
+			id: 'mouth-chord',
+			label: 'Corner to corner of the mouth',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'left-right',
+			halves: true,
+			points: [mirrored(MOUTH.corner, -1), MOUTH.corner],
+			why: 'A straight line through the head from one corner of the mouth to the other. The middle plane cuts it into two equal halves; the double marks show them.'
+		},
+		...onBothSides({
+			id: 'mouth-bar',
+			label: 'Half of the mouth',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'left-right',
+			tag: inR(MOUTH.half),
+			points: [middle, MOUTH.corner],
+			why: `From the middle plane to the corner of the mouth: ${inR(MOUTH.half)} on this head. The other half is as long.`
+		}),
+		{
+			id: 'lip-heights',
+			label: 'Nose base to chin, in six',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'up-down',
+			parts: 6,
+			helper: true,
+			points: [[0, LEVELS.nose, R], CHIN_POINT],
+			why: 'The three parts from the nose base to the chin, each halved. The upper lip reaches up to the first mark, the mouth is at the second, the lower lip reaches down to the third.'
+		},
+		{
+			...curve,
+			id: 'mouth-line',
+			label: 'Line of the mouth',
+			points: edge(() => 0, CREASE_LIFT),
+			why: 'Where the lips meet, from corner to corner round the front of the face.'
+		},
+		{
+			...curve,
+			id: 'upper-lip-edge',
+			label: 'Edge of the upper lip',
+			points: edge((x) => lipEdges(x).upper),
+			why: 'Up from each corner to a peak as high as the first mark, with a small dip between the two peaks.'
+		},
+		{
+			...curve,
+			id: 'lower-lip-edge',
+			label: 'Edge of the lower lip',
+			points: edge((x) => -lipEdges(x).lower),
+			why: 'One curve from corner to corner. Its lowest place is the third mark, halfway from the nose base to the chin.'
+		}
+	];
+}
+
+const EAR_CENTRE: Vec3 = [0.15, 0.3, 0];
+const earCurve = (from: number, to: number, inset: number) =>
+	sweep(from * Math.PI, to * Math.PI, 72, (turn) => {
+		const way: Vec3 = [Math.cos(turn), -Math.sin(turn), 0];
+		const reach = surfaceDistance((p) => earEdge(p) + inset, EAR_CENTRE, way, 1);
+		return onEar(EAR_CENTRE[0] + reach * way[0], EAR_CENTRE[1] + reach * way[1], LIFT);
+	});
+
+function earLines(): Line[] {
+	const { corner, rim } = EAR;
+	const [out, , back] = corner;
+	const guide = { colour: '--line-ink', kind: 'straight', facing: true } as const;
+	const curve = { colour: '--line-ears', kind: 'curve' } as const;
+	return [
+		{
+			...guide,
+			id: 'ear-out',
+			label: 'Slice centre to ear point, in two',
+			family: 'left-right',
+			parts: 2,
+			points: [SLICE_CENTRE, EAR_POINT],
+			why: 'The part of the ear-to-ear axis outside the flat side. The back of the ear stands out as far as its middle.'
+		},
+		{
+			...guide,
+			id: 'ear-wide',
+			label: 'Slice centre to the back of the slice, in two',
+			family: 'front-back',
+			parts: 2,
+			points: [SLICE_CENTRE, [SLICE_OUT, 0, -SLICE_RADIUS]],
+			why: 'The back half of the front-back line of the side slice. The ear reaches back as far as its middle.'
+		},
+		{
+			...guide,
+			id: 'ear-carry-back',
+			label: 'Back to the corner of the ear',
+			family: 'front-back',
+			helper: true,
+			points: [[out, 0, 0], corner],
+			why: 'From the middle mark between the slice centre and the ear point straight back.'
+		},
+		{
+			...guide,
+			id: 'ear-carry-out',
+			label: 'Out to the corner of the ear',
+			family: 'left-right',
+			helper: true,
+			points: [[SLICE_OUT, 0, back], corner],
+			why: 'From the middle mark on the back half of the front-back line straight out.'
+		},
+		{
+			...guide,
+			id: 'ear-back',
+			label: 'Back line of the ear',
+			colour: '--line-ears',
+			family: 'up-down',
+			points: [corner, [out, LEVELS.nose, back]],
+			why: 'From the back corner straight down to the height of the nose base. The ear touches it at the widest place.'
+		},
+		...onBothSides({
+			...curve,
+			id: 'ear',
+			label: 'Ear',
+			points: earCurve(0.81, -0.66, 0),
+			why: 'As high as the brow line at the top and the nose base at the lobe, between the up-down line of the side slice and the back line of the ear. It stays open at the front, where the ear joins the head.'
+		}),
+		...onBothSides({
+			...curve,
+			id: 'ear-rim',
+			label: 'Rim of the ear',
+			points: earCurve(0.95, -0.4, rim),
+			why: 'Runs inside the edge of the ear, round the top and down the back towards the lobe.'
+		})
+	];
+}
 
 const RULES = {
 	eye: { y: EYE_LEVEL, colour: '--line-eyes', label: 'Eye rule' },
@@ -1324,6 +1492,7 @@ const dotPoints = (): Point[] =>
 			why: dot.why,
 			...dotPlace(dot, side),
 			labelNear: true,
+			...(dot.rule === 'mouth' && { labelBelow: true as const }),
 			lines: [`${dot.rule}-rule`, `${dot.rule}-half`]
 		}))
 	);
@@ -1606,9 +1775,18 @@ function records(): Records {
 		...browLines(),
 		...noseLines(),
 		...noseShapeLines(),
+		...mouthLines(),
+		...earLines(),
+		{
+			id: 'outline',
+			label: 'Outline',
+			colour: '--line-outline',
+			kind: 'paper',
+			why: 'Where the form turns away from you. It changes with every turn of the head, so draw it last, from the view you have.'
+		},
 		...boxEdges('ball'),
 		...boxEdges('sliced'),
-		...['jaw', 'eyes', 'lids', 'brows', 'nose', 'nose-shape'].flatMap(boxEdges)
+		...['jaw', 'eyes', 'lids', 'brows', 'nose', 'nose-shape', 'mouth', 'ears'].flatMap(boxEdges)
 	];
 	const points: Point[] = [
 		{
@@ -1699,8 +1877,9 @@ function records(): Records {
 			lines: ['far-jaw-line', 'jaw-corners']
 		},
 		...dotPoints(),
-		...featurePoints([...EYE_POINTS, ...BROW_POINTS, WING_POINT]),
-		...NOSE_POINTS
+		...featurePoints([...EYE_POINTS, ...BROW_POINTS, WING_POINT, ...MOUTH_AND_EAR_POINTS]),
+		...NOSE_POINTS,
+		...EAR_CORNERS
 	];
 	const families: Family[] = [
 		{
@@ -1803,6 +1982,15 @@ function records(): Records {
 			ref: 'nose-out',
 			source: 'measured',
 			measure: () => surfaceDistance(fieldOf('nose'), [0, LEVELS.nose + 1e-6, R], [0, 0, 1])
+		},
+		{
+			id: 'mouth-half',
+			value: MOUTH.half,
+			unit: 'R',
+			ref: 'mouth-bar',
+			source: 'measured',
+			measure: () =>
+				(MOUTH.percent / 100) * surfaceDistance(fieldOf('mouth'), [0, MOUTH_LEVEL, 0], [1, 0, 0])
 		}
 	];
 	return { lines, points, families, numbers };
@@ -1940,6 +2128,25 @@ const NOSE_SHAPE_STEPS = [
 	bothSides('wing-curve'),
 	bothSides('nostril')
 ];
+const MOUTH_WIDTH_STEPS = [bothSides('mouth-corner'), 'mouth-chord', bothSides('mouth-bar')];
+const LIP_STEPS = [
+	bothSides('mouth-end'),
+	'lip-heights',
+	'mouth-line',
+	'upper-lip-edge',
+	'lower-lip-edge'
+];
+const LIPS = ['mouth-line', 'upper-lip-edge', 'lower-lip-edge'];
+const EAR_STEPS = [
+	'ear-out',
+	'ear-wide',
+	'ear-carry-back',
+	'ear-carry-out',
+	bothSides('ear-corner'),
+	'ear-back',
+	bothSides('ear'),
+	bothSides('ear-rim')
+];
 const jawShown = {
 	...axesDrawn,
 	...shownAs('normal', [
@@ -1970,6 +2177,9 @@ const ruledShown = {
 const LID_EDGES = [...bothSides('upper-lid'), ...bothSides('lower-lid')];
 const LIDS = [...LID_EDGES, ...LID_EDGES.map((id) => `${id}-front`), ...bothSides('pupil')];
 
+const NOSE_CURVES = ['tip-curve', ...['bridge-curve', 'wing-curve', 'nostril'].flatMap(bothSides)];
+const FACE = [...LIDS, ...bothSides('brow'), ...NOSE_CURVES];
+
 const isEllipseHelper = (id: string) => /-(ends|major|minor)$|^square-line$/.test(id);
 
 const CONSTRUCTION: LessonData = {
@@ -1996,6 +2206,7 @@ const CONSTRUCTION: LessonData = {
 			'far-ear-point'
 		]
 	},
+	// provisional: the user has not reviewed the whole order yet, so expect Steps to move
 	steps: [
 		{
 			slug: 'circle',
@@ -2399,6 +2610,75 @@ const CONSTRUCTION: LessonData = {
 			drawIn: NOSE_SHAPE_STEPS,
 			proportionNote: true,
 			form: 'nose-shape'
+		},
+		{
+			slug: 'mouth-width',
+			title: 'Width of the mouth',
+			caption:
+				'Find the corners of the mouth first. They are your {mouth-corner} marks on the mouth rule, carried forward to the face. Join the two corners with a straight line through the head. It is parallel to the ear-to-ear axis, and the middle plane cuts it into two equal halves. Each half is {mouth-half} on this head; the two bars show it. Turn the head: in the flat view the two halves of this straight line stay equal on paper. The mouth itself will bend round the front of the face, so there the far half looks shorter.',
+			onPaper:
+				'In the flat view, mark both corners and join them with a light straight line. Mark its middle.',
+			show: {
+				...ruledShown,
+				...shownAs('normal', [...FACE, 'mouth-rule', 'mouth-half', 'mouth-corner-forward']),
+				...shownAs('faint', bothSides('pupil')),
+				...shownAs('bold', MOUTH_WIDTH_STEPS.flat())
+			},
+			drawIn: MOUTH_WIDTH_STEPS,
+			proportionNote: true,
+			form: 'nose-shape'
+		},
+		{
+			slug: 'mouth',
+			title: 'Mouth',
+			caption:
+				'Now the heights. The gap from the nose base to the chin has three equal parts. Halve each part, which makes six. The mouth is at the second mark. The upper lip reaches up to the first mark, the lower lip down to the third, halfway to the chin. Draw the line of the mouth first, from corner to corner round the front of the face. Then the upper lip: up to a peak on each side, with a small dip between the peaks. Then the lower lip: one full curve. Real lips are thinner or fuller, so look at the person you draw.',
+			onPaper:
+				'Mark the three heights. Draw the line of the mouth from corner to corner, then the upper lip with its dip, then the lower lip.',
+			show: {
+				...ruledShown,
+				...shownAs('normal', FACE),
+				...shownAs('faint', bothSides('pupil')),
+				...shownAs('bold', LIP_STEPS.flat())
+			},
+			drawIn: LIP_STEPS,
+			proportionNote: true,
+			form: 'mouth'
+		},
+		{
+			slug: 'ears',
+			title: 'Ears',
+			caption:
+				'Each ear is as high as the gap from the brow line to the nose base. Its front edge is on the up-down line of the side slice, its back edge stands out from the head. Work on the side nearer to you. Halve the way from the slice centre to the ear point, S to E or S′ to E′. Halve the way from the slice centre to the back of the slice. From the first mark go back, parallel to the radius to F. From the second go out, parallel to the ear-to-ear axis. They meet at the back corner. Rule a line down from it, parallel to the up-down axis, to the height of the nose base. Draw the ear between the two edges: round at the top, narrow at the lobe, open at the front. Add the rim. Copy it across. Real ears differ.',
+			onPaper:
+				'In the flat view, find the back corner from the two halves and rule the back line down. Draw the ear from the brow line to the nose base, then the rim.',
+			show: {
+				...ruledShown,
+				...shownAs('normal', [...FACE, ...LIPS]),
+				...shownAs('faint', bothSides('pupil')),
+				...shownAs('bold', EAR_STEPS.flat())
+			},
+			drawIn: EAR_STEPS,
+			nearOnly: bothSides('ear-corner'),
+			proportionNote: true,
+			form: 'ears'
+		},
+		{
+			slug: 'outline',
+			title: 'Outline',
+			caption:
+				'Last, draw the outline: the edge where the head turns away from you. Go round the skull, down past the ear, along the jaw to the chin and up the other side of the face. Where the nose, a lip or an ear stands in front of something, draw its edge too. The outline is not a line on the head. Turn the head and it moves, so draw it for the view you have. Press harder here than on the lines of the construction, then rub those out. What is left is a head.',
+			onPaper:
+				'Draw one firm line round the head, then the edges of the nose, lips and ears that stand in front. Rub out the construction lines.',
+			show: {
+				...shownAs('faint', Object.keys(ruledShown)),
+				...shownAs('normal', [...FACE, ...LIPS, ...['ear', 'ear-rim'].flatMap(bothSides)]),
+				...shownAs('faint', bothSides('pupil')),
+				outline: 'bold'
+			},
+			drawIn: ['outline'],
+			proportionNote: true,
+			form: 'ears'
 		}
 	]
 };
@@ -2407,8 +2687,9 @@ export function resolveHead(): ResolvedGuide {
 	const all = records();
 	const lesson = resolveLesson(CONSTRUCTION, all);
 	const last = lesson.steps.at(-1)!;
+	const named = all.points.map(({ id }) => id).filter((id) => id in ruledShown);
 	const free = Object.fromEntries(
-		Object.entries(last.show)
+		Object.entries({ ...last.show, ...shownAs('normal', named) })
 			.filter(
 				([id]) =>
 					!isEllipseHelper(id) &&

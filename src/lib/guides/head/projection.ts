@@ -8,6 +8,7 @@ import {
 	SLICE_OUT,
 	SLICE_RADIUS
 } from '#lib/guides/head/field.ts';
+import type { Mesh } from '#lib/guides/head/mesher.ts';
 import type { LineBase, Vec3 } from '#lib/guides/lesson.ts';
 
 export type Pose = { yaw: number; up: number; roll: number };
@@ -402,12 +403,62 @@ export function extension(
 	return [away(a!) < away(b!) ? a! : b!, at];
 }
 
+const sightOf = (pose: Pose): Vec3 => [
+	turn([1, 0, 0], pose)[2],
+	turn([0, 1, 0], pose)[2],
+	turn([0, 0, 1], pose)[2]
+];
+
+// where the surface turns away from the eye: pairs of points in head space, one pair for each triangle it crosses
+export function contour(
+	{ positions, normals, index }: Mesh,
+	pose: Pose,
+	camera: Camera,
+	size: StageSize
+): Float32Array {
+	const [sx, sy, sz] = sightOf(pose);
+	const flat = camera.kind === 'orthographic';
+	const far = flat ? 1 : eyeDistance(camera.fov, size);
+	const facing = new Float32Array(positions.length / 3);
+	for (let i = 0, n = 0; i < facing.length; i++, n += 3) {
+		const [x, y, z] = [normals[n]!, normals[n + 1]!, normals[n + 2]!];
+		facing[i] = far * (x * sx + y * sy + z * sz);
+		if (!flat) facing[i]! -= x * positions[n]! + y * positions[n + 1]! + z * positions[n + 2]!;
+	}
+	const pairs: number[] = [];
+	const cross = (a: number, b: number) => {
+		const t = facing[a]! / (facing[a]! - facing[b]!);
+		for (let k = 0; k < 3; k++) {
+			const from = positions[3 * a + k]!;
+			pairs.push(from + t * (positions[3 * b + k]! - from));
+		}
+	};
+	for (let i = 0; i < index.length; i += 3) {
+		const [a, b, c] = [index[i]!, index[i + 1]!, index[i + 2]!];
+		const [fa, fb, fc] = [facing[a]! < 0, facing[b]! < 0, facing[c]! < 0];
+		if (fa !== fb) cross(a, b);
+		if (fb !== fc) cross(b, c);
+		if (fc !== fa) cross(c, a);
+	}
+	return new Float32Array(pairs);
+}
+
+// the point under this place on the screen, on the plane through the middle of the ball that faces the learner
+export function underPointer([x, y]: ScreenPoint, ...[pose, camera, size, zoom]: Seen): Vec3 {
+	const scale =
+		camera.kind === 'orthographic'
+			? flatScale(size, zoom)
+			: focal(camera.fov, size, zoom) / eyeDistance(camera.fov, size);
+	const [dx, dy] = [(x - size.width / 2) / scale, (size.height / 2 - y) / scale];
+	const along = (axis: Vec3) => {
+		const [right, up] = turn(axis, pose);
+		return dx * right + dy * up;
+	};
+	return [along([1, 0, 0]), along([0, 1, 0]), along([0, 0, 1])];
+}
+
 export function towardEye(point: Vec3, pose: Pose, camera: Camera, size: StageSize): Vec3 {
-	const sight: Vec3 = [
-		turn([1, 0, 0], pose)[2],
-		turn([0, 1, 0], pose)[2],
-		turn([0, 0, 1], pose)[2]
-	];
+	const sight = sightOf(pose);
 	if (camera.kind === 'orthographic') return sight;
 	const distance = eyeDistance(camera.fov, size);
 	const to = sight.map((s, i) => s * distance - point[i]!);

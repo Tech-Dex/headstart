@@ -37,6 +37,7 @@ import { grow } from './grow.ts';
 import type { Mesh as Built } from './mesher.ts';
 import {
 	carryBars,
+	contour,
 	ELLIPSE_AXES,
 	END_DOTS,
 	ellipseAxes,
@@ -219,6 +220,7 @@ export function createStage(
 		nearOnly?: boolean;
 	}[] = [];
 	let places: Place[] = [];
+	let outline: { made: LineSegments2; revealed: number } | undefined;
 	const sided: { object: Object3D; at: Vec3 }[] = [];
 	const tags: HTMLElement[] = [];
 	const weighs: { id: string; weigh: (weight: Weight) => void }[] = [];
@@ -378,6 +380,7 @@ export function createStage(
 		for (const { el } of marks.splice(0)) el.remove();
 		for (const tag of tags.splice(0)) tag.remove();
 		places = [];
+		outline = undefined;
 		sided.length = 0;
 	}
 
@@ -518,6 +521,47 @@ export function createStage(
 			});
 			set(bars, [...strokes, ...wings]);
 		});
+	}
+
+	function addOutline({ id, colour }: Line, show: Show) {
+		const material = new LineMaterial({ color: token(colour), transparent: true });
+		const made = new LineSegments2(new LineSegmentsGeometry(), material);
+		made.renderOrder = RENDER_ORDER.visible;
+		lines.add(made);
+		const own = { made, revealed: 1 };
+		outline = own;
+		let strength = 1;
+		const paint = () => (material.opacity = strength * own.revealed);
+		addReveal(id, (t) => {
+			own.revealed = t;
+			paint();
+		});
+		addWeigh(id, (weight) => {
+			material.linewidth = WIDTH[weight === 'lit' ? 'bold' : weight === 'dim' ? 'faint' : show];
+			strength = weight === 'dim' ? DIM : OPACITY[show];
+			paint();
+		});
+	}
+
+	function placeOutline(...[pose, camera, size]: Seen) {
+		if (!outline) return;
+		const { position, normal } = form.geometry.attributes;
+		const { made, revealed } = outline;
+		made.visible = shown === wanted && !!position && revealed > 0;
+		if (!made.visible) return;
+		made.geometry.dispose();
+		made.geometry = new LineSegmentsGeometry().setPositions(
+			contour(
+				{
+					positions: position!.array as Float32Array,
+					normals: normal!.array as Float32Array,
+					index: form.geometry.index!.array as Uint32Array
+				},
+				pose,
+				camera,
+				size
+			)
+		);
 	}
 
 	function addPaper(line: Line, show: Show) {
@@ -777,6 +821,10 @@ export function createStage(
 		clearLines();
 		for (const line of view.lines) {
 			const show = view.show[line.id]!;
+			if (line.id === 'outline') {
+				addOutline(line, show);
+				continue;
+			}
 			if (line.kind === 'paper') {
 				addPaper(line, show);
 				continue;
@@ -973,10 +1021,11 @@ export function createStage(
 		beside.rotation.y = -rad(pose.yaw);
 		for (const { object, at } of sided) object.visible = onNearSide(at, pose);
 		head.updateMatrixWorld();
+		const seen: Seen = [pose, camera, size, zoom];
+		placeOutline(...seen);
 		const eye = makeCamera(camera, zoom);
 		renderer.clear();
 		renderer.render(scene, eye);
-		const seen: Seen = [pose, camera, size, zoom];
 		const sheet = paperLines(...seen);
 		for (const place of places) place(sheet, seen);
 		renderer.render(paper, flat);

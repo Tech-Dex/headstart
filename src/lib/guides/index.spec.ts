@@ -78,7 +78,9 @@ describe('readyGuides', () => {
 			'Proko',
 			'Tuts+',
 			'RapidFireArt',
-			'Wacom'
+			'Wacom',
+			'Wacom',
+			'Proko'
 		]);
 	});
 

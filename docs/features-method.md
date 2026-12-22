@@ -1,6 +1,6 @@
-# Eyes, brows and nose with a ruler
+# Eyes, brows, nose, mouth and ears with a ruler
 
-Used by the head Lesson, Step 14 (`corner-line`), 15 (`eyeballs`), 16 (`eye-heights`), 17 (`eye-hollows`), 18 (`eyelids`), 19 (`lid-thickness`), 20 (`brows`), 21 (`nose`) and 22 (`nose-shape`), after the [jaw and face rules](jaw-method.md). Each Step teaches one thing, shows only the marks it needs, and marks points before it joins them.
+Used by the head Lesson, Step 14 (`corner-line`), 15 (`eyeballs`), 16 (`eye-heights`), 17 (`eye-hollows`), 18 (`eyelids`), 19 (`lid-thickness`), 20 (`brows`), 21 (`nose`), 22 (`nose-shape`), 23 (`mouth-width`), 24 (`mouth`), 25 (`ears`) and 26 (`outline`), after the [jaw and face rules](jaw-method.md). Each Step teaches one thing, shows only the marks it needs, and marks points before it joins them.
 
 ## Corner line and eyeballs
 
@@ -61,13 +61,36 @@ The wedge gives size and place; this Step makes it look like a nose.
 
 The order (wedge, tip, wings, nostrils, choose the lines to keep) follows Proko, [How to Draw a Nose](https://www.proko.com/course-lesson/how-to-draw-a-nose-anatomy-and-structure/notes), and the Tuts+ page below. Neither gives sizes: the balls, the nostrils and the curves are this Guide's choice, and the caption says that real noses differ.
 
+## Mouth
+
+1. Width: the 45% marks of the mouth rule, carried forward to the face, are the corners. The straight line between them is parallel to the ear-to-ear axis and the middle plane halves it. Each half is 0.28 R; the bars and the caption take this number from the head.
+2. Heights: halve the three parts between the nose base and the chin, which makes six. The upper lip reaches the first mark, the mouth is at the second, the lower lip reaches the third, halfway to the chin.
+3. The line of the mouth first, then the upper lip with two peaks and a dip, then the lower lip.
+
+The line of the mouth bends round the face, so in a turned view its far half looks shorter. The straight line through the corners keeps equal halves in the flat view.
+
+## Ears
+
+1. Height: from the brow line, which is as high as S and E, to the nose base. The front edge is on the up-down line through S.
+2. Back corner: from the middle between S and E go back, parallel to the radius to F. From the middle between S and the back end of the slice go out, parallel to the ear-to-ear axis. They meet at the corner, so no length is carried.
+3. From the corner straight down is the back line. The ear touches it at its widest place. The top is round, the lobe half as wide.
+
+The ear leans back because the lobe sits further forward than the top. Its top and bottom edges on the plate belong to no family and are not drawn.
+
+## Outline
+
+The outline is where the surface turns away from the eye, so it is a Paper line that depends on the view. `contour` in `projection.ts` finds it on the mesh for the current pose and lens. It includes the edges of the nose, lips and ears in front of the head; the Stage hides the parts behind the form. Picking finds only the outer edge.
+
 ## Where the numbers come from
 
 - Loomis, [Drawing the Head and Hands](https://archive.org/details/andrew-loomis-drawing-the-head-hands): the lids are "covers over the two balls"; the bridge of the nose "must lie on the middle line at the top and extend out from the middle line at the bottom".
 - Tuts+, [Basics of the Face](https://design.tutsplus.com/tutorials/human-anatomy-fundamentals-basics-of-the-face--cms-20417): one eye between the eyes, the hollow at the root of the nose level with the eyes. RapidFireArt, [Eyes](https://rapidfireart.com/2017/09/08/): three equal spaces, the eyes in the outer two.
 - Wacom, [How to draw a nose](https://wacom.com/en-kr/discover/draw/how-to-draw-a-nose): a pyramid with the wings at its lower corners, as wide as the gap between the eyes.
 - Westmore's brow rule, as cited in [Facial Plast Surg 2013; 29(01)](https://thieme-connect.de/products/ejournals/html/10.1055/s-0033-1333841): the start above the inner corner and the wing, the peak above the outer edge of the iris, the tail on the line from the wing past the outer corner. Read through a search summary only.
-- This Guide's choice, because no source gives a number: the depth and the size of the eyeball, the edge and the depth of the hollow, the lid heights and thickness, the height of the brow ends, the exact place of the peak and how far the nose sticks out.
+- Wacom, [How to draw a mouth](https://wacom.com/en-br/discover/draw/how-to-draw-a-mouth): the mouth "lies on the first subdividing line between nose and chin", is at most as wide as the distance between the pupils, and its line is drawn first. Tuts+ (above): the peaks of the upper lip; "nearly always thinner than the lower".
+- Proko, [How to Draw Ears](https://www.proko.com/course-lesson/how-to-draw-ears-anatomy-and-structure/notes): from the brow to the bottom of the nose, starting "about center of the cranium"; it leans back at the top and stands out at the back, not at the front.
+- This Guide's choice, because no source gives a number: the place of the mouth corners, the lip heights, and the width, the shape and the stand-out of the ear. The upper lip is as high as the lower one at its peaks and lower only at the dip.
+- Also this Guide's choice: the depth and the size of the eyeball, the edge and the depth of the hollow, the lid heights and thickness, the height of the brow ends, the exact place of the peak and how far the nose sticks out.
 
 ## Face chords set to Straight
 
@@ -75,7 +98,7 @@ The rules and their percentage dots then move to straight lines inside the head.
 
 ## The form
 
-`eyesField`, `lidsField`, `browsField`, `noseField` and `noseShapeField` in `field.ts` each add one feature to the form before; `noseShapeField` replaces the wedge. The mesher rounds sharp edges by up to one cell (0.03 R), so the rim of each hollow looks a little rough close up.
+`eyesField`, `lidsField`, `browsField`, `noseField`, `noseShapeField`, `mouthField` and `earsField` in `field.ts` each add one feature to the form before; `noseShapeField` replaces the wedge. The mesher rounds sharp edges by up to one cell (0.03 R), so the rim of each hollow looks a little rough close up.
 
 ## Where it holds
 

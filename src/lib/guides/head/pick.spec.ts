@@ -37,6 +37,22 @@ const seen = (lines: Line[]) =>
 		numbers: []
 	});
 
+it.each([
+	['flat', flat],
+	['strong', strong]
+])('finds the outline of the ball at its edge only, %s', (_, camera) => {
+	const { lines, families } = resolveHead().records;
+	const sheet = view({ outline: 'bold' }, 'ball', { lines, points: [], families, numbers: [] });
+	const { centre, radius } = paperLines(pose, camera, size, 1).circle;
+	for (const [out, found] of [
+		[radius - 4, 'outline'],
+		[radius + 4, 'outline'],
+		[radius - 14, undefined],
+		[radius + 14, undefined]
+	] as const)
+		expect(pick([centre[0] + out, centre[1]], sheet, pose, camera, size, 1)).toBe(found);
+});
+
 describe.each([
 	['flat', flat],
 	['strong', strong]
