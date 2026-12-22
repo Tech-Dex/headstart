@@ -94,22 +94,32 @@ describe('learnerView', () => {
 	};
 
 	it('is the Step as written when the learner overrides nothing', () => {
-		expect(learnerView(step, records, {}, 'wrap')).toEqual(step);
+		expect(learnerView(step, records, { layers: {}, chords: 'wrap', box: false })).toEqual(step);
 	});
 
 	it('adds a line the learner shows and drops a line the learner hides', () => {
-		const seen = learnerView(step, records, { jaw: true, brow: false }, 'wrap');
+		const seen = learnerView(step, records, {
+			layers: { jaw: true, brow: false },
+			chords: 'wrap',
+			box: false
+		});
 		expect(seen.show).toEqual({ chord: 'bold', m: 'bold', jaw: 'normal' });
 		expect(seen.lines.map((line) => line.id)).toEqual(['chord', 'jaw']);
 		expect(seen.drawIn).toEqual(['chord', 'm']);
 	});
 
 	it('keeps the weight the Step gives a line the learner also shows', () => {
-		expect(learnerView(step, records, { chord: true }, 'wrap').show.chord).toBe('bold');
+		expect(
+			learnerView(step, records, { layers: { chord: true }, chords: 'wrap', box: false }).show.chord
+		).toBe('bold');
 	});
 
 	it('hides the middle point with its line and leaves both out of the draw-in', () => {
-		const seen = learnerView(step, records, { chord: false }, 'wrap');
+		const seen = learnerView(step, records, {
+			layers: { chord: false },
+			chords: 'wrap',
+			box: false
+		});
 		expect(seen.show).toEqual({ brow: 'normal' });
 		expect(seen.points).toEqual([]);
 		expect(seen.drawIn).toEqual([]);
@@ -124,14 +134,24 @@ describe('learnerView', () => {
 			families: [family]
 		};
 		const early = view({ brow: 'normal' }, 'ball', boxed);
-		expect(learnerView(early, boxed, { jaw: true }, 'wrap', true).show).not.toHaveProperty('edge');
+		expect(
+			learnerView(early, boxed, { layers: { jaw: true }, chords: 'wrap', box: true }).show
+		).not.toHaveProperty('edge');
 		const late = view({ jaw: 'normal' }, 'ball', boxed);
-		expect(learnerView(late, boxed, {}, 'wrap', false).show).toEqual({ jaw: 'normal' });
-		expect(learnerView(late, boxed, { jaw: false }, 'wrap', true).show).toEqual({ edge: 'normal' });
+		expect(learnerView(late, boxed, { layers: {}, chords: 'wrap', box: false }).show).toEqual({
+			jaw: 'normal'
+		});
+		expect(
+			learnerView(late, boxed, { layers: { jaw: false }, chords: 'wrap', box: true }).show
+		).toEqual({ edge: 'normal' });
 	});
 
 	it('never changes the Step itself', () => {
-		learnerView(step, records, { chord: false, jaw: true }, 'straight');
+		learnerView(step, records, {
+			layers: { chord: false, jaw: true },
+			chords: 'straight',
+			box: false
+		});
 		expect(step.show).toEqual({ brow: 'normal', chord: 'bold', m: 'bold' });
 	});
 });

@@ -63,7 +63,6 @@
 		}
 	]);
 	const canBox = $derived(boxReady(base, records));
-	const layerLines = $derived(records.lines.filter((line) => !line.box));
 	const hasFaceChords = $derived(view.lines.some((line) => line.wrap));
 </script>
 
@@ -134,7 +133,7 @@
 								onreset={() => settings.resetLayers()}
 							>
 								<LayerList
-									lines={layerLines}
+									lines={records.lines}
 									step={inLesson ? base.show : undefined}
 									show={view.show}
 									ontoggle={(id: string, shown: boolean) =>
@@ -311,6 +310,14 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
+	}
+
+	.check:not(:has(:disabled)) {
+		cursor: pointer;
+	}
+
+	.check:not(:has(:disabled)):hover {
+		background: var(--sunk);
 	}
 
 	.check input {

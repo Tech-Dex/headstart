@@ -15,8 +15,9 @@
 		forced?: 'hover' | 'focus';
 	} = $props();
 
-	const inStep = $derived(step ? lines.filter((line) => line.id in step) : []);
-	const others = $derived(step ? lines.filter((line) => !(line.id in step)) : lines);
+	const layers = $derived(lines.filter((line) => !line.box));
+	const inStep = $derived(step ? layers.filter((line) => line.id in step) : []);
+	const others = $derived(step ? layers.filter((line) => !(line.id in step)) : layers);
 </script>
 
 {#snippet rows(list: readonly Line[])}

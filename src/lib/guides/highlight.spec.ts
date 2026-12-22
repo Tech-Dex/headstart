@@ -25,7 +25,11 @@ describe('highlight of a line', () => {
 	});
 
 	it('lights a box edge with its whole family', () => {
-		const seen = learnerView(step('centre-line'), records, {}, 'wrap', true);
+		const seen = learnerView(step('centre-line'), records, {
+			layers: {},
+			chords: 'wrap',
+			box: true
+		});
 		const edge = highlightOf(seen, 'box-front-top')!;
 		expect(edge).toMatchObject({
 			kind: 'straight',
@@ -49,7 +53,11 @@ describe('highlight of a line', () => {
 	});
 
 	it('lights the Reference line also when the learner has hidden it', () => {
-		const seen = learnerView(free, records, { 'up-down-axis': false }, 'wrap');
+		const seen = learnerView(free, records, {
+			layers: { 'up-down-axis': false },
+			chords: 'wrap',
+			box: false
+		});
 		expect(seen.lines.map(({ id }) => id)).not.toContain('up-down-axis');
 		const tangent = highlightOf(seen, 'up-down-tangent')!;
 		expect([...tangent.lit].sort()).toEqual(['up-down-axis', 'up-down-tangent']);

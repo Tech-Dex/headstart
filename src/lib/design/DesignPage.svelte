@@ -96,6 +96,7 @@
 			from: withFaceChord
 		},
 		{ label: 'Layers, box on', settings: boxed, tab: 'layers', loading: true },
+		{ label: 'Layers, box on, before Step 7', settings: boxed, tab: 'layers' },
 		{ label: 'Pose, with a line lit', settings: asFound, tab: 'pose', lit: 'radius-to-f' },
 		{ label: 'Tabs hover', settings: asFound, tab: 'pose', forced: 'hover' },
 		{ label: 'Tabs focus', settings: asFound, tab: 'pose', forced: 'focus' },
@@ -104,7 +105,7 @@
 
 	let highlighted = $state<string>();
 	const cardOf = (view: typeof free, id: string) => highlightOf(view, id)!;
-	const withBox = learnerView(free, records, {}, 'wrap', true);
+	const withBox = learnerView(free, records, boxed);
 	const cards = [
 		{ label: 'A line and its family', highlight: cardOf(steps[5]!, 'chord') },
 		{ label: 'The Reference line', highlight: cardOf(steps[5]!, 'radius-to-f') },
@@ -302,7 +303,7 @@
 					<ControlPanel
 						records={from}
 						{base}
-						view={learnerView(base, from, settings.layers, settings.chords, settings.box)}
+						view={learnerView(base, from, settings)}
 						inLesson={!loading}
 						highlight={highlightOf(base, lit)}
 						{forced}
@@ -339,7 +340,7 @@
 	<div class="states narrow">
 		{#each [{ label: 'In a Lesson', step: step.show, show: step.show }, { label: 'Free view', show: free.show }, { label: 'Row hover', step: step.show, show: step.show, forced: 'hover' }, { label: 'Row focus', step: step.show, show: step.show, forced: 'focus' }] as const as { label, ...rest } (label)}
 			<p class="small muted">{label}</p>
-			<LayerList lines={records.lines.filter((line) => !line.box)} ontoggle={() => {}} {...rest} />
+			<LayerList lines={records.lines} ontoggle={() => {}} {...rest} />
 		{/each}
 	</div>
 {/snippet}

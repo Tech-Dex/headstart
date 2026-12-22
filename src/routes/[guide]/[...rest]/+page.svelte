@@ -26,9 +26,7 @@
 	let [width, height] = $state([1, 1]);
 
 	const base = $derived(data.step ?? data.free);
-	const view = $derived(
-		learnerView(base, data.records, settings.layers, settings.chords, settings.box)
-	);
+	const view = $derived(learnerView(base, data.records, settings));
 
 	const highlight = $derived(highlightOf(view, highlighted));
 

@@ -648,7 +648,8 @@ test('the box waits for Step 7; its edges light their family', async ({ page }) 
 	const card = controls.getByRole('region', { name: 'Highlighted line' });
 	await stage.scrollIntoViewIfNeeded();
 	const [x, y] = await onStage(page, [0.5, 1, 1]);
-	await page.mouse.move(x, y);
+	await page.mouse.click(x, y);
+	await page.mouse.move(1, 1);
 	await expect(card.getByRole('heading')).toHaveText('Front top box edge');
 	await expect(card).toContainText('0° to Ear-to-ear axis');
 	await expect(stage).toContainText('Left-right lines: parallel on screen');

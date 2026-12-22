@@ -156,20 +156,24 @@ export function view(show: ShowMap, form: string, records: Records): View {
 	};
 }
 
+export interface LearnerLines {
+	readonly layers: Layers;
+	readonly chords: ChordDisplay;
+	readonly box: boolean;
+}
+
 export const boxReady = ({ show }: Pick<View, 'show'>, { families }: Records) =>
 	families.every(({ reference }) => reference in show);
 
 export function learnerView(
 	base: View,
 	records: Records,
-	layers: Layers,
-	chords: ChordDisplay,
-	box = false
+	{ layers, chords, box }: LearnerLines
 ): View {
 	const show: Record<string, Show> = { ...base.show };
 	const withBox = box && boxReady(base, records);
-	for (const { id, box: edge } of records.lines) {
-		if (edge) {
+	for (const { id, box: isBoxEdge } of records.lines) {
+		if (isBoxEdge) {
 			if (withBox) show[id] = 'normal';
 		} else if (layers[id] === false) delete show[id];
 		else if (layers[id]) show[id] ??= 'normal';
