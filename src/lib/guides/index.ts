@@ -105,6 +105,11 @@ export const GUIDES: readonly Guide[] = [
 				url: 'https://proko.com/course-lesson/how-to-draw-the-head-from-any-angle'
 			},
 			{
+				author: 'Fine Art Tutorials',
+				title: 'Loomis Method',
+				url: 'https://finearttutorials.com/guide/loomis-method/'
+			},
+			{
 				author: 'Proko',
 				title: 'How to Draw a Nose: Anatomy and Structure',
 				url: 'https://www.proko.com/course-lesson/how-to-draw-a-nose-anatomy-and-structure/notes'

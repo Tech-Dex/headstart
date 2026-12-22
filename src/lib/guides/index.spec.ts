@@ -76,6 +76,7 @@ describe('readyGuides', () => {
 		expect(readyGuides()[0]?.sources.map((source) => source.author)).toEqual([
 			'Andrew Loomis',
 			'Proko',
+			'Fine Art Tutorials',
 			'Proko',
 			'Proko',
 			'Proko',

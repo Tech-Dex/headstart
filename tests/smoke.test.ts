@@ -197,7 +197,7 @@ test('the header of the only ready Guide has no Jump or prev/next', async ({ pag
 test('the head Free view lists its sources, Loomis first, then Proko', async ({ page }) => {
 	await page.goto('/head/');
 	const sources = page.getByRole('list', { name: 'Sources' }).getByRole('listitem');
-	await expect(sources).toHaveCount(9);
+	await expect(sources).toHaveCount(10);
 	await expect(sources.nth(0)).toHaveText('Andrew Loomis, Drawing the Head and Hands');
 	await expect(sources.nth(1)).toHaveText('Proko, How to Draw the Head from Any Angle');
 	await expect(sources.nth(0).getByRole('link')).toHaveAttribute(
