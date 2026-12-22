@@ -118,11 +118,21 @@
 			{/key}
 		{:else}
 			<section class="free" aria-label="Free view">
-				<h2 class="heading">Free view</h2>
-				<p class="body">
-					Drag the head to turn it. Click a line to light it and see why it is there; switch on
-					Hover in the controls to do it by pointing. Start lesson to build the head step by step.
-				</p>
+				<div>
+					<h2 class="heading">Free view</h2>
+					<p class="body">
+						Drag the head to turn it. Click a line to light it and see why it is there; switch on
+						Hover in the controls to do it by pointing. Start lesson to build the head step by step.
+					</p>
+				</div>
+				<div>
+					<h2 class="heading" id="sources">Sources</h2>
+					<ul class="ui" aria-labelledby="sources">
+						{#each data.guide.sources as { author, title, url } (url)}
+							<li>{author}, <a href={url} rel="external"><cite>{title}</cite></a></li>
+						{/each}
+					</ul>
+				</div>
 			</section>
 		{/if}
 	</div>
@@ -149,8 +159,26 @@
 
 	.free {
 		display: grid;
-		gap: var(--space-2);
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-5);
 		padding: var(--space-4);
+	}
+
+	.free > div {
+		display: grid;
+		align-content: start;
+		gap: var(--space-2);
+	}
+
+	ul {
+		display: grid;
+		gap: var(--space-1);
+		padding: 0;
+		list-style: none;
+	}
+
+	cite {
+		font-style: normal;
 	}
 
 	.walk {
@@ -201,6 +229,10 @@
 			grid-row: auto;
 			border-right: 0;
 			border-top: 1px solid var(--rule);
+		}
+
+		.free {
+			grid-template-columns: 1fr;
 		}
 
 		.stage {

@@ -24,7 +24,7 @@
 	import { highlightOf } from '#lib/guides/highlight.ts';
 	import { learnerView } from '#lib/guides/lesson.ts';
 	import { HeadSettings, setHeadSettings, VIEW_RANGES } from '#lib/state/head.svelte.ts';
-	import { GUIDES } from '#lib/guides/index.ts';
+	import { GUIDES, readyGuides } from '#lib/guides/index.ts';
 	import css from '#lib/styles/tokens.css?raw';
 	import { groupTokens } from './tokens.ts';
 
@@ -114,7 +114,7 @@
 		{ label: 'A line and its family', highlight: cardOf(steps[5]!, 'chord') },
 		{ label: 'The Reference line', highlight: cardOf(steps[5]!, 'radius-to-f') },
 		{ label: 'Nothing parallel drawn', highlight: cardOf(steps[3]!, 'radius-to-f') },
-		{ label: 'A box edge', highlight: cardOf(withBox, 'box-front-top') },
+		{ label: 'A box edge', highlight: cardOf(withBox, `${free.form}-box-front-top`) },
 		{ label: 'A curve', highlight: cardOf(free, 'brow-line') },
 		{ label: 'A Paper line', highlight: cardOf(free, 'circle') },
 		{ label: 'A point', highlight: cardOf(free, 'ear-point') },
@@ -122,7 +122,12 @@
 	];
 
 	const soonGuide = GUIDES.find((guide) => guide.status === 'soon')!;
-	const readyGuide = GUIDES.find((guide) => guide.id === 'head')!;
+	const readyGuide = readyGuides().find((guide) => guide.id === 'head')!;
+	const threeReady = GUIDES.map((guide) =>
+		guide.id === 'hair' || guide.id === 'eyes'
+			? { ...readyGuide, id: guide.id, title: guide.title }
+			: guide
+	);
 	const cardStates = [
 		{ label: 'Soon', guide: soonGuide },
 		{ label: 'Ready', guide: readyGuide },
@@ -373,10 +378,19 @@
 		<Header route="/" />
 		<p class="small muted">On Learn</p>
 		<Header route="/learn" />
+		<p class="small muted">In the Free view, no ready neighbour</p>
+		<Header route="/[guide]/[...rest]" guide={readyGuide} />
+		<p class="small muted">In a Lesson, with ready neighbours</p>
+		<Header
+			route="/[guide]/[...rest]"
+			guide={readyGuide}
+			lesson={lessons[0]!.title}
+			guides={threeReady}
+		/>
 		<p class="small muted">Links hover</p>
-		<Header route="/" forced="hover" />
+		<Header route="/[guide]/[...rest]" guide={readyGuide} guides={threeReady} forced="hover" />
 		<p class="small muted">Links focus</p>
-		<Header route="/" forced="focus" />
+		<Header route="/[guide]/[...rest]" guide={readyGuide} guides={threeReady} forced="focus" />
 	</div>
 {/snippet}
 
@@ -504,11 +518,12 @@
 		<h2 class="title">Navigation</h2>
 		<h3 class="heading">Header</h3>
 		<p class="body muted">
-			Wordmark, page name, Guides, Learn, Resources, theme toggle far right. The link to the current
-			page is underlined. No Jump, no prev/next on Home and Learn.
+			Wordmark, breadcrumb, Guides, Learn, Resources, theme toggle far right. The breadcrumb is the
+			page name, or the group chip, the Guide and the Lesson. Prev and next show only for a ready
+			neighbour in Learn path order. The link to the current page is underlined. No Jump.
 			<span class="readout">
-				ground rule ink sunk size-header size-control space-3 space-4 radius-sm type-wordmark
-				type-ui-strong
+				ground rule ink ink-muted sunk tint-* size-header size-control space-2 space-3 space-4
+				space-5 radius-sm radius-pill type-wordmark type-ui-strong type-ui type-label
 			</span>
 		</p>
 		{@render themes(headerStates)}

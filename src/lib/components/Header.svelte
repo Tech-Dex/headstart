@@ -1,25 +1,68 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { groupOf, GUIDES, neighbours, type Guide } from '#lib/guides/index.ts';
 	import { getTheme } from '#lib/state/theme.svelte.ts';
 	import Button from './Button.svelte';
+	import GroupHeading from './GroupHeading.svelte';
 	import GuideMenu from './GuideMenu.svelte';
 
-	let { route, forced }: { route?: string; forced?: 'hover' | 'focus' } = $props();
+	let {
+		route,
+		guide = page.data.guide,
+		lesson = page.data.lesson,
+		guides = GUIDES,
+		forced
+	}: {
+		route?: string;
+		guide?: Guide;
+		lesson?: string;
+		guides?: readonly Guide[];
+		forced?: 'hover' | 'focus';
+	} = $props();
 
 	const pageNames: Record<string, string> = { '/': 'Home', '/learn': 'Learn' };
 	const theme = getTheme();
 
 	const current = $derived(route ?? page.route.id ?? '');
 	const name = $derived(pageNames[current]);
+	const { previous, next } = $derived(neighbours(guide?.id ?? '', guides));
 </script>
+
+{#snippet neighbour(to: Guide, label: string, text: string)}
+	<a
+		class={['link', forced && `is-${forced}`]}
+		href="{resolve('/[guide]/[...rest]', { guide: to.id, rest: '' })}/"
+		aria-label="{label}: {to.title}"
+	>
+		{text}
+	</a>
+{/snippet}
 
 <header>
 	<a class="wordmark" href={resolve('/')}>headstart</a>
 	{#if name}
 		<nav class="crumb" aria-label="Breadcrumb"><b>{name}</b></nav>
+	{:else if guide}
+		<nav class="crumb" aria-label="Breadcrumb">
+			<GroupHeading group={groupOf(guide)} tag="span" />
+			<span class="slash" aria-hidden="true">/</span>
+			{#if lesson}
+				<a href="{resolve('/[guide]/[...rest]', { guide: guide.id, rest: '' })}/">{guide.title}</a>
+				<span class="slash" aria-hidden="true">/</span>
+				<span class="ui">{lesson}</span>
+			{:else}
+				<b>{guide.title}</b>
+			{/if}
+		</nav>
 	{/if}
 	<span class="spacer"></span>
+	{#if previous || next}
+		<nav class="neighbours" aria-label="Previous and next Guide">
+			{#if previous}{@render neighbour(previous, 'Previous Guide', '◀ prev')}{/if}
+			{#if next}{@render neighbour(next, 'Next Guide', 'next ▶')}{/if}
+		</nav>
+	{/if}
 	<GuideMenu />
 	<a
 		class={['link', forced && `is-${forced}`]}
@@ -65,8 +108,21 @@
 	}
 
 	.crumb {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
 		font: var(--type-ui-strong);
-		min-width: 0;
+		white-space: nowrap;
+	}
+
+	.slash {
+		color: var(--ink-muted);
+	}
+
+	.neighbours {
+		display: flex;
+		gap: var(--space-2);
+		white-space: nowrap;
 	}
 
 	.link {
@@ -99,5 +155,20 @@
 		stroke: currentColor;
 		stroke-width: 1.6;
 		stroke-linecap: round;
+	}
+
+	/* shortcut: the header wraps until the mobile layout is decided; replace it then. */
+	@media (width < 720px) {
+		header {
+			flex-wrap: wrap;
+			gap: 0 var(--space-2);
+			height: auto;
+			min-height: var(--size-header);
+			padding-block: var(--space-2);
+		}
+
+		.spacer {
+			flex-basis: 100%;
+		}
 	}
 </style>

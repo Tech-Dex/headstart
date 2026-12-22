@@ -171,6 +171,46 @@ test('the header links to Learn and Resources and has no Jump or prev/next', asy
 	await expect(header.getByText(/Jump|◀|▶/)).toHaveCount(0);
 });
 
+test('the breadcrumb on the head shows its group, the Guide and the Lesson', async ({ page }) => {
+	await page.goto('/head/');
+	const crumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+	await expect(crumb).toHaveText(/^\s*Face\s*\/\s*Head\s*$/);
+	await expect(crumb.getByRole('link')).toHaveCount(0);
+
+	await page.goto(`/head/construction/${STEPS[4]}/`, { waitUntil: 'networkidle' });
+	await expect(crumb).toHaveText(/^\s*Face\s*\/\s*Head\s*\/\s*Construction\s*$/);
+	await crumb.getByRole('link', { name: 'Head' }).click();
+	await expect(page).toHaveURL('/head/');
+	await expect(crumb).toHaveText(/^\s*Face\s*\/\s*Head\s*$/);
+});
+
+test('the header of the only ready Guide has no Jump or prev/next', async ({ page }) => {
+	await page.goto('/head/');
+	await expect(page.getByRole('banner').getByText(/Jump|◀|▶/)).toHaveCount(0);
+});
+
+for (const path of ['/head/', `/head/construction/${STEPS[4]}/`]) {
+	test(`the header of ${path} fits the page`, async ({ page }) => {
+		await page.goto(path);
+		const overflow = await page
+			.getByRole('banner')
+			.evaluate((header) => header.scrollWidth - header.clientWidth);
+		expect(overflow).toBe(0);
+	});
+}
+
+test('the head Free view lists its sources, Loomis first, then Proko', async ({ page }) => {
+	await page.goto('/head/');
+	const sources = page.getByRole('list', { name: 'Sources' }).getByRole('listitem');
+	await expect(sources).toHaveCount(8);
+	await expect(sources.nth(0)).toHaveText('Andrew Loomis, Drawing the Head and Hands');
+	await expect(sources.nth(1)).toHaveText('Proko, How to Draw the Head from Any Angle');
+	await expect(sources.nth(0).getByRole('link')).toHaveAttribute(
+		'href',
+		'https://archive.org/details/andrew-loomis-drawing-the-head-hands'
+	);
+});
+
 test('Guides opens a menu of every Guide by group; only Head is a link', async ({ page }) => {
 	await page.goto('/', { waitUntil: 'networkidle' });
 	await page.getByRole('button', { name: 'Guides' }).click();

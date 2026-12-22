@@ -1,13 +1,15 @@
 <script lang="ts">
 	import type { Group } from '#lib/guides/index.ts';
 
-	let { group }: { group: Group } = $props();
+	let { group, tag = 'h2' }: { group: Group; tag?: 'h2' | 'span' } = $props();
 </script>
 
-<h2 class="label" style:background="var({group.pastel})">{group.title}</h2>
+<svelte:element this={tag} class="label" style:background="var({group.pastel})">
+	{group.title}
+</svelte:element>
 
 <style>
-	h2 {
+	.label {
 		display: inline-flex;
 		align-items: center;
 		height: var(--space-5);

@@ -105,6 +105,16 @@ export const GUIDES: readonly Guide[] = [
 				url: 'https://proko.com/course-lesson/how-to-draw-the-head-from-any-angle'
 			},
 			{
+				author: 'Proko',
+				title: 'How to Draw Lips: Anatomy and Structure',
+				url: 'https://www.proko.com/course-lesson/how-to-draw-lips-anatomy-and-structure/notes'
+			},
+			{
+				author: 'Proko',
+				title: 'How to Draw Ears: Anatomy and Structure',
+				url: 'https://www.proko.com/course-lesson/how-to-draw-ears-anatomy-and-structure/notes'
+			},
+			{
 				author: 'Tuts+',
 				title: 'Human Anatomy Fundamentals: Basics of the Face',
 				url: 'https://design.tutsplus.com/tutorials/human-anatomy-fundamentals-basics-of-the-face--cms-20417'
@@ -123,16 +133,6 @@ export const GUIDES: readonly Guide[] = [
 				author: 'Wacom',
 				title: 'How to draw a mouth step by step',
 				url: 'https://wacom.com/en-br/discover/draw/how-to-draw-a-mouth'
-			},
-			{
-				author: 'Proko',
-				title: 'How to Draw Lips: Anatomy and Structure',
-				url: 'https://www.proko.com/course-lesson/how-to-draw-lips-anatomy-and-structure/notes'
-			},
-			{
-				author: 'Proko',
-				title: 'How to Draw Ears: Anatomy and Structure',
-				url: 'https://www.proko.com/course-lesson/how-to-draw-ears-anatomy-and-structure/notes'
 			}
 		],
 		model: async () => (await import('#lib/guides/head/model.ts')).HEAD_MODEL
