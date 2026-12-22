@@ -388,9 +388,21 @@
 			guides={threeReady}
 		/>
 		<p class="small muted">Links hover</p>
-		<Header route="/[guide]/[...rest]" guide={readyGuide} guides={threeReady} forced="hover" />
+		<Header
+			route="/[guide]/[...rest]"
+			guide={readyGuide}
+			lesson={lessons[0]!.title}
+			guides={threeReady}
+			forced="hover"
+		/>
 		<p class="small muted">Links focus</p>
-		<Header route="/[guide]/[...rest]" guide={readyGuide} guides={threeReady} forced="focus" />
+		<Header
+			route="/[guide]/[...rest]"
+			guide={readyGuide}
+			lesson={lessons[0]!.title}
+			guides={threeReady}
+			forced="focus"
+		/>
 	</div>
 {/snippet}
 

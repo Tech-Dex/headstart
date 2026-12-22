@@ -48,7 +48,12 @@
 			<GroupHeading group={groupOf(guide)} tag="span" />
 			<span class="slash" aria-hidden="true">/</span>
 			{#if lesson}
-				<a href="{resolve('/[guide]/[...rest]', { guide: guide.id, rest: '' })}/">{guide.title}</a>
+				<a
+					class={forced && `is-${forced}`}
+					href="{resolve('/[guide]/[...rest]', { guide: guide.id, rest: '' })}/"
+				>
+					{guide.title}
+				</a>
 				<span class="slash" aria-hidden="true">/</span>
 				<span class="ui">{lesson}</span>
 			{:else}
@@ -115,6 +120,10 @@
 		white-space: nowrap;
 	}
 
+	.crumb a.is-hover {
+		text-decoration-thickness: 2px;
+	}
+
 	.slash {
 		color: var(--ink-muted);
 	}
@@ -155,20 +164,5 @@
 		stroke: currentColor;
 		stroke-width: 1.6;
 		stroke-linecap: round;
-	}
-
-	/* shortcut: the header wraps until the mobile layout is decided; replace it then. */
-	@media (width < 720px) {
-		header {
-			flex-wrap: wrap;
-			gap: 0 var(--space-2);
-			height: auto;
-			min-height: var(--size-header);
-			padding-block: var(--space-2);
-		}
-
-		.spacer {
-			flex-basis: 100%;
-		}
 	}
 </style>

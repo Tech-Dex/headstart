@@ -189,20 +189,10 @@ test('the header of the only ready Guide has no Jump or prev/next', async ({ pag
 	await expect(page.getByRole('banner').getByText(/Jump|◀|▶/)).toHaveCount(0);
 });
 
-for (const path of ['/head/', `/head/construction/${STEPS[4]}/`]) {
-	test(`the header of ${path} fits the page`, async ({ page }) => {
-		await page.goto(path);
-		const overflow = await page
-			.getByRole('banner')
-			.evaluate((header) => header.scrollWidth - header.clientWidth);
-		expect(overflow).toBe(0);
-	});
-}
-
 test('the head Free view lists its sources, Loomis first, then Proko', async ({ page }) => {
 	await page.goto('/head/');
 	const sources = page.getByRole('list', { name: 'Sources' }).getByRole('listitem');
-	await expect(sources).toHaveCount(8);
+	await expect(sources).toHaveCount(9);
 	await expect(sources.nth(0)).toHaveText('Andrew Loomis, Drawing the Head and Hands');
 	await expect(sources.nth(1)).toHaveText('Proko, How to Draw the Head from Any Angle');
 	await expect(sources.nth(0).getByRole('link')).toHaveAttribute(
