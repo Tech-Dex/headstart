@@ -27,6 +27,8 @@ export type PaperLines = {
 	// two thirds of R and of h brought to the ends of the slice's axes, in the flat view only
 	carryR?: readonly ScreenPoint[];
 	carryH?: readonly ScreenPoint[];
+	// the same swing the other way, to the end away from the middle of the ball
+	carryBack?: readonly ScreenPoint[];
 	slice?: ScreenPoint;
 };
 
@@ -129,17 +131,19 @@ function carry(centre: ScreenPoint, ear: ScreenPoint, topOfR: ScreenPoint, topOf
 		((centre[0] - ear[0]) / out) * Math.hypot(...up),
 		((centre[1] - ear[1]) / out) * Math.hypot(...up)
 	] as const;
-	const arc = Array.from({ length: ARC_PIECES + 1 }, (_, i): ScreenPoint => {
-		const t = (i / ARC_PIECES) * (Math.PI / 2);
-		return [
-			slice[0] + Math.cos(t) * up[0] + Math.sin(t) * along[0],
-			slice[1] + Math.cos(t) * up[1] + Math.sin(t) * along[1]
-		];
-	});
+	const swing = (way: 1 | -1) =>
+		Array.from({ length: ARC_PIECES + 1 }, (_, i): ScreenPoint => {
+			const t = (i / ARC_PIECES) * (Math.PI / 2);
+			return [
+				slice[0] + Math.cos(t) * up[0] + way * Math.sin(t) * along[0],
+				slice[1] + Math.cos(t) * up[1] + way * Math.sin(t) * along[1]
+			];
+		});
 	return {
 		slice,
 		carryR: [between(centre, topOfR, 2 / 3), over(centre, topOfR)],
-		carryH: [between(ear, topOfH, 2 / 3), ...arc]
+		carryH: [between(ear, topOfH, 2 / 3), ...swing(1)],
+		carryBack: swing(-1)
 	};
 }
 
@@ -194,9 +198,9 @@ export const paperPath = (id: string, sheet: PaperLines): readonly ScreenPoint[]
 // the carried length, marked on its source and on each line it is brought to
 export function carryBars(
 	id: string,
-	{ thirds, h, slice, carryR, carryH }: PaperLines
+	{ thirds, h, slice, carryR, carryH, carryBack }: PaperLines
 ): (readonly [ScreenPoint, ScreenPoint])[] | undefined {
-	if (!thirds || !h || !slice || !carryR || !carryH) return undefined;
+	if (!thirds || !h || !slice || !carryR || !carryH || !carryBack) return undefined;
 	return id === 'carry-r'
 		? [
 				[thirds[0], carryR[0]!],
@@ -205,7 +209,8 @@ export function carryBars(
 		: [
 				[h[0], carryH[0]!],
 				[slice, carryH[1]!],
-				[slice, carryH.at(-1)!]
+				[slice, carryH.at(-1)!],
+				[slice, carryBack.at(-1)!]
 			];
 }
 

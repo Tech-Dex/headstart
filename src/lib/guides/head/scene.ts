@@ -431,7 +431,7 @@ export function createStage(
 		// over the axes they are laid on
 		bars.renderOrder = RENDER_ORDER.top + 1;
 		paper.add(holder);
-		const placeTags = Array.from({ length: line.id === 'carry-r' ? 2 : 3 }, () =>
+		const placeTags = Array.from({ length: line.id === 'carry-r' ? 2 : 4 }, () =>
 			addTag(line.id, line.tag ?? '', '-50% -50%')
 		);
 		let done = 1;
@@ -456,7 +456,7 @@ export function createStage(
 				const away = line.id === 'carry-h' && i === 0 ? sheet.circle.centre : sheet.h![0];
 				const [nx, ny] = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
 				const side = (away[0] - a[0]) * nx + (away[1] - a[1]) * ny > 0 ? -1 : 1;
-				const off = i === 2 ? CARRY.tag * Math.sign(ny || 1) : CARRY.tag * side;
+				const off = i >= 2 ? CARRY.tag * Math.sign(ny || 1) : CARRY.tag * side;
 				place([(a[0] + b[0]) / 2 + off * nx, (a[1] + b[1]) / 2 + off * ny]);
 			});
 			if (!way || !marked) return;
@@ -475,22 +475,32 @@ export function createStage(
 				);
 			});
 			set(bars, strokes);
-			const pairs = way.slice(1).flatMap(([x, y], i) => {
-				const [fromX, fromY] = way[i]!;
-				return [fromX, -fromY, 0, x, -y, 0];
-			});
-			const gone = grow(pairs, part(CARRY.leave, CARRY.land));
-			set(path, gone);
+			const travel = (points: readonly ScreenPoint[], t: number) =>
+				grow(
+					points.slice(1).flatMap(([x, y], i) => {
+						const [fromX, fromY] = points[i]!;
+						return [fromX, -fromY, 0, x, -y, 0];
+					}),
+					t
+				);
+			const back = line.id === 'carry-h' ? (sheet.carryBack ?? []) : [];
+			const gone = [
+				travel(way, part(CARRY.leave, CARRY.land)),
+				travel(back, part((CARRY.leave + CARRY.land) / 2, CARRY.land))
+			].filter((pairs) => pairs.length > 0);
+			set(path, gone.flat());
 			if (gone.length === 0) return;
 			path.computeLineDistances();
-			const [x0, y0, , x1, y1] = gone.slice(-6) as [number, number, number, number, number];
-			const heading = Math.atan2(y1 - y0, x1 - x0);
-			const wings = [2.6, -2.6].flatMap((turn) => [
-				...[x1, y1, 0],
-				x1 + CARRY.arrow * Math.cos(heading + turn),
-				y1 + CARRY.arrow * Math.sin(heading + turn),
-				0
-			]);
+			const wings = gone.flatMap((pairs) => {
+				const [x0, y0, , x1, y1] = pairs.slice(-6) as [number, number, number, number, number];
+				const heading = Math.atan2(y1 - y0, x1 - x0);
+				return [2.6, -2.6].flatMap((turn) => [
+					...[x1, y1, 0],
+					x1 + CARRY.arrow * Math.cos(heading + turn),
+					y1 + CARRY.arrow * Math.sin(heading + turn),
+					0
+				]);
+			});
 			set(bars, [...strokes, ...wings]);
 		});
 	}

@@ -458,7 +458,7 @@ function records(): Records {
 			kind: 'paper',
 			tag: '⅔ h',
 			litWith: ['h', 'slice-major', 'slice-minor'],
-			why: 'The three bars are the same length: two parts of h. The dashed line carries it across to the major axis. The arc is a compass swing round the slice centre, which lays the same length on the ear-to-ear axis. Where it stops, the minor axis of the side slice ends. Flat view only.'
+			why: 'The four bars are the same length: two parts of h. The dashed line carries it across to the major axis. The arcs are a compass swing round the slice centre, which lays the same length on the ear-to-ear axis both ways. Where they stop, the minor axis of the side slice ends, front and back. Flat view only.'
 		},
 		{
 			id: 'slice-major',
@@ -834,9 +834,9 @@ const CONSTRUCTION: LessonData = {
 			slug: 'side-slices',
 			title: 'Side slices',
 			caption:
-				'Now find the minor axis (the short one), again in the flat view. It lies on the ear-to-ear axis. Rule h: from the ear point nearer to you up to the circle, parallel to the major axis. Split h into three equal parts. From the second mark from the ear point go across, parallel to the ear-to-ear axis, to the major axis. From the nearer slice centre up to that meeting point is two parts of h. Put the compass point on the slice centre, open it to the meeting point and swing it onto the ear-to-ear axis: the minor axis ends there, about two parts of h each way. The bars marked ⅔ h are the same length; with a lens the Stage hides them. Draw the ellipse round both axes: it is the edge of the flat side. In the flat view the other slice is the same ellipse, drawn round the other slice centre. Last, draw two straight lines through each slice centre, from edge to edge of the flat side: one parallel to the up-down axis and one parallel to the radius to F.',
+				'Now find the minor axis (the short one), again in the flat view. It lies on the ear-to-ear axis. Rule h: from the ear point nearer to you up to the circle, parallel to the major axis. Split h into three equal parts. From the second mark from the ear point go across, parallel to the ear-to-ear axis, to the major axis. From the nearer slice centre up to that meeting point is two parts of h. Put the compass point on the slice centre, open it to the meeting point and swing it onto the ear-to-ear axis both ways: once towards the middle of the ball, once the other way. The minor axis ends at these two points, so the cut goes as far back as it goes forward, about two parts of h each way. This holds however far you turn the head, because h grows and shrinks with the turn. If the second swing lands past the end of the ear-to-ear axis, make the axis longer. The bars marked ⅔ h are the same length; with a lens the Stage hides them. Draw the ellipse round both axes: it is the edge of the flat side. In the flat view the other slice is the same ellipse, drawn round the other slice centre. Last, draw two straight lines through each slice centre, from edge to edge of the flat side: one parallel to the up-down axis and one parallel to the radius to F.',
 			onPaper:
-				'In the flat view, rule h from the ear point to the circle, parallel to the long axis. Carry two thirds of h across to the long axis, swing that height round the slice centre onto the ear-to-ear axis and mark it each way. Draw the ellipse round both axes.',
+				'In the flat view, rule h from the ear point to the circle, parallel to the long axis. Carry two thirds of h across to the long axis, swing that height round the slice centre onto the ear-to-ear axis both ways, towards the middle of the ball and away from it. Draw the ellipse round both axes.',
 			show: {
 				...axesDrawn,
 				...shownAs('normal', [...SLICE_CENTRES, 'slice-major']),

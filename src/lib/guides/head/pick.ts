@@ -52,7 +52,9 @@ function paperDistance(id: string, at: ScreenPoint, seen: Seen) {
 	const path = ellipse
 		? ellipseAxes(ellipse.axis, ...seen, ellipse.cut)?.[ellipse.which]
 		: paperPath(id, sheet);
-	return Math.min(Infinity, ...(path ?? []).slice(1).map((end, i) => nearest(at, path![i]!, end)));
+	const along = (points: readonly ScreenPoint[] = []) =>
+		points.slice(1).map((end, i) => nearest(at, points[i]!, end));
+	return Math.min(Infinity, ...along(path), ...(id === 'carry-h' ? along(sheet.carryBack) : []));
 }
 
 export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undefined {

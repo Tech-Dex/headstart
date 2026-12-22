@@ -569,7 +569,7 @@ describe('lengths carried to the side slice', () => {
 			const s = project([0.75 * facingSide(pose), 0, 0], pose, flat, size, 1);
 			for (const [id, from, count] of [
 				['carry-r', sheet.thirds!, 2],
-				['carry-h', sheet.h!, 3]
+				['carry-h', sheet.h!, 4]
 			] as const) {
 				const [source, ...copies] = carryBars(id, sheet)!;
 				expect(copies).toHaveLength(count - 1);
@@ -581,6 +581,26 @@ describe('lengths carried to the side slice', () => {
 			}
 		}
 	});
+
+	it.each([20, 41, 63, 80, -20, -63])(
+		'reach both ends of the short axis, front and back, at yaw %i',
+		(yaw) => {
+			for (const up of [-12, 25]) {
+				const pose = { yaw, up, roll: 10 };
+				const sheet = paperLines(pose, flat, size, 1);
+				const { minor } = ellipseAxes([1, 0, 0], pose, flat, size, 1, cut)!;
+				const [front, back] = carryBars('carry-h', sheet)!
+					.slice(2)
+					.map(([, end]) => end);
+				expect(apart(front!, back!)).toBeCloseTo((4 / 3) * apart(...sheet.h!), 6);
+				for (const end of [front!, back!])
+					expect(
+						Math.min(...minor.map((exact) => apart(exact, end))) / sheet.circle.radius
+					).toBeLessThan(0.006);
+				expect(apart(sheet.carryBack!.at(-1)!, back!)).toBeCloseTo(0, 6);
+			}
+		}
+	);
 
 	it('run parallel to the ear-to-ear axis first', () => {
 		for (const pose of poses) {
