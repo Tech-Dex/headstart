@@ -471,6 +471,9 @@ describe('face rules', () => {
 		const length = (id: string) => Math.hypot(...ends(line(id)));
 		expect(length('half-upper')).toBeCloseTo(length('half-lower'), 6);
 		expect(tickHeight('tick-eyes')).toBeCloseTo(line('eye-rule').points![0]![1], 6);
+		const bar = line('half-upper').points![0]!;
+		expect(record('tick-eyes').tickFrom).toBeLessThan(bar[0]);
+		expect(tickHeight('tick-eyes')).toBeCloseTo(bar[1], 6);
 		expect(line('nose-to-chin').parts).toBe(3);
 		const [upper, lower] = [line('head-upper'), line('head-lower')];
 		for (const half of [upper, lower]) {

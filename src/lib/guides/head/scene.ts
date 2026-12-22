@@ -784,7 +784,7 @@ export function createStage(
 			const home = homeOf(carrier);
 			if (point.tickOn) {
 				const [x, y, z] = point.at;
-				const stroke = LEVEL_TICK.flatMap((dx) => [x + dx, y, z]);
+				const stroke = [point.tickFrom ?? x + LEVEL_TICK[0]!, y, z, x + LEVEL_TICK[1]!, y, z];
 				home.add(segments(point.id, stroke, token('--line-ink'), show));
 				addMark(point.id, point.label, show === 'bold' ? 'ui-strong' : 'ui', {
 					home,

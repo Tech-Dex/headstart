@@ -66,6 +66,8 @@ export interface Point {
 	middleOf?: string;
 	// the Stage draws the point as a tick across this line, which it follows
 	tickOn?: string;
+	// left end of the tick, when it also crosses a bar beside that line
+	tickFrom?: number;
 }
 
 export interface Family {

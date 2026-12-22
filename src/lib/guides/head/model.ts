@@ -930,10 +930,11 @@ function records(): Records {
 			id: 'tick-eyes',
 			label: 'Eyes',
 			name: 'Halfway down the head',
-			why: 'Halfway from the top of the ball to the chin. The two bars beside it are equal.',
+			why: 'Halfway from the top of the ball to the chin. It cuts the green bar into two equal halves.',
 			at: [RULE_X, EYE_LEVEL, 0],
 			lines: ['eye-rule', 'half-upper', 'half-lower', 'head-upper', 'head-lower'],
-			tickOn: 'proportion-line'
+			tickOn: 'proportion-line',
+			tickFrom: HALF_X - 0.06 * R
 		},
 		{
 			id: 'chin-point',
