@@ -38,7 +38,8 @@ const STEPS = [
 	'eyelids',
 	'lid-thickness',
 	'brows',
-	'nose'
+	'nose',
+	'nose-shape'
 ];
 const HEAD_SETTINGS = 'headstart:v2:head';
 

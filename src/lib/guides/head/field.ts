@@ -233,6 +233,70 @@ const noseField: Field = (p) => {
 	return Math.min(browsField(p), wedge);
 };
 
+// one ball between the base and the tip of the nose, and one half as big in each wing
+const TIP_RADIUS = (NOSE.tip[2] - NOSE.base[2]) / 2;
+const WING_RADIUS = TIP_RADIUS / 2;
+export const NOSE_BALLS = {
+	tip: { centre: [0, LEVELS.nose + TIP_RADIUS, NOSE.tip[2] - TIP_RADIUS], radius: TIP_RADIUS },
+	wing: {
+		centre: [INNER_X - WING_RADIUS, LEVELS.nose + WING_RADIUS, wingZ + WING_RADIUS],
+		radius: WING_RADIUS
+	}
+} as const satisfies Record<string, { centre: Vec3; radius: number }>;
+
+// joins two parts with a soft crease, this wide
+const soft = (a: number, b: number, wide: number) =>
+	Math.min(a, b) - Math.max(0, wide - Math.abs(a - b)) ** 2 / (4 * wide);
+const bar = (p: Vec3, from: Vec3, to: Vec3, start: number, end: number) => {
+	const along = plus(to, from, -1);
+	const off = plus(p, from, -1);
+	const t = clamp(dot(off, along) / dot(along, along), 0, 1);
+	return size(...plus(off, along, -t)) - start - t * (end - start);
+};
+const SOFT = { face: 0.08, balls: 0.05 };
+const BRIDGE = { root: 0.055, tip: 0.085 };
+const BRIDGE_TOP: Vec3 = [0, EYE_LEVEL, BALL_RADIUS - BRIDGE.root];
+const SHAPE_SIDE = 0.6 * INNER_X;
+const shapeSide = cross(
+	plus(NOSE.tip, NOSE.root, -1),
+	plus([SHAPE_SIDE, LEVELS.nose, wingZ], NOSE.root, -1)
+);
+const shapeSideLength = size(...shapeSide);
+const SHAPE_MIDDLE: Vec3 = [0, (EYE_LEVEL + LEVELS.nose) / 2, 1.03 * BALL_RADIUS];
+const SHAPE_REACH = 0.42;
+export const NOSTRIL = {
+	back: [0.1, LEVELS.nose, wingZ + 0.09],
+	front: [0.05, LEVELS.nose, wingZ + 0.17],
+	radius: 0.028
+} as const;
+
+// the field of the brows form with a rounded nose, still without nostrils
+export const noseBodyField: Field = (p) => {
+	const base = browsField(p);
+	const near: Vec3 = [Math.abs(p[0]), p[1], p[2]];
+	if (size(...plus(near, SHAPE_MIDDLE, -1)) - SHAPE_REACH > base + SOFT.face) return base;
+	const wedge = Math.max(
+		dot(plus(near, NOSE.root, -1), shapeSide) / shapeSideLength,
+		LEVELS.nose + SOFT.balls / 2 - p[1],
+		NOSE_BACK - p[2]
+	);
+	const { tip, wing } = NOSE_BALLS;
+	const bridge = bar(near, BRIDGE_TOP, tip.centre, BRIDGE.root, BRIDGE.tip);
+	const body = soft(
+		soft(wedge, bridge, SOFT.balls),
+		size(...plus(near, tip.centre, -1)) - tip.radius,
+		SOFT.balls
+	);
+	const nose = soft(body, size(...plus(near, wing.centre, -1)) - wing.radius, SOFT.balls);
+	return soft(base, nose, SOFT.face);
+};
+
+const noseShapeField: Field = (p) => {
+	const near: Vec3 = [Math.abs(p[0]), p[1], p[2]];
+	const { back, front, radius } = NOSTRIL;
+	return Math.max(noseBodyField(p), -bar(near, back, front, radius, radius));
+};
+
 const FIELDS: Readonly<Record<string, Field>> = {
 	// no form is drawn yet, but the lines already follow the ball
 	none: ballField,
@@ -242,7 +306,8 @@ const FIELDS: Readonly<Record<string, Field>> = {
 	eyes: eyesField,
 	lids: lidsField,
 	brows: browsField,
-	nose: noseField
+	nose: noseField,
+	'nose-shape': noseShapeField
 };
 
 // shortcut: a hand-kept place inside each form next to each part that reaches further than the head axes do; measure the form's bounds when a setting can move those parts
@@ -252,7 +317,8 @@ const FAR_PARTS: Readonly<Record<string, readonly Vec3[]>> = {
 	eyes: [CHIN],
 	lids: [CHIN],
 	brows: [CHIN, ridge[0]!.at],
-	nose: [CHIN, [0, LEVELS.nose + 0.001, NOSE.tip[2] - 0.01]]
+	nose: [CHIN, [0, LEVELS.nose + 0.001, NOSE.tip[2] - 0.01]],
+	'nose-shape': [CHIN, NOSE_BALLS.tip.centre]
 };
 
 export function reachOf(form: string, axis: 0 | 1 | 2, side: 1 | -1) {

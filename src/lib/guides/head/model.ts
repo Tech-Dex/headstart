@@ -31,6 +31,9 @@ import {
 	LEVELS,
 	middleCircle,
 	NOSE,
+	NOSE_BALLS,
+	noseBodyField,
+	NOSTRIL,
 	reachOf,
 	SLICE_OUT,
 	SLICE_RADIUS,
@@ -1087,6 +1090,84 @@ function noseLines(): Line[] {
 	];
 }
 
+// from inside the rounded nose to its surface
+const onNose = (from: Vec3, way: Vec3): Vec3 => {
+	const reach = surfaceDistance(noseBodyField, from, way, 1) + LIFT;
+	const length = Math.hypot(...way);
+	return [0, 1, 2].map((i) => from[i]! + (way[i]! * reach) / length) as unknown as Vec3;
+};
+const sweep = (from: number, to: number, pieces: number, at: (turn: number) => Vec3) =>
+	Array.from({ length: pieces + 1 }, (_, i) => at(from + ((to - from) * i) / pieces));
+
+function noseShapeLines(): Line[] {
+	const { tip, wing } = NOSE_BALLS;
+	const curve = { colour: '--line-nose', kind: 'curve' } as const;
+	const ball = { colour: '--line-ink', kind: 'paper', helper: true } as const;
+	const [back, front] = [NOSTRIL.back, NOSTRIL.front];
+	const [wayX, wayZ] = [front[0] - back[0], front[2] - back[2]];
+	const long = Math.hypot(wayX, wayZ);
+	return [
+		{
+			...ball,
+			id: 'tip-ball',
+			label: 'Ball of the tip',
+			why: 'It fits between the base and the tip, and sits on the underside of the wedge.'
+		},
+		...['wing-ball', 'far-wing-ball'].map((id, i): Line => ({
+			...ball,
+			id,
+			label: `Ball of the wing${i ? ', on the side of E′' : ''}`,
+			why: 'Half as big as the ball of the tip. It reaches out as far as the wing mark.'
+		})),
+		{
+			...curve,
+			id: 'tip-curve',
+			label: 'Under the tip',
+			points: sweep(-0.78 * Math.PI, -0.22 * Math.PI, 24, (t) =>
+				onNose(tip.centre, [Math.cos(t), Math.sin(t), 0.6])
+			),
+			why: 'The lower half of the ball of the tip.'
+		},
+		...onBothSides({
+			...curve,
+			id: 'bridge-curve',
+			label: 'Side of the bridge',
+			points: sweep(0, 1, 24, (t) => {
+				const y = EYE_LEVEL + t * (tip.centre[1] + 0.06 - EYE_LEVEL);
+				return onNose([0, y, 0.9], [0.06 + 0.05 * (1 - t) ** 3 + 0.02 * t, 0, 0.13 + 0.17 * t]);
+			}),
+			why: 'From the inner end of the eye down along the bridge to the ball of the tip, where the front turns into the side.'
+		}),
+		...onBothSides({
+			...curve,
+			id: 'wing-curve',
+			label: 'Wing',
+			points: sweep(-0.45 * Math.PI, 0.4 * Math.PI, 24, (t) =>
+				onNose(wing.centre, [Math.cos(t), Math.sin(t), 0.45])
+			),
+			why: 'Round the outer side of the ball of the wing, where the wing meets the cheek.'
+		}),
+		...onBothSides({
+			...curve,
+			id: 'nostril',
+			label: 'Nostril',
+			points: sweep(0, 2 * Math.PI, 32, (t) => {
+				const along = Math.cos(t) * (long / 2 + NOSTRIL.radius);
+				const across = Math.sin(t) * NOSTRIL.radius;
+				return onNose(
+					[
+						(back[0] + front[0]) / 2 + (along * wayX - across * wayZ) / long,
+						LEVELS.nose + 0.04,
+						(back[2] + front[2]) / 2 + (along * wayZ + across * wayX) / long
+					],
+					[0, -1, 0]
+				);
+			}),
+			why: 'An oval in the underside, between the ball of the tip and the ball of the wing.'
+		})
+	];
+}
+
 const NOSE_POINTS: readonly Point[] = [
 	{
 		id: 'nose-root',
@@ -1531,9 +1612,10 @@ function records(): Records {
 		...eyeLines(),
 		...browLines(),
 		...noseLines(),
+		...noseShapeLines(),
 		...boxEdges('ball'),
 		...boxEdges('sliced'),
-		...['jaw', 'eyes', 'lids', 'brows', 'nose'].flatMap(boxEdges)
+		...['jaw', 'eyes', 'lids', 'brows', 'nose', 'nose-shape'].flatMap(boxEdges)
 	];
 	const points: Point[] = [
 		{
@@ -1855,6 +1937,15 @@ const NOSE_STEPS = [
 	'bridge',
 	bothSides('nose-side'),
 	bothSides('nose-edge')
+];
+const WEDGE = ['bridge', 'wing-chord', ...['nose-side', 'nose-edge'].flatMap(bothSides)];
+const NOSE_SHAPE_STEPS = [
+	'tip-ball',
+	['wing-ball', 'far-wing-ball'],
+	bothSides('bridge-curve'),
+	'tip-curve',
+	bothSides('wing-curve'),
+	bothSides('nostril')
 ];
 const jawShown = {
 	...axesDrawn,
@@ -2292,6 +2383,23 @@ const CONSTRUCTION: LessonData = {
 			drawIn: NOSE_STEPS,
 			proportionNote: true,
 			form: 'nose'
+		},
+		{
+			slug: 'nose-shape',
+			title: 'Shape the nose',
+			caption:
+				'Now turn the wedge into a nose. Draw a ball for the tip: it fits between the base and the tip, and sits on the underside. Draw a ball half as big in each wing; it reaches out to the wing mark. Now draw the nose over them with soft curves. Bring the bridge down on both sides and let it widen into the tip. Go round under the ball of the tip. Go round the outer side of each wing. Put a nostril in the underside between the tip and each wing. Keep the curves and rub out the wedge and the balls. This is one simple nose, not a rule. Real noses are longer or shorter, wider or narrower, straight or curved, so look at the person you draw and change the curves.',
+			onPaper:
+				'Draw one ball for the tip and a smaller one for each wing. Join them with soft curves, add the nostrils and rub out the wedge.',
+			show: {
+				...ruledShown,
+				...shownAs('normal', [...LIDS, ...bothSides('brow')]),
+				...shownAs('faint', [...WEDGE, ...bothSides('pupil')]),
+				...shownAs('bold', NOSE_SHAPE_STEPS.flat())
+			},
+			drawIn: NOSE_SHAPE_STEPS,
+			proportionNote: true,
+			form: 'nose-shape'
 		}
 	]
 };
@@ -2302,7 +2410,12 @@ export function resolveHead(): ResolvedGuide {
 	const last = lesson.steps.at(-1)!;
 	const free = Object.fromEntries(
 		Object.entries(last.show)
-			.filter(([id]) => !isEllipseHelper(id) && !all.lines.find((line) => line.id === id)?.helper)
+			.filter(
+				([id]) =>
+					!isEllipseHelper(id) &&
+					!WEDGE.includes(id) &&
+					!all.lines.find((line) => line.id === id)?.helper
+			)
 			.map(([id, show]) => [id, show === 'bold' ? 'normal' : show])
 	);
 	return { lessons: [lesson], free: view(free, last.form, all), records: all };

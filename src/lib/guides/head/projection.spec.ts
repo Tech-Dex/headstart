@@ -3,7 +3,8 @@ import {
 	ELLIPSE_AXES,
 	ellipseAxes,
 	endDots,
-	eyeballOutline,
+	ballOutline,
+	BALLS,
 	facesEye,
 	facingSide,
 	paperLines,
@@ -786,7 +787,12 @@ describe('outline of an eyeball', () => {
 			for (const yaw of [-70, -35, 0, 35, 88]) {
 				const pose = { yaw, up: -12, roll: 10 };
 				const side = facingSide(pose);
-				const { centre: at, radial, across, angle } = eyeballOutline(0.1875, pose, camera, size, 1);
+				const {
+					centre: at,
+					radial,
+					across,
+					angle
+				} = ballOutline(BALLS.eyeball!, pose, camera, size, 1);
 				let most = 0;
 				for (let i = 0; i < 60; i++)
 					for (let j = 0; j < 120; j++) {
@@ -818,7 +824,7 @@ describe('size of the eyeball on the paper', () => {
 		const sheet = paperLines(pose, flat, size, 1);
 		const long = ([a, b]: readonly (readonly [number, number])[]) =>
 			Math.hypot(b![0] - a![0], b![1] - a![1]);
-		const { centre, radial } = eyeballOutline(0.1875, pose, flat, size, 1);
+		const { centre, radial } = ballOutline(BALLS.eyeball!, pose, flat, size, 1);
 		expect(long(paperPath('ball-rule', sheet)!)).toBeCloseTo(sheet.circle.radius, 6);
 		expect(long(paperPath('ball-parts', sheet)!)).toBeCloseTo(0.75 * sheet.circle.radius, 6);
 		const [source, copy] = carryBars('carry-ball', sheet)!;

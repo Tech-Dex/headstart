@@ -4,6 +4,7 @@ import {
 	LEVEL_RADIUS,
 	LEVELS,
 	LID,
+	NOSE_BALLS,
 	SLICE_OUT,
 	SLICE_RADIUS
 } from '#lib/guides/head/field.ts';
@@ -66,10 +67,15 @@ export const ELLIPSE_AXES: Readonly<Record<string, EllipseAxis>> = {
 	'chin-minor': { axis: [0, 1, 0], which: 'minor', cut: level(LEVELS.chin) }
 };
 
-// the balls round the middle of the eye whose outline the Stage draws
-export const EYE_BALLS: Readonly<Record<string, number>> = {
-	eyeball: EYE.radius,
-	'lid-ball': EYE.radius + LID.thick
+const [WING_X, WING_Y, WING_Z] = NOSE_BALLS.wing.centre;
+type Ball = { centre: Vec3; radius: number; facing?: true };
+// the balls whose outline the Stage draws; a facing one sits on the side facing the learner
+export const BALLS: Readonly<Record<string, Ball>> = {
+	eyeball: { centre: EYE.centre, radius: EYE.radius, facing: true },
+	'lid-ball': { centre: EYE.centre, radius: EYE.radius + LID.thick, facing: true },
+	'tip-ball': NOSE_BALLS.tip,
+	'wing-ball': NOSE_BALLS.wing,
+	'far-wing-ball': { ...NOSE_BALLS.wing, centre: [-WING_X, WING_Y, WING_Z] }
 };
 
 const FIT = 1.35;
@@ -314,10 +320,13 @@ export function ellipseAxes(
 	return { major: [at(-c, s), at(c, s)], minor: [at(0, 1), at(0, -1)] };
 }
 
-// the ellipse that a ball of this radius round the middle of the eyeball fills on the screen, on the side facing the learner; a circle in the flat view
-export function eyeballOutline(ball: number, ...[pose, camera, size, zoom]: Seen) {
-	const [ex, ey, ez] = EYE.centre;
-	const [x, y, z] = turn([facingSide(pose) * ex, ey, ez], pose);
+// the ellipse that a ball fills on the screen; a circle in the flat view
+export function ballOutline(
+	{ centre, radius: ball, facing }: Ball,
+	...[pose, camera, size, zoom]: Seen
+) {
+	const [bx, by, bz] = centre;
+	const [x, y, z] = turn([facing ? facingSide(pose) * bx : bx, by, bz], pose);
 	const angle = Math.atan2(-y, x);
 	const at = (out: number): ScreenPoint => [
 		size.width / 2 + out * Math.cos(angle),

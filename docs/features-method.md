@@ -1,6 +1,6 @@
 # Eyes, brows and nose with a ruler
 
-Used by the head Lesson, Step 14 (`corner-line`), 15 (`eyeballs`), 16 (`eye-heights`), 17 (`eye-hollows`), 18 (`eyelids`), 19 (`lid-thickness`), 20 (`brows`) and 21 (`nose`), after the [jaw and face rules](jaw-method.md). Each Step teaches one thing, shows only the marks it needs, and marks points before it joins them.
+Used by the head Lesson, Step 14 (`corner-line`), 15 (`eyeballs`), 16 (`eye-heights`), 17 (`eye-hollows`), 18 (`eyelids`), 19 (`lid-thickness`), 20 (`brows`), 21 (`nose`) and 22 (`nose-shape`), after the [jaw and face rules](jaw-method.md). Each Step teaches one thing, shows only the marks it needs, and marks points before it joins them.
 
 ## Corner line and eyeballs
 
@@ -51,6 +51,16 @@ A wedge with a flat underside.
 2. Tip: carry the radius to F down to the nose base, split it into four and go one part further. The nose sticks out ¼ R, half of its length.
 3. Wing to wing is parallel to the ear-to-ear axis. The bridge, the sides and the lower edges are parallel to nothing.
 
+## Shape the nose
+
+The wedge gives size and place; this Step makes it look like a nose.
+
+1. A ball for the tip, from the base to the tip (radius 1/8 R), on the underside. A ball half as big in each wing, out to the wing mark.
+2. Soft curves over them: both sides of the bridge, under the tip, round the outer side of each wing, a nostril between the tip and each wing.
+3. The wedge and the balls are rubbed out; the Free view leaves them out too.
+
+The order (wedge, tip, wings, nostrils, choose the lines to keep) follows Proko, [How to Draw a Nose](https://www.proko.com/course-lesson/how-to-draw-a-nose-anatomy-and-structure/notes), and the Tuts+ page below. Neither gives sizes: the balls, the nostrils and the curves are this Guide's choice, and the caption says that real noses differ.
+
 ## Where the numbers come from
 
 - Loomis, [Drawing the Head and Hands](https://archive.org/details/andrew-loomis-drawing-the-head-hands): the lids are "covers over the two balls"; the bridge of the nose "must lie on the middle line at the top and extend out from the middle line at the bottom".
@@ -65,7 +75,7 @@ The rules and their percentage dots then move to straight lines inside the head.
 
 ## The form
 
-`eyesField`, `lidsField`, `browsField` and `noseField` in `field.ts` each add one feature to the form before. The mesher rounds sharp edges by up to one cell (0.03 R), so the rim of each hollow looks a little rough close up.
+`eyesField`, `lidsField`, `browsField`, `noseField` and `noseShapeField` in `field.ts` each add one feature to the form before; `noseShapeField` replaces the wedge. The mesher rounds sharp edges by up to one cell (0.03 R), so the rim of each hollow looks a little rough close up.
 
 ## Where it holds
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BALLS } from '#lib/guides/head/projection.ts';
 import { fieldOf } from '#lib/guides/head/field.ts';
 import { highlightOf } from '#lib/guides/highlight.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
@@ -62,7 +63,8 @@ describe('head model', () => {
 			'eyelids',
 			'lid-thickness',
 			'brows',
-			'nose'
+			'nose',
+			'nose-shape'
 		]);
 	});
 
@@ -88,7 +90,8 @@ describe('head model', () => {
 			'eyes',
 			'lids',
 			'brows',
-			'nose'
+			'nose',
+			'nose-shape'
 		]);
 		expect(step('circle').show).toEqual({ circle: 'bold' });
 	});
@@ -192,7 +195,8 @@ describe('head model', () => {
 			'eyelids',
 			'lid-thickness',
 			'brows',
-			'nose'
+			'nose',
+			'nose-shape'
 		]);
 	});
 
@@ -831,6 +835,55 @@ describe('nose', () => {
 	});
 });
 
+describe('nose shape', () => {
+	const shape = step('nose-shape');
+	const form = fieldOf('nose-shape');
+
+	it('fits the ball of the tip between the base and the tip, on the underside', () => {
+		const { centre, radius } = BALLS['tip-ball']!;
+		expect(centre[2] - radius).toBeCloseTo(point('nose-base')[2], 6);
+		expect(centre[2] + radius).toBeCloseTo(point('nose-tip')[2], 6);
+		expect(centre[1] - radius).toBeCloseTo(point('nose-tip')[1], 6);
+	});
+
+	it('gives each wing a ball half as big that reaches out to the wing mark', () => {
+		for (const [id, side] of both('wing-ball')) {
+			const { centre, radius } = BALLS[id]!;
+			expect(radius).toBeCloseTo(BALLS['tip-ball']!.radius / 2, 6);
+			expect(side * centre[0] + radius).toBeCloseTo(point('wing')[0], 6);
+			expect(centre[1] - radius).toBeCloseTo(point('wing')[1], 6);
+		}
+	});
+
+	it('draws the balls first and then soft curves on the rounded nose', () => {
+		const order = shape.drawIn.flat();
+		expect(order.indexOf('far-wing-ball')).toBeLessThan(order.indexOf('bridge-curve'));
+		for (const id of ['tip-curve', 'bridge-curve', 'wing-curve'])
+			for (const p of line(id).points!) expect(Math.abs(form(p))).toBeLessThan(0.02);
+	});
+
+	it('keeps every curve of a wing at its ball and leaves the wedge out of the Free view', () => {
+		const { centre, radius } = BALLS['wing-ball']!;
+		for (const p of line('wing-curve').points!)
+			expect(Math.hypot(...sub(p, centre))).toBeLessThan(2 * radius);
+		for (const id of ['bridge', 'wing-chord', 'nose-side', 'far-nose-edge'])
+			expect(resolveHead().free.show).not.toHaveProperty(id);
+	});
+
+	it('cuts a nostril inside each drawn oval', () => {
+		const rim = line('nostril').points!;
+		const middle = [0, 1, 2].map(
+			(i) => rim.slice(1).reduce((all, p) => all + p[i]!, 0) / (rim.length - 1)
+		) as unknown as Vec3;
+		expect(form([middle[0], middle[1] + 0.015, middle[2]])).toBeGreaterThan(0);
+	});
+
+	it('says that this is one nose and not a rule', () => {
+		expect(shape.caption).toMatch(/one simple nose, not a rule/);
+		expect(shape.proportionNote).toBe(true);
+	});
+});
+
 describe('box', () => {
 	const edges = lesson.lines.filter((l) => l.box);
 	const edgesOf = (form: string) => edges.filter((l) => l.box === form);
@@ -844,7 +897,8 @@ describe('box', () => {
 		['lids', 0.025],
 		['brows', 0.025],
 		// and the sharp tip of the nose by up to one cell
-		['nose', 0.05]
+		['nose', 0.05],
+		['nose-shape', 0.05]
 	])('fits the meshed %s on every side', (form, tolerance) => {
 		const { positions } = mesh(fieldOf(form), 0.05, [-2, -2, -2], [2, 2, 2]);
 		const corners = edgesOf(form).flatMap((edge) => edge.points!);
@@ -858,7 +912,7 @@ describe('box', () => {
 		}
 	});
 
-	it.each(['ball', 'sliced', 'jaw', 'eyes', 'lids', 'brows', 'nose'])(
+	it.each(['ball', 'sliced', 'jaw', 'eyes', 'lids', 'brows', 'nose', 'nose-shape'])(
 		'has four different edges of the %s in each family',
 		(form) => {
 			const own = edgesOf(form);
@@ -899,7 +953,8 @@ describe('box', () => {
 			'eyelids',
 			'lid-thickness',
 			'brows',
-			'nose'
+			'nose',
+			'nose-shape'
 		]);
 		expect(boxReady(free, records)).toBe(true);
 	});

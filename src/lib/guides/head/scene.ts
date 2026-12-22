@@ -41,8 +41,8 @@ import {
 	END_DOTS,
 	ellipseAxes,
 	endDots,
-	EYE_BALLS,
-	eyeballOutline,
+	BALLS,
+	ballOutline,
 	extension,
 	eyeDistance,
 	facingSide,
@@ -599,12 +599,12 @@ export function createStage(
 			return;
 		}
 		if (isCarry(line.id)) return addCarry(line, color, show);
-		const ball = EYE_BALLS[line.id];
+		const ball = BALLS[line.id];
 		if (ball) {
 			const made = segments(line.id, UNIT_RING, color, line.helper ? HELPER[show] : show);
 			paper.add(made);
 			places.push((_, seen) => {
-				const { centre, radial, across, angle } = eyeballOutline(ball, ...seen);
+				const { centre, radial, across, angle } = ballOutline(ball, ...seen);
 				made.position.set(centre[0], -centre[1], 0);
 				made.rotation.z = -angle;
 				made.scale.set(radial, across, 1);

@@ -4,8 +4,8 @@ import {
 	ellipseAxes,
 	END_DOTS,
 	endDots,
-	EYE_BALLS,
-	eyeballOutline,
+	BALLS,
+	ballOutline,
 	paperLines,
 	paperPath,
 	onNearSide,
@@ -55,8 +55,8 @@ function tierOf(point: Vec3, [pose, camera, size]: Seen, form: string) {
 
 const OUTLINE_PIECES = 48;
 
-function outlinePoints(ball: number, seen: Seen): ScreenPoint[] {
-	const { centre, radial, across, angle } = eyeballOutline(ball, ...seen);
+function outlinePoints(ball: (typeof BALLS)[string], seen: Seen): ScreenPoint[] {
+	const { centre, radial, across, angle } = ballOutline(ball, ...seen);
 	return Array.from({ length: OUTLINE_PIECES + 1 }, (_, i): ScreenPoint => {
 		const a = (i / OUTLINE_PIECES) * 2 * Math.PI;
 		const [u, v] = [radial * Math.cos(a), across * Math.sin(a)];
@@ -75,8 +75,8 @@ function paperDistance(id: string, at: ScreenPoint, seen: Seen) {
 	const ellipse = ELLIPSE_AXES[id];
 	const path = ellipse
 		? ellipseAxes(ellipse.axis, ...seen, ellipse.cut)?.[ellipse.which]
-		: EYE_BALLS[id]
-			? outlinePoints(EYE_BALLS[id], seen)
+		: BALLS[id]
+			? outlinePoints(BALLS[id], seen)
 			: paperPath(id, sheet);
 	const along = (points: readonly ScreenPoint[] = []) =>
 		points.slice(1).map((end, i) => nearest(at, points[i]!, end));
