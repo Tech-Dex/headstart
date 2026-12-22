@@ -11,12 +11,6 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter({ fallback: '404.html' }),
-			prerender: {
-				// shortcut: the header links to /resources/ before the head phase builds it; drop then.
-				handleHttpError: ({ path, message }) => {
-					if (path !== `${process.env.BASE_PATH ?? ''}/resources/`) throw new Error(message);
-				}
-			},
 			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}` }
 		})
 	],

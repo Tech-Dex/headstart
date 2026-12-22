@@ -1,7 +1,7 @@
 <script lang="ts">
+	import BeginnerNotice from '#lib/components/BeginnerNotice.svelte';
 	import GroupHeading from '#lib/components/GroupHeading.svelte';
 	import GuideCard from '#lib/components/GuideCard.svelte';
-	import Notice from '#lib/components/Notice.svelte';
 	import { GROUPS, guidesInGroup } from '#lib/guides/index.ts';
 </script>
 
@@ -11,7 +11,7 @@
 		Learn to draw heads, hands and more with interactive guides you can turn, tilt and follow step
 		by step, right in your browser.
 	</p>
-	<Notice />
+	<BeginnerNotice />
 
 	{#each GROUPS as group (group.id)}
 		<section>

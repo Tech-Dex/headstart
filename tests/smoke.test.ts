@@ -113,7 +113,6 @@ test('headless Chromium can create a WebGL2 context', async ({ page }) => {
 for (const path of [
 	'/head-guide.html',
 	'/no-such-page/',
-	'/resources/',
 	'/head/construction/no-such-step/',
 	'/head/no-such-lesson/ball/',
 	'/head/construction/ball/extra/'
@@ -152,7 +151,8 @@ test('with no stored choice the theme follows a dark system preference', async (
 
 for (const [path, name] of [
 	['/', 'Home'],
-	['/learn/', 'Learn']
+	['/learn/', 'Learn'],
+	['/resources/', 'Resources']
 ] as const) {
 	test(`the breadcrumb on ${path} shows the page name`, async ({ page }) => {
 		await page.goto(path);
@@ -275,6 +275,37 @@ test('Learn lists every Guide in path order with a heading where the group chang
 	await expect(path.getByRole('link')).toHaveCount(1);
 	await path.getByRole('link', { name: 'Head' }).click();
 	await expect(page).toHaveURL('/head/');
+});
+
+test('Resources offers every template file, shows the how-to images and says what PhotoCraft is', async ({
+	page
+}) => {
+	await page.goto('/resources/', { waitUntil: 'networkidle' });
+	await expect(page).toHaveURL('/resources/');
+	const main = page.getByRole('main');
+	await expect(main.getByRole('heading', { level: 1 })).toHaveText('Resources');
+	await expect(main.getByRole('note', { name: 'What PhotoCraft is' })).toContainText(
+		'free, open-source image editor'
+	);
+
+	for (const file of [
+		'DrawingTemplate-landscape.pcraft',
+		'DrawingTemplate.pcraft',
+		'DrawingBrushes.json',
+		'WarmupSheet.png',
+		'ConeOfVision-howto.png'
+	]) {
+		const link = main.getByRole('link', { name: file });
+		await expect(link).toHaveAttribute('download');
+		const response = await page.request.get((await link.getAttribute('href'))!);
+		expect(response.ok(), file).toBe(true);
+		expect(await response.body(), file).toEqual(readFileSync(`static/templates/${file}`));
+	}
+
+	const images = main.getByRole('img');
+	await expect(images).toHaveCount(2);
+	for (const image of await images.all())
+		expect(await image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
 });
 
 test('the head Free view shows Start lesson beside the Stage', async ({ page }) => {

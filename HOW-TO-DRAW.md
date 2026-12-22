@@ -1,9 +1,9 @@
 # How to start a drawing
 
 ## Files
-- [`DrawingTemplate-landscape.pcraft`](templates/DrawingTemplate-landscape.pcraft): main template (A4 landscape, 3508x2480, 300 ppi), includes thirds, perspective guides and a cone of vision (see `templates/ConeOfVision-howto.png`)
-- [`DrawingTemplate.pcraft`](templates/DrawingTemplate.pcraft): portrait version
-- [`DrawingBrushes.json`](templates/DrawingBrushes.json): backup of the 5 brushes (group "Drawing")
+- [`DrawingTemplate-landscape.pcraft`](static/templates/DrawingTemplate-landscape.pcraft): main template (A4 landscape, 3508x2480, 300 ppi), includes thirds, perspective guides and a cone of vision (see `static/templates/ConeOfVision-howto.png`)
+- [`DrawingTemplate.pcraft`](static/templates/DrawingTemplate.pcraft): portrait version
+- [`DrawingBrushes.json`](static/templates/DrawingBrushes.json): backup of the 5 brushes (group "Drawing")
 
 ## Every new drawing
 1. Open a template.
@@ -58,7 +58,7 @@ These are Photoshop-style shortcuts, not all tested in PhotoCraft.
 File > Export, choose PNG. Hide guides and sketch first. Keep the `.pcraft` file for later edits.
 
 ## Brushes missing
-Edit > Presets > Export/Import Presets > Import Presets > OK. In the File name box, type the full path of the downloaded `DrawingBrushes.json` and press Enter.
+Edit > Presets > Export/Import Presets > Import Presets > OK. In the File name box, type the full path of the downloaded `DrawingBrushes.json` and press Enter. This works up to PhotoCraft 0.23; version 0.24 took this entry out of the menu.
 
 ## Practice (about 20 minutes)
 1. 5 min: straight lines, circles and ellipses. Draw from the shoulder.

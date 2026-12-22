@@ -21,7 +21,11 @@
 		forced?: 'hover' | 'focus';
 	} = $props();
 
-	const pageNames: Record<string, string> = { '/': 'Home', '/learn': 'Learn' };
+	const pageNames: Record<string, string> = {
+		'/': 'Home',
+		'/learn': 'Learn',
+		'/resources': 'Resources'
+	};
 	const theme = getTheme();
 
 	const current = $derived(route ?? page.route.id ?? '');
@@ -76,8 +80,13 @@
 	>
 		Learn
 	</a>
-	<!-- shortcut: no /resources route until the head phase; use resolve('/resources') then. -->
-	<a class={['link', forced && `is-${forced}`]} href="{resolve('/')}resources/">Resources</a>
+	<a
+		class={['link', forced && `is-${forced}`]}
+		href="{resolve('/resources')}/"
+		aria-current={current === '/resources' ? 'page' : undefined}
+	>
+		Resources
+	</a>
 	<Button
 		variant="quiet"
 		icon

@@ -13,6 +13,7 @@
 	import LensDrawer from '#lib/components/LensDrawer.svelte';
 	import LensNote from '#lib/components/LensNote.svelte';
 	import LessonBar from '#lib/components/LessonBar.svelte';
+	import BeginnerNotice from '#lib/components/BeginnerNotice.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import ProportionNote from '#lib/components/ProportionNote.svelte';
 	import PathItem from '#lib/components/PathItem.svelte';
@@ -378,6 +379,8 @@
 		<Header route="/" />
 		<p class="small muted">On Learn</p>
 		<Header route="/learn" />
+		<p class="small muted">On Resources</p>
+		<Header route="/resources" />
 		<p class="small muted">In the Free view, no ready neighbour</p>
 		<Header route="/[guide]/[...rest]" guide={readyGuide} />
 		<p class="small muted">In a Lesson, with ready neighbours</p>
@@ -445,11 +448,13 @@
 {#snippet noticeStates()}
 	<div class="states">
 		<p class="small muted">Default</p>
-		<Notice />
+		<BeginnerNotice />
 		<p class="small muted">Links hover</p>
-		<Notice forced="hover" />
+		<BeginnerNotice forced="hover" />
 		<p class="small muted">Links focus</p>
-		<Notice forced="focus" />
+		<BeginnerNotice forced="focus" />
+		<p class="small muted">Any other title and text</p>
+		<Notice title="What PhotoCraft is">PhotoCraft is a free, open-source image editor.</Notice>
 	</div>
 {/snippet}
 
@@ -648,7 +653,8 @@
 		{@render themes(pathItemStates)}
 		<h3 class="heading">Notice</h3>
 		<p class="body muted">
-			The honest beginner notice on Home. A pencil underline in ink sits under its heading.
+			A titled aside: the honest beginner notice on Home (BeginnerNotice) and what PhotoCraft is on
+			Resources. A pencil underline in ink sits under its heading.
 			<span class="readout">
 				sunk rule-strong ink radius-md space-3 space-4 size-measure type-label type-ui
 			</span>
