@@ -109,7 +109,7 @@ test('/design is not served by the production build', async ({ page }) => {
 
 test('the theme toggle switches the theme and keeps it after a reload', async ({ page }) => {
 	await page.emulateMedia({ colorScheme: 'light' });
-	await page.goto('/');
+	await page.goto('/', { waitUntil: 'networkidle' });
 	const html = page.locator('html');
 	await expect(html).toHaveAttribute('data-theme', 'light');
 
@@ -149,7 +149,7 @@ test('the header links to Learn and Resources and has no Jump or prev/next', asy
 });
 
 test('Guides opens a menu of every Guide by group; only Head is a link', async ({ page }) => {
-	await page.goto('/');
+	await page.goto('/', { waitUntil: 'networkidle' });
 	await page.getByRole('button', { name: 'Guides' }).click();
 	const menu = page.getByRole('navigation', { name: 'Guides' });
 	await expect(menu.getByRole('heading')).toHaveText([
@@ -167,7 +167,7 @@ test('Guides opens a menu of every Guide by group; only Head is a link', async (
 });
 
 test('Escape closes the Guides menu', async ({ page }) => {
-	await page.goto('/');
+	await page.goto('/', { waitUntil: 'networkidle' });
 	await page.getByRole('button', { name: 'Guides' }).click();
 	const menu = page.getByRole('navigation', { name: 'Guides' });
 	await expect(menu).toBeVisible();
