@@ -294,6 +294,8 @@ export function readout(
 
 export const facingSide = (pose: Pose): 1 | -1 => (turn([1, 0, 0], pose)[2] >= 0 ? 1 : -1);
 
+export const onNearSide = ([x]: Vec3, pose: Pose) => x * facingSide(pose) > 0;
+
 export function placed(
 	point: Vec3,
 	{ facing, beside }: Pick<LineBase, 'facing' | 'beside'>,

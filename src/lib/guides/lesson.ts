@@ -18,6 +18,8 @@ export interface LineBase {
 	beside?: true;
 	// the Stage marks this many equal parts on it
 	parts?: number;
+	// a construction line that only carries a length or a direction: the Stage draws it one weight down
+	helper?: true;
 	// a short text the Stage writes at its middle, or at the end of a Paper line
 	tag?: string;
 	// the Stage marks it and the Reference line of its family as parallel
@@ -49,6 +51,8 @@ export interface Point {
 	name: string;
 	why: string;
 	at: Vec3;
+	// its place on the wrap of its line, straight ahead of the place on the chord
+	wrap?: Vec3;
 	lines: readonly string[];
 	// the Stage marks equal halves on this line; the point follows the line's side
 	middleOf?: string;
@@ -66,7 +70,7 @@ export interface Family {
 export type NumberRecord = {
 	id: string;
 	value: number;
-	unit: 'R';
+	unit: 'R' | '%';
 	ref: string;
 } & ({ source: 'loomis' } | { source: 'measured'; measure: () => number });
 
@@ -86,6 +90,8 @@ export interface StepData {
 	show: ShowMap;
 	drawIn: DrawIn;
 	lensNote?: LensNote;
+	// shown only while they are on the side of the head facing the learner
+	nearOnly?: readonly string[];
 	form: string;
 }
 
@@ -100,9 +106,10 @@ export interface View {
 	drawIn: DrawIn;
 	fadeIn: boolean;
 	chords: ChordDisplay;
+	nearOnly: readonly string[];
 }
 
-export interface ResolvedStep extends StepData, View {
+export interface ResolvedStep extends Omit<StepData, 'nearOnly'>, View {
 	numbers: NumberRecord[];
 }
 
@@ -152,7 +159,7 @@ export interface GuideModel {
 }
 
 export const formatNumber = (n: Pick<NumberRecord, 'value' | 'unit'>) =>
-	`${Number(n.value.toFixed(2))} ${n.unit}`;
+	`${Number(n.value.toFixed(2))}${n.unit === '%' ? '' : ' '}${n.unit}`;
 
 export const carrierOf = ({ middleOf, tickOn }: Point) => middleOf ?? tickOn;
 
@@ -176,7 +183,8 @@ export function view(show: ShowMap, form: string, records: Records): View {
 		hiddenReferences,
 		drawIn: [],
 		fadeIn: false,
-		chords: 'wrap'
+		chords: 'wrap',
+		nearOnly: []
 	};
 }
 
@@ -214,12 +222,16 @@ export function learnerView(
 			return drawn.length > 0 ? [drawn] : [];
 		}),
 		fadeIn: base.fadeIn,
-		chords
+		chords,
+		nearOnly: base.nearOnly
 	};
 }
 
 export const drawnPoints = (line: Exclude<Line, { kind: 'paper' }>, chords: ChordDisplay) =>
 	chords === 'wrap' && line.wrap ? line.wrap : line.points;
+
+export const pointAt = (point: Point, chords: ChordDisplay) =>
+	chords === 'wrap' && point.wrap ? point.wrap : point.at;
 
 export function resolveLesson(data: LessonData, records: Records): ResolvedLesson {
 	const steps = data.steps.map((step, index) => {
@@ -237,6 +249,7 @@ export function resolveLesson(data: LessonData, records: Records): ResolvedLesso
 			...step,
 			...view(step.show, step.form, records),
 			drawIn: step.drawIn,
+			nearOnly: step.nearOnly ?? [],
 			fadeIn: before === 'none' && step.form !== 'none',
 			caption,
 			numbers

@@ -25,6 +25,7 @@ import type { Highlight } from '#lib/guides/highlight.ts';
 import {
 	carrierOf,
 	drawnPoints,
+	pointAt,
 	type Line,
 	type LineBase,
 	type Show,
@@ -44,6 +45,7 @@ import {
 	eyeDistance,
 	facingSide,
 	flatScale,
+	onNearSide,
 	paperLines,
 	paperPath,
 	placed,
@@ -209,8 +211,10 @@ export function createStage(
 		normal: Vector3;
 		// the label sits on the side the face points to
 		ahead?: boolean;
+		nearOnly?: boolean;
 	}[] = [];
 	let places: Place[] = [];
+	const sided: { object: Object3D; at: Vec3 }[] = [];
 	const tags: HTMLElement[] = [];
 	const weighs: { id: string; weigh: (weight: Weight) => void }[] = [];
 	let highlight: Highlight | undefined;
@@ -369,6 +373,7 @@ export function createStage(
 		for (const { el } of marks.splice(0)) el.remove();
 		for (const tag of tags.splice(0)) tag.remove();
 		places = [];
+		sided.length = 0;
 	}
 
 	type Pass = 'top' | 'hidden' | 'visible';
@@ -614,9 +619,12 @@ export function createStage(
 	}
 
 	function partTicks([a, b]: readonly Vec3[], parts: number): number[] {
+		const upright = a![0] === b![0] && a![2] === b![2];
 		return Array.from({ length: parts - 1 }, (_, i) => {
 			const [x, y, z] = new Vector3(...a!).lerp(new Vector3(...b!), (i + 1) / parts).toArray();
-			return [x, y - TICK.half, z, x, y + TICK.half, z];
+			return upright
+				? [x - TICK.half, y, z - TICK.half, x + TICK.half, y, z + TICK.half]
+				: [x, y - TICK.half, z, x, y + TICK.half, z];
 		}).flat();
 	}
 
@@ -675,6 +683,16 @@ export function createStage(
 		return holder;
 	}
 
+	function addLineTag(line: Line) {
+		if (!line.tag || !line.points) return;
+		addMark(line.id, line.tag, 'small', {
+			home: homeOf(line),
+			inside: true,
+			at: new Vector3(...line.points[0]!).lerp(new Vector3(...line.points.at(-1)!), 0.5),
+			normal: new Vector3()
+		});
+	}
+
 	function setLines(view: View) {
 		clearLines();
 		for (const line of view.lines) {
@@ -686,10 +704,11 @@ export function createStage(
 			if (line.markParallel) addParallelMarks(line, view);
 			const color = token(line.colour);
 			if (line.facing) {
-				const weight = line.parts ? HELPER[show] : show;
+				const weight = line.parts || line.helper ? HELPER[show] : show;
 				near.add(segments(line.id, line.points.flat(), color, weight));
 				if (line.parts)
 					near.add(segments(line.id, partTicks(line.points, line.parts), color, weight));
+				addLineTag(line);
 				continue;
 			}
 			if (line.kind === 'plane') {
@@ -724,14 +743,15 @@ export function createStage(
 				});
 				continue;
 			}
-			addSpaceLine(drawnPoints(line, view.chords), line, show);
-			if (line.tag)
-				addMark(line.id, line.tag, 'small', {
-					home: homeOf(line),
-					inside: true,
-					at: new Vector3(...line.points[0]!).lerp(new Vector3(...line.points.at(-1)!), 0.5),
-					normal: new Vector3()
-				});
+			const holder = addSpaceLine(
+				drawnPoints(line, view.chords),
+				line,
+				line.helper ? HELPER[show] : show
+			);
+			if (line.parts)
+				holder.add(segments(line.id, partTicks(line.points, line.parts), color, HELPER[show]));
+			if (view.nearOnly.includes(line.id)) sided.push({ object: holder, at: line.points[0]! });
+			addLineTag(line);
 		}
 		for (const line of view.hiddenReferences) {
 			if (line.kind === 'paper') continue;
@@ -755,7 +775,8 @@ export function createStage(
 				});
 				continue;
 			}
-			const inside = field(point.at) < -0.01;
+			const at = pointAt(point, view.chords);
+			const inside = field(at) < -0.01;
 			const radius = show === 'bold' ? 0.035 : 0.025;
 			const dot = new Mesh(
 				new SphereGeometry(radius, 12, 8),
@@ -765,7 +786,7 @@ export function createStage(
 					transparent: inside
 				})
 			);
-			dot.position.set(...point.at);
+			dot.position.set(...at);
 			dot.renderOrder = inside ? 6 : 3;
 			addReveal(point.id, (t) => dot.scale.setScalar(t));
 			addWeigh(point.id, (weight) =>
@@ -809,9 +830,13 @@ export function createStage(
 			addMark(point.id, point.label, show === 'bold' ? 'ui-strong' : 'ui', {
 				home,
 				inside,
-				at: new Vector3(...point.at),
-				normal: new Vector3(...normal(field, point.at))
+				at: new Vector3(...at),
+				normal: new Vector3(...normal(field, at))
 			});
+			if (view.nearOnly.includes(point.id)) {
+				sided.push({ object: dot, at });
+				marks.at(-1)!.nearOnly = true;
+			}
 		}
 	}
 
@@ -866,6 +891,7 @@ export function createStage(
 		head.rotation.set(-rad(pose.up), rad(pose.yaw), rad(pose.roll), 'ZXY');
 		near.scale.x = facingSide(pose);
 		beside.rotation.y = -rad(pose.yaw);
+		for (const { object, at } of sided) object.visible = onNearSide(at, pose);
 		head.updateMatrixWorld();
 		const eye = makeCamera(camera, zoom);
 		renderer.clear();
@@ -876,12 +902,15 @@ export function createStage(
 		renderer.render(paper, flat);
 		placeExtensions(seen, readout);
 		if (overlay.visible) renderer.render(overlay, flat);
-		for (const { el, revealed, home, inside, at, normal, ahead } of marks) {
+		for (const { el, revealed, home, inside, at, normal, ahead, nearOnly } of marks) {
 			const p = at.clone().applyMatrix4(home.matrixWorld);
 			const n = normal.clone().transformDirection(home.matrixWorld);
 			const toEye =
 				eye instanceof OrthographicCamera ? new Vector3(0, 0, 1) : eye.position.clone().sub(p);
-			el.hidden = !revealed || (!inside && n.dot(toEye) <= 0);
+			el.hidden =
+				!revealed ||
+				(!inside && n.dot(toEye) <= 0) ||
+				(!!nearOnly && !onNearSide(at.toArray(), pose));
 			if (ahead) el.style.translate = facingSide(pose) === 1 ? LEFT_ABOVE : '';
 			p.project(eye);
 			el.style.left = `${((p.x + 1) / 2) * size.width}px`;

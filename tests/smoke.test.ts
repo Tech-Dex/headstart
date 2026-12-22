@@ -27,7 +27,10 @@ const STEPS = [
 	'centre-line',
 	'slice-centre',
 	'side-slices',
-	'levels'
+	'levels',
+	'jaw-near-side',
+	'jaw-far-side',
+	'face-rules'
 ];
 const HEAD_SETTINGS = 'headstart:v2:head';
 

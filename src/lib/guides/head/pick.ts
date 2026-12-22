@@ -6,13 +6,21 @@ import {
 	endDots,
 	paperLines,
 	paperPath,
+	onNearSide,
 	placed,
 	project,
 	towardEye,
 	type ScreenPoint,
 	type Seen
 } from '#lib/guides/head/projection.ts';
-import { carrierOf, drawnPoints, type Show, type Vec3, type View } from '#lib/guides/lesson.ts';
+import {
+	carrierOf,
+	drawnPoints,
+	pointAt,
+	type Show,
+	type Vec3,
+	type View
+} from '#lib/guides/lesson.ts';
 
 const REACH = { point: 10, line: 8 };
 // what lies in front wins, however near the pointer the others are
@@ -59,6 +67,7 @@ function paperDistance(id: string, at: ScreenPoint, seen: Seen) {
 
 export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undefined {
 	const [pose] = seen;
+	const away = (id: string, at: Vec3) => view.nearOnly.includes(id) && !onNearSide(at, pose);
 	let best: { id: string; score: number } | undefined;
 	const offer = (id: string, distance: number, reach: number, tier: () => number) => {
 		if (distance > reach) return;
@@ -67,8 +76,9 @@ export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undef
 	};
 
 	for (const point of view.points) {
+		if (away(point.id, point.at)) continue;
 		const carrier = view.lines.find((line) => line.id === carrierOf(point));
-		const home = carrier ? placed(point.at, carrier, pose) : point.at;
+		const home = carrier ? placed(point.at, carrier, pose) : pointAt(point, view.chords);
 		const [x, y] = project(home, ...seen);
 		offer(point.id, Math.hypot(x - at[0], y - at[1]), REACH.point, () =>
 			tierOf(home, seen, view.form) === TIER.behind ? TIER.behind : TIER.point
@@ -85,6 +95,7 @@ export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undef
 			else offer(line.id, paperDistance(line.id, at, seen), REACH.line, () => TIER.paper);
 			continue;
 		}
+		if (away(line.id, line.points[0]!)) continue;
 		const points = drawnPoints(line, view.chords).map((p) => placed(p, line, pose));
 		for (const [i, end] of points.slice(1).entries()) {
 			const start = points[i]!;

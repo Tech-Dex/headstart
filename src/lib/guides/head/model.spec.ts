@@ -51,11 +51,14 @@ describe('head model', () => {
 			'centre-line',
 			'slice-centre',
 			'side-slices',
-			'levels'
+			'levels',
+			'jaw-near-side',
+			'jaw-far-side',
+			'face-rules'
 		]);
 	});
 
-	it('starts flat: no form at Step 1, the bare ball from Step 2, no sides from Step 9', () => {
+	it('starts flat: no form at Step 1, the bare ball from Step 2, no sides from Step 9, jaw and chin from Step 11', () => {
 		expect(lesson.steps.map((s) => s.form)).toEqual([
 			'none',
 			'ball',
@@ -66,7 +69,10 @@ describe('head model', () => {
 			'ball',
 			'ball',
 			'sliced',
-			'sliced'
+			'sliced',
+			'jaw',
+			'jaw',
+			'jaw'
 		]);
 		expect(step('circle').show).toEqual({ circle: 'bold' });
 	});
@@ -305,31 +311,179 @@ describe('levels', () => {
 	});
 });
 
+describe('jaw and chin', () => {
+	const near = step('jaw-near-side');
+	const far = step('jaw-far-side');
+	const jaw = fieldOf('jaw');
+	const close = (a: Vec3, b: Vec3) => Math.hypot(...sub(a, b)) < 1e-6;
+	const touch = (id: string, at: Vec3) => line(id).points!.some((p) => close(p, at));
+
+	it('puts the chin where the line down from F meets the line forward from the chin level', () => {
+		const chin = point('chin-point');
+		expect(chin[1]).toBeCloseTo(tickHeight('tick-chin'), 6);
+		for (const [id, family, start] of [
+			['centre-drop', 'up-down', point('face-point')],
+			['chin-forward', 'front-back', line('up-down-drop').points![1]!]
+		] as const) {
+			expect(line(id).family).toBe(family);
+			expect(touch(id, start) && touch(id, chin)).toBe(true);
+			expect(near.show).toHaveProperty(id);
+		}
+	});
+
+	it('puts J below S and in to three quarters, with a why', () => {
+		const [x, y, z] = point('jaw-corner');
+		expect([x, z]).toEqual([0.5625, 0]);
+		expect(y).toBeCloseTo(-0.992, 3);
+		expect(point('far-jaw-corner')).toEqual([-x, y, z]);
+		expect(touch('jaw-drop', point('slice-centre'))).toBe(true);
+		expect(line('jaw-drop')).toMatchObject({ family: 'up-down', parts: 3 });
+		expect(line('jaw-in')).toMatchObject({ family: 'left-right', parts: 4 });
+		for (const id of ['jaw-corner', 'far-jaw-corner'])
+			expect(lesson.points.find((p) => p.id === id)!.why.length).toBeGreaterThan(20);
+	});
+
+	it('gives the chin a quarter of R on each side, marked on its source and carried by straight lines', () => {
+		for (const id of ['quarter', 'quarter-at-f', 'chin-half']) {
+			expect(line(id)).toMatchObject({ family: 'left-right', tag: '¼ R' });
+			expect(Math.hypot(...ends(line(id)))).toBeCloseTo(0.25, 6);
+			expect(near.show[id]).toBe('bold');
+		}
+		expect(line('quarter-forward').family).toBe('front-back');
+		expect(line('quarter-down').family).toBe('up-down');
+		expect(touch('quarter-down', line('chin-half').points![1]!)).toBe(true);
+	});
+
+	it('draws the near side in Step 11 and both sides in Step 12', () => {
+		expect([...near.nearOnly].sort()).toEqual([
+			'far-jaw-corner',
+			'far-jaw-line',
+			'jaw-corner',
+			'jaw-line'
+		]);
+		expect(far.nearOnly).toEqual([]);
+	});
+
+	it('copies J across to J′ on a straight line of the left-right family in both chord displays', () => {
+		const chord = line('jaw-corners');
+		if (chord.kind === 'paper') throw new Error('expected a line in head space');
+		expect(chord).toMatchObject({ kind: 'straight', family: 'left-right', parts: 2 });
+		for (const chords of ['wrap', 'straight'] as const)
+			expect(drawnPoints(chord, chords)).toEqual([point('far-jaw-corner'), point('jaw-corner')]);
+		expect(far.drawIn[0]).toBe('jaw-corners');
+	});
+
+	it('lays the jaw line on the form, from the slice through J to the end of the chin', () => {
+		for (const [id, side] of [
+			['jaw-line', 1],
+			['far-jaw-line', -1]
+		] as const) {
+			const points = line(id).points!;
+			expect(points[0]).toEqual([expect.closeTo(side * 0.75, 6), expect.closeTo(-0.661, 3), 0]);
+			expect(touch(id, [side * 0.5625, point('jaw-corner')[1], 0])).toBe(true);
+			expect(points.at(-1)![0]).toBe(side * 0.25);
+			for (const p of points) expect(Math.abs(jaw(p))).toBeLessThan(0.002);
+		}
+	});
+});
+
+const tickHeight = (id: string) => point(id)[1];
+
+describe('face rules', () => {
+	const rules = step('face-rules');
+	const jaw = fieldOf('jaw');
+	const record = (id: string) => lesson.points.find((p) => p.id === id)!;
+
+	it('draws the eye, nose and mouth rules as left-right chords that can wrap round the face', () => {
+		for (const [id, y] of [
+			['eye-rule', -0.161],
+			['nose-rule', -0.661],
+			['mouth-rule', -0.882]
+		] as const) {
+			const rule = line(id);
+			expect(rule).toMatchObject({ kind: 'straight', family: 'left-right' });
+			expect(rule.points![0]![1]).toBeCloseTo(y, 3);
+			for (const p of rule.wrap!) expect(Math.abs(jaw(p))).toBeLessThan(0.002);
+			for (const [a, b] of [
+				[rule.wrap![0]!, rule.points![0]!],
+				[rule.wrap!.at(-1)!, rule.points![1]!]
+			] as const)
+				expect(Math.hypot(...sub(a, b))).toBeLessThan(1e-6);
+		}
+	});
+
+	it('ends the rules on lines that are already drawn', () => {
+		for (const [rule, on] of [
+			['eye-rule', 'slice-up-down'],
+			['nose-rule', 'jaw-line'],
+			['mouth-rule', 'jaw-line']
+		] as const) {
+			expect(distanceToPolyline(line(rule).points![1]!, line(on).points!)).toBeLessThan(0.002);
+			expect(rules.show).toHaveProperty(on);
+		}
+	});
+
+	it.each([
+		['eye-inner', 'eye-rule', 25],
+		['eye-pupil', 'eye-rule', 50],
+		['eye-outer', 'eye-rule', 75],
+		['nose-wing', 'nose-rule', 25],
+		['mouth-corner', 'mouth-rule', 45]
+	])('puts the %s dots on the %s at %i% out, on both sides', (id, ruleId, percent) => {
+		const half = line(ruleId).points![1]![0];
+		for (const [name, side] of [
+			[id, 1],
+			[`far-${id}`, -1]
+		] as const) {
+			const dot = record(name);
+			expect(dot.at[0] / half).toBeCloseTo((side * percent) / 100, 6);
+			expect(dot.label).toBe(`${percent}%`);
+			expect(dot.wrap!.slice(0, 2)).toEqual(dot.at.slice(0, 2));
+			expect(distanceToPolyline(dot.wrap!, line(ruleId).wrap!)).toBeLessThan(0.002);
+			expect(rules.show[name]).toBe('bold');
+		}
+		expect(rules.caption).toContain(`${percent}%`);
+		expect(rules.numbers.find((n) => n.id === id)?.ref).toBe(ruleId);
+	});
+
+	it('shows how the eye and mouth heights are found', () => {
+		const length = (id: string) => Math.hypot(...ends(line(id)));
+		expect(length('half-upper')).toBeCloseTo(length('half-lower'), 6);
+		expect(tickHeight('tick-eyes')).toBeCloseTo(line('eye-rule').points![0]![1], 6);
+		expect(line('nose-to-chin').parts).toBe(3);
+	});
+});
+
 describe('box', () => {
 	const edges = lesson.lines.filter((l) => l.box);
 	const edgesOf = (form: string) => edges.filter((l) => l.box === form);
 
-	it.each(['ball', 'sliced'])('fits the meshed %s on every side', (form) => {
-		const { positions } = mesh(fieldOf(form), 0.05, [-2, -2, -2], [2, 2, 2]);
+	it.each(['ball', 'sliced', 'jaw'])('fits the meshed %s on every side', (form) => {
+		// the mesher rounds a sharp edge by up to half a cell
+		const cell = 0.05;
+		const { positions } = mesh(fieldOf(form), cell, [-2, -2, -2], [2, 2, 2]);
 		const corners = edgesOf(form).flatMap((edge) => edge.points!);
 		for (const axis of [0, 1, 2] as const) {
 			const onForm = [...positions].filter((_, i) => i % 3 === axis);
 			const onBox = corners.map((corner) => corner[axis]);
 			const low = onForm.reduce((a, b) => Math.min(a, b));
 			const high = onForm.reduce((a, b) => Math.max(a, b));
-			expect(Math.abs(Math.min(...onBox) - low)).toBeLessThan(0.01);
-			expect(Math.abs(Math.max(...onBox) - high)).toBeLessThan(0.01);
+			expect(Math.abs(Math.min(...onBox) - low)).toBeLessThan(cell / 2);
+			expect(Math.abs(Math.max(...onBox) - high)).toBeLessThan(cell / 2);
 		}
 	});
 
-	it.each(['ball', 'sliced'])('has four different edges of the %s in each family', (form) => {
-		const own = edgesOf(form);
-		for (const family of lesson.families)
-			expect(own.filter((edge) => edge.family === family.id)).toHaveLength(4);
-		const places = own.map((edge) => JSON.stringify([...edge.points!].sort()));
-		expect(new Set(places).size).toBe(12);
-		expect(new Set(own.map((edge) => edge.label)).size).toBe(12);
-	});
+	it.each(['ball', 'sliced', 'jaw'])(
+		'has four different edges of the %s in each family',
+		(form) => {
+			const own = edgesOf(form);
+			for (const family of lesson.families)
+				expect(own.filter((edge) => edge.family === family.id)).toHaveLength(4);
+			const places = own.map((edge) => JSON.stringify([...edge.points!].sort()));
+			expect(new Set(places).size).toBe(12);
+			expect(new Set(own.map((edge) => edge.label)).size).toBe(12);
+		}
+	);
 
 	it('names an edge by the ear point on its side', () => {
 		for (const [name, id] of [
@@ -349,7 +503,10 @@ describe('box', () => {
 			'centre-line',
 			'slice-centre',
 			'side-slices',
-			'levels'
+			'levels',
+			'jaw-near-side',
+			'jaw-far-side',
+			'face-rules'
 		]);
 		expect(boxReady(free, records)).toBe(true);
 	});
