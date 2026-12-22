@@ -54,11 +54,14 @@ describe('head model', () => {
 			'levels',
 			'jaw-near-side',
 			'jaw-far-side',
-			'face-rules'
+			'face-rules',
+			'eyes',
+			'brows',
+			'nose'
 		]);
 	});
 
-	it('starts flat: no form at Step 1, the bare ball from Step 2, no sides from Step 9, jaw and chin from Step 11', () => {
+	it('starts flat: no form at Step 1, the bare ball from Step 2, no sides from Step 9, jaw and chin from Step 11, then one feature per Step', () => {
 		expect(lesson.steps.map((s) => s.form)).toEqual([
 			'none',
 			'ball',
@@ -72,7 +75,10 @@ describe('head model', () => {
 			'sliced',
 			'jaw',
 			'jaw',
-			'jaw'
+			'jaw',
+			'eyes',
+			'brows',
+			'nose'
 		]);
 		expect(step('circle').show).toEqual({ circle: 'bold' });
 	});
@@ -168,7 +174,10 @@ describe('head model', () => {
 			'levels',
 			'jaw-near-side',
 			'jaw-far-side',
-			'face-rules'
+			'face-rules',
+			'eyes',
+			'brows',
+			'nose'
 		]);
 	});
 
@@ -498,6 +507,189 @@ describe('face rules', () => {
 	});
 });
 
+const close = (a: Vec3, b: Vec3, reach = 1e-6) => Math.hypot(...sub(a, b)) < reach;
+const both = (id: string) => [[id, 1] as const, [`far-${id}`, -1] as const];
+
+describe('eyes', () => {
+	const eyes = step('eyes');
+	const form = fieldOf('eyes');
+
+	it('finds the depth of the eyes from R and rules one straight line through all four corners', () => {
+		expect(line('eye-quarters')).toMatchObject({ family: 'front-back', parts: 4 });
+		expect(line('eye-quarters').points).toEqual(line('radius-to-f').points);
+		expect(line('eye-drop')).toMatchObject({ family: 'up-down' });
+		expect(line('eye-drop').points![0]).toEqual([0, 0, 0.75]);
+		const chord = line('eye-chord');
+		expect(chord).toMatchObject({ kind: 'straight', family: 'left-right', parts: 3 });
+		expect(distanceToPolyline(line('eye-drop').points![1]!, chord.points!)).toBeLessThan(1e-6);
+		const corners = ['far-outer-corner', 'far-inner-corner', 'inner-corner', 'outer-corner'];
+		expect(corners.map((id) => point(id)[0])).toEqual([-0.5625, -0.1875, 0.1875, 0.5625]);
+		for (const id of corners) {
+			expect(distanceToPolyline(point(id), chord.points!)).toBeLessThan(1e-6);
+			expect(Math.abs(form(point(id)))).toBeLessThan(0.005);
+			expect(eyes.show[id]).toBe('bold');
+		}
+	});
+
+	it('puts the corners straight behind the dots of the eye rule, on lines that are drawn', () => {
+		for (const name of ['inner', 'outer']) {
+			const forward = `eye-${name}-forward`;
+			expect(distanceToPolyline(point(`${name}-corner`), line(forward).points!)).toBeLessThan(1e-6);
+			expect(eyes.show).toHaveProperty(forward);
+		}
+	});
+
+	it('puts the pupil at the front of the ball, almost at the pupil dot of the eye rule', () => {
+		const dot = lesson.points.find((p) => p.id === 'eye-pupil')!.wrap!;
+		expect(close(dot, point('pupil'), 0.01)).toBe(true);
+		expect(Math.abs(form(point('pupil')))).toBeLessThan(0.005);
+	});
+
+	it('takes the lid heights from the gap between the brow line and the eye rule', () => {
+		const heights = line('lid-heights');
+		expect(heights).toMatchObject({ family: 'up-down', parts: 5 });
+		const [top, bottom] = heights.points!;
+		expect(top![1]).toBe(0);
+		const mark = (n: number) => top![1] + (n / 5) * (bottom![1] - top![1]);
+		expect(mark(4)).toBeCloseTo(point('pupil')[1], 6);
+		for (const [lid, n] of [
+			['upper-lid', 2],
+			['lower-lid', 5]
+		] as const)
+			for (const [id, side] of both(lid)) {
+				const points = line(id).points!;
+				const peak = points[(points.length - 1) / 2]!;
+				expect(peak[0]).toBeCloseTo(side * 0.375, 6);
+				expect(peak[1]).toBeCloseTo(mark(n), 6);
+			}
+	});
+
+	it('joins corner, lid mark and corner with curves that lie on the ball', () => {
+		for (const lid of ['upper-lid', 'lower-lid'])
+			for (const [id, side] of both(lid)) {
+				const points = line(id).points!;
+				expect(line(id).kind).toBe('curve');
+				for (const p of points) expect(Math.abs(form(p))).toBeLessThan(0.006);
+				const prefix = side === 1 ? '' : 'far-';
+				expect(close(points[0]!, point(`${prefix}inner-corner`), 0.006)).toBe(true);
+				expect(close(points.at(-1)!, point(`${prefix}outer-corner`), 0.006)).toBe(true);
+			}
+		const order = eyes.drawIn.flat();
+		expect(order.indexOf('lid-heights')).toBeLessThan(order.indexOf('upper-lid'));
+		expect(order.indexOf('outer-corner')).toBeLessThan(order.indexOf('upper-lid'));
+	});
+});
+
+describe('brows', () => {
+	const brows = step('brows');
+	const form = fieldOf('brows');
+	const height = -0.0404;
+
+	it('rules the height of the ends one part of the lid line under the brow line', () => {
+		const rule = line('brow-rule');
+		expect(rule).toMatchObject({ kind: 'straight', family: 'left-right' });
+		const [top, bottom] = line('lid-heights').points!;
+		expect(rule.points![0]![1]).toBeCloseTo(top![1] + (bottom![1] - top![1]) / 5, 6);
+		expect(rule.points![0]![1]).toBeCloseTo(height, 3);
+		expect(brows.show).toHaveProperty('lid-heights');
+	});
+
+	it('finds the start over the inner corner and the peak over the middle of pupil and outer corner', () => {
+		const half = line('eye-half-out');
+		expect(half).toMatchObject({ family: 'left-right', parts: 2 });
+		expect(half.points!.map(([x]) => x)).toEqual([0.375, 0.5625]);
+		for (const [id, x, y] of [
+			['brow-start', 0.1875, height],
+			['brow-peak', 0.46875, 0]
+		] as const) {
+			const [up, forward] = [line(`${id}-up`), line(`${id}-forward`)];
+			expect(up.family).toBe('up-down');
+			expect(forward.family).toBe('front-back');
+			expect(distanceToPolyline(up.points![0]!, line('eye-chord').points!)).toBeLessThan(1e-6);
+			expect(up.points![1]).toEqual(forward.points![0]);
+			expect(close(forward.points![1]!, point(id))).toBe(true);
+			expect(point(id)[0]).toBeCloseTo(x, 6);
+			expect(point(id)[1]).toBeCloseTo(y, 3);
+		}
+	});
+
+	it('ends the brow on the straight line from the wing of the nose past the outer corner of the eye', () => {
+		const reach = line('brow-reach');
+		expect(reach.kind === 'straight' && reach.family).toBeFalsy();
+		const wrapOf = (id: string) => lesson.points.find((p) => p.id === id)!.wrap!;
+		expect(close(reach.points![0]!, wrapOf('nose-wing'))).toBe(true);
+		expect(close(reach.points![1]!, point('brow-tail'))).toBe(true);
+		expect(distanceToPolyline(wrapOf('eye-outer'), reach.points!)).toBeLessThan(0.01);
+		expect(point('brow-tail')[1]).toBeCloseTo(point('brow-start')[1], 6);
+	});
+
+	it('joins start, peak and tail with one curve on the form, on both sides', () => {
+		for (const [id, side] of both('brow')) {
+			const points = line(id).points!;
+			expect(line(id).kind).toBe('curve');
+			for (const p of points) expect(Math.abs(form(p))).toBeLessThan(0.006);
+			const prefix = side === 1 ? '' : 'far-';
+			for (const mark of ['brow-start', 'brow-peak', 'brow-tail'])
+				expect(distanceToPolyline(point(`${prefix}${mark}`), points)).toBeLessThan(0.006);
+			expect(Math.max(...points.map((p) => p[1]))).toBeCloseTo(0, 3);
+		}
+		expect(brows.drawIn.at(-1)).toEqual(['brow', 'far-brow']);
+	});
+});
+
+describe('nose', () => {
+	const nose = step('nose');
+
+	it('starts the nose where the eye rule crosses the line down from F', () => {
+		const root = point('nose-root');
+		expect(distanceToPolyline(root, line('face-drop').points!)).toBeLessThan(1e-6);
+		expect(distanceToPolyline(root, line('eye-rule').wrap!)).toBeLessThan(0.006);
+		for (const id of ['eye-rule', 'face-drop']) expect(nose.show).toHaveProperty(id);
+	});
+
+	it('sticks out a quarter of R from the nose base, marked on R and carried down to it', () => {
+		const [quarter, depth, out] = [line('r-quarter'), line('nose-depth'), line('nose-out')];
+		for (const l of [quarter, depth, out]) expect(l.family).toBe('front-back');
+		for (const l of [quarter, out]) {
+			expect(l.tag).toBe('¼ R');
+			expect(Math.hypot(...ends(l))).toBeCloseTo(0.25, 6);
+		}
+		expect(depth.parts).toBe(4);
+		expect(Math.hypot(...ends(depth))).toBeCloseTo(1, 6);
+		expect(depth.points![1]).toEqual(point('nose-base'));
+		expect(out.points).toEqual([point('nose-base'), point('nose-tip')]);
+		expect(distanceToPolyline(point('nose-base'), line('face-drop').points!)).toBeLessThan(1e-6);
+		expect(nose.caption).toContain('0.25 R');
+		expect(nose.numbers.map((n) => n.ref)).toEqual(['nose-out']);
+	});
+
+	it('rules the nose base from wing to wing, through the wing dots', () => {
+		const base = line('wing-chord');
+		expect(base).toMatchObject({ kind: 'straight', family: 'left-right' });
+		const wing = lesson.points.find((p) => p.id === 'nose-wing')!.wrap!;
+		expect(close(base.points![1]!, wing)).toBe(true);
+		expect(close(base.points![0]!, [-wing[0], wing[1], wing[2]])).toBe(true);
+		expect(nose.show).toHaveProperty('nose-wing');
+	});
+
+	it('joins root, tip and wings with straight edges that belong to no family', () => {
+		const wing = line('wing-chord').points![1]!;
+		for (const [id, from, to] of [
+			['bridge', point('nose-root'), point('nose-tip')],
+			['nose-side', point('nose-root'), wing],
+			['nose-edge', point('nose-tip'), wing]
+		] as const) {
+			expect(line(id).kind).toBe('straight');
+			expect(close(line(id).points![0]!, from, 0.02)).toBe(true);
+			expect(close(line(id).points![1]!, to, 0.02)).toBe(true);
+			expect(line(id)).not.toHaveProperty('family');
+			expect(nose.show[id]).toBe('bold');
+		}
+		const order = nose.drawIn.flat();
+		expect(order.indexOf('nose-tip')).toBeLessThan(order.indexOf('bridge'));
+	});
+});
+
 describe('box', () => {
 	const edges = lesson.lines.filter((l) => l.box);
 	const edgesOf = (form: string) => edges.filter((l) => l.box === form);
@@ -506,7 +698,11 @@ describe('box', () => {
 		['ball', 0.01],
 		['sliced', 0.01],
 		// the mesher rounds the sharp edge of the chin by up to half a cell
-		['jaw', 0.025]
+		['jaw', 0.025],
+		['eyes', 0.025],
+		['brows', 0.025],
+		// and the sharp tip of the nose by up to one cell
+		['nose', 0.05]
 	])('fits the meshed %s on every side', (form, tolerance) => {
 		const { positions } = mesh(fieldOf(form), 0.05, [-2, -2, -2], [2, 2, 2]);
 		const corners = edgesOf(form).flatMap((edge) => edge.points!);
@@ -520,7 +716,7 @@ describe('box', () => {
 		}
 	});
 
-	it.each(['ball', 'sliced', 'jaw'])(
+	it.each(['ball', 'sliced', 'jaw', 'eyes', 'brows', 'nose'])(
 		'has four different edges of the %s in each family',
 		(form) => {
 			const own = edgesOf(form);
@@ -553,7 +749,10 @@ describe('box', () => {
 			'levels',
 			'jaw-near-side',
 			'jaw-far-side',
-			'face-rules'
+			'face-rules',
+			'eyes',
+			'brows',
+			'nose'
 		]);
 		expect(boxReady(free, records)).toBe(true);
 	});

@@ -852,7 +852,8 @@ export function createStage(
 				inside,
 				at: new Vector3(...at),
 				normal: new Vector3(...(point.faces ?? normal(field, at))),
-				nearOnly: nearOnly || point.labelNear
+				nearOnly: nearOnly || point.labelNear,
+				translate: point.labelBelow ? CENTRED_BELOW : ''
 			});
 			if (nearOnly) sided.push({ object: dot, at });
 		}

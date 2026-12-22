@@ -30,7 +30,10 @@ const STEPS = [
 	'levels',
 	'jaw-near-side',
 	'jaw-far-side',
-	'face-rules'
+	'face-rules',
+	'eyes',
+	'brows',
+	'nose'
 ];
 const HEAD_SETTINGS = 'headstart:v2:head';
 
@@ -462,7 +465,7 @@ test("the notes show on their Steps only and the lens note's buttons change the 
 		await expect(page).toHaveURL(`/head/construction/${slug}/`);
 		const has = ['brow-line', 'ear-to-ear-axis', 'centre-line'].includes(slug);
 		await expect(note, slug).toHaveCount(has ? 1 : 0);
-		const sets = ['slice-centre', 'levels', 'jaw-near-side', 'jaw-far-side', 'face-rules'];
+		const sets = ['slice-centre', ...STEPS.slice(STEPS.indexOf('levels'))];
 		await expect(proportions, slug).toHaveCount(sets.includes(slug) ? 1 : 0);
 	}
 

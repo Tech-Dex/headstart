@@ -13,6 +13,15 @@ export const JAW = {
 	chinEnd: [BALL_RADIUS / 4, LEVELS.chin, BALL_RADIUS]
 } as const satisfies Record<string, Vec3>;
 
+// halfway from the top of the ball to the chin
+export const EYE_LEVEL = (BALL_RADIUS + LEVELS.chin) / 2;
+// The corners are at a quarter and three quarters of the way out, the pupil halfway between them.
+// The eyeball fits between the corners, three quarters of R in front of the middle of the head.
+export const EYE = {
+	centre: [SLICE_OUT / 2, EYE_LEVEL, 0.75 * BALL_RADIUS],
+	radius: SLICE_OUT / 4
+} as const satisfies { centre: Vec3; radius: number };
+
 const ring = (at: (angle: number) => Vec3): Vec3[] =>
 	Array.from({ length: 97 }, (_, i) => at((i / 96) * 2 * Math.PI));
 export const browCircle = () =>
@@ -23,6 +32,23 @@ export const sliceCircle = (side: 1 | -1) =>
 	ring((a) => [side * SLICE_OUT, SLICE_RADIUS * Math.sin(a), SLICE_RADIUS * Math.cos(a)]);
 export const levelCircle = (y: number) =>
 	ring((a) => [LEVEL_RADIUS * Math.sin(a), y, LEVEL_RADIUS * Math.cos(a)]);
+
+// The start is above the inner corner of the eye, the peak above the middle of the pupil and the
+// outer corner, the tail on the line from the wing of the nose past the outer corner.
+const BROW_END = EYE_LEVEL / 4;
+const [INNER_X, OUTER_X] = [EYE.centre[0] - EYE.radius, EYE.centre[0] + EYE.radius];
+export const BROW = {
+	start: [INNER_X, BROW_END],
+	peak: [EYE.centre[0] + EYE.radius / 2, 0],
+	tail: [
+		INNER_X + ((OUTER_X - INNER_X) * (BROW_END - LEVELS.nose)) / (EYE_LEVEL - LEVELS.nose),
+		BROW_END
+	]
+} as const;
+export function browHeight(x: number) {
+	const end = x < BROW.peak[0] ? BROW.start : BROW.tail;
+	return BROW_END * ((x - BROW.peak[0]) / (end[0] - BROW.peak[0])) ** 2;
+}
 
 export type Field = (p: Vec3) => number;
 
@@ -92,17 +118,104 @@ const jawField: Field = ([side, y, z]) => {
 	return Math.max(Math.min(chinFront(p), jawSide(p), jawBack(p)), flat);
 };
 
+// big enough to leave the front of the ball free as far as the corners, small enough to stay below the brow line
+const SOCKET = {
+	centre: [EYE.centre[0], EYE_LEVEL - 0.015, 1.05],
+	size: [0.28, 0.14, 0.43]
+} as const;
+// rounds the rim of the hollow, which the mesher would leave ragged
+const RIM = 0.05;
+
+// the field of the jaw form with an eyeball in a hollow on each side
+const eyesField: Field = ([side, y, z]) => {
+	const x = Math.abs(side);
+	const [cx, cy, cz] = SOCKET.centre;
+	const [a, b, c] = SOCKET.size;
+	const hollow = (Math.hypot((x - cx) / a, (y - cy) / b, (z - cz) / c) - 1) * b;
+	const ball = Math.hypot(x - EYE.centre[0], y - EYE.centre[1], z - EYE.centre[2]) - EYE.radius;
+	const head = jawField([x, y, z]);
+	const round = Math.max(0, RIM - Math.abs(head + hollow)) ** 2 / (4 * RIM);
+	return Math.min(Math.max(head, -hollow) + round, ball);
+};
+
+const BROW_THICK = { start: 0.04, tail: 0.02 };
+const BROW_PIECES = 6;
+const ridge = Array.from({ length: BROW_PIECES + 1 }, (_, i) => {
+	const t = i / BROW_PIECES;
+	const x = BROW.start[0] + t * (BROW.tail[0] - BROW.start[0]);
+	const y = browHeight(x);
+	const at: Vec3 = [x, y, surfaceDistance(jawField, [x, y, 0], [0, 0, 1])];
+	return { at, thick: BROW_THICK.start + t * (BROW_THICK.tail - BROW_THICK.start) };
+});
+const ridgeMiddle = ridge[BROW_PIECES / 2]!.at;
+const ridgeReach = Math.max(
+	...ridge.map(({ at, thick }) => Math.hypot(...plus(at, ridgeMiddle, -1)) + thick)
+);
+
+// the field of the eyes form with a ridge along each brow
+const browsField: Field = (p) => {
+	const base = eyesField(p);
+	const near: Vec3 = [Math.abs(p[0]), p[1], p[2]];
+	if (Math.hypot(...plus(near, ridgeMiddle, -1)) - ridgeReach > base) return base;
+	let least = base;
+	for (let i = 0; i < BROW_PIECES; i++) {
+		const [a, b] = [ridge[i]!, ridge[i + 1]!];
+		const along = plus(b.at, a.at, -1);
+		const from = plus(near, a.at, -1);
+		const t = clamp(dot(from, along) / dot(along, along), 0, 1);
+		const thick = a.thick + t * (b.thick - a.thick);
+		least = Math.min(least, Math.hypot(...plus(from, along, -t)) - thick);
+	}
+	return least;
+};
+
+const wingZ = surfaceDistance(jawField, [INNER_X, LEVELS.nose, 0], [0, 0, 1]);
+export const NOSE = {
+	root: [0, EYE_LEVEL, BALL_RADIUS],
+	base: [0, LEVELS.nose, BALL_RADIUS],
+	tip: [0, LEVELS.nose, 1.25 * BALL_RADIUS],
+	wing: [INNER_X, LEVELS.nose, wingZ]
+} as const satisfies Record<string, Vec3>;
+const cross = (a: Vec3, b: Vec3): Vec3 => [
+	a[1] * b[2] - a[2] * b[1],
+	a[2] * b[0] - a[0] * b[2],
+	a[0] * b[1] - a[1] * b[0]
+];
+// square to the side plane of the nose, away from the middle plane
+const noseSide = cross(plus(NOSE.tip, NOSE.root, -1), plus(NOSE.wing, NOSE.root, -1));
+const noseSideLength = Math.hypot(...noseSide);
+// inside the head, in front of the eye corners
+const NOSE_BACK = 0.76 * BALL_RADIUS;
+
+// the field of the brows form with the wedge of the nose
+const noseField: Field = (p) => {
+	const from = plus([Math.abs(p[0]), p[1], p[2]], NOSE.root, -1);
+	const wedge = Math.max(
+		dot(from, noseSide) / noseSideLength,
+		LEVELS.nose - p[1],
+		NOSE_BACK - p[2]
+	);
+	return Math.min(browsField(p), wedge);
+};
+
 const FIELDS: Readonly<Record<string, Field>> = {
 	// no form is drawn yet, but the lines already follow the ball
 	none: ballField,
 	ball: ballField,
 	sliced: slicedField,
-	jaw: jawField
+	jaw: jawField,
+	eyes: eyesField,
+	brows: browsField,
+	nose: noseField
 };
 
-// shortcut: a hand-kept place inside each form next to a part that reaches further than the head axes do; measure the form's bounds when a feature sticks out
+// shortcut: a hand-kept place inside each form next to each part that reaches further than the head axes do; measure the form's bounds when a setting can move those parts
+const CHIN: Vec3 = [0, LEVELS.chin + 0.001, BALL_RADIUS - 0.001];
 const FAR_PARTS: Readonly<Record<string, readonly Vec3[]>> = {
-	jaw: [[0, LEVELS.chin + 0.001, BALL_RADIUS - 0.001]]
+	jaw: [CHIN],
+	eyes: [CHIN],
+	brows: [CHIN, ridge[0]!.at],
+	nose: [CHIN, [0, LEVELS.nose + 0.001, NOSE.tip[2] - 0.01]]
 };
 
 export function reachOf(form: string, axis: 0 | 1 | 2, side: 1 | -1) {

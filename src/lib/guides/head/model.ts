@@ -16,13 +16,18 @@ import {
 } from '#lib/guides/lesson.ts';
 import {
 	BALL_RADIUS,
+	BROW,
 	browCircle,
+	browHeight,
+	EYE,
+	EYE_LEVEL,
 	fieldOf,
 	JAW,
 	levelCircle,
 	LEVEL_RADIUS,
 	LEVELS,
 	middleCircle,
+	NOSE,
 	reachOf,
 	SLICE_OUT,
 	SLICE_RADIUS,
@@ -55,7 +60,6 @@ const HALF_X = 1.12 * R;
 
 const CHIN_POINT: Vec3 = [0, LEVELS.chin, R];
 const QUARTER = JAW.chinEnd[0];
-const EYE_LEVEL = (R + LEVELS.chin) / 2;
 const MOUTH_LEVEL = LEVELS.nose + (LEVELS.chin - LEVELS.nose) / 3;
 
 const inR = (value: number) => formatNumber({ value, unit: 'R' });
@@ -406,11 +410,15 @@ const RULE_PIECES = 48;
 const LIFT = 0.004;
 
 // a chord through the up-down axis, and the level curve round the front of the face between its ends
-function faceRule(rule: Rule, why: string): Line {
-	const { y, colour, label } = RULES[rule];
+function faceRule(
+	id: string,
+	{ y, colour, label }: Pick<Line, 'colour' | 'label'> & { y: number },
+	why: string,
+	form = 'jaw'
+): Line {
 	const half = halfWidth(y);
 	return {
-		id: `${rule}-rule`,
+		id,
 		label,
 		colour,
 		kind: 'straight',
@@ -422,12 +430,411 @@ function faceRule(rule: Rule, why: string): Line {
 		wrap: Array.from({ length: RULE_PIECES + 1 }, (_, i): Vec3 => {
 			const a = (i / RULE_PIECES) * Math.PI;
 			const out: Vec3 = [-Math.cos(a), 0, Math.sin(a)];
-			const reach = surfaceDistance(jawField, [0, y, 0], out);
+			const reach = surfaceDistance(fieldOf(form), [0, y, 0], out);
 			return [(reach + LIFT) * out[0], y, (reach + LIFT) * out[2]];
 		}),
 		why
 	};
 }
+
+// the same line or point on both sides of the middle plane
+const mirrored = ([x, y, z]: Vec3, side: Sign): Vec3 => [side * x, y, z];
+const onBothSides = (line: Line & { points: readonly Vec3[] }): Line[] => [
+	line,
+	{
+		...line,
+		id: `far-${line.id}`,
+		label: `${line.label}, on the side of E′`,
+		points: line.points.map((p) => mirrored(p, -1))
+	}
+];
+
+// straight ahead from inside the form to its surface
+const ahead = (form: string, [x, y, z]: Vec3): Vec3 => [
+	x,
+	y,
+	z + surfaceDistance(fieldOf(form), [x, y, z], [0, 0, 1]) + LIFT
+];
+
+const browPoint = ([x, y]: readonly [number, number]) => ahead('brows', [x, y, 0]);
+const BROW_MARKS = {
+	start: browPoint(BROW.start),
+	peak: browPoint(BROW.peak),
+	tail: browPoint(BROW.tail)
+};
+const LID_PART = -EYE_LEVEL / 4;
+const PUPIL: Vec3 = [EYE.centre[0], EYE_LEVEL, EYE.centre[2] + EYE.radius];
+const INNER_CORNER: Vec3 = [EYE.centre[0] - EYE.radius, EYE_LEVEL, EYE.centre[2]];
+const OUTER_CORNER: Vec3 = [EYE.centre[0] + EYE.radius, EYE_LEVEL, EYE.centre[2]];
+const LID_PIECES = 32;
+
+function lid(rise: number): Vec3[] {
+	return Array.from({ length: LID_PIECES + 1 }, (_, i): Vec3 => {
+		const u = (2 * i) / LID_PIECES - 1;
+		const [x, y] = [EYE.radius * u, rise * (1 - u ** 2)];
+		const z = Math.sqrt(Math.max(0, EYE.radius ** 2 - x ** 2 - y ** 2));
+		return [EYE.centre[0] + x, EYE.centre[1] + y, EYE.centre[2] + z + LIFT];
+	});
+}
+
+function eyeLines(): Line[] {
+	const [, , depth] = EYE.centre;
+	return [
+		{
+			id: 'eye-quarters',
+			label: 'Radius to F, in four',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'front-back',
+			facing: true,
+			parts: 4,
+			points: [CENTRE, FACE_POINT],
+			why: 'The radius to F in four equal parts. The third mark from the middle is as far forward as the corners of the eyes.'
+		},
+		{
+			id: 'eye-drop',
+			label: 'Down to the eyes',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'up-down',
+			facing: true,
+			points: [
+				[0, 0, depth],
+				[0, EYE_LEVEL, depth]
+			],
+			why: 'From the third mark on the radius to F straight down to the height of the eyes. The line through the eye corners crosses its end.'
+		},
+		{
+			id: 'eye-chord',
+			label: 'Line through the eye corners',
+			colour: '--line-eyes',
+			kind: 'straight',
+			family: 'left-right',
+			parts: 3,
+			points: [mirrored(OUTER_CORNER, -1), OUTER_CORNER],
+			why: 'One straight line through the head and all four corners of the eyes. Its three equal parts are an eye, the gap between the eyes and an eye.'
+		},
+		{
+			id: 'lid-heights',
+			label: 'Lid heights',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'up-down',
+			facing: true,
+			parts: 5,
+			points: [
+				[PUPIL[0], 0, PUPIL[2]],
+				[PUPIL[0], EYE_LEVEL - LID_PART, PUPIL[2]]
+			],
+			why: 'From the height of the brow line down through the pupil, in five equal parts. The pupil is at the fourth mark, the upper lid at the second and the lower lid at the end.'
+		},
+		...onBothSides({
+			id: 'upper-lid',
+			label: 'Upper lid',
+			colour: '--line-eyes',
+			kind: 'curve',
+			points: lid(2 * LID_PART),
+			why: 'From corner to corner over the ball of the eye. It is highest above the pupil, halfway to the height of the brow line.'
+		}),
+		...onBothSides({
+			id: 'lower-lid',
+			label: 'Lower lid',
+			colour: '--line-eyes',
+			kind: 'curve',
+			points: lid(-LID_PART),
+			why: 'From corner to corner under the pupil, on the ball of the eye. It bends half as far from the pupil as the upper lid.'
+		})
+	];
+}
+
+const FORWARD: Vec3 = [0, 0, 1];
+type FeaturePoint = readonly [
+	id: string,
+	label: string,
+	name: string,
+	at: Vec3,
+	why: string,
+	// a name with ~ is a line that each side has for itself
+	lines: readonly string[]
+];
+const EYE_POINTS: readonly FeaturePoint[] = [
+	[
+		'inner-corner',
+		'Inner',
+		'Inner corner of the eye',
+		INNER_CORNER,
+		'Straight behind the dot of the eye rule, on the line through all four corners.',
+		['eye-chord', 'eye-inner-forward', '~upper-lid', '~lower-lid']
+	],
+	[
+		'outer-corner',
+		'Outer',
+		'Outer corner of the eye',
+		OUTER_CORNER,
+		'Straight behind the dot of the eye rule, on the line through all four corners.',
+		['eye-chord', 'eye-outer-forward', '~upper-lid', '~lower-lid']
+	],
+	[
+		'pupil',
+		'Pupil',
+		'Pupil',
+		PUPIL,
+		'The front of the eyeball, halfway between the two corners.',
+		['lid-heights']
+	]
+];
+const BROW_POINTS: readonly FeaturePoint[] = [
+	[
+		'brow-start',
+		'Start',
+		'Start of the brow',
+		BROW_MARKS.start,
+		'On the brow rule, straight above the inner corner of the eye.',
+		['brow-start-up', 'brow-start-forward', '~brow']
+	],
+	[
+		'brow-peak',
+		'Peak',
+		'Peak of the brow',
+		BROW_MARKS.peak,
+		'As high as the brow line, above the middle between the pupil and the outer corner.',
+		['brow-peak-up', 'brow-peak-forward', '~brow']
+	],
+	[
+		'brow-tail',
+		'Tail',
+		'Tail of the brow',
+		BROW_MARKS.tail,
+		'As high as the start, on the line from the wing of the nose past the outer corner.',
+		['brow-reach', '~brow']
+	]
+];
+
+const featurePoints = (points: readonly FeaturePoint[]): Point[] =>
+	points.flatMap(([id, label, name, at, why, lines]) =>
+		([1, -1] as const).map((side): Point => {
+			const far = side === 1 ? '' : 'far-';
+			return {
+				id: `${far}${id}`,
+				label,
+				name: `${name}, on the side of ${side === 1 ? 'E' : 'E′'}`,
+				why,
+				at: mirrored(at, side),
+				faces: FORWARD,
+				labelNear: true,
+				...(id === 'pupil' && { labelBelow: true }),
+				lines: lines.map((line) => line.replace('~', far))
+			};
+		})
+	);
+
+const BROW_CURVE = 24;
+
+function browLines(): Line[] {
+	const [, , depth] = EYE.centre;
+	const legs = (
+		[
+			['start', 'Start of the brow', 'the inner corner of the eye', 'brow rule'],
+			['peak', 'Peak of the brow', 'the middle between pupil and outer corner', 'brow line']
+		] as const
+	).flatMap(([name, label, from, to]): Line[] => {
+		const mark = BROW_MARKS[name];
+		const above: Vec3 = [mark[0], mark[1], depth];
+		return [
+			{
+				id: `brow-${name}-up`,
+				label: `${label}, up`,
+				colour: '--line-ink',
+				kind: 'straight',
+				family: 'up-down',
+				facing: true,
+				helper: true,
+				points: [[mark[0], EYE_LEVEL, depth], above],
+				why: `From ${from} straight up to the height of the ${to}.`
+			},
+			{
+				id: `brow-${name}-forward`,
+				label: `${label}, forward`,
+				colour: '--line-ink',
+				kind: 'straight',
+				family: 'front-back',
+				facing: true,
+				helper: true,
+				points: [above, mark],
+				why: `From there straight forward to the ${to}, on the front of the face.`
+			}
+		];
+	});
+	return [
+		{
+			...faceRule(
+				'brow-rule',
+				{ y: BROW.start[1], colour: '--line-brows', label: 'Brow rule' },
+				'The height of the start and the tail of the brows: one part of the lid line under the brow line.',
+				'brows'
+			),
+			helper: true
+		},
+		{
+			id: 'eye-half-out',
+			label: 'Pupil to outer corner, in two',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'left-right',
+			facing: true,
+			helper: true,
+			parts: 2,
+			points: [EYE.centre, OUTER_CORNER],
+			why: 'From straight behind the pupil to the outer corner, on the line through the eye corners. The peak of the brow is above its middle.'
+		},
+		...legs,
+		{
+			id: 'brow-reach',
+			label: 'Wing, outer corner, tail',
+			colour: '--line-ink',
+			kind: 'straight',
+			facing: true,
+			helper: true,
+			points: [
+				dotPlace(
+					DOTS.find(({ id }) => id === 'nose-wing')!,
+					1
+				).wrap,
+				BROW_MARKS.tail
+			],
+			why: 'From the wing of the nose past the outer corner dot of the eye rule. The brow ends where this line is as high as the start of the brow.'
+		},
+		...onBothSides({
+			id: 'brow',
+			label: 'Eyebrow',
+			colour: '--line-brows',
+			kind: 'curve',
+			points: Array.from({ length: BROW_CURVE + 1 }, (_, i) => {
+				const x = BROW.start[0] + (i / BROW_CURVE) * (BROW.tail[0] - BROW.start[0]);
+				return browPoint([x, browHeight(x)]);
+			}),
+			why: 'One soft arch from the start over the peak to the tail, on the ridge above the eye.'
+		})
+	];
+}
+
+// the mesher rounds the crease where the nose meets the face, which would bury a line in it
+const CREASE_LIFT = 0.015;
+
+function noseLines(): Line[] {
+	const { root, base, tip, wing } = NOSE;
+	const quarterOfR: Pick<Line, 'colour' | 'tag' | 'helper'> & { family: string } = {
+		helper: true,
+		colour: '--line-nose',
+		tag: '¼ R',
+		family: 'front-back'
+	};
+	return [
+		{
+			...quarterOfR,
+			tagLeft: true,
+			id: 'r-quarter',
+			label: 'A quarter of R, at F',
+			kind: 'straight',
+			facing: true,
+			points: [[0, 0, 0.75 * R], FACE_POINT],
+			why: 'The last of the four parts of the radius to F. The nose sticks out by the same length.'
+		},
+		{
+			id: 'nose-depth',
+			label: 'R at the nose base, in four',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'front-back',
+			facing: true,
+			helper: true,
+			parts: 4,
+			points: [[0, LEVELS.nose, 0], base],
+			why: 'The radius to F carried down to the nose base, between the up-down axis and the line down from F. It is as long as R, so its four parts are quarters of R too.'
+		},
+		{
+			...quarterOfR,
+			id: 'nose-out',
+			label: 'How far the nose sticks out',
+			kind: 'straight',
+			facing: true,
+			points: [base, tip],
+			why: 'One more quarter of R, straight forward from the nose base to the tip.'
+		},
+		{
+			id: 'wing-chord',
+			label: 'Wing to wing',
+			colour: '--line-nose',
+			kind: 'straight',
+			family: 'left-right',
+			points: [mirrored(wing, -1), wing],
+			why: 'A straight line from one wing dot of the nose base rule to the other. It is the back edge of the underside of the nose.'
+		},
+		{
+			id: 'bridge',
+			label: 'Bridge of the nose',
+			colour: '--line-nose',
+			kind: 'straight',
+			points: [root, tip],
+			why: 'From the root between the eyes to the tip. It lies in the middle plane.'
+		},
+		...onBothSides({
+			id: 'nose-side',
+			label: 'Side of the nose',
+			colour: '--line-nose',
+			kind: 'straight',
+			points: [root, wing].map(([x, y, z]): Vec3 => [x, y, z + CREASE_LIFT]),
+			why: 'From the root down to the wing, where the side of the nose meets the face.'
+		}),
+		...onBothSides({
+			id: 'nose-edge',
+			label: 'Lower edge of the nose',
+			colour: '--line-nose',
+			kind: 'straight',
+			points: [tip, wing],
+			why: 'From the tip back to the wing: the edge between the side of the nose and its underside.'
+		})
+	];
+}
+
+const nosePoints = (): Point[] =>
+	(
+		[
+			[
+				'nose-root',
+				'Root',
+				'Root of the nose',
+				NOSE.root,
+				'Where the eye rule crosses the line down from F. The bridge starts here.',
+				['eye-rule', 'face-drop', 'bridge', 'nose-side', 'far-nose-side']
+			],
+			[
+				'nose-base',
+				'Base',
+				'Nose base',
+				NOSE.base,
+				'Where the nose base rule crosses the line down from F.',
+				['nose-rule', 'face-drop', 'nose-depth', 'nose-out']
+			],
+			[
+				'nose-tip',
+				'Tip',
+				'Tip of the nose',
+				NOSE.tip,
+				'A quarter of R straight in front of the nose base.',
+				['nose-out', 'bridge', 'nose-edge', 'far-nose-edge']
+			]
+		] as const
+	).map(([id, label, name, at, why, lines]) => ({
+		id,
+		label,
+		name,
+		why,
+		at,
+		faces: FORWARD,
+		...(id === 'nose-base' && { labelBelow: true }),
+		lines
+	}));
 
 const RULES = {
 	eye: { y: EYE_LEVEL, colour: '--line-eyes', label: 'Eye rule' },
@@ -524,12 +931,18 @@ function ruleLines(): Line[] {
 	const lower = EYE_LEVEL - LEVELS.chin;
 	return [
 		faceRule(
-			'eye',
+			'eye-rule',
+			RULES.eye,
 			'The height of the eyes, halfway from the top of the ball to the chin. It ends on the up-down lines through S and S′.'
 		),
-		faceRule('nose', 'The height of the nose base. It ends at the bottoms of the side slices.'),
 		faceRule(
-			'mouth',
+			'nose-rule',
+			RULES.nose,
+			'The height of the nose base. It ends at the bottoms of the side slices.'
+		),
+		faceRule(
+			'mouth-rule',
+			RULES.mouth,
 			'The height of the mouth, a third of the way from the nose base to the chin. It ends on the jaw lines.'
 		),
 		...(
@@ -871,9 +1284,12 @@ function records(): Records {
 		...jawLines(),
 		...ruleLines(),
 		...measureLines(),
+		...eyeLines(),
+		...browLines(),
+		...noseLines(),
 		...boxEdges('ball'),
 		...boxEdges('sliced'),
-		...boxEdges('jaw')
+		...['jaw', 'eyes', 'brows', 'nose'].flatMap(boxEdges)
 	];
 	const points: Point[] = [
 		{
@@ -963,7 +1379,9 @@ function records(): Records {
 			faces: [-1, 0, 0.35],
 			lines: ['far-jaw-line', 'jaw-corners']
 		},
-		...dotPoints()
+		...dotPoints(),
+		...featurePoints([...EYE_POINTS, ...BROW_POINTS]),
+		...nosePoints()
 	];
 	const families: Family[] = [
 		{
@@ -1050,7 +1468,15 @@ function records(): Records {
 			source: 'measured',
 			measure: () => surfaceDistance(jawField, [0, LEVELS.chin + 0.001, R - 0.001], [1, 0, 0])
 		},
-		...dotNumbers()
+		...dotNumbers(),
+		{
+			id: 'nose-out',
+			value: NOSE.tip[2] - NOSE.base[2],
+			unit: 'R',
+			ref: 'nose-out',
+			source: 'measured',
+			measure: () => surfaceDistance(fieldOf('nose'), [0, LEVELS.nose + 1e-6, R], [0, 0, 1])
+		}
 	];
 	return { lines, points, families, numbers };
 }
@@ -1128,6 +1554,42 @@ const RULE_STEPS = [
 	'nose-to-chin',
 	...ruleSteps('mouth')
 ];
+const EYE_STEPS = [
+	'eye-quarters',
+	'eye-drop',
+	'eye-chord',
+	bothSides('inner-corner'),
+	bothSides('outer-corner'),
+	bothSides('pupil'),
+	'lid-heights',
+	bothSides('upper-lid'),
+	bothSides('lower-lid')
+];
+const BROW_STEPS = [
+	'brow-rule',
+	'brow-start-up',
+	'brow-start-forward',
+	bothSides('brow-start'),
+	'eye-half-out',
+	'brow-peak-up',
+	'brow-peak-forward',
+	bothSides('brow-peak'),
+	'brow-reach',
+	bothSides('brow-tail'),
+	bothSides('brow')
+];
+const NOSE_STEPS = [
+	'nose-root',
+	'nose-base',
+	'r-quarter',
+	'nose-depth',
+	'nose-out',
+	'nose-tip',
+	'wing-chord',
+	'bridge',
+	bothSides('nose-side'),
+	bothSides('nose-edge')
+];
 const jawShown = {
 	...axesDrawn,
 	...shownAs('normal', [
@@ -1140,6 +1602,23 @@ const jawShown = {
 	]),
 	...shownAs('faint', ['hairline', 'nose-level', 'chin-level'])
 };
+
+// both sides of the jaw, the halves of the head and the eye and nose base rules: the features grow on these
+const ruledShown = {
+	...jawShown,
+	...shownAs('normal', [
+		'face-drop',
+		'chin-point',
+		'chin-edge',
+		...JAW_SIDES.flat(),
+		'half-upper',
+		'half-lower',
+		'tick-eyes'
+	]),
+	...shownAs('faint', ['eye-rule', 'nose-rule', 'mouth-rule'])
+};
+
+const LIDS = [...bothSides('upper-lid'), ...bothSides('lower-lid'), ...bothSides('pupil')];
 
 const isEllipseHelper = (id: string) => /-(ends|major|minor)$|^square-line$/.test(id);
 
@@ -1381,6 +1860,67 @@ const CONSTRUCTION: LessonData = {
 			drawIn: RULE_STEPS,
 			proportionNote: true,
 			form: 'jaw'
+		},
+		{
+			slug: 'eyes',
+			title: 'Eyes',
+			caption:
+				'Each eye is a ball in a hollow, so the corners of the eye lie behind the marks you made on the eye rule. First find how far back. Split the radius to F into four equal parts. From the third mark go straight down, parallel to the up-down axis, to the height of the eyes. Through that end rule a straight line, parallel to the ear-to-ear axis. From the inner corner and the outer corner you marked on the eye rule go straight back along the thin lines, parallel to the radius to F, to this line: there are the corners, inner and outer. All four corners lie on it, and its three equal parts are an eye, a gap as wide as an eye, and an eye. The eyeball fits between the inner and the outer corner. The pupil is at its front, almost at the pupil you marked on the eye rule. Now mark the lids. Rule a line from the height of the brow line down to the pupil, parallel to the up-down axis, split it into four equal parts and add one more below the pupil. The upper lid is highest at the second mark, the lower lid is lowest at the end. Join them: from the inner corner through the upper mark to the outer corner, and back through the lower mark. The lids lie on the ball, so bend both curves round it. The Stage draws the marks on the side nearer to you; do the same for the other eye. On paper measure in the flat view.',
+			onPaper:
+				'In the flat view, rule the line through the eye corners and go back to it from the corners marked on the eye rule. Mark the pupil, then the two lid heights above and below it. Join corner, upper mark, corner and lower mark with two curves that bend round the ball of the eye.',
+			show: {
+				...ruledShown,
+				...shownAs('normal', ['eye-rule', 'eye-inner-forward', 'eye-outer-forward']),
+				...shownAs('bold', EYE_STEPS.flat())
+			},
+			drawIn: EYE_STEPS,
+			proportionNote: true,
+			form: 'eyes'
+		},
+		{
+			slug: 'brows',
+			title: 'Brows',
+			caption:
+				'The brow follows the bone over the eye. Mark three points, then join them. First the height of its two ends: the first mark under the brow line on the lid line you split. Through it draw the brow rule round the face; from side to side it is a straight line through the head, parallel to the ear-to-ear axis. The start: from the inner corner of the eye go straight up, parallel to the up-down axis, to the height of the brow rule, then straight forward, parallel to the radius to F, to the rule. The peak: on the line through the eye corners, halve the way from behind the pupil to the outer corner. From that middle go straight up to the height of the brow line, then straight forward to the front of the face. The tail: from the wing dot of the nose base rule draw a straight line past the outer corner dot of the eye rule, and carry it on until it is as high as the brow rule. This line is parallel to nothing; it only gives the end of the brow. Join start, peak and tail with one soft arch. A brow is thicker at the start and thins out to the tail. Do the same on the other side. On paper measure in the flat view.',
+			onPaper:
+				'In the flat view, draw the brow rule just under the brow line. Mark the start above the inner corner, the peak as high as the brow line, and the tail where the line from the wing of the nose past the outer corner meets the brow rule. Join the three marks with one arch.',
+			show: {
+				...ruledShown,
+				...shownAs('normal', [
+					...LIDS,
+					'eye-rule',
+					'eye-chord',
+					'lid-heights',
+					...bothSides('eye-outer'),
+					...bothSides('nose-wing')
+				]),
+				...shownAs('bold', BROW_STEPS.flat())
+			},
+			drawIn: BROW_STEPS,
+			proportionNote: true,
+			form: 'brows'
+		},
+		{
+			slug: 'nose',
+			title: 'Nose',
+			caption:
+				'Build the nose as a simple wedge. Mark its points first. The root is where the eye rule crosses the line down from F, level with the eyes. The base is where the nose base rule crosses the same line. The wings are the wing dots of the nose base rule. Now the tip. It is straight in front of the base, a quarter of R, {nose-out}. Take the length from the radius to F: carry the radius down to the nose base. That gives a line from the up-down axis to the base, parallel to the radius to F and as long. Split it into four equal parts and carry it on past the base, one part more: there is the tip. The two bars marked ¼ R are the same length on the head. Now join the points with straight lines: wing to wing, parallel to the ear-to-ear axis, then root to tip for the bridge, root to each wing for the sides, and tip to each wing for the lower edges. The bridge, the sides and the lower edges are parallel to nothing. The underside is flat, level with the nose base. A real nose is rounder; soften the wedge later. On paper measure in the flat view.',
+			onPaper:
+				'In the flat view, mark the root, the base and the two wings. From the up-down axis rule a line through the nose base, parallel to the radius to F, split the part up to the base into four and go one part further for the tip. Join root, tip and wings with straight lines, then rule a line from wing to wing.',
+			show: {
+				...ruledShown,
+				...shownAs('normal', [
+					...LIDS,
+					...bothSides('brow'),
+					'eye-rule',
+					'nose-rule',
+					...bothSides('nose-wing')
+				]),
+				...shownAs('bold', NOSE_STEPS.flat())
+			},
+			drawIn: NOSE_STEPS,
+			proportionNote: true,
+			form: 'nose'
 		}
 	]
 };

@@ -47,3 +47,65 @@ describe('jaw form', () => {
 		}
 	});
 });
+
+describe('eyes form', () => {
+	const eyes = fieldOf('eyes');
+	const EYE = -0.1614;
+
+	it('sets a ball half an eye wide each way in a hollow behind the face', () => {
+		for (const side of [1, -1]) {
+			expect(eyes([side * 0.375, EYE, 0.9375])).toBeCloseTo(0, 3);
+			expect(eyes([side * 0.1875, EYE, 0.75])).toBeCloseTo(0, 3);
+			expect(eyes([side * 0.5625, EYE, 0.75])).toBeCloseTo(0, 3);
+			expect(eyes([side * 0.2, EYE, 0.9])).toBeGreaterThan(0.01);
+		}
+	});
+
+	it('keeps the brow line, the middle of the face and the lower face of the jaw form', () => {
+		for (const p of [
+			[0, 0, 1],
+			[0.375, 0, Math.sqrt(1 - 0.375 ** 2)],
+			[0, EYE, 1],
+			[0, -0.6614, 1],
+			CORNER,
+			CHIN_END
+		] as const)
+			expect(eyes(p)).toBeCloseTo(0, 3);
+	});
+});
+
+describe('brows form', () => {
+	const brows = fieldOf('brows');
+
+	it('adds a ridge over each eye and leaves the eye and the forehead as they were', () => {
+		for (const side of [1, -1]) expect(brows([side * 0.46875, 0, 0.8833])).toBeLessThan(-0.02);
+		for (const p of [
+			[0.375, -0.1614, 0.9375],
+			[0, 0, 1],
+			[0.4, 0.2, Math.sqrt(1 - 0.2)]
+		] as const)
+			expect(brows(p)).toBeCloseTo(0, 3);
+	});
+});
+
+describe('nose form', () => {
+	const nose = fieldOf('nose');
+	const ROOT: Vec3 = [0, -0.1614, 1];
+	const TIP: Vec3 = [0, -0.6614, 1.25];
+	const WING: Vec3 = [0.1875, -0.6614, 0.9962];
+
+	it.each([
+		['the bridge', ROOT, TIP],
+		['the side', ROOT, WING],
+		['the lower edge', TIP, WING]
+	] as const)('has %s of the wedge on its surface', (_, from, to) => {
+		for (const t of [0.1, 0.5, 0.9]) expect(nose(mix(from, to, t))).toBeCloseTo(0, 2);
+	});
+
+	it('is flat underneath and leaves the eyes as they were', () => {
+		expect(nose([0, -0.65, 1.1])).toBeLessThan(0);
+		expect(nose([0, -0.67, 1.1])).toBeGreaterThan(0);
+		for (const x of [0.1875, 0.375, 0.5625])
+			expect(nose([x, -0.1614, x === 0.375 ? 0.9375 : 0.75])).toBeCloseTo(0, 3);
+	});
+});

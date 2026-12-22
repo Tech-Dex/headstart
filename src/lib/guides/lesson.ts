@@ -61,6 +61,8 @@ export interface Point {
 	faces?: Vec3;
 	// labelled only while it is on the side of the head facing the learner
 	labelNear?: true;
+	// its label sits under it, clear of its neighbours
+	labelBelow?: true;
 	lines: readonly string[];
 	// the Stage marks equal halves on this line; the point follows the line's side
 	middleOf?: string;
