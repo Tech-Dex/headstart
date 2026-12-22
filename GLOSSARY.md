@@ -21,6 +21,10 @@ _Avoid_: sidebar, panel
 **Rail card**:
 The card in the Rail that explains the line or point the learner hovers or has clicked: its reason, what it is parallel to and its angle to the Reference line.
 
+**Box**:
+The box round the form that the learner can switch on from Step 7. It is as wide, tall and deep as the form, and each of its 12 edges belongs to one Parallel family.
+_Avoid_: bounding box, cube
+
 **Guide group**:
 One of the fixed families of guides (forms, colour, face, body, beyond); each owns one pastel.
 
