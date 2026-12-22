@@ -3,7 +3,7 @@
 
 	let { highlight }: { highlight: Highlight } = $props();
 
-	const { name, why, kind, parallelTo, reference, madeBy } = $derived(highlight);
+	const { name, why, kind, parallelTo, squareTo, reference, madeBy } = $derived(highlight);
 	const list = (names: readonly string[]) => names.join(', ') || 'nothing drawn';
 	const degrees = (angle: number) => `${Number(angle.toFixed(1))}°`;
 </script>
@@ -17,8 +17,12 @@
 	{#if parallelTo || madeBy}
 		<dl class="ui">
 			{#if parallelTo}
-				<dt>Parallel to</dt>
+				<dt>{kind === 'paper' ? 'Parallel on the paper to' : 'Parallel to'}</dt>
 				<dd>{list(parallelTo)}</dd>
+			{/if}
+			{#if squareTo}
+				<dt>At a right angle on the paper to</dt>
+				<dd>{squareTo}</dd>
 			{/if}
 			{#if reference}
 				<dt>Angle to the Reference line</dt>

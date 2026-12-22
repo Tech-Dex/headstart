@@ -63,7 +63,7 @@ describe('curve on the ball as the eye sees it', () => {
 			landscape
 		);
 		expect(path.replace(/[^ML]/g, '')).toBe('MLM');
-		expect(numbers(path)).toEqual([400, 300, 622, 300, 400, 78]);
+		expect(numbers(path)).toEqual([400, 300, 578, 300, 400, 122]);
 	});
 
 	it('hides the rim of the ball with a lens', () => {

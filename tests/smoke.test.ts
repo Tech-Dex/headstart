@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { placed, project } from '#lib/guides/head/projection.ts';
+import { paperLines, placed, project } from '#lib/guides/head/projection.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
 const pages = readdirSync('.svelte-kit/output/prerendered/pages', {
@@ -603,6 +603,25 @@ test('hover lights nothing until the learner switches it on; a click always does
 	await page.mouse.move(...(await onStage(page, chord)));
 	await expect(card.getByRole('heading')).toHaveText('Chord');
 	await expect(canvas).toHaveCSS('cursor', 'pointer');
+});
+
+test('a click on R in the side slices names its parallels on the paper', async ({ page }) => {
+	await page.goto('/head/construction/side-slices/');
+	await stageInk(page);
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	await canvas.scrollIntoViewIfNeeded();
+	const box = (await canvas.boundingBox())!;
+	const [from, to] = paperLines(DEFAULT_POSE, { kind: 'orthographic' }, box, 1).thirds!;
+	await page.mouse.click(
+		box.x + from[0] + 0.8 * (to[0] - from[0]),
+		box.y + from[1] + 0.8 * (to[1] - from[1])
+	);
+	const card = rail(page).getByRole('region', { name: 'Highlighted line' });
+	await expect(card.getByRole('heading')).toHaveText('R in three parts');
+	await expect(card).toContainText(
+		'Parallel on the paper to Square line, h, in three parts, Side slice major axis'
+	);
+	await expect(card).toContainText('At a right angle on the paper to Ear-to-ear axis');
 });
 
 test('hovering a line shows the rail card, a click keeps it and empty paper clears it', async ({

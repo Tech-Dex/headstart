@@ -181,6 +181,7 @@ const ringLines = (): Line[] =>
 			label: `${label} major axis`,
 			colour,
 			kind: 'paper',
+			squareTo: 'up-down-axis',
 			why: 'The long axis of the ring. In the flat view it is at a right angle to the up-down axis on the paper.'
 		},
 		{
@@ -344,6 +345,7 @@ function records(): Records {
 			label: 'Square line',
 			colour: '--line-ink',
 			kind: 'paper',
+			squareTo: 'ear-to-ear-axis',
 			why: 'A ruler line through the middle of the circle, at a right angle on the paper to the drawn ear-to-ear axis. In the flat view its ends are the ends of the centre line.'
 		},
 		{
@@ -358,6 +360,7 @@ function records(): Records {
 			label: 'Centre line major axis',
 			colour: '--line-centre',
 			kind: 'paper',
+			squareTo: 'ear-to-ear-axis',
 			why: 'The long axis of the centre line ellipse. In the flat view it lies on the square line, from dot to dot.'
 		},
 		{
@@ -423,24 +426,41 @@ function records(): Records {
 			label: 'R in three parts',
 			colour: '--line-ink',
 			kind: 'paper',
+			squareTo: 'ear-to-ear-axis',
 			parts: 3,
 			tag: 'R',
-			why: 'The radius of the circle in three equal parts. In the flat view the major axis of the side slice is about two of them each way from the slice centre.'
+			why: 'The upper half of the square line, from the middle of the circle to its edge, in three equal parts. In the flat view the major axis of the side slice is about two of them each way from the slice centre.'
 		},
 		{
 			id: 'h',
 			label: 'h, in three parts',
 			colour: '--line-ink',
 			kind: 'paper',
+			squareTo: 'ear-to-ear-axis',
 			parts: 3,
 			tag: 'h',
 			why: 'From the nearer ear point to the circle, at a right angle on the paper to the ear-to-ear axis. In the flat view the minor axis of the side slice is about two of its three parts each way from the slice centre.'
+		},
+		{
+			id: 'carry-r',
+			label: 'Two parts of R, carried across',
+			colour: '--line-ink',
+			kind: 'paper',
+			why: 'From the second mark on R, parallel on the paper to the ear-to-ear axis. It stops straight across from the slice centre: there the major axis of the side slice ends. Flat view only.'
+		},
+		{
+			id: 'carry-h',
+			label: 'Two parts of h, carried across',
+			colour: '--line-ink',
+			kind: 'paper',
+			why: 'From the second mark on h, parallel on the paper to the ear-to-ear axis, to the major axis. Then an arc round the slice centre brings the same length down to the ear-to-ear axis: there the minor axis of the side slice ends. Flat view only.'
 		},
 		{
 			id: 'slice-major',
 			label: 'Side slice major axis',
 			colour: '--line-skull',
 			kind: 'paper',
+			squareTo: 'ear-to-ear-axis',
 			why: 'The long axis of the side slice ellipse. In the flat view it crosses the ear-to-ear axis at the slice centre, at a right angle on the paper.'
 		},
 		{
@@ -635,8 +655,10 @@ const SLICE_STEPS = [
 	'ear-quarters',
 	SLICE_CENTRES,
 	'radius-thirds',
+	'carry-r',
 	'slice-major',
 	'h',
+	'carry-h',
 	'slice-minor',
 	...SLICE_OUTLINES
 ];
@@ -805,10 +827,10 @@ const CONSTRUCTION: LessonData = {
 			slug: 'side-slices',
 			title: 'Side slices',
 			caption:
-				'Cut a flat side off each side of the ball. Split the ear-to-ear axis, from the middle to the ear point nearer to you, into four equal parts. The third mark, {slice-out} out, is the slice centre: S on the side of E, S′ on the side of E′. Mark the other one just as far out. The cut leaves a circle, seen as an ellipse. Draw it in the flat view; a lens moves and stretches these lines. Its major axis (the long one) crosses the ear-to-ear axis at the slice centre, at a right angle on the paper: {slice-radius} each way, about two of the three parts of R. Its minor axis (the short one) lies on the ear-to-ear axis: each way about two of the three parts of h, the line from the ear point to the circle, at a right angle to the axis on the paper. The other slice is its mirror image. Last, draw two straight lines through each slice centre, one parallel to the up-down axis and one parallel to the radius to F.',
+				'Cut a flat side off each side of the ball. Split the ear-to-ear axis, from the middle to the ear point nearer to you, into four equal parts. The third mark, {slice-out} out, is the slice centre: S on the side of E, S′ on the side of E′. Mark the other one just as far out. The cut leaves a circle, seen as an ellipse. Find its two axes in the flat view; a lens moves and stretches them, and the Stage then hides the two lines that go across. Rule three lines, all at a right angle on the paper to the ear-to-ear axis, so parallel to each other: R, the upper half of the square line; the major axis (the long one), through the slice centre; and h, from the ear point to the circle. Split R and h into three equal parts. From the second mark on R go across, parallel to the ear-to-ear axis, to the major axis: it ends there, {slice-radius} from the slice centre, about two parts of R. Make it as long the other way. From the second mark on h go across to the major axis too, then swing that length round the slice centre onto the ear-to-ear axis: the minor axis (the short one) ends there, about two parts of h each way. Draw the ellipse round both axes. The other slice is its mirror image. Last, draw two straight lines through each slice centre, one parallel to the up-down axis and one parallel to the radius to F.',
 			onPaper:
-				'In the flat view, mark the slice centre three quarters of the way to the ear point, draw the long and the short axis through it, then the ellipse round them. In a level side view the ear-to-ear axis is only a dot: turn the head a little first.',
-			show: { ...axesDrawn, ...shownAs('bold', SLICE_STEPS.flat()) },
+				'In the flat view, mark the slice centre three quarters of the way to the ear point, rule R, h and the long axis square to the ear-to-ear axis, carry two thirds of R and of h across for the two lengths, then draw the ellipse. In a level side view the ear-to-ear axis is only a dot: turn the head a little first.',
+			show: { ...axesDrawn, 'square-line': 'normal', ...shownAs('bold', SLICE_STEPS.flat()) },
 			drawIn: SLICE_STEPS,
 			form: 'sliced'
 		},

@@ -85,7 +85,7 @@ An upright line and a level line through the middle of the paper circle. They fa
 _Avoid_: crosshair
 
 **Paper line**:
-A line or mark drawn flat on the paper, facing the learner, not on the 3D form: the circle, the Centre cross, the Square line, the major and minor axis of an ellipse, and the dots where the Brow line and the Centre line meet the circle. A Paper line belongs to no Parallel family.
+A line or mark drawn flat on the paper, facing the learner, not on the 3D form: the circle, the Centre cross, the Square line, the major and minor axis of an ellipse, the lines R and h that give the size of a Side slice, and the dots where the Brow line and the Centre line meet the circle. A Paper line belongs to no Parallel family.
 _Avoid_: screen line, 2D line
 
 **Square line**:
@@ -107,3 +107,15 @@ _Avoid_: group, set
 **Reference line**:
 The one line of a Parallel family drawn through the form, against which every member is called parallel.
 _Avoid_: guide line, master line
+
+**Side slice**:
+The flat side left when the ball is cut square to the ear-to-ear axis, three quarters of the way to the ear point.
+
+**Slice centre**:
+The middle of a side slice: S on the side of E, S′ on the side of E′.
+
+**Level**:
+A height on the head (hairline, brow, nose base, chin), drawn as a ring square to the up-down axis.
+
+**Proportion line**:
+The line beside the head, parallel to the up-down axis, with a tick at each level.

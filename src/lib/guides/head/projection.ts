@@ -24,6 +24,9 @@ export type PaperLines = {
 	thirds?: readonly [ScreenPoint, ScreenPoint];
 	// from the nearer ear point to the circle, along the square line
 	h?: readonly [ScreenPoint, ScreenPoint];
+	// two thirds of R and of h brought to the ends of the slice's axes, in the flat view only
+	carryR?: readonly ScreenPoint[];
+	carryH?: readonly ScreenPoint[];
 };
 
 export type EllipseAxes = Record<'major' | 'minor', readonly [ScreenPoint, ScreenPoint]>;
@@ -58,6 +61,9 @@ export const ELLIPSE_AXES: Readonly<Record<string, EllipseAxis>> = {
 
 const FIT = 1.35;
 
+// the drawing is this much smaller than FIT, for the chin and the proportion line; the eye stays where it was
+export const ROOM = 0.8;
+
 const FAR = 2.5;
 
 const MIN_ACROSS = 1e-9;
@@ -82,10 +88,10 @@ export const eyeDistance = (fov: number, size: StageSize) =>
 	FIT / Math.sin(fitAngle(fov, size) / 2);
 
 export const flatScale = (size: StageSize, zoom: number) =>
-	(Math.min(size.width, size.height) / 2 / FIT) * zoom;
+	(Math.min(size.width, size.height) / 2 / FIT) * ROOM * zoom;
 
 const focal = (fov: number, size: StageSize, zoom: number) =>
-	(size.height / 2 / Math.tan(rad(fov) / 2)) * zoom;
+	(size.height / 2 / Math.tan(rad(fov) / 2)) * ROOM * zoom;
 
 function screen([x, y, z]: Vec3, camera: Camera, size: StageSize, zoom: number): ScreenPoint {
 	const scale =
@@ -102,6 +108,38 @@ export const project = (point: Vec3, pose: Pose, camera: Camera, size: StageSize
 export const facesEye = (point: Vec3, pose: Pose, camera: Camera, size: StageSize) =>
 	turn(point, pose)[2] >=
 	(camera.kind === 'orthographic' ? 0 : R ** 2 / eyeDistance(camera.fov, size));
+
+const ARC_PIECES = 16;
+
+function carry(centre: ScreenPoint, ear: ScreenPoint, topOfR: ScreenPoint, topOfH: ScreenPoint) {
+	const between = (a: ScreenPoint, b: ScreenPoint, t: number): ScreenPoint => [
+		a[0] + t * (b[0] - a[0]),
+		a[1] + t * (b[1] - a[1])
+	];
+	const slice = between(centre, ear, SLICE_OUT);
+	const over = (from: ScreenPoint, to: ScreenPoint): ScreenPoint => [
+		slice[0] + (2 / 3) * (to[0] - from[0]),
+		slice[1] + (2 / 3) * (to[1] - from[1])
+	];
+	const corner = over(ear, topOfH);
+	const up = [corner[0] - slice[0], corner[1] - slice[1]] as const;
+	const out = Math.hypot(centre[0] - ear[0], centre[1] - ear[1]);
+	const along = [
+		((centre[0] - ear[0]) / out) * Math.hypot(...up),
+		((centre[1] - ear[1]) / out) * Math.hypot(...up)
+	] as const;
+	const arc = Array.from({ length: ARC_PIECES + 1 }, (_, i): ScreenPoint => {
+		const t = (i / ARC_PIECES) * (Math.PI / 2);
+		return [
+			slice[0] + Math.cos(t) * up[0] + Math.sin(t) * along[0],
+			slice[1] + Math.cos(t) * up[1] + Math.sin(t) * along[1]
+		];
+	});
+	return {
+		carryR: [between(centre, topOfR, 2 / 3), over(centre, topOfR)],
+		carryH: [between(ear, topOfH, 2 / 3), ...arc]
+	};
+}
 
 export function paperLines(pose: Pose, camera: Camera, size: StageSize, zoom: number): PaperLines {
 	const centre = [size.width / 2, size.height / 2] as const;
@@ -126,22 +164,29 @@ export function paperLines(pose: Pose, camera: Camera, size: StageSize, zoom: nu
 	const ear = project([facingSide(pose) * R, 0, 0], pose, camera, size, zoom);
 	const out = Math.hypot(ear[0] - centre[0], ear[1] - centre[1]);
 	const reach = Math.sqrt(radius ** 2 - out ** 2);
+	const h =
+		reach >= 0 ? ([ear, [ear[0] + up * reach * ux, ear[1] - up * reach * uy]] as const) : undefined;
+	const carried =
+		camera.kind === 'orthographic' && h && carry(centre, ear, at(up * ux, up * uy), h[1]);
 	return {
 		...flat,
+		...carried,
 		squareLine: [at(ux, uy), at(-ux, -uy)],
 		thirds: [centre, at(up * ux, up * uy)],
 		// NaN when a lens shows the ear point outside the circle
-		h: reach >= 0 ? [ear, [ear[0] + up * reach * ux, ear[1] - up * reach * uy]] : undefined
+		h
 	};
 }
 
-export const paperSegment = (id: string, sheet: PaperLines) =>
+export const paperPath = (id: string, sheet: PaperLines): readonly ScreenPoint[] | undefined =>
 	({
 		'cross-upright': sheet.upright,
 		'cross-level': sheet.level,
 		'square-line': sheet.squareLine,
 		'radius-thirds': sheet.thirds,
-		h: sheet.h
+		h: sheet.h,
+		'carry-r': sheet.carryR,
+		'carry-h': sheet.carryH
 	})[id];
 
 export function endDots(

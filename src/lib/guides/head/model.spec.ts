@@ -196,6 +196,10 @@ describe('side slices', () => {
 	it('draws the axes of the ellipse before the ellipse', () => {
 		const order = (id: string) => slices.drawIn.findIndex((item) => [item].flat().includes(id));
 		expect(slices.drawIn).toContainEqual(['side-slice', 'far-side-slice']);
+		expect(order('radius-thirds')).toBeLessThan(order('carry-r'));
+		expect(order('carry-r')).toBeLessThan(order('slice-major'));
+		expect(order('h')).toBeLessThan(order('carry-h'));
+		expect(order('carry-h')).toBeLessThan(order('slice-minor'));
 		for (const helper of ['ear-quarters', 'radius-thirds', 'h', 'slice-major', 'slice-minor']) {
 			expect(order(helper)).toBeGreaterThanOrEqual(0);
 			expect(order(helper)).toBeLessThan(order('side-slice'));

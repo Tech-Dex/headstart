@@ -92,6 +92,23 @@ describe('highlight of a line', () => {
 			expect(seen).not.toHaveProperty(claim);
 	});
 
+	it('names what the major axis of the side slice is parallel to on the paper', () => {
+		const major = highlightOf(step('side-slices'), 'slice-major')!;
+		expect(major).toMatchObject({
+			kind: 'paper',
+			parallelTo: ['Square line', 'R in three parts', 'h, in three parts'],
+			squareTo: 'Ear-to-ear axis'
+		});
+		expect([...major.lit].sort()).toEqual([
+			'ear-to-ear-axis',
+			'h',
+			'radius-thirds',
+			'slice-major',
+			'square-line'
+		]);
+		expect(major).not.toHaveProperty('family');
+	});
+
 	it('is nothing for a line that is not drawn', () => {
 		expect(highlightOf(step('circle'), 'chord')).toBeUndefined();
 		expect(highlightOf(step('circle'), undefined)).toBeUndefined();

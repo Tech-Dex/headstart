@@ -128,5 +128,5 @@ it('finds an end dot over the circle and the curve that cross there', () => {
 
 it('prefers the new line where two Paper lines lie on each other', () => {
 	const [cx, cy] = [size.width / 2, size.height / 2];
-	expect(pick([cx - 180, cy], step('brow-line'), pose, flat, size, 1)).toBe('brow-major');
+	expect(pick([cx - 150, cy], step('brow-line'), pose, flat, size, 1)).toBe('brow-major');
 });

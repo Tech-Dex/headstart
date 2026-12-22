@@ -44,8 +44,9 @@ import {
 	facingSide,
 	flatScale,
 	paperLines,
-	paperSegment,
+	paperPath,
 	placed,
+	ROOM,
 	type Camera,
 	type PaperLines,
 	type Pose,
@@ -109,6 +110,13 @@ const UNIT_SQUARE = [
 	...[CORNER, CORNER, 0, 0, CORNER, 0]
 ];
 
+// h is short, and the dot at the ear point covers a smaller corner
+const H_CORNER = 0.32;
+const UNIT_CORNER_AT_START = [
+	...[H_CORNER - 1, 0, 0, H_CORNER - 1, H_CORNER, 0],
+	...[H_CORNER - 1, H_CORNER, 0, -1, H_CORNER, 0]
+];
+
 const unitParts = (parts: number) => [
 	...UNIT_SEGMENT,
 	...Array.from({ length: parts - 1 }, (_, i) => {
@@ -121,6 +129,12 @@ function onSegment(object: Object3D, [a, b]: readonly [ScreenPoint, ScreenPoint]
 	object.position.set((a[0] + b[0]) / 2, -(a[1] + b[1]) / 2, 0);
 	object.rotation.z = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
 	object.scale.setScalar(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2);
+}
+
+// turns the corner mark of a line to the side of this point
+function facePoint(object: Object3D, [a, b]: readonly [ScreenPoint, ScreenPoint], to: ScreenPoint) {
+	const side = (b[0] - a[0]) * (to[1] - a[1]) - (b[1] - a[1]) * (to[0] - a[0]);
+	if (side > 0) object.scale.y *= -1;
 }
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
@@ -430,15 +444,17 @@ export function createStage(
 		if (ellipse) {
 			const { text, translate } = AXIS_TAG[ellipse.which];
 			const tagAt = TAG_AT[line.id]!;
-			const made = segments(line.id, UNIT_SEGMENT, color, HELPER[show]);
+			const square = line.id === 'slice-major';
+			const made = segments(line.id, square ? UNIT_SQUARE : UNIT_SEGMENT, color, HELPER[show]);
 			const holder = new Group().add(made);
 			paper.add(holder);
 			const placeTag = addTag(line.id, text, translate);
-			places.push((_, seen) => {
+			places.push(({ circle }, seen) => {
 				const ends = ellipseAxes(ellipse.axis, ...seen, ellipse.cut)?.[ellipse.which];
 				holder.visible = !!ends;
 				if (!ends) return placeTag(undefined);
 				onSegment(made, ends);
+				if (square) facePoint(made, ends, circle.centre);
 				const [a, b] = ends;
 				const along = tagAt === 'top' ? Number(b[1] < a[1]) : tagAt;
 				const short = Math.hypot(b[0] - a[0], b[1] - a[1]) < MIN_TAGGED_PX;
@@ -447,15 +463,39 @@ export function createStage(
 			return;
 		}
 		if (line.parts) {
-			const made = segments(line.id, unitParts(line.parts), color, HELPER[show]);
+			const strokes = [...unitParts(line.parts), ...(line.id === 'h' ? UNIT_CORNER_AT_START : [])];
+			const made = segments(line.id, strokes, color, HELPER[show]);
 			const holder = new Group().add(made);
 			paper.add(holder);
 			const placeTag = addTag(line.id, line.tag ?? '', LEFT_ABOVE);
 			places.push((sheet) => {
-				const ends = paperSegment(line.id, sheet);
-				holder.visible = !!ends;
-				placeTag(ends?.[1]);
-				if (ends) onSegment(made, ends);
+				const [from, to] = paperPath(line.id, sheet) ?? [];
+				holder.visible = !!from;
+				placeTag(to);
+				if (!from || !to) return;
+				onSegment(made, [from, to]);
+				facePoint(made, [from, to], sheet.circle.centre);
+			});
+			return;
+		}
+		if (line.id.startsWith('carry-')) {
+			const positions = [...UNIT_SEGMENT];
+			const made = segments(line.id, positions, color, HELPER[show]);
+			const holder = new Group().add(made);
+			paper.add(holder);
+			let done = 1;
+			addReveal(line.id, (t) => (done = t));
+			places.push((sheet) => {
+				const path = paperPath(line.id, sheet);
+				holder.visible = !!path;
+				if (!path || done === 0) return;
+				const pairs = path.slice(1).flatMap(([x, y], i) => {
+					const [fromX, fromY] = path[i]!;
+					return [fromX, -fromY, 0, x, -y, 0];
+				});
+				positions.splice(0, positions.length, ...pairs);
+				made.geometry.dispose();
+				made.geometry.setPositions(done < 1 ? grow(positions, done) : positions);
 			});
 			return;
 		}
@@ -707,7 +747,7 @@ export function createStage(
 			distance + 3
 		);
 		lens.position.set(0, 0, distance);
-		lens.zoom = zoom;
+		lens.zoom = zoom * ROOM;
 		lens.updateProjectionMatrix();
 		return lens;
 	}

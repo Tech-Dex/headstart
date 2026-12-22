@@ -2,7 +2,7 @@
 	// shortcut: head-only (head curves and head projection); split per guide when a second guide gets a lens drawer.
 	import { browCircle, middleCircle } from '#lib/guides/head/field.ts';
 	import { cameraOf, seenPath } from '#lib/guides/head/lens.ts';
-	import { paperLines, type Pose, type StageSize } from '#lib/guides/head/projection.ts';
+	import { paperLines, ROOM, type Pose, type StageSize } from '#lib/guides/head/projection.ts';
 
 	let { fov, pose, stage, size }: { fov: number; pose: Pose; stage: StageSize; size: number } =
 		$props();
@@ -13,7 +13,7 @@
 	];
 
 	const { centre, radius } = $derived(paperLines(pose, cameraOf(fov), stage, 1).circle);
-	const across = $derived(Math.min(stage.width, stage.height));
+	const across = $derived(Math.min(stage.width, stage.height) * ROOM);
 </script>
 
 <svg

@@ -31,7 +31,13 @@ type SpaceLine = LineBase & { points: readonly Vec3[] };
 export type Line =
 	| (SpaceLine & { kind: 'straight'; family?: string })
 	| (SpaceLine & { kind: 'curve' | 'plane'; family?: never })
-	| (LineBase & { kind: 'paper'; points?: never; family?: never });
+	| (LineBase & {
+			kind: 'paper';
+			points?: never;
+			family?: never;
+			// on the paper it is at a right angle to this straight line at any lens
+			squareTo?: string;
+	  });
 
 export interface Point {
 	id: string;

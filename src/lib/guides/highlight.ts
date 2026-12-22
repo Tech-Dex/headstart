@@ -10,6 +10,8 @@ export interface Highlight {
 	members?: readonly Extract<Line, { kind: 'straight' }>[];
 	parallelTo?: readonly string[];
 	reference?: { label: string; angle: number; itself: boolean; along: Vec3 };
+	// on the paper only
+	squareTo?: string;
 	madeBy?: readonly string[];
 }
 
@@ -30,6 +32,18 @@ export function highlightOf(view: View, id: string | undefined): Highlight | und
 	if (!line) return undefined;
 	const { kind, label: name, why } = line;
 	const alone = { kind, name, why, lit: [line.id] };
+	if (line.kind === 'paper' && line.squareTo) {
+		const axis = view.lines.find((each) => each.id === line.squareTo);
+		const ruled = view.lines.filter(
+			(each) => each.kind === 'paper' && each.squareTo === line.squareTo
+		);
+		return {
+			...alone,
+			lit: [...ruled, ...(axis ? [axis] : [])].map((each) => each.id),
+			parallelTo: ruled.filter((each) => each.id !== line.id).map((each) => each.label),
+			squareTo: axis?.label
+		};
+	}
 	if (line.kind !== 'straight') return alone;
 	const family = view.families.find((each) => each.id === line.family);
 	const members = [...view.lines, ...view.hiddenReferences].flatMap((each) =>

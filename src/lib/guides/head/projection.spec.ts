@@ -6,6 +6,7 @@ import {
 	facesEye,
 	facingSide,
 	paperLines,
+	paperPath,
 	placed,
 	project,
 	extension,
@@ -13,6 +14,7 @@ import {
 	type Camera,
 	type Pose
 } from '#lib/guides/head/projection.ts';
+import { resolveHead } from '#lib/guides/head/model.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
 const size = { width: 800, height: 600 };
@@ -46,13 +48,13 @@ describe('projection readout', () => {
 		const wide = { kind: 'perspective', fov: 90 } as const;
 		const turned = readout([0, 0, 1], { yaw: 30, up: 0, roll: 0 }, wide, size, 1);
 		if (turned.kind !== 'vanishing') throw new Error('expected a vanishing point');
-		expect(turned.at[0]).toBeCloseTo(226.795, 2);
+		expect(turned.at[0]).toBeCloseTo(261.436, 2);
 		expect(turned.at[1]).toBeCloseTo(300, 6);
 
 		const tipped = readout([0, 0, 1], { yaw: 0, up: 30, roll: 0 }, wide, size, 1);
 		if (tipped.kind !== 'vanishing') throw new Error('expected a vanishing point');
 		expect(tipped.at[0]).toBeCloseTo(400, 6);
-		expect(tipped.at[1]).toBeCloseTo(473.205, 2);
+		expect(tipped.at[1]).toBeCloseTo(438.564, 2);
 	});
 
 	it('says almost parallel for a family square to the view axis', () => {
@@ -66,11 +68,11 @@ describe('projection readout', () => {
 
 	it('draws the line at 2.5 Stage widths from the Stage centre', () => {
 		const wide = { kind: 'perspective', fov: 90 } as const;
-		const inside = readout([1990 / 300, 0, -1], front, wide, size, 1);
+		const inside = readout([1990 / 240, 0, -1], front, wide, size, 1);
 		if (inside.kind !== 'vanishing') throw new Error('expected a vanishing point');
 		expect(inside.at[0]).toBeCloseTo(2390, 6);
 		expect(inside.at[1]).toBeCloseTo(300, 6);
-		expect(readout([2010 / 300, 0, -1], front, wide, size, 1)).toEqual({
+		expect(readout([2010 / 240, 0, -1], front, wide, size, 1)).toEqual({
 			kind: 'almost-parallel-on-screen'
 		});
 	});
@@ -490,6 +492,104 @@ describe('axes of a side slice and a level ring', () => {
 			expect(Math.hypot((major[0][0] + major[1][0]) / 2 - on[0])).toBeLessThan(0.2);
 			expect(Math.hypot((major[0][1] + major[1][1]) / 2 - on[1])).toBeLessThan(0.2);
 		}
+	});
+});
+
+describe('lines ruled square to an axis on the paper', () => {
+	const strong = { kind: 'perspective', fov: 50 } as const;
+	const { records } = resolveHead();
+	const ruled = records.lines.flatMap((line) =>
+		line.kind === 'paper' && line.squareTo ? [{ id: line.id, squareTo: line.squareTo }] : []
+	);
+
+	it('include R, h and the major axis of the side slice', () => {
+		expect(ruled.filter((l) => l.squareTo === 'ear-to-ear-axis').map((l) => l.id)).toEqual(
+			expect.arrayContaining(['square-line', 'radius-thirds', 'h', 'slice-major'])
+		);
+	});
+
+	it.each(ruled)('$id is square to $squareTo at any lens', ({ id, squareTo }) => {
+		const axis = records.lines.find((line) => line.id === squareTo)!.points!;
+		let seen = 0;
+		for (const camera of [flat, mild, strong])
+			for (const pose of [
+				{ yaw: 35, up: -12, roll: 0 },
+				{ yaw: -50, up: 30, roll: 25 }
+			]) {
+				const ellipse = ELLIPSE_AXES[id];
+				const path = ellipse
+					? ellipseAxes(ellipse.axis, pose, camera, size, 1, ellipse.cut)![ellipse.which]
+					: paperPath(id, paperLines(pose, camera, size, 1));
+				if (!path) continue;
+				seen++;
+				const [a, b] = [path[0]!, path.at(-1)!];
+				const [e, f] = [axis[0]!, axis.at(-1)!].map((p) => project(p, pose, camera, size, 1));
+				const [u, v] = [
+					[b[0] - a[0], b[1] - a[1]],
+					[f![0] - e![0], f![1] - e![1]]
+				] as const;
+				const turn = (u[0] * v[0] + u[1] * v[1]) / Math.hypot(...u) / Math.hypot(...v);
+				expect(turn).toBeCloseTo(0, 9);
+			}
+		expect(seen).toBeGreaterThanOrEqual(4);
+	});
+});
+
+describe('lengths carried to the side slice', () => {
+	const { cut } = ELLIPSE_AXES['slice-major']!;
+	const poses = [
+		{ yaw: 35, up: -12, roll: 0 },
+		{ yaw: -50, up: 30, roll: 25 },
+		{ yaw: 80, up: -40, roll: 10 }
+	];
+	const apart = (a: readonly number[], b: readonly number[]) =>
+		Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!);
+
+	it('start on the second mark of R and h and end on the ends of the two axes', () => {
+		for (const pose of poses) {
+			const sheet = paperLines(pose, flat, size, 1);
+			const { major, minor } = ellipseAxes([1, 0, 0], pose, flat, size, 1, cut)!;
+			for (const [id, from, axis] of [
+				['carry-r', sheet.thirds!, major],
+				['carry-h', sheet.h!, minor]
+			] as const) {
+				const path = paperPath(id, sheet)!;
+				expect(apart(path[0]!, from[0])).toBeCloseTo((2 / 3) * apart(...from), 6);
+				expect(apart(path[0]!, from[1])).toBeCloseTo((1 / 3) * apart(...from), 6);
+				const miss = Math.min(...axis.map((end) => apart(end, path.at(-1)!)));
+				expect(miss / sheet.circle.radius).toBeLessThan(0.006);
+			}
+		}
+	});
+
+	it('run parallel to the ear-to-ear axis first', () => {
+		for (const pose of poses) {
+			const sheet = paperLines(pose, flat, size, 1);
+			const [m, e] = [sheet.circle.centre, project([1, 0, 0], pose, flat, size, 1)];
+			for (const id of ['carry-r', 'carry-h']) {
+				const [a, b] = paperPath(id, sheet)!;
+				const cross = (b![0] - a![0]) * (e[1] - m[1]) - (b![1] - a![1]) * (e[0] - m[0]);
+				expect(cross / apart(a!, b!) / apart(m, e)).toBeCloseTo(0, 6);
+			}
+		}
+	});
+
+	it('are drawn in the flat view only, where they are true', () => {
+		const sheet = paperLines(poses[0]!, mild, size, 1);
+		for (const id of ['carry-r', 'carry-h']) expect(paperPath(id, sheet)).toBeUndefined();
+	});
+});
+
+describe('room on the Stage', () => {
+	it('keeps the whole chin ring in view at every tilt in the flat view', () => {
+		for (let up = -90; up <= 90; up += 10)
+			for (let a = 0; a < 360; a += 10) {
+				const t = (a * Math.PI) / 180;
+				const at: Vec3 = [0.75 * Math.sin(t), -1.323, 0.75 * Math.cos(t)];
+				const [, y] = project(at, { yaw: 35, up, roll: 0 }, flat, size, 1);
+				expect(y).toBeGreaterThan(0);
+				expect(y).toBeLessThan(size.height);
+			}
 	});
 });
 

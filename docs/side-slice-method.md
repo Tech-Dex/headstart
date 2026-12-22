@@ -5,10 +5,12 @@ Used by the head Lesson, Step 8 (`side-slices`) and Step 9 (`levels`), after the
 ## Side slice
 
 1. Split the ear-to-ear axis from the middle of the ball to the nearer ear point into four equal parts. The third mark is the slice centre, S or S′.
-2. Split the radius of the circle, R, into three equal parts.
-3. Through S draw the major axis, at a right angle on paper to the ear-to-ear axis, about two parts of R each way.
-4. From the ear point draw h, at a right angle on paper to the ear-to-ear axis, up to the circle. Split it into three equal parts.
-5. The minor axis lies on the ear-to-ear axis, about two parts of h each way from S.
+2. Take R, the upper half of the square line, and split it into three equal parts.
+3. Through S rule the major axis, at a right angle on paper to the ear-to-ear axis. From the second mark on R go across, parallel to the ear-to-ear axis: where that line meets the major axis, the major axis ends. It is as long the other way.
+4. From the ear point rule h, at a right angle on paper to the ear-to-ear axis, up to the circle. Split it into three equal parts.
+5. From the second mark on h go across to the major axis, then swing that length round S onto the ear-to-ear axis. The minor axis ends there, and is as long the other way.
+
+R, h and the major axis are parallel on the paper, because all three are at a right angle to the drawn ear-to-ear axis (`squareTo` in the lesson data). This holds at any lens. Carrying the lengths across is only right in the flat view, so the Stage draws those two lines only there. They end within 0.006 R of the true ends.
 
 Why it is true: a flat cut 3/4 R from the middle leaves a circle of radius √(1 − 9/16) R = 0.661 R, close to 2/3 R. Seen flat, its major axis keeps that length. Its minor axis is shortened by the depth of the ear-to-ear axis, and h is R shortened by the same amount.
 

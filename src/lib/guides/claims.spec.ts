@@ -110,6 +110,20 @@ describe('Claim test', () => {
 		]);
 	});
 
+	it('fails when a paper line is square to something that is no straight line', () => {
+		const ruled = {
+			id: 'ruled',
+			label: 'Ruled',
+			colour: '--line-ink',
+			kind: 'paper',
+			why: '',
+			squareTo: 'gone'
+		} as const;
+		expect(errors(lesson(), records({ lines: [plane, centre, axis, member, ruled] }))).toEqual([
+			'fixture: "ruled" is square to "gone", which is no straight line'
+		]);
+	});
+
 	it('fails when a plane or paper line has a family', () => {
 		const flat = { ...plane, family: 'up' } as unknown as Line;
 		const paper = {

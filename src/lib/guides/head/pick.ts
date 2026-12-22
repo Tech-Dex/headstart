@@ -5,7 +5,7 @@ import {
 	END_DOTS,
 	endDots,
 	paperLines,
-	paperSegment,
+	paperPath,
 	placed,
 	project,
 	towardEye,
@@ -49,10 +49,10 @@ function paperDistance(id: string, at: ScreenPoint, seen: Seen) {
 	if (id === 'circle')
 		return Math.abs(Math.hypot(at[0] - circle.centre[0], at[1] - circle.centre[1]) - circle.radius);
 	const ellipse = ELLIPSE_AXES[id];
-	const ends = ellipse
+	const path = ellipse
 		? ellipseAxes(ellipse.axis, ...seen, ellipse.cut)?.[ellipse.which]
-		: paperSegment(id, sheet);
-	return ends ? nearest(at, ...ends) : Infinity;
+		: paperPath(id, sheet);
+	return Math.min(Infinity, ...(path ?? []).slice(1).map((end, i) => nearest(at, path![i]!, end)));
 }
 
 export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undefined {
