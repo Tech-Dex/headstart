@@ -119,3 +119,12 @@ A height on the head (hairline, brow, nose base, chin), drawn as a ring square t
 
 **Proportion line**:
 The line beside the head, parallel to the up-down axis, with a tick at each level.
+
+**Chin point**:
+C, the middle of the chin, straight down from F and as far forward as F.
+
+**Jaw corner**:
+The point where the jaw turns towards the chin: J on the side of S, J′ on the side of S′.
+
+**Face rule**:
+A straight line from one side of the head to the other at the height of the eyes, the nose base or the mouth. By default the Stage draws it wrapped round the face.

@@ -28,7 +28,7 @@ A quarter of R each side of C: the first of the four parts of the ear-to-ear axi
 | Nose base | the nose base level | the bottoms of the side slices | 25 wing |
 | Mouth | a third of the way from the nose base to the chin | the jaw lines | 45 corner |
 
-Each rule is a straight chord through the up-down axis; its wrap is the level curve round the front of the face. A dot on the wrap is straight ahead of its place on the chord, so the share is measured along the chord, not along the curve. The Stage draws the straight half on the side facing the learner and a line forward from each mark to its dot. The eye height is marked on the up-down axis, halfway from the top of the ball to the middle of the chin ring.
+Each rule is a straight chord through the up-down axis; its wrap is the level curve round the front of the face. A dot on the wrap is straight ahead of its place on the chord, so the share is measured along the chord, not along the curve. The Stage draws the straight half on the side facing the learner and a line forward from each mark to its dot. The up-down axis carries two equal halves marked ½, from the top of the ball to the middle of the chin ring; the eye rule runs through the place where they meet. The percentages count from the axis.
 
 ## Where the numbers come from
 

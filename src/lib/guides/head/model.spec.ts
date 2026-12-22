@@ -472,7 +472,16 @@ describe('face rules', () => {
 		expect(length('half-upper')).toBeCloseTo(length('half-lower'), 6);
 		expect(tickHeight('tick-eyes')).toBeCloseTo(line('eye-rule').points![0]![1], 6);
 		expect(line('nose-to-chin').parts).toBe(3);
-		expect(line('head-height')).toMatchObject({ family: 'up-down', parts: 2 });
+		const [upper, lower] = [line('head-upper'), line('head-lower')];
+		for (const half of [upper, lower]) {
+			expect(half).toMatchObject({ family: 'up-down', tag: '½' });
+			expect(half).not.toHaveProperty('parts');
+			expect(rules.show[half.id]).toBe('bold');
+		}
+		expect(length('head-upper')).toBeCloseTo(length('half-upper'), 6);
+		expect(length('head-lower')).toBeCloseTo(length('half-lower'), 6);
+		expect(upper.points![0]).toEqual(line('eye-half').points![0]);
+		expect(lower.points![1]).toEqual(line('eye-half').points![0]);
 	});
 });
 
