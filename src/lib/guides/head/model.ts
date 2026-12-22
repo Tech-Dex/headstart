@@ -531,7 +531,7 @@ function jawShapeLines(): Line[] {
 			colour: '--line-nose',
 			kind: 'curve',
 			points: chinRoll(),
-			why: 'Down the middle of the face, round the chin and back under it to the line from J to J′. It shows that the chin rolls under and does not fold.'
+			why: 'Down the middle of the face, round the chin and back under it towards the ball. It shows that the chin rolls under and does not fold.'
 		},
 		...onBothSides({
 			id: 'jaw-curve',
@@ -1381,7 +1381,7 @@ function mouthLines(): Line[] {
 			tag: inR(MOUTH.half),
 			points: [middle, MOUTH.corner],
 			why: `From the middle plane to the corner of the mouth: ${inR(MOUTH.half)} on this head. The other half is as long.`
-		}),
+		}).map((bar, i): Line => (i ? { ...bar, tagLeft: true } : { ...bar, tag: undefined })),
 		{
 			id: 'nose-out-half',
 			label: 'How far the nose sticks out, in two',
@@ -1441,13 +1441,14 @@ function mouthLines(): Line[] {
 		},
 		...(
 			[
-				['upper-lip-level', 'first', 'upper lip', MOUTH.lip],
-				['lower-lip-level', 'third', 'lower lip', -MOUTH.lip]
+				['upper-lip-level', 'first', 'upper lip', MOUTH.lip, '1'],
+				['lower-lip-level', 'third', 'lower lip', -MOUTH.lip, '3']
 			] as const
-		).map(([id, mark, lip, height]): Line => ({
+		).map(([id, mark, lip, height, tag]): Line => ({
 			...curve,
 			id,
 			label: `Round the mouth at the ${mark} mark`,
+			tag,
 			colour: '--line-skull',
 			helper: true,
 			points: edge(() => height),
@@ -1457,6 +1458,7 @@ function mouthLines(): Line[] {
 			...curve,
 			id: 'mouth-line',
 			label: 'Line of the mouth',
+			tag: '2',
 			points: edge(() => 0, CREASE_LIFT),
 			why: 'Where the lips meet, from corner to corner round the front of the face.'
 		},
@@ -2252,7 +2254,7 @@ function records(): Records {
 			id: 'mouth-half',
 			value: MOUTH.half,
 			unit: 'R',
-			ref: 'mouth-bar',
+			ref: 'far-mouth-bar',
 			source: 'measured',
 			measure: () =>
 				(MOUTH.percent / 100) * surfaceDistance(fieldOf('mouth'), [0, MOUTH_LEVEL, 0], [1, 0, 0])
@@ -2697,7 +2699,7 @@ const CONSTRUCTION: LessonData = {
 			caption:
 				'The chin has hard corners, like a box. Cut each corner off, then soften the cut. Start at the end of the chin nearer to you. Mark the middle of the way from C to that end. Then go from the same end along the jaw line: split the way to the jaw corner into four equal parts and take the first mark. Join your two marks with a short straight line. The corner is cut off. Do the same at the other end of the chin. Now draw one smooth curve on each side: from the bottom of the side slice through the jaw corner, along the jaw line, just inside the cut and under the middle of the chin. It runs a little behind C, because the front edge is round too. Rub out the corners. Cut more for a narrow chin, less for a square one.',
 			onPaper:
-				'In the flat view, mark both places beside each end of the chin and join them with a short straight line. Draw a smooth curve just inside the cuts, then rub out the corners.',
+				'In the flat view, at each end of the chin mark halfway to C and a quarter of the way to the jaw corner. Join them. Draw a smooth curve just inside. Rub out corners.',
 			show: {
 				...jawShown,
 				...shownAs('normal', ['face-drop', 'chin-point', ...JAW_SIDES[0]!]),
@@ -2713,15 +2715,14 @@ const CONSTRUCTION: LessonData = {
 			slug: 'chin-under',
 			title: 'Under the chin',
 			caption:
-				'The jaw has an underside. It lies between the two jaw lines you drew, from the chin back to the line from J to J′. The jaw line is the edge where the side of the face turns under. At the chin this edge is not a fold: the front rolls round into the underside like the side of a ball. Show the roll with one curve down the middle: straight down the front of the face, round the chin, then back under it to the line from J to J′. Tip the head to see how it works. With the head tipped well up you see the underside, so draw the jaw line and the underside below it. With the head level or tipped down the underside is hidden. In light from above the underside is in shadow, so shade it, with a soft change at the chin.',
+				'The jaw has an underside. It lies between the two jaw lines you drew and runs from the chin back to the ball. The jaw line is the edge where the side of the face turns under. At the chin this edge is not a fold: the front rolls round into the underside like the side of a ball. Show the roll with one curve down the middle: straight down the front of the face, round the chin, then back under it towards the ball. Tip the head to see how it works. With the head tipped well up you see the underside, so draw the jaw line and the underside below it. With the head level or tipped down the underside is hidden.',
 			onPaper:
-				'With the head tipped well up, draw the curve down the middle, round the chin and back under it. Shade the part between the jaw lines, and keep the change soft at the chin.',
+				'With the head tipped well up, draw one curve down the middle of the face, round the chin and back under it. Draw no edge across the chin.',
 			show: {
 				...jawShown,
 				...shownAs('normal', [
 					'face-drop',
 					'chin-point',
-					'jaw-corners',
 					...JAW_SIDES[0]!,
 					...bothSides('jaw-curve')
 				]),
@@ -2999,7 +3000,7 @@ const CONSTRUCTION: LessonData = {
 			caption:
 				'Each ear is as high as the gap from the brow line to the nose base. Its front edge is on the up-down line of the side slice, its back edge stands out from the head. Work on the side nearer to you. Halve the way from the slice centre to the ear point, S to E or S′ to E′. Halve the way from the slice centre to the back of the slice. From the first mark go back, parallel to the radius to F. From the second go out, parallel to the ear-to-ear axis. They meet at the back corner. Rule a line down from it, parallel to the up-down axis, to the height of the nose base. Draw the ear between the two edges: round at the top, narrow at the lobe, open at the front. Add the rim. Copy it across. Real ears differ.',
 			onPaper:
-				'In the flat view, tip the head a little first. Find the back corner from the two halves and rule the back line down. Draw the ear, then the rim.',
+				'In a level side view, tip the head a little first. Find the back corner from the two halves and rule the back line down. Draw the ear, then the rim.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', [...FACE, ...LIPS]),

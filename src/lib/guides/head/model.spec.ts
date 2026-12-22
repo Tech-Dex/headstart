@@ -499,7 +499,7 @@ describe('chin shape', () => {
 			expect(ways[i]!.reduce((sum, v, k) => sum + v * ways[i - 1]![k]!, 0)).toBeGreaterThan(0.9);
 	});
 
-	it('rolls down the middle of the face, round the chin and back under it to J–J′', () => {
+	it('rolls down the middle of the face, round the chin and back under it towards the ball', () => {
 		const roll = line('chin-roll').points!;
 		for (const p of roll) {
 			expect(p[0]).toBeCloseTo(0, 6);
@@ -1016,12 +1016,13 @@ describe('mouth', () => {
 
 	it('gives the half width of the mouth on two equal bars, measured on the head', () => {
 		for (const [id, side] of both('mouth-bar')) {
-			expect(line(id)).toMatchObject({ family: 'left-right', tag: '0.28 R' });
+			expect(line(id)).toMatchObject({ family: 'left-right' });
 			expect(ends(line(id))[0]).toBeCloseTo(side * 0.2838, 3);
 			expect(width.show[id]).toBe('bold');
 		}
 		expect(width.caption).toContain('0.28 R');
-		expect(width.numbers.map((n) => n.ref)).toEqual(['mouth-half', 'mouth-bar']);
+		expect(line('far-mouth-bar').tag).toBe('0.28 R');
+		expect(width.numbers.map((n) => n.ref)).toEqual(['mouth-half', 'far-mouth-bar']);
 	});
 
 	it('takes the lip heights from the gap between the nose base and the chin in six', () => {
