@@ -403,12 +403,12 @@ describe('face rules', () => {
 			const rule = line(id);
 			expect(rule).toMatchObject({ kind: 'straight', family: 'left-right' });
 			expect(rule.points![0]![1]).toBeCloseTo(y, 3);
-			for (const p of rule.wrap!) expect(Math.abs(jaw(p))).toBeLessThan(0.002);
+			for (const p of rule.wrap!) expect(Math.abs(jaw(p))).toBeLessThan(0.005);
 			for (const [a, b] of [
 				[rule.wrap![0]!, rule.points![0]!],
 				[rule.wrap!.at(-1)!, rule.points![1]!]
 			] as const)
-				expect(Math.hypot(...sub(a, b))).toBeLessThan(1e-6);
+				expect(Math.hypot(...sub(a, b))).toBeLessThan(0.005);
 		}
 	});
 
@@ -439,7 +439,7 @@ describe('face rules', () => {
 			expect(dot.at[0] / half).toBeCloseTo((side * percent) / 100, 6);
 			expect(dot.label).toBe(`${percent}%`);
 			expect(dot.wrap!.slice(0, 2)).toEqual(dot.at.slice(0, 2));
-			expect(distanceToPolyline(dot.wrap!, line(ruleId).wrap!)).toBeLessThan(0.002);
+			expect(distanceToPolyline(dot.wrap!, line(ruleId).wrap!)).toBeLessThan(0.006);
 			expect(rules.show[name]).toBe('bold');
 		}
 		expect(rules.caption).toContain(`${percent}%`);

@@ -53,6 +53,10 @@ export interface Point {
 	at: Vec3;
 	// its place on the wrap of its line, straight ahead of the place on the chord
 	wrap?: Vec3;
+	// the way it looks, where the form has a corner and so no one direction
+	faces?: Vec3;
+	// labelled only while it is on the side of the head facing the learner
+	labelNear?: true;
 	lines: readonly string[];
 	// the Stage marks equal halves on this line; the point follows the line's side
 	middleOf?: string;

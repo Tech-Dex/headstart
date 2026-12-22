@@ -94,6 +94,7 @@ const TAG_AT: Readonly<Record<string, number | 'top'>> = {
 	'chin-minor': 'top'
 };
 const LEFT_ABOVE = 'calc(-100% - var(--space-2)) -100%';
+const CENTRED_BELOW = '-50% var(--space-1)';
 const RIGHT_ABOVE = 'var(--space-2) -100%';
 const AXIS_TAG = {
 	major: { text: 'major (long)', translate: RIGHT_ABOVE },
@@ -623,7 +624,10 @@ export function createStage(
 		return Array.from({ length: parts - 1 }, (_, i) => {
 			const [x, y, z] = new Vector3(...a!).lerp(new Vector3(...b!), (i + 1) / parts).toArray();
 			return upright
-				? [x - TICK.half, y, z - TICK.half, x + TICK.half, y, z + TICK.half]
+				? // across the face on the middle plane, along the flat side elsewhere
+					a![0] === 0
+					? [x - TICK.half, y, z, x + TICK.half, y, z]
+					: [x, y, z - TICK.half, x, y, z + TICK.half]
 				: [x, y - TICK.half, z, x, y + TICK.half, z];
 		}).flat();
 	}
@@ -691,6 +695,9 @@ export function createStage(
 			at: new Vector3(...line.points[0]!).lerp(new Vector3(...line.points.at(-1)!), 0.5),
 			normal: new Vector3()
 		});
+		// clear of the names of the points at the ends of a level bar
+		if (line.facing && line.family === 'left-right')
+			marks.at(-1)!.el.style.translate = CENTRED_BELOW;
 	}
 
 	function setLines(view: View) {
@@ -701,7 +708,7 @@ export function createStage(
 				addPaper(line, show);
 				continue;
 			}
-			if (line.markParallel) addParallelMarks(line, view);
+			if (line.markParallel && show !== 'faint') addParallelMarks(line, view);
 			const color = token(line.colour);
 			if (line.facing) {
 				const weight = line.parts || line.helper ? HELPER[show] : show;
@@ -831,12 +838,13 @@ export function createStage(
 				home,
 				inside,
 				at: new Vector3(...at),
-				normal: new Vector3(...normal(field, at))
+				normal: new Vector3(...(point.faces ?? normal(field, at)))
 			});
 			if (view.nearOnly.includes(point.id)) {
 				sided.push({ object: dot, at });
 				marks.at(-1)!.nearOnly = true;
 			}
+			if (point.labelNear) marks.at(-1)!.nearOnly = true;
 		}
 	}
 

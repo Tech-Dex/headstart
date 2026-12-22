@@ -401,6 +401,8 @@ function jawLines(): Line[] {
 }
 
 const RULE_PIECES = 48;
+// keeps a rule clear of the meshed form under it
+const LIFT = 0.004;
 
 // a chord through the up-down axis, and the level curve round the front of the face between its ends
 function faceRule(id: string, label: string, colour: Line['colour'], y: number, why: string): Line {
@@ -419,7 +421,7 @@ function faceRule(id: string, label: string, colour: Line['colour'], y: number, 
 			const a = (i / RULE_PIECES) * Math.PI;
 			const out: Vec3 = [-Math.cos(a), 0, Math.sin(a)];
 			const reach = surfaceDistance(jawField, [0, y, 0], out);
-			return [reach * out[0], y, reach * out[2]];
+			return [(reach + LIFT) * out[0], y, (reach + LIFT) * out[2]];
 		}),
 		why
 	};
@@ -488,7 +490,7 @@ function ruleLines(): Line[] {
 		faceRule(
 			'mouth-rule',
 			'Mouth rule',
-			'--line-perspective',
+			'--line-ink',
 			MOUTH_LEVEL,
 			'The height of the mouth, a third of the way from the nose base to the chin. It ends on the jaw lines.'
 		),
@@ -535,6 +537,7 @@ function dotPoints(): Point[] {
 				why,
 				at: [x, y, 0],
 				wrap: [x, y, surfaceDistance(jawField, [x, y, 0], [0, 0, 1])],
+				labelNear: true,
 				lines: [rule]
 			};
 		})
@@ -884,6 +887,7 @@ function records(): Records {
 			name: 'Chin point',
 			why: 'The middle of the chin. The line straight down from F and the line forward from the middle of the chin ring meet here.',
 			at: CHIN_POINT,
+			faces: [0, 0, 1],
 			lines: ['centre-drop', 'chin-forward']
 		},
 		{
@@ -892,6 +896,7 @@ function records(): Records {
 			name: 'Jaw corner',
 			why: 'Below S, halfway from the nose base to the chin, and in to three quarters of the way out from the up-down axis.',
 			at: JAW.corner,
+			faces: [1, 0, 0],
 			lines: ['jaw-line', 'jaw-corners']
 		},
 		{
@@ -900,6 +905,7 @@ function records(): Records {
 			name: 'Far jaw corner',
 			why: 'The mirror of J: as far from the up-down axis on the side of S′, on a line parallel to the ear-to-ear axis.',
 			at: [-JAW.corner[0], JAW.corner[1], JAW.corner[2]],
+			faces: [-1, 0, 0],
 			lines: ['far-jaw-line', 'jaw-corners']
 		},
 		...dotPoints()

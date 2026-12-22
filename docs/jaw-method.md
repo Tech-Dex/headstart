@@ -1,0 +1,47 @@
+# Jaw, chin and face rules with a ruler
+
+Used by the head Lesson, Step 11 (`jaw-near-side`), Step 12 (`jaw-far-side`) and Step 13 (`face-rules`), after the [side slices and levels](side-slice-method.md).
+
+## Chin point C
+
+1. From F go straight down, parallel to the up-down axis.
+2. From the middle of the chin ring (the end of the up-down axis, carried on down) go forward, parallel to the radius to F.
+3. They meet at C, two gaps below F and as far forward as F.
+
+Loomis: "We drop the middle line straight down off the ball" and mark the nose base and the chin on it, in spaces equal to the forehead.
+
+## Jaw corner J
+
+1. From S go straight down. Split the way to the bottom of the slice into two equal parts and add one more: 0.99 R, halfway between the nose base and the chin.
+2. Rule a line in to the up-down axis, parallel to the ear-to-ear axis, in four equal parts. The first mark in is J, three quarters of the way out, the same share as S on the way to E.
+3. For J′ carry that line on through the axis and go as far again.
+
+## Ends of the chin
+
+A quarter of R each side of C: the first of the four parts of the ear-to-ear axis, carried forward beside the radius to F, then down beside the line from F. Every leg belongs to a Parallel family, so the length stays the same.
+
+## Face rules
+
+| Rule | Height | Ends on | Dots, in % of the rule from the middle to its end |
+|---|---|---|---|
+| Eyes | halfway from the top of the ball to the chin | the up-down lines through S and S′ | 25 inner corner, 50 pupil, 75 outer corner |
+| Nose base | the nose base level | the bottoms of the side slices | 25 wing |
+| Mouth | a third of the way from the nose base to the chin | the jaw lines | 45 corner |
+
+Each rule is a straight chord through the up-down axis; its wrap is the level curve round the front of the face. A dot on the wrap is straight ahead of its place on the chord, so the share is measured along the chord, not along the curve.
+
+## Where the numbers come from
+
+- Loomis: the equal gaps, the face line dropped from the ball, the jaw line that "connects about halfway around the ball", the eyes at half the height of the head, and the pupils at the quarter points of a face "about two units wide".
+- Proko: the jaw starts "about halfway into the oval, or a little bit farther back".
+- This Guide's choice, because neither source gives a number: the place of J, the width of the chin, the nose wing, the mouth height and the mouth corner. They are recorded as `measured`.
+
+## The form
+
+`jawField` in `field.ts` is the tightest skin round the ball, both jaw corners and the front edge of the chin, cut by the two flat sides. So the line from F to C, the line from J to the chin and the front edge of the chin lie exactly on it. `field.spec.ts` checks this.
+
+## Where it holds
+
+- On the 3D form: exact at any lens.
+- On paper: equal parts are equal in the flat view only.
+- In a level side view the lines that run left and right are dots.
