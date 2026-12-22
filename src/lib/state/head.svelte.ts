@@ -11,6 +11,8 @@ type Values = HeadView & {
 	chords: ChordDisplay;
 	box: boolean;
 	layers: Layers;
+	// missing in settings saved before the switch existed
+	hover?: boolean;
 };
 
 export const VIEW_RANGES: Record<
@@ -134,6 +136,14 @@ export class HeadSettings {
 
 	set chords(chords: ChordDisplay) {
 		this.#save({ chords });
+	}
+
+	get hover() {
+		return this.#saved.value.hover ?? false;
+	}
+
+	set hover(hover: boolean) {
+		this.#save({ hover });
 	}
 
 	get box() {

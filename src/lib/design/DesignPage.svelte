@@ -67,6 +67,8 @@
 	changed.setLayer('brow-line', false, true);
 	const boxed = demoSettings();
 	boxed.box = true;
+	const hovering = demoSettings();
+	hovering.hover = true;
 	const between = demoSettings();
 	between.adjust({ lens: 14 });
 	const demoStage = { width: 4, height: 3 };
@@ -95,6 +97,7 @@
 			tab: 'layers',
 			from: withFaceChord
 		},
+		{ label: 'Hover on', settings: hovering, tab: 'pose' },
 		{ label: 'Layers, box on', settings: boxed, tab: 'layers', loading: true },
 		{ label: 'Layers, box on, before Step 7', settings: boxed, tab: 'layers' },
 		{ label: 'Pose, with a line lit', settings: asFound, tab: 'pose', lit: 'radius-to-f' },
@@ -174,9 +177,7 @@
 	<div class="states">
 		<p class="small muted">Empty frame while the 3D loads</p>
 		<div class="stage-sample"></div>
-		<p class="small muted">
-			Ready: the Free view; drag to turn the head, hover or click a line to light it
-		</p>
+		<p class="small muted">Ready: the Free view; drag to turn the head, click a line to light it</p>
 		<div class="stage-sample">
 			<Stage view={free} highlight={highlightOf(free, highlighted)} bind:highlighted />
 		</div>

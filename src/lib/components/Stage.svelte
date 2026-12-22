@@ -150,7 +150,7 @@
 	function up(event: PointerEvent) {
 		if (drag && !drag.turning && event.button === 0) {
 			const id = under(event);
-			focusOn(event.pointerType === 'mouse' ? id : undefined, id);
+			focusOn(settings.hover && event.pointerType === 'mouse' ? id : undefined, id);
 		}
 		drag = undefined;
 	}
@@ -161,7 +161,7 @@
 	}
 
 	function move(event: PointerEvent) {
-		if (!drag) return focusOn(under(event), pinned);
+		if (!drag) return focusOn(settings.hover ? under(event) : undefined, pinned);
 		if (!drag.turning) {
 			if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < CLICK_SLOP) return;
 			focusOn(undefined, pinned);

@@ -68,6 +68,29 @@
 
 <aside class="rail" aria-label="Controls">
 	<div class="top">{@render top()}</div>
+	<div class={['hover', { off: !settings.hover }]}>
+		<Field
+			label="Hover"
+			role="group"
+			changed={settings.hover}
+			onreset={() => (settings.hover = false)}
+			hint={settings.hover
+				? undefined
+				: 'Switch it on and a line lights as you point at it, and a card here says why it is there. While it is off, click a line to see the same.'}
+		>
+			{#snippet children({ describedby })}
+				<label class="check ui">
+					<input
+						type="checkbox"
+						checked={settings.hover}
+						aria-describedby={describedby}
+						onchange={(event) => (settings.hover = event.currentTarget.checked)}
+					/>
+					Light a line when I point at it
+				</label>
+			{/snippet}
+		</Field>
+	</div>
 	<Tabs.Root value={tab}>
 		{#snippet child({ props })}
 			<div class="tabs" {...props}>
@@ -226,6 +249,15 @@
 		display: grid;
 		gap: var(--space-3);
 		padding: var(--space-4);
+	}
+
+	.hover {
+		padding: var(--space-1) var(--space-4) var(--space-2);
+	}
+
+	.hover.off {
+		--ink-muted: var(--ink);
+		background: var(--tint-colour);
 	}
 
 	.tabs {

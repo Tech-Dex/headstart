@@ -117,8 +117,8 @@
 			<section class="free" aria-label="Free view">
 				<h2 class="heading">Free view</h2>
 				<p class="body">
-					Drag the head to turn it. Hover a line to see why it is there; click it to keep it lit.
-					Start lesson to build the head step by step.
+					Drag the head to turn it. Click a line to light it and see why it is there; switch on
+					Hover in the controls to do it by pointing. Start lesson to build the head step by step.
 				</p>
 			</section>
 		{/if}

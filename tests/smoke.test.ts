@@ -566,13 +566,47 @@ async function onStage(page: Page, point: Vec3, fov = 0) {
 	return [box.x + x, box.y + y] as const;
 }
 
-test('hovering a line shows the rail card, a click keeps it and empty paper clears it', async ({
+const hoverSwitch = (page: Page) =>
+	rail(page).getByRole('checkbox', { name: 'Light a line when I point at it' });
+
+test('hover lights nothing until the learner switches it on; a click always does', async ({
 	page
 }) => {
 	await page.goto('/head/construction/ear-to-ear-axis/');
 	await stageInk(page);
 	const card = rail(page).getByRole('region', { name: 'Highlighted line' });
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	const chord = [-0.6, 0, 0.5] as const;
+	await expect(hoverSwitch(page)).not.toBeChecked();
+	await expect(hoverSwitch(page)).toHaveAccessibleDescription(/Switch it on/);
+
+	await page.mouse.move(...(await onStage(page, chord)));
+	await expect(canvas).toHaveCSS('cursor', 'grab');
+	await expect(card).toHaveCount(0);
+	await page.mouse.click(...(await onStage(page, chord)));
+	await expect(card.getByRole('heading')).toHaveText('Chord');
+	await page.mouse.click(...(await onStage(page, [0, -1.25, 0])));
+	await expect(card).toHaveCount(0);
+
+	await hoverSwitch(page).check();
+	await page.reload();
+	await stageInk(page);
+	await expect(hoverSwitch(page)).toBeChecked();
+	await canvas.scrollIntoViewIfNeeded();
+	await page.mouse.move(...(await onStage(page, chord)));
+	await expect(card.getByRole('heading')).toHaveText('Chord');
+	await expect(canvas).toHaveCSS('cursor', 'pointer');
+});
+
+test('hovering a line shows the rail card, a click keeps it and empty paper clears it', async ({
+	page
+}) => {
+	await page.goto('/head/construction/ear-to-ear-axis/');
+	await stageInk(page);
+	await hoverSwitch(page).check();
+	const card = rail(page).getByRole('region', { name: 'Highlighted line' });
 	const stage = page.getByRole('region', { name: 'Stage' });
+	await stage.scrollIntoViewIfNeeded();
 	const chord = await onStage(page, [-0.6, 0, 0.5]);
 	const paper = await onStage(page, [0, -1.25, 0]);
 	const yaw = rail(page).getByRole('slider', { name: 'Yaw' });
@@ -612,6 +646,8 @@ test('the Free view lights a point and a curve; Start lesson clears a kept highl
 }) => {
 	await page.goto('/head/');
 	await stageInk(page);
+	await hoverSwitch(page).check();
+	await page.getByRole('region', { name: 'Stage' }).scrollIntoViewIfNeeded();
 	await page.mouse.move(...(await onStage(page, [0, 0, 1])));
 	const point = rail(page).getByRole('region', { name: 'Highlighted point' });
 	await expect(point.getByRole('heading')).toHaveText('F, face point');

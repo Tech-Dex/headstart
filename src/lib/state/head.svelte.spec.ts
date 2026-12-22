@@ -109,6 +109,29 @@ describe('HeadSettings view', () => {
 	});
 });
 
+describe('HeadSettings hover', () => {
+	it('is off until the learner switches it on, then stays on for the next visit', () => {
+		const backend = memoryBackend();
+		const settings = new HeadSettings(backend);
+		expect(settings.hover).toBe(false);
+		settings.hover = true;
+		settings.resetView();
+		expect(new HeadSettings(backend).hover).toBe(true);
+	});
+
+	it('is off, with the saved view kept, for settings saved before the switch existed', () => {
+		const backend = memoryBackend();
+		new HeadSettings(backend).adjust({ yaw: 10 });
+		const [[key, saved]] = [...backend.items] as [[string, string]];
+		const old = JSON.parse(saved) as Record<string, unknown>;
+		delete old.hover;
+		backend.items.set(key, JSON.stringify(old));
+		const settings = new HeadSettings(backend);
+		expect(settings.hover).toBe(false);
+		expect(settings.view.yaw).toBe(10);
+	});
+});
+
 describe('HeadSettings layers', () => {
 	it('keeps layer overrides, chord display and the box for the next visit', () => {
 		const backend = memoryBackend();
