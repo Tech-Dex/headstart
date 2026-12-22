@@ -29,7 +29,7 @@
 	main {
 		display: grid;
 		gap: var(--space-5);
-		max-width: 1100px;
+		max-width: var(--size-page);
 		margin: 0 auto;
 		padding: var(--space-7) var(--space-5) var(--space-8);
 	}

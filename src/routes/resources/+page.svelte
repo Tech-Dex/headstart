@@ -19,8 +19,8 @@
 		<h2 class="title">Warm-up sheet</h2>
 		<p class="body">
 			Eight short exercises for lines, circles, ellipses and pressure, about 10 minutes in all. It
-			fills one A4 page, landscape. Print it, or open it in any drawing program and draw on a layer
-			above it.
+			fills one A4 page, landscape. It was made for a drawing tablet: open it in any drawing program
+			and draw on a layer above it. You can also print it.
 		</p>
 		<img
 			src={asset('templates/WarmupSheet.png')}
@@ -28,7 +28,7 @@
 			height="2480"
 			alt="Warm-up sheet with eight boxes: dot to dot, trace 8 times, every direction, parallel lines, circles in squares, ellipses in planes, funnel and pressure."
 		/>
-		<p class="ui">{@render download('templates/WarmupSheet.png')} · 260 kB</p>
+		<p class="ui">Download {@render download('templates/WarmupSheet.png')} (260 kB)</p>
 	</section>
 
 	<section>
@@ -59,16 +59,21 @@
 				</p>
 			</li>
 		</ul>
-		<h3 class="heading">How to open them</h3>
+		<h3 class="heading">How to use them</h3>
 		<ol class="body">
 			<li>
 				Open a template in PhotoCraft and use <b>File &gt; Save As</b> with a new name at once, so the
 				template stays empty.
 			</li>
 			<li>
+				The perspective guides and the cone of vision start hidden. Show the one you need in the
+				group <b>5 Guides</b>.
+			</li>
+			<li>
 				For the brushes, use <b>Edit &gt; Presets &gt; Export/Import Presets</b>, pick
 				<b>Import Presets</b> and choose <code class="ui-strong">DrawingBrushes.json</code>. This
-				works up to PhotoCraft 0.23; version 0.24 took this entry out of the menu.
+				works up to PhotoCraft 0.23. Version 0.24 took this entry out of the menu, so newer versions
+				cannot load the brushes this way.
 			</li>
 		</ol>
 	</section>
@@ -76,8 +81,9 @@
 	<section>
 		<h2 class="title">How to use the cone of vision</h2>
 		<p class="body">
-			Both templates have a group called <b>Cone of vision</b>. Scale the whole group to change how
-			far you stand from the page, then keep your subject inside the solid circle.
+			In a template, open the group <b>5 Guides</b> and show the group <b>Cone of vision</b>. Scale
+			the whole group to change how far you stand from the page, then keep your subject inside the
+			solid circle.
 		</p>
 		<img
 			src={asset('templates/ConeOfVision-howto.png')}
@@ -85,7 +91,7 @@
 			height="1000"
 			alt="Left, seen from above: the eye, the page and the 60° and 90° cones between them. Right, on the page: shapes look round inside the solid 60° circle and stretched between it and the dashed 90° circle."
 		/>
-		<p class="ui">{@render download('templates/ConeOfVision-howto.png')} · 144 kB</p>
+		<p class="ui">Download {@render download('templates/ConeOfVision-howto.png')} (144 kB)</p>
 	</section>
 </main>
 
@@ -93,7 +99,7 @@
 	main {
 		display: grid;
 		gap: var(--space-5);
-		max-width: 1100px;
+		max-width: var(--size-page);
 		margin: 0 auto;
 		padding: var(--space-7) var(--space-5) var(--space-8);
 	}
