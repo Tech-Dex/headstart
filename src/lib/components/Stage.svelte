@@ -31,6 +31,11 @@
 	const DEGREES_PER_PIXEL = 0.4;
 	const DEGREES_PER_KEY = 5;
 	const CLICK_SLOP = 4;
+	const WORDS = {
+		vanishing: 'they meet at a vanishing point',
+		'parallel-on-screen': 'parallel on screen',
+		'almost-parallel-on-screen': 'almost parallel on screen'
+	};
 	const KEYS: Record<string, [number, number]> = {
 		ArrowLeft: [-1, 0],
 		ArrowRight: [1, 0],
@@ -82,11 +87,12 @@
 	);
 	// one line alone is parallel to nothing drawn, so it gets no words about parallels
 	const words = $derived.by(() => {
-		if (!highlight || !read) return undefined;
-		const vanishes = read.kind === 'vanishing';
+		if (!highlight || !read || read.kind === 'end-on') return undefined;
 		if (!highlight.parallelTo?.length)
-			return vanishes ? `${highlight.name}: runs to its vanishing point` : undefined;
-		return `${highlight.family?.label} lines: ${vanishes ? 'they meet at a vanishing point' : 'parallel on screen'}`;
+			return read.kind === 'vanishing'
+				? `${highlight.name}: runs to its vanishing point`
+				: undefined;
+		return `${highlight.family?.label} lines: ${WORDS[read.kind]}`;
 	});
 
 	$effect(() =>

@@ -6,7 +6,8 @@ export type Camera = { kind: 'orthographic' } | { kind: 'perspective'; fov: numb
 export type StageSize = { width: number; height: number };
 export type Seen = readonly [pose: Pose, camera: Camera, size: StageSize, zoom: number];
 export type Readout =
-	{ kind: 'parallel-on-screen' } | { kind: 'vanishing'; at: readonly [number, number] };
+	| { kind: 'parallel-on-screen' | 'almost-parallel-on-screen' | 'end-on' }
+	| { kind: 'vanishing'; at: readonly [number, number] };
 export type ScreenPoint = readonly [number, number];
 export type PaperLines = {
 	circle: { centre: ScreenPoint; radius: number };
@@ -35,6 +36,9 @@ const FIT = 1.35;
 const FAR = 2.5;
 
 const MIN_ACROSS = 1e-9;
+
+// under about 2 degrees from the line of sight a line looks like a dot
+const END_ON = 0.03;
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
@@ -153,12 +157,16 @@ export function readout(
 	size: StageSize,
 	zoom: number
 ): Readout {
-	if (camera.kind === 'orthographic') return { kind: 'parallel-on-screen' };
 	const [dx, dy, dz] = turn(direction, pose);
+	if (camera.kind === 'orthographic')
+		return Math.hypot(dx, dy) < END_ON * Math.hypot(dx, dy, dz)
+			? { kind: 'end-on' }
+			: { kind: 'parallel-on-screen' };
 	const f = focal(camera.fov, size, zoom);
 	const [ox, oy] = [(-f * dx) / dz, (f * dy) / dz];
-	// dz = 0 gives NaN or Infinity; both must read as parallel
-	if (!(Math.hypot(ox, oy) <= FAR * size.width * zoom)) return { kind: 'parallel-on-screen' };
+	// dz = 0 gives NaN or Infinity; both must read as almost parallel
+	if (!(Math.hypot(ox, oy) <= FAR * size.width * zoom))
+		return { kind: 'almost-parallel-on-screen' };
 	return { kind: 'vanishing', at: [size.width / 2 + ox, size.height / 2 + oy] };
 }
 

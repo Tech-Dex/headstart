@@ -17,8 +17,25 @@ const size = { width: 800, height: 600 };
 const front = { yaw: 0, up: 0, roll: 0 };
 
 describe('projection readout', () => {
-	it('says parallel on screen for every family under an orthographic camera', () => {
-		expect(readout([0, 0, 1], front, { kind: 'orthographic' }, size, 1)).toEqual({
+	it('says parallel on screen under an orthographic camera', () => {
+		const turned = { yaw: 35, up: -12, roll: 0 };
+		for (const direction of [
+			[1, 0, 0],
+			[0, 1, 0],
+			[0, 0, 1]
+		] as const)
+			expect(readout(direction, turned, { kind: 'orthographic' }, size, 1)).toEqual({
+				kind: 'parallel-on-screen'
+			});
+	});
+
+	it('says end-on when an orthographic camera shows the lines as dots', () => {
+		const flat = { kind: 'orthographic' } as const;
+		expect(readout([0, 0, 1], front, flat, size, 1)).toEqual({ kind: 'end-on' });
+		expect(readout([0, 1, 0], { yaw: 35, up: 90, roll: 0 }, flat, size, 1)).toEqual({
+			kind: 'end-on'
+		});
+		expect(readout([0, 0, 1], { yaw: 5, up: 0, roll: 0 }, flat, size, 1)).toEqual({
 			kind: 'parallel-on-screen'
 		});
 	});
@@ -36,12 +53,12 @@ describe('projection readout', () => {
 		expect(tipped.at[1]).toBeCloseTo(473.205, 2);
 	});
 
-	it('says parallel on screen for a family square to the view axis', () => {
+	it('says almost parallel for a family square to the view axis', () => {
 		const wide = { kind: 'perspective', fov: 90 } as const;
-		expect(readout([1, 0, 0], front, wide, size, 1)).toEqual({ kind: 'parallel-on-screen' });
-		expect(readout([0, 1, 0], front, wide, size, 1)).toEqual({ kind: 'parallel-on-screen' });
+		expect(readout([1, 0, 0], front, wide, size, 1)).toEqual({ kind: 'almost-parallel-on-screen' });
+		expect(readout([0, 1, 0], front, wide, size, 1)).toEqual({ kind: 'almost-parallel-on-screen' });
 		expect(readout([1, 0, 0], { yaw: 1, up: 0, roll: 0 }, wide, size, 1)).toEqual({
-			kind: 'parallel-on-screen'
+			kind: 'almost-parallel-on-screen'
 		});
 	});
 
@@ -52,7 +69,7 @@ describe('projection readout', () => {
 		expect(inside.at[0]).toBeCloseTo(2390, 6);
 		expect(inside.at[1]).toBeCloseTo(300, 6);
 		expect(readout([2010 / 300, 0, -1], front, wide, size, 1)).toEqual({
-			kind: 'parallel-on-screen'
+			kind: 'almost-parallel-on-screen'
 		});
 	});
 });

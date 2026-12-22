@@ -18,6 +18,9 @@ The drawer at the right edge of the Stage that shows from the side where the eye
 The fixed-width column beside the Stage that holds a guide's controls in tabs.
 _Avoid_: sidebar, panel
 
+**Rail card**:
+The card in the Rail that explains the line or point the learner hovers or has clicked: its reason, what it is parallel to and its angle to the Reference line.
+
 **Guide group**:
 One of the fixed families of guides (forms, colour, face, body, beyond); each owns one pastel.
 
