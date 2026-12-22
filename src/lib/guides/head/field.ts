@@ -119,20 +119,34 @@ const jawField: Field = ([side, y, z]) => {
 	return Math.max(Math.min(chinFront(p), jawSide(p), jawBack(p)), flat);
 };
 
-// big enough to leave the front of the ball free as far as the corners, small enough to stay below the brow line
-const SOCKET = {
-	centre: [EYE.centre[0], EYE_LEVEL - 0.015, 1.05],
-	size: [0.28, 0.14, 0.43]
-} as const;
+// four marks on the edge of the hollow, seen straight from the front, and how far back it is cut
+export const HOLLOW = {
+	inner: INNER_X / 2,
+	outer: (EYE.centre[0] + EYE.radius + SLICE_OUT) / 2,
+	top: EYE_LEVEL / 4,
+	bottom: 2 * EYE_LEVEL,
+	back: EYE.centre[2]
+};
+const HOLLOW_MIDDLE = (HOLLOW.top + HOLLOW.bottom) / 2;
+const HOLLOW_TALL = (HOLLOW.top - HOLLOW.bottom) / 2;
+// the side marks are at the height of the eyes, a little above the widest place
+const HOLLOW_WIDE =
+	(HOLLOW.outer - HOLLOW.inner) /
+	2 /
+	Math.sqrt(1 - ((EYE_LEVEL - HOLLOW_MIDDLE) / HOLLOW_TALL) ** 2);
+export const hollowEdge = (turn: number) =>
+	[
+		EYE.centre[0] + HOLLOW_WIDE * Math.cos(turn),
+		HOLLOW_MIDDLE + HOLLOW_TALL * Math.sin(turn)
+	] as const;
 // shortcut: rounds the rim of the hollow, but the mesher still leaves it a little rough close up; use a finer grid round the eyes when the budget has room.
 const RIM = 0.05;
 
 // the field of the jaw form with an eyeball in a hollow on each side
 const eyesField: Field = ([side, y, z]) => {
 	const x = Math.abs(side);
-	const [cx, cy, cz] = SOCKET.centre;
-	const [a, b, c] = SOCKET.size;
-	const hollow = (size((x - cx) / a, (y - cy) / b, (z - cz) / c) - 1) * b;
+	const oval = size((x - EYE.centre[0]) / HOLLOW_WIDE, (y - HOLLOW_MIDDLE) / HOLLOW_TALL, 0) - 1;
+	const hollow = Math.max(oval * HOLLOW_TALL, HOLLOW.back - z);
 	const ball = size(x - EYE.centre[0], y - EYE.centre[1], z - EYE.centre[2]) - EYE.radius;
 	const head = jawField([x, y, z]);
 	const round = Math.max(0, RIM - Math.abs(head + hollow)) ** 2 / (4 * RIM);

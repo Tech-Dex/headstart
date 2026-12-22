@@ -3,6 +3,7 @@ import {
 	ELLIPSE_AXES,
 	ellipseAxes,
 	endDots,
+	eyeballOutline,
 	facesEye,
 	facingSide,
 	paperLines,
@@ -773,4 +774,37 @@ describe('extension to the vanishing point', () => {
 			expect(cross / Math.hypot(to[0] - start[0], to[1] - start[1])).toBeCloseTo(0, 6);
 		}
 	});
+});
+
+describe('outline of an eyeball', () => {
+	const size = { width: 1280, height: 800 };
+	const centre = [0.375, -0.1614, 0.75] as const;
+
+	it.each([{ kind: 'orthographic' }, { kind: 'perspective', fov: 50 }] as const)(
+		'touches the ball and no part of it sticks out: $kind',
+		(camera) => {
+			for (const yaw of [-70, -35, 0, 35, 88]) {
+				const pose = { yaw, up: -12, roll: 10 };
+				const side = facingSide(pose);
+				const { centre: at, radial, across, angle } = eyeballOutline(pose, camera, size, 1);
+				let most = 0;
+				for (let i = 0; i < 60; i++)
+					for (let j = 0; j < 120; j++) {
+						const [a, b] = [((i + 0.5) / 60) * Math.PI, (j / 60) * Math.PI];
+						const on = [
+							side * centre[0] + 0.1875 * Math.sin(a) * Math.cos(b),
+							centre[1] + 0.1875 * Math.cos(a),
+							centre[2] + 0.1875 * Math.sin(a) * Math.sin(b)
+						] as const;
+						const [x, y] = project(on, pose, camera, size, 1);
+						const [dx, dy] = [x - at[0], y - at[1]];
+						const u = (dx * Math.cos(angle) + dy * Math.sin(angle)) / radial;
+						const v = (-dx * Math.sin(angle) + dy * Math.cos(angle)) / across;
+						most = Math.max(most, Math.hypot(u, v));
+					}
+				expect(most).toBeLessThan(1.001);
+				expect(most).toBeGreaterThan(0.995);
+			}
+		}
+	);
 });

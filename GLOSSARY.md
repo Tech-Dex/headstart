@@ -130,4 +130,7 @@ C, the middle of the chin, straight down from F and as far forward as F.
 The point where the jaw turns towards the chin: J on the side of S, J′ on the side of S′.
 
 **Face rule**:
-A straight line from one side of the head to the other at the height of the eyes, the nose base or the mouth. By default the Stage draws it wrapped round the face.
+A straight line from one side of the head to the other at the height of the brows' ends, the eyes, the nose base or the mouth. By default the Stage draws it wrapped round the face.
+
+**Corner line**:
+The straight line through all four eye corners, parallel to the ear-to-ear axis, ¾ R in front of the up-down axis.

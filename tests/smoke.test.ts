@@ -31,7 +31,9 @@ const STEPS = [
 	'jaw-near-side',
 	'jaw-far-side',
 	'face-rules',
-	'eyes',
+	'eyeballs',
+	'eye-hollows',
+	'eyelids',
 	'brows',
 	'nose'
 ];

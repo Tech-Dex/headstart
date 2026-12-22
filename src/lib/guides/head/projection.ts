@@ -1,5 +1,6 @@
 import {
 	BALL_RADIUS as R,
+	EYE,
 	LEVEL_RADIUS,
 	LEVELS,
 	SLICE_OUT,
@@ -270,6 +271,34 @@ export function ellipseAxes(
 			: (across * radius) / (eyeDistance(camera.fov, size) - k * nz);
 	const c = Math.sqrt(1 - s ** 2);
 	return { major: [at(-c, s), at(c, s)], minor: [at(0, 1), at(0, -1)] };
+}
+
+// the ellipse an eyeball fills on the screen, on the side facing the learner; a circle in the flat view
+export function eyeballOutline(...[pose, camera, size, zoom]: Seen) {
+	const [ex, ey, ez] = EYE.centre;
+	const [x, y, z] = turn([facingSide(pose) * ex, ey, ez], pose);
+	const angle = Math.atan2(-y, x);
+	const at = (out: number): ScreenPoint => [
+		size.width / 2 + out * Math.cos(angle),
+		size.height / 2 + out * Math.sin(angle)
+	];
+	const off = Math.hypot(x, y);
+	if (camera.kind === 'orthographic') {
+		const scale = flatScale(size, zoom);
+		const radius = scale * EYE.radius;
+		return { centre: at(scale * off), radial: radius, across: radius, angle };
+	}
+	const f = focal(camera.fov, size, zoom);
+	const deep = eyeDistance(camera.fov, size) - z;
+	const middle = Math.atan2(off, deep);
+	const half = Math.asin(EYE.radius / Math.hypot(off, deep));
+	const [near, far] = [f * Math.tan(middle - half), f * Math.tan(middle + half)];
+	return {
+		centre: at((near + far) / 2),
+		radial: (far - near) / 2,
+		across: (f * Math.sin(half)) / Math.sqrt(Math.cos(middle) ** 2 - Math.sin(half) ** 2),
+		angle
+	};
 }
 
 export function readout(

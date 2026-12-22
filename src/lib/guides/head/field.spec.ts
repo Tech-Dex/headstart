@@ -61,6 +61,20 @@ describe('eyes form', () => {
 		}
 	});
 
+	it('cuts the hollow straight back from an oval on the face to the line through the corners', () => {
+		for (const [x, y] of [
+			[0.12, EYE],
+			[0.16, EYE],
+			[0.6, EYE]
+		] as const) {
+			expect(eyes([x, y, 0.77])).toBeGreaterThan(0);
+			expect(eyes([x, y, 0.73])).toBeLessThan(0);
+		}
+		expect(eyes([0.07, EYE, 0.9])).toBeLessThan(0);
+		expect(eyes([0.375, -0.02, 0.9])).toBeLessThan(0);
+		expect(eyes([0.375, -0.34, 0.9])).toBeLessThan(0);
+	});
+
 	it('keeps the brow line, the middle of the face and the lower face of the jaw form', () => {
 		for (const p of [
 			[0, 0, 1],

@@ -74,14 +74,15 @@ The patterns this codebase uses. Reach for one of these before inventing a new o
 
 ## Stage budget
 
-Decided in the wayfinder ticket "Stage performance budget" (private tracker), 2026-12-20.
+Decided in the wayfinder ticket "Stage performance budget" (private tracker), 2026-12-20. The mesh numbers were changed on 2026-12-22, when the head had eyes, brows and a nose: one number of 500 ms became the two below.
 
 | What | Budget |
 |---|---|
 | Target device | Mid-range laptop with integrated graphics, Chromium at 1280x800, device pixel ratio capped at 2 |
 | Rotate | Drag-to-rotate holds 60 fps |
 | Mesher | Always in a worker, never on the main thread |
-| Step change | The old form stays on screen until the new one is ready (never a blank Stage); the new form shows within 500 ms |
+| Step change | The old form stays on screen until the new one is ready (never a blank Stage); the new form shows within 400 ms |
+| First mesh of a page | Within 600 ms. The worker starts cold, so the first form of a page takes about twice as long as the same work later |
 | Back | Built forms are cached per form state, so Back is instant |
 | First frame | First Stage frame within 2 s of navigation (cold cache, fast connection) |
 | 3D chunk | `three` plus Stage code at most 250 kB gzip |
@@ -92,4 +93,4 @@ How each number is measured:
 - **Size**: `pnpm check:all` runs `scripts/size-report.ts`, which prints the 3D chunk gzip size against 250 kB and marks it "over".
 - **Timings**: the Stage code sets `performance.mark`/`measure` for first frame and each mesh build. A local Playwright script, `pnpm timing` (`scripts/stage-timing.ts`, against a running `pnpm preview`), runs real-GPU Chromium with CDP CPU throttling at 4x on the user's PC, prints those timings and the fps over a scripted drag, and names the machine. It is not part of `check:all` or CI, because CI WebGL is software. fps is a rough guide: the GPU cannot be throttled.
 
-A break never fails a check. It goes in the Done report's Budget line: which number, by how much, why, and what would fix it. The user accepts or rejects.
+A break never fails a check. It goes in the Done report's Budget line: which number, by how much, why, and what would fix it. The user accepts or rejects. Only the user raises a number, and only after the slow part is measured and made faster where it can be.

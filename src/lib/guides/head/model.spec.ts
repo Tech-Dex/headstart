@@ -55,7 +55,9 @@ describe('head model', () => {
 			'jaw-near-side',
 			'jaw-far-side',
 			'face-rules',
-			'eyes',
+			'eyeballs',
+			'eye-hollows',
+			'eyelids',
 			'brows',
 			'nose'
 		]);
@@ -76,6 +78,8 @@ describe('head model', () => {
 			'jaw',
 			'jaw',
 			'jaw',
+			'jaw',
+			'eyes',
 			'eyes',
 			'brows',
 			'nose'
@@ -175,7 +179,9 @@ describe('head model', () => {
 			'jaw-near-side',
 			'jaw-far-side',
 			'face-rules',
-			'eyes',
+			'eyeballs',
+			'eye-hollows',
+			'eyelids',
 			'brows',
 			'nose'
 		]);
@@ -510,9 +516,8 @@ describe('face rules', () => {
 const close = (a: Vec3, b: Vec3, reach = 1e-6) => Math.hypot(...sub(a, b)) < reach;
 const both = (id: string) => [[id, 1] as const, [`far-${id}`, -1] as const];
 
-describe('eyes', () => {
-	const eyes = step('eyes');
-	const form = fieldOf('eyes');
+describe('eyeballs', () => {
+	const eyeballs = step('eyeballs');
 
 	it('finds the depth of the eyes from R and rules one straight line through all four corners', () => {
 		expect(line('eye-quarters')).toMatchObject({ family: 'front-back', parts: 4 });
@@ -522,20 +527,90 @@ describe('eyes', () => {
 		const chord = line('eye-chord');
 		expect(chord).toMatchObject({ kind: 'straight', family: 'left-right', parts: 3 });
 		expect(distanceToPolyline(line('eye-drop').points![1]!, chord.points!)).toBeLessThan(1e-6);
-		const corners = ['far-outer-corner', 'far-inner-corner', 'inner-corner', 'outer-corner'];
-		expect(corners.map((id) => point(id)[0])).toEqual([-0.5625, -0.1875, 0.1875, 0.5625]);
-		for (const id of corners) {
-			expect(distanceToPolyline(point(id), chord.points!)).toBeLessThan(1e-6);
-			expect(Math.abs(form(point(id)))).toBeLessThan(0.005);
-			expect(eyes.show[id]).toBe('bold');
+	});
+
+	it('carries the 25, 50 and 75% of the eye rule onto the corner line, along lines that are drawn', () => {
+		for (const [mark, dot, label, x] of [
+			['inner-mark-back', 'eye-inner', '25%', 0.1875],
+			['middle-mark-back', 'eye-pupil', '50%', 0.375],
+			['outer-mark-back', 'eye-outer', '75%', 0.5625]
+		] as const)
+			for (const [id, side] of both(mark)) {
+				const record = lesson.points.find((p) => p.id === id)!;
+				expect(record.label).toBe(label);
+				expect(record.at[0]).toBeCloseTo(side * x, 6);
+				expect(distanceToPolyline(record.at, line('eye-chord').points!)).toBeLessThan(1e-6);
+				if (side === 1)
+					expect(distanceToPolyline(record.at, line(`${dot}-forward`).points!)).toBeLessThan(1e-6);
+				expect(eyeballs.show[id]).toBe('bold');
+				for (const shown of [dot, `far-${dot}`, `${dot}-forward`, 'eye-half', 'eye-rule'])
+					expect(eyeballs.show[shown]).toBe('normal');
+			}
+		for (const id of ['nose-rule', 'nose-half', 'nose-wing', 'far-nose-wing'])
+			expect(eyeballs.show[id]).toBe('normal');
+	});
+
+	it('draws the ball round the 50% mark, as far as the 25% and the 75% mark', () => {
+		const radius = line('eyeball-radius').points!;
+		expect(close(radius[0]!, point('middle-mark-back'))).toBe(true);
+		expect(close(radius[1]!, point('inner-mark-back'))).toBe(true);
+		expect(line('eyeball').kind).toBe('paper');
+		const order = eyeballs.drawIn.flat();
+		expect(order.indexOf('eyeball-radius')).toBeLessThan(order.indexOf('eyeball'));
+		expect(eyeballs.numbers.map(({ id }) => id)).toContain('eyeball-radius');
+	});
+});
+
+describe('eye hollows', () => {
+	const form = fieldOf('eyes');
+
+	it('draws the edge of the hollow through four marks taken from lines on the Stage', () => {
+		const rim = line('hollow-rim').points!;
+		const flat = (p: Vec3): Vec3 => [p[0], p[1], 0];
+		const outline = rim.map(flat);
+		const [top, bottom] = line('hollow-heights').points!;
+		expect(line('hollow-heights')).toMatchObject({ family: 'up-down', parts: 8 });
+		expect(top![1]).toBe(0);
+		expect((top![1] + bottom![1]) / 2).toBeCloseTo(point('pupil')[1], 6);
+		expect(distanceToPolyline([0.375, bottom![1] / 8, 0], outline)).toBeLessThan(0.002);
+		expect(distanceToPolyline([0.375, bottom![1], 0], outline)).toBeLessThan(0.002);
+		for (const [id, x] of [
+			['hollow-in', 0.09375],
+			['hollow-out', 0.65625]
+		] as const) {
+			const [a, b] = line(id).points!;
+			expect(line(id)).toMatchObject({ family: 'left-right', parts: 2 });
+			expect((a![0] + b![0]) / 2).toBeCloseTo(x, 6);
+			for (const end of [a!, b!])
+				expect(distanceToPolyline(end, line('eye-half').points!)).toBeLessThan(1e-6);
+			const forward = line(`${id}-forward`);
+			expect(forward).toMatchObject({ family: 'front-back' });
+			expect(forward.points![0]![0]).toBeCloseTo(x, 6);
+			expect(distanceToPolyline(forward.points![1]!, rim)).toBeLessThan(0.006);
 		}
 	});
 
-	it('puts the corners straight behind the dots of the eye rule, on lines that are drawn', () => {
-		for (const name of ['inner', 'outer']) {
-			const forward = `eye-${name}-forward`;
-			expect(distanceToPolyline(point(`${name}-corner`), line(forward).points!)).toBeLessThan(1e-6);
-			expect(eyes.show).toHaveProperty(forward);
+	it('cuts straight back from the edge to the corner line', () => {
+		const [front, back] = line('hollow-depth').points!;
+		expect(line('hollow-depth')).toMatchObject({ family: 'front-back' });
+		expect(distanceToPolyline(front!, line('hollow-rim').points!)).toBeLessThan(0.006);
+		expect(distanceToPolyline(back!, line('eye-chord').points!)).toBeLessThan(1e-6);
+		expect(form([0.14, back![1], back![2] + 0.02])).toBeGreaterThan(0);
+		expect(form([0.14, back![1], back![2] - 0.02])).toBeLessThan(0);
+	});
+});
+
+describe('eyelids', () => {
+	const eyes = step('eyelids');
+	const form = fieldOf('eyes');
+
+	it('names the corners on the corner line, at the surface', () => {
+		const corners = ['far-outer-corner', 'far-inner-corner', 'inner-corner', 'outer-corner'];
+		expect(corners.map((id) => point(id)[0])).toEqual([-0.5625, -0.1875, 0.1875, 0.5625]);
+		for (const id of corners) {
+			expect(distanceToPolyline(point(id), line('eye-chord').points!)).toBeLessThan(1e-6);
+			expect(Math.abs(form(point(id)))).toBeLessThan(0.005);
+			expect(eyes.show[id]).toBe('bold');
 		}
 	});
 
@@ -763,7 +838,9 @@ describe('box', () => {
 			'jaw-near-side',
 			'jaw-far-side',
 			'face-rules',
-			'eyes',
+			'eyeballs',
+			'eye-hollows',
+			'eyelids',
 			'brows',
 			'nose'
 		]);
