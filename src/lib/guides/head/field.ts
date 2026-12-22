@@ -139,6 +139,8 @@ const rounded = (a: Vec3, b: Vec3): Field => {
 const CHIN_SIDE = 0.09;
 const roundChin: Vec3 = [CHIN_SIDE, CHIN_BALL.centre[1], CHIN_BALL.centre[2]];
 const roundCorner: Vec3 = [corner[0] - 0.6 * CHIN_RADIUS, corner[1] + 0.8 * CHIN_RADIUS, 0];
+// the middles of the round jaw: along it the jaw line is straight out from here
+export const JAW_ROUND = { chin: roundChin, corner: roundCorner };
 const flip = ([x, y, z]: Vec3): Vec3 => [-x, y, z];
 const roundFront = rounded(roundChin, flip(roundChin));
 const roundSide = rounded(roundChin, roundCorner);

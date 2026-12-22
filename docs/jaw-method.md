@@ -1,6 +1,6 @@
 # Jaw, chin and face rules with a ruler
 
-Used by the head Lesson, Step 11 (`jaw-near-side`), Step 12 (`jaw-far-side`), Step 13 (`chin-shape`) and Step 14 (`face-rules`), after the [side slices and levels](side-slice-method.md).
+Used by the head Lesson, Step 11 (`jaw-near-side`), Step 12 (`jaw-far-side`), Step 13 (`chin-shape`), Step 14 (`chin-under`) and Step 15 (`face-rules`), after the [side slices and levels](side-slice-method.md).
 
 ## Chin point C
 
@@ -23,10 +23,14 @@ A quarter of R each side of C: the first of the four parts of the ear-to-ear axi
 ## Round chin
 
 1. Cut the corner: mark the middle of the way from C to the end of the chin, and the first of four equal parts from that end to the jaw corner. Join the two marks with a short straight line. The other end is the same.
-2. Soften the cut: one curve on each side, from the bottom of the side slice through the jaw corner, along the jaw line, just inside the cut and under the middle of the chin. It passes a little above C, because the front edge is round too.
+2. Soften the cut: one curve on each side, from the bottom of the side slice through the jaw corner, along the jaw line, just inside the cut and under the middle of the chin. At the chin it leans 30° forward from the lowest edge, so that it fits a level head and still goes round the front of the chin when the head is tipped up. It runs a little behind C, because the front edge is round too. The 30° is our choice.
 3. Rub out the corners.
 
 The user found an earlier version with a ball for the chin hard to follow; a cut needs only two marks and a ruler. Where the marks lie is this Guide's choice.
+
+## Under the chin
+
+The underside lies between the two jaw lines, from the chin back to the line from J to J′. The jaw line is the edge where the side of the face turns under. At the chin the front rolls into the underside: one curve in the middle plane goes down the face, round the chin and back under it. The underside shows when the head is tipped up.
 
 ## Face rules
 

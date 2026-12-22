@@ -29,6 +29,7 @@ import {
 	EYE_LEVEL,
 	fieldOf,
 	JAW,
+	JAW_ROUND,
 	levelCircle,
 	LEVEL_RADIUS,
 	LEVELS,
@@ -432,34 +433,66 @@ const RULE_PIECES = 48;
 // keeps a rule clear of the meshed form under it
 const LIFT = 0.004;
 
-// inside the jaw; every place on the block is straight out from here
-const JAW_MIDDLE: Vec3 = [0, (LEVELS.nose + LEVELS.chin) / 2, R / 2];
 const between = (a: Vec3, b: Vec3, t: number): Vec3 => [
 	a[0] + t * (b[0] - a[0]),
 	a[1] + t * (b[1] - a[1]),
 	a[2] + t * (b[2] - a[2])
 ];
-function jawShapeLines(): Line[] {
-	const [cornerX, cornerY] = JAW.corner;
-	const block: readonly Vec3[] = [
-		[SLICE_OUT, LEVELS.nose, 0],
-		[halfWidth((LEVELS.nose + cornerY) / 2), (LEVELS.nose + cornerY) / 2, 0],
-		[cornerX, cornerY, 0],
-		JAW.chinEnd,
-		CHIN_POINT
+// Straight down, the line fits a level head only and cuts across below the chin when the head is tipped up;
+// further forward, it lies above the bottom of the chin.
+const CHIN_LEAN = Math.PI / 6;
+// from the jaw corner along the jaw, round the end of the chin and across its front to the middle
+function jawEdge(): Vec3[] {
+	const { chin, corner } = JAW_ROUND;
+	const edge = (from: Vec3, towards: Vec3): Vec3 => {
+		const size = Math.hypot(...towards);
+		const way: Vec3 = [towards[0] / size, towards[1] / size, towards[2] / size];
+		const reach = surfaceDistance(fieldOf('jaw-shape'), from, way) + LIFT;
+		return [from[0] + reach * way[0], from[1] + reach * way[1], from[2] + reach * way[2]];
+	};
+	const along: Vec3 = [chin[0] - corner[0], chin[1] - corner[1], chin[2] - corner[2]];
+	const length = Math.hypot(...along);
+	const width = Math.hypot(along[0], along[1]);
+	const side: Vec3 = [-along[1] / width, along[0] / width, 0];
+	const front: Vec3 = [0, -Math.cos(CHIN_LEAN), Math.sin(CHIN_LEAN)];
+	// leaves along the jaw and arrives along the front of the chin, so the line has no kink at either end
+	const pull = 0.5 / length;
+	const leave: Vec3 = [side[0] + pull * along[0], side[1] + pull * along[1], pull * along[2]];
+	const arrive: Vec3 = [0.5, front[1], front[2]];
+	const round = (t: number): Vec3 =>
+		between(
+			between(between(side, leave, t), between(leave, arrive, t), t),
+			between(between(leave, arrive, t), between(arrive, front, t), t),
+			t
+		);
+	return [
+		...sweep(0, 1, 24, (t) => edge(between(corner, chin, t), side)),
+		...sweep(0, 1, 24, (t) => edge(chin, round(t))),
+		...sweep(chin[0], 0, 6, (x) => edge([x, chin[1], chin[2]], front))
 	];
-	const curve = block.slice(1).flatMap((to, i) => {
-		const from = block[i]!;
-		return Array.from({ length: 24 }, (_, k): Vec3 => {
-			const t = (k + 1) / 24;
-			const way = [0, 1, 2].map(
-				(axis) => from[axis]! + t * (to[axis]! - from[axis]!) - JAW_MIDDLE[axis]!
-			) as unknown as Vec3;
-			const reach = surfaceDistance(fieldOf('jaw-shape'), JAW_MIDDLE, way) + LIFT;
-			const length = Math.hypot(...way);
-			return JAW_MIDDLE.map((m, axis) => m + (way[axis]! * reach) / length) as unknown as Vec3;
-		});
-	});
+}
+// down the front of the face, round the chin and back under it, in the middle plane
+function chinRoll(): Vec3[] {
+	const [, y, z] = JAW_ROUND.chin;
+	const surface = (from: Vec3, turn: number): Vec3 => {
+		const way: Vec3 = [0, -Math.sin(turn), Math.cos(turn)];
+		const reach = surfaceDistance(fieldOf('jaw-shape'), from, way) + LIFT;
+		return [0, from[1] + reach * way[1], from[2] + reach * way[2]];
+	};
+	const back: Vec3 = [0, JAW_ROUND.corner[1], 0];
+	return [
+		...sweep(LEVELS.nose, y, 12, (at) => surface([0, at, z], 0)),
+		...sweep(0, Math.PI / 2, 16, (turn) => surface([0, y, z], turn)),
+		...sweep(0, 1, 16, (t) => surface(between([0, y, z], back, t), Math.PI / 2))
+	];
+}
+function jawShapeLines(): Line[] {
+	const cornerY = JAW.corner[1];
+	const side = sweep(LEVELS.nose, cornerY, 12, (y) => [
+		y === cornerY ? JAW.corner[0] : halfWidth(y),
+		y,
+		0
+	]);
 	return [
 		...onBothSides({
 			id: 'chin-half-parts',
@@ -492,12 +525,20 @@ function jawShapeLines(): Line[] {
 			points: [between(CHIN_POINT, JAW.chinEnd, 1 / 2), between(JAW.chinEnd, JAW.corner, 1 / 4)],
 			why: 'A short straight line from mark to mark. It takes the hard corner off, and the round line runs just inside it.'
 		}),
+		{
+			id: 'chin-roll',
+			label: 'Roll of the chin',
+			colour: '--line-nose',
+			kind: 'curve',
+			points: chinRoll(),
+			why: 'Down the middle of the face, round the chin and back under it to the line from J to J′. It shows that the chin rolls under and does not fold.'
+		},
 		...onBothSides({
 			id: 'jaw-curve',
 			label: 'Round jaw line',
 			colour: '--line-jaw',
 			kind: 'curve',
-			points: [block[0]!, ...curve],
+			points: [...side, ...jawEdge()],
 			why: 'From the bottom of the side slice through the jaw corner, along the jaw, just inside the cut and under the middle of the chin.'
 		})
 	];
@@ -2654,7 +2695,7 @@ const CONSTRUCTION: LessonData = {
 			slug: 'chin-shape',
 			title: 'Round the chin',
 			caption:
-				'The chin has hard corners, like a box. Cut each corner off, then soften the cut. Start at the end of the chin nearer to you. Mark the middle of the way from C to that end. Then go from the same end along the jaw line: split the way to the jaw corner into four equal parts and take the first mark. Join your two marks with a short straight line. The corner is cut off. Do the same at the other end of the chin. Now draw one smooth curve on each side: from the bottom of the side slice through the jaw corner, along the jaw line, just inside the cut and under the middle of the chin. It passes a little above C, because the front edge is round too. Rub out the corners. Cut more for a narrow chin, less for a square one.',
+				'The chin has hard corners, like a box. Cut each corner off, then soften the cut. Start at the end of the chin nearer to you. Mark the middle of the way from C to that end. Then go from the same end along the jaw line: split the way to the jaw corner into four equal parts and take the first mark. Join your two marks with a short straight line. The corner is cut off. Do the same at the other end of the chin. Now draw one smooth curve on each side: from the bottom of the side slice through the jaw corner, along the jaw line, just inside the cut and under the middle of the chin. It runs a little behind C, because the front edge is round too. Rub out the corners. Cut more for a narrow chin, less for a square one.',
 			onPaper:
 				'In the flat view, mark both places beside each end of the chin and join them with a short straight line. Draw a smooth curve just inside the cuts, then rub out the corners.',
 			show: {
@@ -2665,6 +2706,28 @@ const CONSTRUCTION: LessonData = {
 			},
 			drawIn: JAW_SHAPE_STEPS,
 			nearOnly: bothSides('chin-side-parts'),
+			proportionNote: true,
+			form: 'jaw-shape'
+		},
+		{
+			slug: 'chin-under',
+			title: 'Under the chin',
+			caption:
+				'The jaw has an underside. It lies between the two jaw lines you drew, from the chin back to the line from J to J′. The jaw line is the edge where the side of the face turns under. At the chin this edge is not a fold: the front rolls round into the underside like the side of a ball. Show the roll with one curve down the middle: straight down the front of the face, round the chin, then back under it to the line from J to J′. Tip the head to see how it works. With the head tipped well up you see the underside, so draw the jaw line and the underside below it. With the head level or tipped down the underside is hidden. In light from above the underside is in shadow, so shade it, with a soft change at the chin.',
+			onPaper:
+				'With the head tipped well up, draw the curve down the middle, round the chin and back under it. Shade the part between the jaw lines, and keep the change soft at the chin.',
+			show: {
+				...jawShown,
+				...shownAs('normal', [
+					'face-drop',
+					'chin-point',
+					'jaw-corners',
+					...JAW_SIDES[0]!,
+					...bothSides('jaw-curve')
+				]),
+				'chin-roll': 'bold'
+			},
+			drawIn: ['chin-roll'],
 			proportionNote: true,
 			form: 'jaw-shape'
 		},

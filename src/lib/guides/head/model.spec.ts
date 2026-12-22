@@ -61,6 +61,7 @@ describe('head model', () => {
 			'jaw-near-side',
 			'jaw-far-side',
 			'chin-shape',
+			'chin-under',
 			'face-rules',
 			'corner-line',
 			'eyeballs',
@@ -94,6 +95,7 @@ describe('head model', () => {
 			'sliced',
 			'jaw',
 			'jaw',
+			'jaw-shape',
 			'jaw-shape',
 			'jaw-shape',
 			'jaw-shape',
@@ -207,6 +209,7 @@ describe('head model', () => {
 			'jaw-near-side',
 			'jaw-far-side',
 			'chin-shape',
+			'chin-under',
 			'face-rules',
 			'corner-line',
 			'eyeballs',
@@ -483,6 +486,32 @@ describe('chin shape', () => {
 		expect(surfaceDistance(round, [0, -1.15, 0.8], [0, 0, 1])).toBeCloseTo(0.2, 2);
 	});
 
+	it('bends the jaw line softly from the jaw corner to the middle of the chin', () => {
+		const points = line('jaw-curve').points!;
+		const from = points.findIndex((p) => close(p, point('jaw-corner'), 0.02));
+		expect(from).toBeGreaterThan(0);
+		const ways = points
+			.slice(from + 2)
+			.map((p, i, all) => (i ? p.map((v, k) => v - all[i - 1]![k]!) : [0, 0, 0]))
+			.filter((way) => Math.hypot(...way) > 1e-4)
+			.map((way) => way.map((v) => v / Math.hypot(...way)));
+		for (let i = 1; i < ways.length; i++)
+			expect(ways[i]!.reduce((sum, v, k) => sum + v * ways[i - 1]![k]!, 0)).toBeGreaterThan(0.9);
+	});
+
+	it('rolls down the middle of the face, round the chin and back under it to J–J′', () => {
+		const roll = line('chin-roll').points!;
+		for (const p of roll) {
+			expect(p[0]).toBeCloseTo(0, 6);
+			expect(Math.abs(round(p))).toBeLessThan(0.01);
+		}
+		expect(roll[0]![2]).toBeCloseTo(1, 2);
+		expect(Math.min(...roll.map((p) => p[1]))).toBeCloseTo(point('chin-point')[1], 2);
+		const [, y, z] = roll.at(-1)!;
+		expect(z).toBeCloseTo(0, 6);
+		expect(Math.abs(y - point('jaw-corner')[1])).toBeLessThan(0.07);
+	});
+
 	it('leaves the block as it is from the mouth up, where the face rules end', () => {
 		for (const y of [-0.2, -0.661, -0.8819])
 			for (let a = 0; a <= 180; a += 10) {
@@ -497,7 +526,15 @@ describe('chin shape', () => {
 			const points = line(id).points!;
 			expect(points[0]).toEqual([expect.closeTo(side * 0.75, 6), expect.closeTo(-0.661, 3), 0]);
 			expect(points.at(-1)![0]).toBeCloseTo(0, 6);
-			for (const p of points) expect(Math.abs(round(p))).toBeLessThan(0.01);
+			expect(Math.abs(points.at(-1)![1] - point('chin-point')[1])).toBeLessThan(0.025);
+			expect(points.at(-1)![2]).toBeGreaterThan(0.9);
+			for (const p of points) {
+				expect(Math.abs(round(p))).toBeLessThan(0.01);
+				// from the front almost nothing of the form shows below the line
+				if (p[1] < point('jaw-corner')[1])
+					for (let z = -0.2; z <= 1; z += 0.05)
+						expect(round([p[0] * 1.02, p[1] - 0.03, z])).toBeGreaterThan(0);
+			}
 		}
 	});
 });
@@ -1289,6 +1326,7 @@ describe('box', () => {
 			'jaw-near-side',
 			'jaw-far-side',
 			'chin-shape',
+			'chin-under',
 			'face-rules',
 			'corner-line',
 			'eyeballs',
@@ -1318,7 +1356,7 @@ describe('box', () => {
 describe('caption length', () => {
 	it.each(
 		lesson.steps
-			.filter((s, i) => i > 13 || s.slug === 'chin-shape')
+			.filter((s, i) => i > 14 || s.slug.startsWith('chin-'))
 			.map((s) => [s.slug, s] as const)
 	)('keeps %s short enough to follow', (_, { caption, onPaper }) => {
 		expect(caption.split(' ').length).toBeLessThanOrEqual(150);
