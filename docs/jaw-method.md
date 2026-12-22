@@ -1,6 +1,6 @@
 # Jaw, chin and face rules with a ruler
 
-Used by the head Lesson, Step 11 (`jaw-near-side`), Step 12 (`jaw-far-side`), Step 13 (`chin-shape`), Step 14 (`chin-under`) and Step 18 (`face-rules`), after the [side slices and levels](side-slice-method.md). Steps 15 (`soft-side`), 16 (`cheekbone`) and 17 (`cheek-line`) have their own file: [soft side, cheekbone and cheek line](soft-side-method.md).
+Used by the head Lesson, Step 11 (`jaw-near-side`), Step 12 (`jaw-far-side`), Step 13 (`jaw-side`), Step 14 (`jaw-turn`), Step 15 (`chin-shape`), Step 16 (`chin-under`) and Step 20 (`face-rules`), after the [side slices and levels](side-slice-method.md). Steps 17 (`soft-side`), 18 (`cheekbone`) and 19 (`cheek-line`) have their own file: [soft side, cheekbone and cheek line](soft-side-method.md).
 
 ## Chin point C
 
@@ -19,6 +19,18 @@ Loomis (*Drawing the Head and Hands*, Plate 1): "We drop the middle line straigh
 ## Ends of the chin
 
 A quarter of R each side of C: the first of the four parts of the ear-to-ear axis, carried forward beside the radius to F, then down beside the line from F. Every leg belongs to a Parallel family, so the length stays the same.
+
+## Side of the jaw
+
+1. Rule a line from the front end of the front-back line through S to the end of the chin. Shade everything between it and the jaw line with one light tone.
+2. Halve the lower front quarter of the slice edge: rule a straight line from that front end to the bottom of the slice, mark its middle, and go from S through the middle out to the edge. Rule a second line from there to the end of the chin.
+3. Shade below the second line once more, then blend the tones.
+
+The skin turns slowly here, so neither line is an edge. On `jawField` it has turned 46° from straight ahead along the first line, 68° along the second, and 85° on the flat part above the jaw line. So the first line is about halfway to the side, and the second about halfway again. `model.spec.ts` checks these numbers.
+
+The first line lies on the form. The second crosses the last bit of the flat side first (it runs up to 0.057 R past the edge of the slice there), so its drawn line has a slight bend, less than 0.025 R away from a ruled one.
+
+The first line is from Loomis: Plate 9, basic planes, one straight line from the side of the head to the end of the chin, and Plate 1, bottom row; both are read from the drawings, his text gives no rule. Fine Art Tutorials, [Loomis method](https://finearttutorials.com/guide/loomis-method/), drops a line "from the corner of the near side brow down to the near side corner of the chin to represent the plane change". The second line and the two tones are this Guide's choice; no source was found for them. The [cheek line](soft-side-method.md) later refines the first line: it bends through K.
 
 ## Round chin
 
@@ -52,7 +64,7 @@ Sources: Andrew Loomis, [Drawing the Head and Hands](https://archive.org/details
 
 ## The form
 
-`jawField` in `field.ts` is the tightest skin round the ball, both jaw corners and the front edge of the chin, cut by the two flat sides. So the line from F to C, the line from J to the chin and the front edge of the chin lie exactly on it. `field.spec.ts` checks this. `jawShapeField` rounds that skin below the mouth; from the mouth up it is the same, so the chin does not move the face rules and their marks. Step 15 softens its sides and Step 16 adds the cheekbone, and every later form is built on that one (`faceField`): the wraps of the face rules lie on it, and their straight chords still end on the lines of the block.
+`jawField` in `field.ts` is the tightest skin round the ball, both jaw corners and the front edge of the chin, cut by the two flat sides. So the line from F to C, the line from J to the chin and the front edge of the chin lie exactly on it. `field.spec.ts` checks this. `jawShapeField` rounds that skin below the mouth; from the mouth up it is the same, so the chin does not move the face rules and their marks. Step 17 softens its sides and Step 18 adds the cheekbone, and every later form is built on that one (`faceField`): the wraps of the face rules lie on it, and their straight chords still end on the lines of the block.
 
 ## Where it holds
 

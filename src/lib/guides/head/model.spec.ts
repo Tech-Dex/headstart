@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALLS, project } from '#lib/guides/head/projection.ts';
-import { fieldOf, surfaceDistance } from '#lib/guides/head/field.ts';
+import { fieldOf, normal, surfaceDistance } from '#lib/guides/head/field.ts';
 import { highlightOf } from '#lib/guides/highlight.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
@@ -60,6 +60,8 @@ describe('head model', () => {
 			'levels',
 			'jaw-near-side',
 			'jaw-far-side',
+			'jaw-side',
+			'jaw-turn',
 			'chin-shape',
 			'chin-under',
 			'soft-side',
@@ -84,7 +86,7 @@ describe('head model', () => {
 		]);
 	});
 
-	it('starts flat: no form at Step 1, the bare ball from Step 2, no sides from Step 9, jaw and chin from Step 11, soft sides from Step 15, the cheekbone from Step 16, then one feature per Step', () => {
+	it('starts flat: no form at Step 1, the bare ball from Step 2, no sides from Step 9, jaw and chin from Step 11, soft sides from Step 17, the cheekbone from Step 18, then one feature per Step', () => {
 		expect(lesson.steps.map((s) => s.form)).toEqual([
 			'none',
 			'ball',
@@ -96,6 +98,8 @@ describe('head model', () => {
 			'ball',
 			'sliced',
 			'sliced',
+			'jaw',
+			'jaw',
 			'jaw',
 			'jaw',
 			'jaw-shape',
@@ -214,6 +218,8 @@ describe('head model', () => {
 			'levels',
 			'jaw-near-side',
 			'jaw-far-side',
+			'jaw-side',
+			'jaw-turn',
 			'chin-shape',
 			'chin-under',
 			'soft-side',
@@ -555,6 +561,92 @@ describe('chin shape', () => {
 	});
 });
 
+describe('side of the jaw', () => {
+	const [side, turn] = [step('jaw-side'), step('jaw-turn')];
+	const block = fieldOf('jaw');
+	const ON_FORM = 0.006;
+	const DEGREES = 2;
+	const straight = (id: string) => line(id).points!;
+	// how far the skin has turned from straight ahead
+	const turned = (p: Vec3) => {
+		const [, , z] = normal(block, p);
+		return (Math.acos(z) * 180) / Math.PI;
+	};
+	const along = (id: string) => {
+		const [from, to] = straight(id).slice(-2);
+		return [0.1, 0.5, 0.9].map((t) => mix(from!, to!, t));
+	};
+
+	it('rules the first line from the front end of the front-back line through S to the end of the chin', () => {
+		const [from, to] = straight('jaw-side-line');
+		expect(close(from!, line('slice-front-back').points![1]!, ON_FORM)).toBe(true);
+		expect(close(to!, line('chin-side-parts').points![0]!, ON_FORM)).toBe(true);
+	});
+
+	it('finds the second mark straight out from S through the middle of the chord to the bottom of the slice', () => {
+		const chord = line('jaw-turn-chord');
+		expect(chord).toMatchObject({ facing: true, halves: true });
+		expect(chord.points).toEqual([
+			line('slice-front-back').points![1],
+			line('slice-up-down').points![0]
+		]);
+		const [s, mark] = straight('jaw-turn-out');
+		expect(s).toEqual(point('slice-centre'));
+		expect(
+			distanceToPolyline(mix(chord.points![0]!, chord.points![1]!, 0.5), [s!, mark!])
+		).toBeLessThan(1e-9);
+		expect(Math.hypot(...sub(mark!, s!))).toBeCloseTo(0.6614, 4);
+		const drawn = straight('jaw-turn-line');
+		const [from, to] = [drawn[0], drawn.at(-1)];
+		// a ruled line on paper is right to this much of R
+		const RULED = 0.025;
+		for (const p of drawn) expect(distanceToPolyline(p, [from!, to!])).toBeLessThan(RULED);
+		expect(close(from!, mark!, ON_FORM)).toBe(true);
+		expect(close(to!, line('chin-side-parts').points![0]!, ON_FORM)).toBe(true);
+	});
+
+	it('lays both lines on the form, where the skin has turned halfway and halfway again', () => {
+		for (const [id, degrees] of [
+			['jaw-side-line', 46],
+			['jaw-turn-line', 68]
+		] as const)
+			for (const p of along(id)) {
+				expect(Math.abs(block(p)), id).toBeLessThan(ON_FORM);
+				expect(Math.abs(turned(p) - degrees), id).toBeLessThan(DEGREES);
+			}
+		// just inside the jaw line, on the side of the face
+		const low = mix(point('jaw-corner'), straight('jaw-side-line')[1]!, 0.5);
+		expect(Math.abs(turned([low[0], low[1] + 0.03, low[2]]) - 85)).toBeLessThan(DEGREES);
+		for (const id of ['jaw-side-line', 'jaw-turn-line'])
+			for (const [name] of both(id)) {
+				expect(line(name).family).toBeUndefined();
+			}
+	});
+
+	it('tints the side once below the first line and once more below the second, on the form', () => {
+		for (const [id, from] of [
+			['jaw-side-tone', 'jaw-side-line'],
+			['jaw-turn-tone', 'jaw-turn-line']
+		] as const) {
+			const { points, band } = line(id) as { points: readonly Vec3[]; band: readonly Vec3[] };
+			expect(points.some((p) => close(p, straight(from)[0]!, 0.01))).toBe(true);
+			expect(close(band.at(-1)!, point('jaw-corner'), 0.01)).toBe(true);
+			for (const [i, p] of points.entries())
+				for (const t of [0, 0.5, 1])
+					expect(Math.abs(block(mix(p, band[i]!, t))), id).toBeLessThan(0.012);
+		}
+		expect(side.show).toHaveProperty('jaw-side-tone');
+		expect(side.show).not.toHaveProperty('jaw-turn-tone');
+		for (const id of ['jaw-side-tone', 'jaw-turn-tone']) expect(turn.show).toHaveProperty(id);
+	});
+
+	it('changes no form and is gone when the chin gets round', () => {
+		for (const { form } of [side, turn]) expect(form).toBe(step('jaw-far-side').form);
+		for (const id of ['jaw-side-line', 'jaw-turn-line', 'jaw-side-tone', 'jaw-turn-tone'])
+			expect(step('chin-shape').show).not.toHaveProperty(id);
+	});
+});
+
 describe('soft side', () => {
 	const soft = step('soft-side');
 	const form = fieldOf(soft.form);
@@ -660,7 +752,7 @@ describe('soft side', () => {
 				);
 	});
 
-	it('keeps the hard edge up to Step 14 and softens it in every Step after', () => {
+	it('keeps the hard edge up to Step 16 and softens it in every Step after', () => {
 		const from = lesson.steps.indexOf(soft);
 		for (const [i, { slug, form }] of lesson.steps.entries())
 			if (i >= 8) {
@@ -1644,6 +1736,8 @@ describe('box', () => {
 			'levels',
 			'jaw-near-side',
 			'jaw-far-side',
+			'jaw-side',
+			'jaw-turn',
 			'chin-shape',
 			'chin-under',
 			'soft-side',
@@ -1682,7 +1776,8 @@ describe('caption length', () => {
 				(s, i) =>
 					i > lesson.steps.indexOf(step('face-rules')) ||
 					['soft-side', 'cheekbone', 'cheek-line'].includes(s.slug) ||
-					s.slug.startsWith('chin-')
+					s.slug.startsWith('chin-') ||
+					['jaw-side', 'jaw-turn'].includes(s.slug)
 			)
 			.map((s) => [s.slug, s] as const)
 	)('keeps %s short enough to follow', (_, { caption, onPaper }) => {
