@@ -76,7 +76,7 @@ The line of the mouth bends round the face, so in a turned view its far half loo
 2. Back corner: from the middle between S and E go back, parallel to the radius to F. From the middle between S and the back end of the slice go out, parallel to the ear-to-ear axis. They meet at the corner, so no length is carried.
 3. From the corner straight down is the back line. The ear touches it at its widest place. The top is round, the lobe half as wide.
 
-The inside comes in its own Step, on six equal marks down the front edge: the Y ridge starts at the fourth mark, beside the back edge, and splits at the second; the rim starts in the bowl near the third; the front flap is just below the third; the lobe is below the fourth. The bowl in front of the ridge is the deepest place.
+The inside comes in its own Step, on six equal marks down the front edge: the Y ridge starts at the fourth mark, beside the back edge, and splits at the second; the rim starts in the bowl near the third; the front flap starts at the third and goes down; the lobe is below the fourth. The bowl in front of the ridge is the deepest place.
 
 The ear leans back because the lobe sits further forward than the top. Its top and bottom edges on the plate belong to no family and are not drawn.
 

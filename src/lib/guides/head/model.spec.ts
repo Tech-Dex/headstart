@@ -966,10 +966,12 @@ describe('mouth', () => {
 
 describe('mouth depth', () => {
 	const depth = step('mouth-depth');
+	const mouthStep = step('mouth');
 	const middle = (id: string) => mix(line(id).points![0]!, line(id).points![1]!, 0.5);
 
 	it('takes the front of the mouth from half of the length of the nose', () => {
 		expect(line('nose-out-half')).toMatchObject({ family: 'front-back', parts: 2 });
+		expect(mouthStep.show['mouth-bend']).toBe('faint');
 		expect(line('nose-out-half').points).toEqual([point('nose-base'), point('nose-tip')]);
 		expect(line('mouth-drop')).toMatchObject({ family: 'up-down' });
 		expect(close(line('mouth-drop').points![0]!, middle('nose-out-half'))).toBe(true);
@@ -1007,9 +1009,8 @@ describe('inside of the ear', () => {
 		expect(ends6('ear-ridge-arm')[0][1]).toBeCloseTo(mark(2), 2);
 		expect(Math.abs(ends6('ear-root')[1][1] - mark(3))).toBeLessThan(0.02);
 		const flap = line('ear-flap').points!;
-		const flapAt = flap[flap.length / 2 - 0.5]![1];
-		expect(flapAt).toBeLessThan(mark(3));
-		expect(flapAt).toBeGreaterThan(mark(3.6));
+		expect(Math.max(...flap.map((p) => p[1]))).toBeCloseTo(mark(3), 2);
+		expect(Math.min(...flap.map((p) => p[1]))).toBeGreaterThan(mark(4));
 	});
 
 	it('draws each part on the form', () => {

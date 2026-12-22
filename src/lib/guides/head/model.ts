@@ -1194,7 +1194,6 @@ const MOUTH_FRONT: Point = {
 	label: 'Front',
 	name: 'Front of the mouth',
 	at: MOUTH.front,
-	labelBelow: true,
 	why: 'Half as far forward as the tip of the nose, at the height of the mouth.',
 	faces: FORWARD,
 	lines: ['mouth-drop', 'mouth-bend']
@@ -1435,7 +1434,7 @@ function earLines(): Line[] {
 			parts: 6,
 			helper: true,
 			points: [SLICE_CENTRE, [SLICE_OUT, LEVELS.nose, 0]],
-			why: 'The front edge of the ear in three equal parts, each halved. The ridge splits at the second mark, the flap is just below the third, the lobe starts at the fourth.'
+			why: 'The front edge of the ear in three equal parts, each halved. The ridge splits at the second mark, the flap starts at the third, the lobe starts at the fourth.'
 		},
 		...onBothSides({
 			...curve,
@@ -1467,7 +1466,7 @@ function earLines(): Line[] {
 				const end = turn < 0 ? from : to;
 				return onEar(end[0] + thick * Math.cos(turn), end[1] + thick * Math.sin(turn), LIFT);
 			}),
-			why: 'A small flap at the front edge, just below the third mark. It covers part of the bowl.'
+			why: 'A small flap at the front edge. Its top is at the third mark. It covers part of the bowl.'
 		})
 	];
 }
@@ -2776,8 +2775,8 @@ const CONSTRUCTION: LessonData = {
 				'Halve the length of the nose, rule down from the middle to the height of the mouth, and mark the front. Draw a curve from corner to corner through it.',
 			show: {
 				...ruledShown,
-				...shownAs('normal', [...FACE, 'mouth-chord', 'nose-base', 'nose-tip']),
-				...shownAs('faint', bothSides('pupil')),
+				...shownAs('normal', [...FACE, 'mouth-chord']),
+				...shownAs('faint', ['nose-base', 'nose-tip', ...bothSides('pupil')]),
 				...shownAs('bold', MOUTH_DEPTH_STEPS.flat())
 			},
 			drawIn: MOUTH_DEPTH_STEPS,
@@ -2788,13 +2787,13 @@ const CONSTRUCTION: LessonData = {
 			slug: 'mouth',
 			title: 'Mouth',
 			caption:
-				'Now the heights. The gap from the nose base to the chin has three equal parts. Halve each part, which makes six. The mouth is at the second mark. The upper lip reaches up to the first mark, the lower lip down to the third, halfway to the chin. Draw the line of the mouth first, along the bend you drew. Then the upper lip: up to a peak on each side, with a small dip between the peaks. Then the lower lip: one full curve. Both lips are round and follow the bend, and the upper one stands a little in front of the lower one: look from the side. Real lips are thinner or fuller, so look at the person you draw.',
+				'Now the heights. The gap from the nose base to the chin has three equal parts. Halve each part, which makes six. Count the marks from the nose base down. The mouth is at the second mark. The upper lip reaches up to the first mark, the lower lip down to the third, halfway to the chin. Draw the line of the mouth first, along the bend you drew. Then the upper lip: up to a peak on each side, with a small dip between the peaks. Then the lower lip: one full curve. Both lips are round and follow the bend, and the upper one stands a little in front of the lower one: look from the side. Real lips are thinner or fuller, so look at the person you draw.',
 			onPaper:
 				'Mark the three heights. Draw the line of the mouth from corner to corner, then the upper lip with its dip, then the lower lip.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', FACE),
-				...shownAs('faint', bothSides('pupil')),
+				...shownAs('faint', ['mouth-bend', ...bothSides('pupil')]),
 				...shownAs('bold', LIP_STEPS.flat())
 			},
 			drawIn: LIP_STEPS,
@@ -2823,7 +2822,7 @@ const CONSTRUCTION: LessonData = {
 			slug: 'ear-inside',
 			title: 'Inside the ear',
 			caption:
-				'Now fill the ear. Split its height on the front edge into three equal parts and halve each, which makes six. Inside the rim runs a ridge shaped like a Y. Start it at the fourth mark and go up beside the back edge. At the second mark it splits: a wide arm goes on up under the rim, a thin arm goes forward. In front of the ridge is the bowl, the deepest place. The rim starts inside the bowl, near the third mark, so draw a short line there. Just below the third mark a small flap stands at the front edge, over the bowl. Below the fourth mark is the lobe, soft and plain. Shade the bowl darkest. Copy it across. No two ears are alike, so look at the one you draw.',
+				'Zoom in and fill the ear. Split its height on the front edge into three equal parts and halve each, which makes six. Count the marks from the top. Inside the rim runs a ridge shaped like a Y. Start it at the fourth mark and go up beside the back edge. At the second mark it splits: a wide arm goes on up under the rim, a thin arm goes forward. In front of the ridge is the bowl, the deepest place. The rim starts inside the bowl, near the third mark, so draw a short line there. From the third mark down a small flap stands at the front edge, over the bowl. Below the fourth mark is the lobe, soft and plain. Shade the bowl darkest. Copy it across. No two ears are alike, so look at the one you draw.',
 			onPaper:
 				'Mark six equal parts down the front edge. Draw the Y ridge, the start of the rim and the flap, then shade the bowl.',
 			show: {

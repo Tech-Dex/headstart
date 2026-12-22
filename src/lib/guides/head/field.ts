@@ -433,7 +433,7 @@ export const EAR_INSIDE = {
 	upper: { from: ridgeFork, to: [0.17, 0.095], thick: 0.027 },
 	lower: { from: ridgeFork, to: [0.08, 0.17], thick: 0.02 },
 	root: { from: [0.03, 2.4 * EAR_SIXTH], to: [0.12, 2.9 * EAR_SIXTH], thick: 0.02 },
-	flap: { from: [0.02, 3.15 * EAR_SIXTH], to: [0.035, 3.45 * EAR_SIXTH], thick: 0.035 },
+	flap: { from: [0.02, 3 * EAR_SIXTH + 0.035], to: [0.035, 3.6 * EAR_SIXTH], thick: 0.035 },
 	knob: { from: [0.14, 4 * EAR_SIXTH], to: [0.125, 4.1 * EAR_SIXTH], thick: 0.033 }
 } as const satisfies Record<string, EarBar>;
 export const EAR_HOLLOW = { centre: [0.12, 3.15 * EAR_SIXTH], wide: 0.075, tall: 0.12 } as const;
