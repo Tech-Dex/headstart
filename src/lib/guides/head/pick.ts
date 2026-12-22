@@ -159,6 +159,8 @@ export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undef
 			}
 		}
 	}
-	if (!best && 'outline' in view.show && onOutline(at, seen, view.form)) return 'outline';
+	// the paper circle lies on most of the outline
+	const behind = !best || best.score > TIER.paper * TIER_GAP - 1;
+	if (behind && 'outline' in view.show && onOutline(at, seen, view.form)) return 'outline';
 	return best?.id;
 }

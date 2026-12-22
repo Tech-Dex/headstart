@@ -1166,7 +1166,7 @@ function noseShapeLines(): Line[] {
 	];
 }
 
-const MOUTH_AND_EAR_POINTS: readonly FeaturePoint[] = [
+const MOUTH_POINTS: readonly FeaturePoint[] = [
 	{
 		id: 'mouth-end',
 		label: 'Corner',
@@ -1235,9 +1235,9 @@ function mouthLines(): Line[] {
 			colour: '--line-ink',
 			kind: 'straight',
 			family: 'left-right',
-			halves: true,
+			parts: 2,
 			points: [mirrored(MOUTH.corner, -1), MOUTH.corner],
-			why: 'A straight line through the head from one corner of the mouth to the other. The middle plane cuts it into two equal halves; the double marks show them.'
+			why: 'A straight line through the head from one corner of the mouth to the other. The middle plane cuts it at the mark into two equal halves.'
 		},
 		...onBothSides({
 			id: 'mouth-bar',
@@ -1256,6 +1256,8 @@ function mouthLines(): Line[] {
 			kind: 'straight',
 			family: 'up-down',
 			parts: 6,
+			// long enough to show on both sides of the lips
+			markSize: 5,
 			helper: true,
 			points: [[0, LEVELS.nose, R], CHIN_POINT],
 			why: 'The three parts from the nose base to the chin, each halved. The upper lip reaches up to the first mark, the mouth is at the second, the lower lip reaches down to the third.'
@@ -1284,6 +1286,7 @@ function mouthLines(): Line[] {
 	];
 }
 
+// shortcut: a hand-kept place well inside the edge of the ear; work it out from EAR when a setting can change the ear
 const EAR_CENTRE: Vec3 = [0.15, 0.3, 0];
 const earCurve = (from: number, to: number, inset: number) =>
 	sweep(from * Math.PI, to * Math.PI, 72, (turn) => {
@@ -1877,7 +1880,7 @@ function records(): Records {
 			lines: ['far-jaw-line', 'jaw-corners']
 		},
 		...dotPoints(),
-		...featurePoints([...EYE_POINTS, ...BROW_POINTS, WING_POINT, ...MOUTH_AND_EAR_POINTS]),
+		...featurePoints([...EYE_POINTS, ...BROW_POINTS, WING_POINT, ...MOUTH_POINTS]),
 		...NOSE_POINTS,
 		...EAR_CORNERS
 	];
@@ -2128,7 +2131,13 @@ const NOSE_SHAPE_STEPS = [
 	bothSides('wing-curve'),
 	bothSides('nostril')
 ];
-const MOUTH_WIDTH_STEPS = [bothSides('mouth-corner'), 'mouth-chord', bothSides('mouth-bar')];
+const MOUTH_WIDTH_STEPS = [
+	'mouth-half',
+	'mouth-corner-forward',
+	bothSides('mouth-corner'),
+	'mouth-chord',
+	bothSides('mouth-bar')
+];
 const LIP_STEPS = [
 	bothSides('mouth-end'),
 	'lip-heights',
@@ -2615,12 +2624,12 @@ const CONSTRUCTION: LessonData = {
 			slug: 'mouth-width',
 			title: 'Width of the mouth',
 			caption:
-				'Find the corners of the mouth first. They are your {mouth-corner} marks on the mouth rule, carried forward to the face. Join the two corners with a straight line through the head. It is parallel to the ear-to-ear axis, and the middle plane cuts it into two equal halves. Each half is {mouth-half} on this head; the two bars show it. Turn the head: in the flat view the two halves of this straight line stay equal on paper. The mouth itself will bend round the front of the face, so there the far half looks shorter.',
+				'Find the corners of the mouth first. On the straight half of the mouth rule they are the {mouth-corner} marks, and you carried them forward to the face. Join the two corners with a straight line through the head. It is parallel to the ear-to-ear axis, and the middle plane cuts it into two equal halves. Mark the middle: on each side of it lies a bar of {mouth-half}, measured on this head. Turn the head: in the flat view the two halves of this straight line stay equal on paper. The mouth itself will bend round the front of the face, so there the far half looks shorter.',
 			onPaper:
 				'In the flat view, mark both corners and join them with a light straight line. Mark its middle.',
 			show: {
 				...ruledShown,
-				...shownAs('normal', [...FACE, 'mouth-rule', 'mouth-half', 'mouth-corner-forward']),
+				...shownAs('normal', [...FACE, 'mouth-rule']),
 				...shownAs('faint', bothSides('pupil')),
 				...shownAs('bold', MOUTH_WIDTH_STEPS.flat())
 			},
@@ -2651,7 +2660,7 @@ const CONSTRUCTION: LessonData = {
 			caption:
 				'Each ear is as high as the gap from the brow line to the nose base. Its front edge is on the up-down line of the side slice, its back edge stands out from the head. Work on the side nearer to you. Halve the way from the slice centre to the ear point, S to E or S′ to E′. Halve the way from the slice centre to the back of the slice. From the first mark go back, parallel to the radius to F. From the second go out, parallel to the ear-to-ear axis. They meet at the back corner. Rule a line down from it, parallel to the up-down axis, to the height of the nose base. Draw the ear between the two edges: round at the top, narrow at the lobe, open at the front. Add the rim. Copy it across. Real ears differ.',
 			onPaper:
-				'In the flat view, find the back corner from the two halves and rule the back line down. Draw the ear from the brow line to the nose base, then the rim.',
+				'In the flat view, tip the head a little first. Find the back corner from the two halves and rule the back line down. Draw the ear, then the rim.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', [...FACE, ...LIPS]),
@@ -2673,7 +2682,8 @@ const CONSTRUCTION: LessonData = {
 			show: {
 				...shownAs('faint', Object.keys(ruledShown)),
 				...shownAs('normal', [...FACE, ...LIPS, ...['ear', 'ear-rim'].flatMap(bothSides)]),
-				...shownAs('faint', bothSides('pupil')),
+				...shownAs('faint', ['mouth-chord', ...bothSides('pupil')]),
+				'centre-line': 'normal',
 				outline: 'bold'
 			},
 			drawIn: ['outline'],

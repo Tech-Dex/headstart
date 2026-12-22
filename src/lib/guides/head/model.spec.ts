@@ -910,7 +910,7 @@ describe('mouth', () => {
 
 	it('joins the corners with a chord of the left-right family that the middle plane halves', () => {
 		const chord = line('mouth-chord');
-		expect(chord).toMatchObject({ kind: 'straight', family: 'left-right', halves: true });
+		expect(chord).toMatchObject({ kind: 'straight', family: 'left-right', parts: 2 });
 		const dot = lesson.points.find((p) => p.id === 'mouth-corner')!;
 		expect(close(chord.points![1]!, dot.wrap!, 0.006)).toBe(true);
 		expect(close(chord.points![1]!, point('mouth-end'))).toBe(true);
@@ -989,8 +989,6 @@ describe('ears', () => {
 				const all = points.map((p) => (axis ? p[axis] : side * p[0]));
 				return [Math.min(...all), Math.max(...all)] as const;
 			};
-			expect(range(1)[1]).toBeCloseTo(0, 1);
-			expect(range(1)[0]).toBeCloseTo(-0.661, 1);
 			expect(Math.abs(range(1)[1])).toBeLessThan(0.01);
 			expect(Math.abs(range(1)[0] + 0.6614)).toBeLessThan(0.01);
 			expect(Math.abs(range(2)[0] + 0.3307)).toBeLessThan(0.01);
@@ -1025,6 +1023,7 @@ describe('outline', () => {
 		expect(outline.form).toBe('ears');
 		expect(line('outline')).toMatchObject({ kind: 'paper' });
 		expect(Object.values(outline.show).filter((show) => show === 'bold')).toHaveLength(1);
+		expect(outline.show['centre-line']).toBe('normal');
 	});
 
 	it('ends in the head of the Free view, with every feature and the outline', () => {
@@ -1032,6 +1031,7 @@ describe('outline', () => {
 		expect(free.form).toBe('ears');
 		for (const id of [
 			'outline',
+			'mouth-chord',
 			'ear',
 			'far-ear',
 			'mouth-line',

@@ -220,7 +220,9 @@ export function createStage(
 		nearOnly?: boolean;
 	}[] = [];
 	let places: Place[] = [];
-	let outline: { made: LineSegments2; revealed: number } | undefined;
+	let outline:
+		| { made: LineSegments2; revealed: number; placedFor?: string; form?: BufferGeometry }
+		| undefined;
 	const sided: { object: Object3D; at: Vec3 }[] = [];
 	const tags: HTMLElement[] = [];
 	const weighs: { id: string; weigh: (weight: Weight) => void }[] = [];
@@ -528,7 +530,7 @@ export function createStage(
 		const made = new LineSegments2(new LineSegmentsGeometry(), material);
 		made.renderOrder = RENDER_ORDER.visible;
 		lines.add(made);
-		const own = { made, revealed: 1 };
+		const own: NonNullable<typeof outline> = { made, revealed: 1 };
 		outline = own;
 		let strength = 1;
 		const paint = () => (material.opacity = strength * own.revealed);
@@ -548,7 +550,10 @@ export function createStage(
 		const { position, normal } = form.geometry.attributes;
 		const { made, revealed } = outline;
 		made.visible = shown === wanted && !!position && revealed > 0;
-		if (!made.visible) return;
+		const placedFor = JSON.stringify([pose, camera, size]);
+		if (!made.visible || (outline.placedFor === placedFor && outline.form === form.geometry))
+			return;
+		Object.assign(outline, { placedFor, form: form.geometry });
 		made.geometry.dispose();
 		made.geometry = new LineSegmentsGeometry().setPositions(
 			contour(

@@ -42,7 +42,12 @@ it.each([
 	['strong', strong]
 ])('finds the outline of the ball at its edge only, %s', (_, camera) => {
 	const { lines, families } = resolveHead().records;
-	const sheet = view({ outline: 'bold' }, 'ball', { lines, points: [], families, numbers: [] });
+	const sheet = view({ outline: 'bold', circle: 'faint' }, 'ball', {
+		lines,
+		points: [],
+		families,
+		numbers: []
+	});
 	const { centre, radius } = paperLines(pose, camera, size, 1).circle;
 	for (const [out, found] of [
 		[radius - 4, 'outline'],
