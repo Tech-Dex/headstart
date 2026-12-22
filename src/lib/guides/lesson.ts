@@ -72,6 +72,8 @@ export interface View {
 	lines: Line[];
 	points: Point[];
 	families: Family[];
+	// not drawn, but a drawn line belongs to its family: a highlight shows it
+	hiddenReferences: Line[];
 	drawIn: readonly string[];
 	fadeIn: boolean;
 	chords: ChordDisplay;
@@ -136,7 +138,20 @@ export function view(show: ShowMap, form: string, records: Records): View {
 			family.reference in show ||
 			lines.some((line) => line.kind === 'straight' && line.family === family.id)
 	);
-	return { show, form, lines, points, families, drawIn: [], fadeIn: false, chords: 'wrap' };
+	const hiddenReferences = records.lines.filter(
+		(line) => !(line.id in show) && families.some((family) => family.reference === line.id)
+	);
+	return {
+		show,
+		form,
+		lines,
+		points,
+		families,
+		hiddenReferences,
+		drawIn: [],
+		fadeIn: false,
+		chords: 'wrap'
+	};
 }
 
 export function learnerView(

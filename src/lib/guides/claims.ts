@@ -70,12 +70,12 @@ export function claimErrors(lesson: ResolvedLesson): string[] {
 const MAX_PARALLEL_DEGREES = 0.5;
 const MEASURE_TOLERANCE = 0.005;
 
-const direction = (points: readonly Vec3[]): Vec3 => {
+export const direction = (points: readonly Vec3[]): Vec3 => {
 	const [a, b] = [points[0]!, points.at(-1)!];
 	return [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
 };
 
-function angleBetween(u: Vec3, v: Vec3) {
+export function angleBetween(u: Vec3, v: Vec3) {
 	const dot = u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
 	const cos = Math.abs(dot) / (Math.hypot(...u) * Math.hypot(...v));
 	return (Math.acos(Math.min(1, cos)) * 180) / Math.PI;
