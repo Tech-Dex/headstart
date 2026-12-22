@@ -32,6 +32,7 @@ const STEPS = [
 	'jaw-far-side',
 	'chin-shape',
 	'chin-under',
+	'soft-side',
 	'face-rules',
 	'corner-line',
 	'eyeballs',

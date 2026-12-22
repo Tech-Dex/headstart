@@ -62,6 +62,7 @@ describe('head model', () => {
 			'jaw-far-side',
 			'chin-shape',
 			'chin-under',
+			'soft-side',
 			'face-rules',
 			'corner-line',
 			'eyeballs',
@@ -81,7 +82,7 @@ describe('head model', () => {
 		]);
 	});
 
-	it('starts flat: no form at Step 1, the bare ball from Step 2, no sides from Step 9, jaw and chin from Step 11, then one feature per Step', () => {
+	it('starts flat: no form at Step 1, the bare ball from Step 2, no sides from Step 9, jaw and chin from Step 11, soft sides from Step 15, then one feature per Step', () => {
 		expect(lesson.steps.map((s) => s.form)).toEqual([
 			'none',
 			'ball',
@@ -97,10 +98,11 @@ describe('head model', () => {
 			'jaw',
 			'jaw-shape',
 			'jaw-shape',
-			'jaw-shape',
-			'jaw-shape',
-			'jaw-shape',
-			'jaw-shape',
+			'soft-side',
+			'soft-side',
+			'soft-side',
+			'soft-side',
+			'soft-side',
 			'eyes',
 			'eyes',
 			'lids',
@@ -210,6 +212,7 @@ describe('head model', () => {
 			'jaw-far-side',
 			'chin-shape',
 			'chin-under',
+			'soft-side',
 			'face-rules',
 			'corner-line',
 			'eyeballs',
@@ -546,11 +549,109 @@ describe('chin shape', () => {
 	});
 });
 
+describe('soft side', () => {
+	const soft = step('soft-side');
+	const form = fieldOf(soft.form);
+	const EDGE: Vec3 = [0.75, 0, 0.6614];
+	const QUARTER_OF_HALF = 0.1654;
+	const ON_FORM = 0.006;
+	// the edge that was cut off stood out this far, and the straight cut lies as deep inside the round edge
+	const NEAR_FORM = 0.035;
+	const walked = (points: readonly Vec3[]) =>
+		points.slice(1).reduce((sum, p, i) => sum + Math.hypot(...sub(p, points[i]!)), 0);
+
+	it('marks a quarter of the front half of the line through S and the same length along the brow line', () => {
+		const half = line('soft-quarters');
+		expect(half).toMatchObject({ family: 'front-back', facing: true, parts: 4 });
+		expect(half.points![0]).toEqual(point('slice-centre'));
+		expect(close(half.points![1]!, line('slice-front-back').points![1]!)).toBe(true);
+
+		const [flat, brow] = [line('soft-length'), line('soft-brow-length')];
+		expect([flat.tag, brow.tag]).toEqual(['¼', '¼']);
+		for (const bar of [flat, brow]) {
+			expect(close(bar.points![0]!, EDGE, 1e-4)).toBe(true);
+			expect(walked(bar.points!)).toBeCloseTo(QUARTER_OF_HALF, 3);
+		}
+		expect(flat.points!.at(-1)).toEqual(point('soft-flat-mark'));
+		expect(brow.points!.at(-1)).toEqual(point('soft-brow-mark'));
+		for (const p of brow.points!) expect([p[1], Math.hypot(...p)]).toEqual([0, expect.closeTo(1)]);
+	});
+
+	it('swings the length round the edge from one mark to the other', () => {
+		const swing = line('soft-swing').points!;
+		expect(close(swing[0]!, point('soft-flat-mark'))).toBe(true);
+		expect(close(swing.at(-1)!, point('soft-brow-mark'))).toBe(true);
+		for (const p of swing) {
+			expect(p[1]).toBe(0);
+			expect(Math.hypot(...sub(p, EDGE))).toBeCloseTo(QUARTER_OF_HALF, 3);
+		}
+	});
+
+	it('cuts straight from mark to mark before it draws the soft curve, just outside the cut', () => {
+		const order = soft.drawIn.flat();
+		const drawn = ['soft-length', 'soft-swing', 'soft-brow-length', 'soft-cut', 'soft-curve'];
+		expect(order.filter((id) => drawn.includes(id))).toEqual(drawn);
+		const cut = line('soft-cut');
+		expect(cut).toMatchObject({ kind: 'straight', facing: true });
+		expect(cut.family).toBeUndefined();
+		expect(cut.points).toEqual([point('soft-flat-mark'), point('soft-brow-mark')]);
+		for (const t of [0.25, 0.5, 0.75]) {
+			const deep = -form(mix(cut.points![0]!, cut.points![1]!, t));
+			expect(deep).toBeGreaterThan(0.02);
+			expect(deep).toBeLessThan(NEAR_FORM);
+		}
+	});
+
+	it('draws only the front part of the two rings, each square to the ear-to-ear axis through its mark', () => {
+		for (const [id, mark] of [
+			['soft-flat-ring', 'soft-flat-mark'],
+			['soft-brow-ring', 'soft-brow-mark']
+		] as const)
+			for (const [ringId, side] of both(id)) {
+				const ring = line(ringId);
+				expect(ring.kind).toBe('curve');
+				const at = point(side === 1 ? mark : `far-${mark}`);
+				expect(distanceToPolyline(at, ring.points!)).toBeLessThan(ON_FORM);
+				const heights = ring.points!.map((p) => p[1]);
+				expect(Math.min(...heights)).toBeCloseTo(-0.411, 3);
+				expect(Math.max(...heights)).toBeCloseTo(0.411, 3);
+				for (const [x, , z] of ring.points!) {
+					expect(x).toBeCloseTo(at[0], 2);
+					expect(z).toBeGreaterThan(0.2);
+				}
+			}
+	});
+
+	it('lays its marks, the soft curve and the rings on the form, and its measures close to it', () => {
+		for (const id of ['soft-flat-mark', 'soft-brow-mark'])
+			for (const [mark] of both(id))
+				expect(Math.abs(form(point(mark))), mark).toBeLessThan(ON_FORM);
+		for (const id of ['soft-curve', 'soft-flat-ring', 'soft-brow-ring'])
+			for (const [curve] of both(id))
+				for (const p of line(curve).points!) expect(Math.abs(form(p)), curve).toBeLessThan(ON_FORM);
+		for (const id of ['soft-quarters', 'soft-length', 'soft-brow-length'])
+			for (const p of line(id).points!)
+				expect(Math.abs(form(p)), id).toBeLessThan(
+					id === 'soft-quarters' && p[2] === 0 ? ON_FORM : NEAR_FORM
+				);
+	});
+
+	it('keeps the hard edge up to Step 14 and softens it in every Step after', () => {
+		const from = lesson.steps.indexOf(soft);
+		for (const [i, { slug, form }] of lesson.steps.entries())
+			if (i >= 8) {
+				const off = fieldOf(form)(EDGE);
+				if (i < from) expect(off, slug).toBeCloseTo(0, 3);
+				else expect(off, slug).toBeCloseTo(0.028, 3);
+			}
+	});
+});
+
 const tickHeight = (id: string) => point(id)[1];
 
 describe('face rules', () => {
 	const rules = step('face-rules');
-	const jaw = fieldOf('jaw');
+	const face = fieldOf(rules.form);
 	const record = (id: string) => lesson.points.find((p) => p.id === id)!;
 
 	it('draws the eye, nose and mouth rules as left-right chords that can wrap round the face', () => {
@@ -562,7 +663,7 @@ describe('face rules', () => {
 			const rule = line(id);
 			expect(rule).toMatchObject({ kind: 'straight', family: 'left-right' });
 			expect(rule.points![0]![1]).toBeCloseTo(y, 3);
-			for (const p of rule.wrap!) expect(Math.abs(jaw(p))).toBeLessThan(0.005);
+			for (const p of rule.wrap!) expect(Math.abs(face(p))).toBeLessThan(0.005);
 			for (const [a, b] of [
 				[rule.wrap![0]!, rule.points![0]!],
 				[rule.wrap!.at(-1)!, rule.points![1]!]
@@ -1272,6 +1373,7 @@ describe('box', () => {
 		// the mesher rounds the sharp edge of the chin by up to half a cell
 		['jaw', 0.025],
 		['jaw-shape', 0.025],
+		['soft-side', 0.025],
 		['eyes', 0.025],
 		['lids', 0.025],
 		['brows', 0.025],
@@ -1300,6 +1402,7 @@ describe('box', () => {
 		'sliced',
 		'jaw',
 		'jaw-shape',
+		'soft-side',
 		'eyes',
 		'lids',
 		'brows',
@@ -1341,6 +1444,7 @@ describe('box', () => {
 			'jaw-far-side',
 			'chin-shape',
 			'chin-under',
+			'soft-side',
 			'face-rules',
 			'corner-line',
 			'eyeballs',
@@ -1370,7 +1474,12 @@ describe('box', () => {
 describe('caption length', () => {
 	it.each(
 		lesson.steps
-			.filter((s, i) => i > 14 || s.slug.startsWith('chin-'))
+			.filter(
+				(s, i) =>
+					i > lesson.steps.indexOf(step('face-rules')) ||
+					s.slug === 'soft-side' ||
+					s.slug.startsWith('chin-')
+			)
 			.map((s) => [s.slug, s] as const)
 	)('keeps %s short enough to follow', (_, { caption, onPaper }) => {
 		expect(caption.split(' ').length).toBeLessThanOrEqual(150);

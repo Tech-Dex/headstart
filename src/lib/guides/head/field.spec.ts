@@ -48,6 +48,43 @@ describe('jaw form', () => {
 	});
 });
 
+describe('soft side form', () => {
+	const [hard, soft] = [fieldOf('jaw-shape'), fieldOf('soft-side')];
+	const NOSE_BASE = -0.6614;
+	// from the up-down axis at this height, out through the edge between the flat side and the face
+	const edgeAt = (y: number) => {
+		const front = surfaceDistance(hard, [0.7499, y, 0], [0, 0, 1]);
+		return [0.75, y, front] as const;
+	};
+
+	it('takes the hard edge off, full down to a quarter of R above the nose base', () => {
+		for (const y of [0.4, 0, -0.2, NOSE_BASE + 0.25]) {
+			const edge = edgeAt(y);
+			expect(hard(edge)).toBeCloseTo(0, 3);
+			// a quarter of 0.112 R
+			expect(soft(edge)).toBeCloseTo(0.028, 3);
+		}
+		expect(soft(edgeAt(NOSE_BASE + 0.125))).toBeCloseTo(0.014, 3);
+	});
+
+	it('changes nothing from the nose base down', () => {
+		for (let y = NOSE_BASE - 0.0001; y > -1.4; y -= 0.05)
+			for (let x = 0; x <= 0.8; x += 0.05)
+				for (let z = -0.8; z <= 1.1; z += 0.1) expect(soft([x, y, z])).toBe(hard([x, y, z]));
+	});
+
+	it('leaves the middle of the flat side and the front of the face as they were', () => {
+		for (const p of [
+			[0.75, 0, 0],
+			[0.75, 0, 0.45],
+			[0.6, 0, 0.8],
+			[0, 0, 1],
+			[0.3, -0.5, 1]
+		] as const)
+			expect(soft(p)).toBe(hard(p));
+	});
+});
+
 describe('eyes form', () => {
 	const eyes = fieldOf('eyes');
 	const EYE = -0.1614;

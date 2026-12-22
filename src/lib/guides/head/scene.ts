@@ -150,6 +150,9 @@ function facePoint(object: Object3D, [a, b]: readonly [ScreenPoint, ScreenPoint]
 	if (side > 0) object.scale.y *= -1;
 }
 
+const pairsOf = (points: readonly Vec3[]) =>
+	points.slice(1).flatMap((p, i) => [...points[i]!, ...p]);
+
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
 export type Stage3D = ReturnType<typeof createStage>;
@@ -798,10 +801,9 @@ export function createStage(
 
 	function addSpaceLine(points: readonly Vec3[], line: Line, show: Show) {
 		const { id, colour } = line;
-		const pairs = points.slice(1).flatMap((p, i) => [...points[i]!, ...p]);
 		const holder = new Group();
 		for (const pass of ['hidden', 'visible'] as const)
-			holder.add(segments(id, pairs, token(colour), show, pass));
+			holder.add(segments(id, pairsOf(points), token(colour), show, pass));
 		homeOf(line).add(holder);
 		return holder;
 	}
@@ -838,7 +840,7 @@ export function createStage(
 			const color = token(line.colour);
 			const weight = line.helper || (line.facing && line.parts) ? HELPER[show] : show;
 			if (line.facing) {
-				near.add(segments(line.id, line.points.flat(), color, weight));
+				near.add(segments(line.id, pairsOf(line.points), color, weight));
 				if (line.parts) near.add(segments(line.id, partTicks(line), color, weight));
 				addLineTag(line);
 				continue;
@@ -960,7 +962,7 @@ export function createStage(
 				home.add(
 					segments(point.id, halfTicks(carrier.points, point.at), token(carrier.colour), show)
 				);
-			if (show !== 'faint')
+			if (show !== 'faint' && !point.unwritten)
 				addMark(point.id, point.label, show === 'bold' ? 'ui-strong' : 'ui', {
 					home,
 					inside,

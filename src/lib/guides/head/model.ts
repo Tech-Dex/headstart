@@ -47,6 +47,7 @@ import {
 	SLICE_OUT,
 	SLICE_RADIUS,
 	sliceCircle,
+	SOFT_SIDE,
 	surfaceDistance
 } from '#lib/guides/head/field.ts';
 
@@ -439,13 +440,14 @@ const between = (a: Vec3, b: Vec3, t: number): Vec3 => [
 	a[1] + t * (b[1] - a[1]),
 	a[2] + t * (b[2] - a[2])
 ];
-// from inside the round jaw out to its surface
-const onJaw = (from: Vec3, towards: Vec3): Vec3 => {
+// from inside the form out to its surface
+const onForm = (form: string, from: Vec3, towards: Vec3): Vec3 => {
 	const size = Math.hypot(...towards);
 	const way: Vec3 = [towards[0] / size, towards[1] / size, towards[2] / size];
-	const reach = surfaceDistance(fieldOf('jaw-shape'), from, way) + LIFT;
+	const reach = surfaceDistance(fieldOf(form), from, way) + LIFT;
 	return [from[0] + reach * way[0], from[1] + reach * way[1], from[2] + reach * way[2]];
 };
+const onJaw = (from: Vec3, towards: Vec3) => onForm('jaw-shape', from, towards);
 // Straight down, the line fits a level head only and cuts across below the chin when the head is tipped up;
 // further forward, it lies above the bottom of the chin.
 const CHIN_LEAN = Math.PI / 6;
@@ -539,6 +541,103 @@ function jawShapeLines(): Line[] {
 			kind: 'curve',
 			points: [...side, ...jawEdge()],
 			why: 'From the bottom of the side slice through the jaw corner, along the jaw, just inside the cut and under the middle of the chin.'
+		})
+	];
+}
+
+const RING_PIECES = 32;
+function softSideLines(): Line[] {
+	const { edge, flat, brow, full } = SOFT_SIDE;
+	const measure = { colour: '--line-ink', facing: true } as const;
+	const side = { colour: '--line-planes', kind: 'curve' } as const;
+	const turnOf = ([x, , z]: Vec3, [fromX, , fromZ]: Vec3 = CENTRE) =>
+		Math.atan2(z - fromZ, x - fromX);
+	const alongBrow = sweep(turnOf(edge), turnOf(brow), 16, (turn): Vec3 => [
+		R * Math.cos(turn),
+		0,
+		R * Math.sin(turn)
+	]);
+	const length = edge[2] - flat[2];
+	const swing = sweep(turnOf(flat, edge), turnOf(brow, edge) - 2 * Math.PI, 24, (turn): Vec3 => [
+		edge[0] + length * Math.cos(turn),
+		0,
+		edge[2] + length * Math.sin(turn)
+	]);
+	return [
+		{
+			...measure,
+			id: 'soft-quarters',
+			label: 'Slice centre to the front edge, in four',
+			kind: 'straight',
+			family: 'front-back',
+			parts: 4,
+			points: [SLICE_CENTRE, edge],
+			why: 'The front half of the front-back line through the slice centre, in four equal parts.'
+		},
+		{
+			...measure,
+			id: 'soft-length',
+			label: 'First part, back from the edge',
+			kind: 'straight',
+			family: 'front-back',
+			tag: '¼',
+			points: [edge, flat],
+			why: 'One of the four parts, from the edge back to the mark on the flat side.'
+		},
+		{
+			...measure,
+			id: 'soft-swing',
+			label: 'The length, swung round the edge',
+			kind: 'curve',
+			helper: true,
+			// the brow line is bent, so the straight way to its mark is a hair shorter than the length on it
+			points: [...swing.slice(0, -1), brow],
+			why: 'Turns the length round the edge, from the mark on the flat side to the brow line.'
+		},
+		{
+			...measure,
+			id: 'soft-brow-length',
+			label: 'The same length on the brow line',
+			kind: 'curve',
+			tag: '¼',
+			points: [...alongBrow.slice(0, -1), brow],
+			why: 'As long as the first part on the flat side, measured forward from the same edge along the brow line.'
+		},
+		{
+			id: 'soft-cut',
+			label: 'Straight cut across the edge',
+			colour: '--line-planes',
+			kind: 'straight',
+			facing: true,
+			points: [flat, brow],
+			why: 'A short straight line from mark to mark. It takes the hard edge off, and the soft curve runs just outside it.'
+		},
+		...onBothSides({
+			...side,
+			id: 'soft-curve',
+			label: 'Soft curve over the cut',
+			points: sweep(turnOf(flat), turnOf(brow), 16, (turn) =>
+				onForm(FACE_FORM, CENTRE, [Math.cos(turn), 0, Math.sin(turn)])
+			),
+			why: 'From mark to mark, bent out a little from the straight cut. It shows how round the edge is.'
+		}),
+		...onBothSides({
+			...side,
+			id: 'soft-flat-ring',
+			label: 'Back edge of the soft side',
+			points: sweep(-full, full, RING_PIECES, (y) => [
+				flat[0] + LIFT,
+				y,
+				Math.sqrt(flat[2] ** 2 - y ** 2)
+			]),
+			why: 'Follows the old edge up and down from the mark on the flat side. The flat side ends here.'
+		}),
+		...onBothSides({
+			...side,
+			id: 'soft-brow-ring',
+			label: 'Front edge of the soft side',
+			points: sweep(-full, full, RING_PIECES, (y) => ahead(FACE_FORM, [brow[0], y, 0])),
+			why: 'Follows the old edge up and down from the mark on the brow line. The front of the head starts here.'
 		})
 	];
 }
@@ -942,7 +1041,10 @@ const DOTS: readonly { id: string; name: string; rule: Rule; percent: number; wh
 	}
 ];
 
-type FeaturePoint = Pick<Point, 'id' | 'label' | 'name' | 'at' | 'why' | 'labelBelow'> & {
+type FeaturePoint = Pick<
+	Point,
+	'id' | 'label' | 'name' | 'at' | 'why' | 'labelBelow' | 'unwritten'
+> & {
 	lines: readonly string[];
 	// each side has its own copy of these lines
 	sideLines?: readonly string[];
@@ -987,6 +1089,28 @@ const EYE_POINTS: readonly FeaturePoint[] = [
 	}
 ];
 const OUTER_MARK = ahead(FACE_FORM, [OUTER_CORNER[0], OUTER_CORNER[1], 0]);
+const SOFT_POINTS: readonly FeaturePoint[] = [
+	{
+		id: 'soft-flat-mark',
+		label: 'Flat mark',
+		name: 'Mark on the flat side',
+		at: SOFT_SIDE.flat,
+		why: 'A quarter of the way back from the front edge of the flat side to the slice centre.',
+		unwritten: true,
+		lines: ['soft-quarters', 'soft-length', 'soft-cut'],
+		sideLines: ['soft-curve', 'soft-flat-ring']
+	},
+	{
+		id: 'soft-brow-mark',
+		label: 'Brow mark',
+		name: 'Mark on the brow line',
+		at: SOFT_SIDE.brow,
+		why: 'As far forward from the edge along the brow line as the other mark is back from it.',
+		unwritten: true,
+		lines: ['brow-line', 'soft-brow-length', 'soft-cut'],
+		sideLines: ['soft-curve', 'soft-brow-ring']
+	}
+];
 const BROW_POINTS: readonly FeaturePoint[] = [
 	{
 		id: 'brow-start',
@@ -2024,6 +2148,7 @@ function records(): Records {
 		...gapLines(),
 		...jawLines(),
 		...jawShapeLines(),
+		...softSideLines(),
 		...ruleLines(),
 		...measureLines(),
 		...eyeLines(),
@@ -2044,6 +2169,7 @@ function records(): Records {
 		...[
 			'jaw',
 			'jaw-shape',
+			'soft-side',
 			'eyes',
 			'lids',
 			'brows',
@@ -2144,7 +2270,7 @@ function records(): Records {
 			lines: ['far-jaw-line', 'jaw-corners']
 		},
 		...dotPoints(),
-		...featurePoints([...EYE_POINTS, ...BROW_POINTS, WING_POINT, ...MOUTH_POINTS]),
+		...featurePoints([...SOFT_POINTS, ...EYE_POINTS, ...BROW_POINTS, WING_POINT, ...MOUTH_POINTS]),
 		...NOSE_POINTS,
 		MOUTH_FRONT,
 		...EAR_CORNERS
@@ -2436,6 +2562,18 @@ const JAW_BLOCK = [...JAW_SIDES[1]!, 'chin-edge'];
 const JAW_SHAPE_STEPS = ['chin-half-parts', 'chin-side-parts', 'chin-cut', 'jaw-curve'].map(
 	bothSides
 );
+const SOFT_MARKS = ['soft-flat-mark', 'soft-brow-mark'].map(bothSides);
+const SOFT_STEPS = [
+	'soft-quarters',
+	'soft-length',
+	SOFT_MARKS[0]!,
+	'soft-swing',
+	'soft-brow-length',
+	SOFT_MARKS[1]!,
+	'soft-cut',
+	bothSides('soft-curve'),
+	[...bothSides('soft-flat-ring'), ...bothSides('soft-brow-ring')]
+];
 const jawShown = {
 	...axesDrawn,
 	...shownAs('normal', [
@@ -2734,6 +2872,28 @@ const CONSTRUCTION: LessonData = {
 			form: 'jaw-shape'
 		},
 		{
+			slug: 'soft-side',
+			title: 'Soften the sides',
+			caption:
+				'The side slice left a hard edge, as if the head were sawn off. Cut that edge off, then soften the cut. Work on the side nearer to you, at the height of the brow line. Split the line from the slice centre forward to the edge into four equal parts. The first part back from the edge gives a mark on the flat side. Swing the same length round the edge, forward onto the brow line: there is the second mark. The two lengths marked ¼ are equal on the head; on paper they can look different. Join the marks with a straight line: the cut. Now bend it out a little into a soft curve. From both marks follow the old edge up and down. Below these two curves the soft edge gets narrower, and at the height of the nose base it is gone. Copy it across.',
+			onPaper:
+				'At the brow line, mark a quarter of the way back from the edge, and as far forward. Join the marks, bend the line outwards, then follow the edge up and down.',
+			show: {
+				...jawShown,
+				...shownAs('normal', [
+					'face-drop',
+					'chin-point',
+					...JAW_SIDES[0]!,
+					...bothSides('jaw-curve')
+				]),
+				...shownAs('bold', SOFT_STEPS.flat())
+			},
+			drawIn: SOFT_STEPS,
+			nearOnly: SOFT_MARKS.flat(),
+			proportionNote: true,
+			form: 'soft-side'
+		},
+		{
 			slug: 'face-rules',
 			title: 'Face rules',
 			caption:
@@ -2753,7 +2913,7 @@ const CONSTRUCTION: LessonData = {
 			},
 			drawIn: RULE_STEPS,
 			proportionNote: true,
-			form: 'jaw-shape'
+			form: 'soft-side'
 		},
 		{
 			slug: 'corner-line',
@@ -2777,7 +2937,7 @@ const CONSTRUCTION: LessonData = {
 			},
 			drawIn: CORNER_LINE_STEPS,
 			proportionNote: true,
-			form: 'jaw-shape'
+			form: 'soft-side'
 		},
 		{
 			slug: 'eyeballs',
@@ -2793,7 +2953,7 @@ const CONSTRUCTION: LessonData = {
 			},
 			drawIn: EYEBALL_STEPS,
 			proportionNote: true,
-			form: 'jaw-shape'
+			form: 'soft-side'
 		},
 		{
 			slug: 'eye-heights',
@@ -2810,7 +2970,7 @@ const CONSTRUCTION: LessonData = {
 			},
 			drawIn: HEIGHT_STEPS,
 			proportionNote: true,
-			form: 'jaw-shape'
+			form: 'soft-side'
 		},
 		{
 			slug: 'eye-hollows',

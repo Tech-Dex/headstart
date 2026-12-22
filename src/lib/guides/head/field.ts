@@ -64,6 +64,10 @@ const plus = (a: Vec3, b: Vec3, k: number): Vec3 => [
 ];
 const clamp = (t: number, low: number, high: number) => Math.min(high, Math.max(low, t));
 
+// joins two parts with a soft crease, this wide
+const soft = (a: number, b: number, wide: number) =>
+	Math.min(a, b) - Math.max(0, wide - Math.abs(a - b)) ** 2 / (4 * wide);
+
 // The ball pulled out over the triangle from its middle to a and b: at t of the way out the ball
 // has shrunk to 1 - t. The result is the least of |p - w| - (1 - t) over the points w of the triangle.
 function pulled(a: Vec3, b: Vec3): Field {
@@ -110,14 +114,16 @@ const { corner, chinEnd } = JAW;
 const chinFront = pulled(chinEnd, [-chinEnd[0], chinEnd[1], chinEnd[2]]);
 const jawSide = pulled(chinEnd, corner);
 const jawBack = pulled(corner, [-corner[0], corner[1], corner[2]]);
-const jawField: Field = ([side, y, z]) => {
+// the jaw form without its flat sides
+const jawBody: Field = ([side, y, z]) => {
 	const p: Vec3 = [Math.abs(side), y, z];
-	const flat = p[0] - SLICE_OUT;
 	const ball = ballField(p);
 	// shortcut: the jaw of today leaves the ball below 0.1 R, and deep inside only the sign counts; work the height out from JAW when a setting can change it
-	if (y > 0.1 || ball < -0.2) return Math.max(ball, flat);
-	return Math.max(Math.min(chinFront(p), jawSide(p), jawBack(p)), flat);
+	if (y > 0.1 || ball < -0.2) return ball;
+	return Math.min(chinFront(p), jawSide(p), jawBack(p));
 };
+const outOfSlice = (p: Vec3) => Math.abs(p[0]) - SLICE_OUT;
+const jawField: Field = (p) => Math.max(jawBody(p), outOfSlice(p));
 
 // the mouth is a third of the way from the nose base to the chin
 export const MOUTH_LEVEL = LEVELS.nose + (LEVELS.chin - LEVELS.nose) / 3;
@@ -157,9 +163,29 @@ const jawShapeField: Field = (p) => {
 	return block + t * t * (3 - 2 * t) * (round - block);
 };
 
+// Two marks, each a quarter of the front half of the line through S from the edge of the flat side: one back
+// on that line, one forward along the brow line. The edge is soft between them.
+const SOFT_MARK = SLICE_RADIUS / 4;
+const softTurn = Math.acos(SLICE_OUT / BALL_RADIUS) + SOFT_MARK / BALL_RADIUS;
+export const SOFT_SIDE = {
+	edge: [SLICE_OUT, 0, SLICE_RADIUS],
+	flat: [SLICE_OUT, 0, SLICE_RADIUS - SOFT_MARK],
+	brow: [BALL_RADIUS * Math.cos(softTurn), 0, BALL_RADIUS * Math.sin(softTurn)],
+	// full down to here, and gone at the nose base, where the jaw joins
+	full: LEVELS.nose + 0.25 * BALL_RADIUS
+} as const satisfies Record<string, Vec3 | number>;
+const SOFT_WIDE = 0.112;
+
+// the field of the jaw shape form with a soft edge between the flat side and the face
+const softSideField: Field = (p) => {
+	const share = clamp((p[1] - LEVELS.nose) / (SOFT_SIDE.full - LEVELS.nose), 0, 1);
+	// the round chin starts lower, so from here up the jaw shape form is the plain jaw
+	return share === 0 ? jawShapeField(p) : -soft(-jawBody(p), -outOfSlice(p), share * SOFT_WIDE);
+};
+
 // the head that every feature is built on and every line of the face is laid on
-export const FACE_FORM = 'jaw-shape';
-const faceField = jawShapeField;
+export const FACE_FORM = 'soft-side';
+const faceField = softSideField;
 
 // four marks on the edge of the hollow, seen straight from the front, and how far back it is cut
 export const HOLLOW = {
@@ -286,9 +312,6 @@ export const NOSE_BALLS = {
 	}
 } as const satisfies Record<string, { centre: Vec3; radius: number }>;
 
-// joins two parts with a soft crease, this wide
-const soft = (a: number, b: number, wide: number) =>
-	Math.min(a, b) - Math.max(0, wide - Math.abs(a - b)) ** 2 / (4 * wide);
 const bar = (p: Vec3, from: Vec3, to: Vec3, start: number, end: number) => {
 	const along = plus(to, from, -1);
 	const off = plus(p, from, -1);
@@ -501,6 +524,7 @@ const FIELDS: Readonly<Record<string, Field>> = {
 	sliced: slicedField,
 	jaw: jawField,
 	'jaw-shape': jawShapeField,
+	'soft-side': softSideField,
 	eyes: eyesField,
 	lids: lidsField,
 	brows: browsField,
@@ -524,6 +548,7 @@ const WITH_EARS: readonly Vec3[] = [
 const FAR_PARTS: Readonly<Record<string, readonly Vec3[]>> = {
 	jaw: [CHIN],
 	'jaw-shape': [CHIN_BALL.centre],
+	'soft-side': [CHIN_BALL.centre],
 	eyes: [CHIN_BALL.centre],
 	lids: [CHIN_BALL.centre],
 	brows: [CHIN_BALL.centre, ridge[0]!.at],

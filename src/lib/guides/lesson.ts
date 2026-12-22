@@ -67,6 +67,8 @@ export interface Point {
 	labelNear?: true;
 	// its label sits under it, clear of its neighbours
 	labelBelow?: true;
+	// the Stage draws only its dot; the label is for the Points key and the Rail card
+	unwritten?: true;
 	lines: readonly string[];
 	// the Stage marks equal halves on this line; the point follows the line's side
 	middleOf?: string;
