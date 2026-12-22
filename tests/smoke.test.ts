@@ -42,6 +42,8 @@ const STEPS = [
 	'nose-shape'
 ];
 const HEAD_SETTINGS = 'headstart:v2:head';
+// CI draws the Stage without a GPU, so a test that walks every Step needs time for each of them
+const WALK_MS = 10_000 + STEPS.length * 3_000;
 
 async function stageInk(page: Page) {
 	const stage = page.getByRole('region', { name: 'Stage' });
@@ -257,6 +259,7 @@ test('Start lesson opens Step 1 of the construction', async ({ page }) => {
 });
 
 test('Next and Back walk every Step slug in order', async ({ page }) => {
+	test.setTimeout(WALK_MS);
 	await page.goto(`/head/construction/${STEPS[0]}/`);
 	await stageInk(page);
 	await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeDisabled();
@@ -282,6 +285,7 @@ test('Close returns to the head Free view', async ({ page }) => {
 test('dragging the Stage turns the head; Start lesson, every Step, Close and a reload keep the pose', async ({
 	page
 }) => {
+	test.setTimeout(WALK_MS);
 	await page.goto('/head/');
 	await stageInk(page);
 	const box = (await page.getByRole('region', { name: 'Stage' }).boundingBox())!;
@@ -354,6 +358,7 @@ test('Next and Replay draw the new lines in; Back shows the Step at once', async
 const rail = (page: Page) => page.getByRole('complementary', { name: 'Controls' });
 
 test('the Rail settings survive a reload and no Step changes them', async ({ page }) => {
+	test.setTimeout(WALK_MS);
 	await page.goto('/head/');
 	await stageInk(page);
 	const controls = rail(page);
@@ -438,6 +443,7 @@ test('Save PNG downloads the drawing', async ({ page }) => {
 });
 
 test('the Stage keeps one size in the Free view and in every Step', async ({ page }) => {
+	test.setTimeout(WALK_MS);
 	await page.goto('/head/');
 	await stageInk(page);
 	const size = async () => {
@@ -456,6 +462,7 @@ test('the Stage keeps one size in the Free view and in every Step', async ({ pag
 test("the notes show on their Steps only and the lens note's buttons change the lens in the Pose tab", async ({
 	page
 }) => {
+	test.setTimeout(WALK_MS);
 	const note = page.getByRole('complementary', { name: 'Lens note' });
 	const proportions = page.getByRole('complementary', { name: 'Proportion note' });
 	const lens = rail(page).getByRole('slider', { name: 'Lens' });
