@@ -63,6 +63,7 @@ describe('head model', () => {
 			'chin-shape',
 			'chin-under',
 			'soft-side',
+			'cheekbone',
 			'face-rules',
 			'corner-line',
 			'eyeballs',
@@ -82,7 +83,7 @@ describe('head model', () => {
 		]);
 	});
 
-	it('starts flat: no form at Step 1, the bare ball from Step 2, no sides from Step 9, jaw and chin from Step 11, soft sides from Step 15, then one feature per Step', () => {
+	it('starts flat: no form at Step 1, the bare ball from Step 2, no sides from Step 9, jaw and chin from Step 11, soft sides from Step 15, the cheekbone from Step 16, then one feature per Step', () => {
 		expect(lesson.steps.map((s) => s.form)).toEqual([
 			'none',
 			'ball',
@@ -99,10 +100,11 @@ describe('head model', () => {
 			'jaw-shape',
 			'jaw-shape',
 			'soft-side',
-			'soft-side',
-			'soft-side',
-			'soft-side',
-			'soft-side',
+			'cheekbone',
+			'cheekbone',
+			'cheekbone',
+			'cheekbone',
+			'cheekbone',
 			'eyes',
 			'eyes',
 			'lids',
@@ -213,6 +215,7 @@ describe('head model', () => {
 			'chin-shape',
 			'chin-under',
 			'soft-side',
+			'cheekbone',
 			'face-rules',
 			'corner-line',
 			'eyeballs',
@@ -655,6 +658,94 @@ describe('soft side', () => {
 				if (i < from) expect(off, slug).toBeCloseTo(0, 3);
 				else expect(off, slug).toBeCloseTo(0.028, 3);
 			}
+	});
+});
+
+describe('cheekbone', () => {
+	const bone = step('cheekbone');
+	const [before, form] = [fieldOf('soft-side'), fieldOf(bone.form)];
+	const ON_FORM = 0.006;
+	const [BROW, NOSE_BASE] = [0, -0.6614];
+
+	it('puts K on the outer edge of the soft side, halfway between the brow line and the nose base', () => {
+		const k = point('cheek-point');
+		expect(k[1]).toBeCloseTo((BROW + NOSE_BASE) / 2, 3);
+		expect(k[0]).toBeCloseTo(point('soft-ball-mark')[0], 6);
+		expect(k[2]).toBeGreaterThan(0.6);
+		expect(distanceToPolyline(k, line('cheek-edge').points!)).toBeLessThan(1e-6);
+	});
+
+	it('halves the lower half of the line through S, and the back mark is its middle', () => {
+		const half = line('cheek-halves');
+		expect(half).toMatchObject({ family: 'up-down', facing: true, halves: true });
+		expect(half.points![0]).toEqual(point('slice-centre'));
+		expect(close(half.points![1]!, line('slice-up-down').points![0]!)).toBe(true);
+		const back = point('cheek-back-mark');
+		expect(close(back, mix(half.points![0]!, half.points![1]!, 0.5), 0.05 + ON_FORM)).toBe(true);
+		expect(back[1]).toBeCloseTo(point('cheek-point')[1], 6);
+		expect(back[2]).toBeCloseTo(0, 6);
+	});
+
+	it('puts the lower mark under K at the height of the nose base, as far out to the side', () => {
+		const [k, low] = [point('cheek-point'), point('cheek-low-mark')];
+		expect(low[0]).toBeCloseTo(k[0], 6);
+		expect(low[1]).toBeCloseTo(NOSE_BASE, 3);
+		expect(low[2]).toBeLessThan(k[2]);
+	});
+
+	it('joins the three marks with curves on the form that belong to no family', () => {
+		for (const [id, from, to] of [
+			['cheek-level', 'cheek-back-mark', 'cheek-point'],
+			['cheek-down', 'cheek-point', 'cheek-low-mark'],
+			['cheek-under', 'cheek-low-mark', 'cheek-back-mark']
+		] as const) {
+			const curve = line(id);
+			expect(curve.kind, id).toBe('curve');
+			expect(curve.family, id).toBeUndefined();
+			expect(close(curve.points![0]!, point(from), 1e-4), id).toBe(true);
+			expect(close(curve.points!.at(-1)!, point(to), 1e-4), id).toBe(true);
+		}
+		for (const [, y] of line('cheek-level').points!) expect(y).toBeCloseTo(-0.3307, 3);
+	});
+
+	it('lays its marks and curves on the form', () => {
+		for (const id of ['cheek-point', 'cheek-back-mark', 'cheek-low-mark'])
+			for (const [mark] of both(id))
+				expect(Math.abs(form(point(mark))), mark).toBeLessThan(ON_FORM);
+		for (const id of ['cheek-edge', 'cheek-level', 'cheek-down', 'cheek-under'])
+			for (const [curve] of both(id))
+				for (const p of line(curve).points!) expect(Math.abs(form(p)), curve).toBeLessThan(ON_FORM);
+	});
+
+	it('lays the outline of the side slice on the form, from this Step on', () => {
+		const [old, laid] = [line('side-slice').points!, line('side-slice-on-skin').points!];
+		for (const [i, p] of laid.entries()) {
+			expect(Math.abs(form(p))).toBeLessThan(ON_FORM);
+			expect(p.slice(1)).toEqual(old[i]!.slice(1));
+		}
+		for (const [i, { slug, show }] of lesson.steps.entries())
+			if (i >= lesson.steps.indexOf(bone)) {
+				expect(show, slug).toHaveProperty('side-slice-on-skin');
+				expect(show, slug).not.toHaveProperty('side-slice');
+			}
+	});
+
+	it('writes only K on the form', () => {
+		const written = ['cheek-point', 'cheek-back-mark', 'cheek-low-mark'].filter(
+			(id) => !lesson.points.find((p) => p.id === id)!.unwritten
+		);
+		expect(written).toEqual(['cheek-point']);
+	});
+
+	it('keeps the features where they were on the block head', () => {
+		for (const [id, was, tolerance] of [
+			['wing', [0.1875, -0.66144, 0.99616], 0.002],
+			['brow-tail', [0.65331, -0.04036, 0.78563], 0.002],
+			['mouth-end', [0.28377, -0.88192, 0.97881], 1e-4]
+		] as const)
+			for (const [i, x] of point(id).entries())
+				expect(Math.abs(x - was[i]!), id).toBeLessThan(tolerance);
+		expect(before(point('mouth-end'))).toBe(form(point('mouth-end')));
 	});
 });
 
@@ -1385,6 +1476,7 @@ describe('box', () => {
 		['jaw', 0.025],
 		['jaw-shape', 0.025],
 		['soft-side', 0.025],
+		['cheekbone', 0.025],
 		['eyes', 0.025],
 		['lids', 0.025],
 		['brows', 0.025],
@@ -1414,6 +1506,7 @@ describe('box', () => {
 		'jaw',
 		'jaw-shape',
 		'soft-side',
+		'cheekbone',
 		'eyes',
 		'lids',
 		'brows',
@@ -1456,6 +1549,7 @@ describe('box', () => {
 			'chin-shape',
 			'chin-under',
 			'soft-side',
+			'cheekbone',
 			'face-rules',
 			'corner-line',
 			'eyeballs',
@@ -1488,7 +1582,7 @@ describe('caption length', () => {
 			.filter(
 				(s, i) =>
 					i > lesson.steps.indexOf(step('face-rules')) ||
-					s.slug === 'soft-side' ||
+					['soft-side', 'cheekbone'].includes(s.slug) ||
 					s.slug.startsWith('chin-')
 			)
 			.map((s) => [s.slug, s] as const)

@@ -184,9 +184,40 @@ const softSideField: Field = (p) => {
 	return share === 0 ? jawShapeField(p) : -soft(-jawBody(p), -outOfSlice(p), share * SOFT_WIDE);
 };
 
+const CHEEK_LEVEL = LEVELS.nose / 2;
+const CHEEK_SIDE = SOFT_SIDE.ball[0];
+const CHEEK_OUT = 0.05;
+// K before the skin grows: on the outer edge of the soft side, halfway from the brow line to the nose base
+export const CHEEK_K: Vec3 = [
+	CHEEK_SIDE,
+	CHEEK_LEVEL,
+	surfaceDistance(softSideField, [CHEEK_SIDE, CHEEK_LEVEL, 0], [0, 0, 1])
+];
+const hill = (t: number) => (Math.abs(t) >= 1 ? 0 : (1 - t * t) ** 2);
+const K_TURN = Math.atan2(CHEEK_K[0], CHEEK_K[2]);
+const RISE = 0.22;
+const FALL = CHEEK_LEVEL - LEVELS.nose;
+// Towards the nose the hill sinks a little and towards the ear it gets lower and narrower, so its two ends
+// run out into the skin. The shape between the three marks was chosen by eye.
+const EAR_SHARE = 0.4;
+const NOSE_SINK = 0.12;
+// the share of CHEEK_OUT by which the skin stands out here: all of it at K, none at the nose and the lower mark
+const cheekShare = ([side, y, z]: Vec3) => {
+	if (y > CHEEK_LEVEL + RISE || y < CHEEK_LEVEL - NOSE_SINK - FALL) return 0;
+	// 0 at K, 1 straight out to the side
+	const back = (Math.atan2(Math.abs(side), z) - K_TURN) / (Math.PI / 2 - K_TURN);
+	const toEar = clamp(back, 0, 1);
+	const down = y - (CHEEK_LEVEL + NOSE_SINK * Math.min(0, back));
+	const upright = hill(down / ((down > 0 ? RISE : FALL) * (1 - 0.4 * toEar)));
+	if (back < 0) return upright * hill(back / 0.75);
+	if (back > 1) return upright * EAR_SHARE * hill((back - 1) / 0.5);
+	return upright * (1 - (1 - EAR_SHARE) * toEar * toEar * (3 - 2 * toEar));
+};
+const cheekboneField: Field = (p) => softSideField(p) - CHEEK_OUT * cheekShare(p);
+
 // the head that every feature is built on and every line of the face is laid on
-export const FACE_FORM = 'soft-side';
-const faceField = softSideField;
+export const FACE_FORM = 'cheekbone';
+const faceField = cheekboneField;
 
 // four marks on the edge of the hollow, seen straight from the front, and how far back it is cut
 export const HOLLOW = {
@@ -526,6 +557,7 @@ const FIELDS: Readonly<Record<string, Field>> = {
 	jaw: jawField,
 	'jaw-shape': jawShapeField,
 	'soft-side': softSideField,
+	cheekbone: cheekboneField,
 	eyes: eyesField,
 	lids: lidsField,
 	brows: browsField,
@@ -539,6 +571,7 @@ const FIELDS: Readonly<Record<string, Field>> = {
 
 // shortcut: a hand-kept place inside each form next to each part that reaches further than the head axes do; measure the form's bounds when a setting can move those parts
 const CHIN: Vec3 = [0, LEVELS.chin + 0.001, BALL_RADIUS - 0.001];
+const CHEEKS = ([1, -1] as const).map((side): Vec3 => [side * 0.76, CHEEK_LEVEL, 0.43]);
 const EAR_SIDE = onEar(EAR_WIDE - 0.02, EAR_TOP, -0.02);
 const WITH_EARS: readonly Vec3[] = [
 	CHIN_BALL.centre,
@@ -550,13 +583,14 @@ const FAR_PARTS: Readonly<Record<string, readonly Vec3[]>> = {
 	jaw: [CHIN],
 	'jaw-shape': [CHIN_BALL.centre],
 	'soft-side': [CHIN_BALL.centre],
-	eyes: [CHIN_BALL.centre],
-	lids: [CHIN_BALL.centre],
-	brows: [CHIN_BALL.centre, ridge[0]!.at],
-	nose: [CHIN_BALL.centre, [0, LEVELS.nose + 0.001, NOSE.tip[2] - 0.01]],
-	'nose-shape': [CHIN_BALL.centre, NOSE_BALLS.tip.centre],
-	'mouth-bend': [CHIN_BALL.centre, NOSE_BALLS.tip.centre],
-	mouth: [CHIN_BALL.centre, NOSE_BALLS.tip.centre],
+	cheekbone: [CHIN_BALL.centre, ...CHEEKS],
+	eyes: [CHIN_BALL.centre, ...CHEEKS],
+	lids: [CHIN_BALL.centre, ...CHEEKS],
+	brows: [CHIN_BALL.centre, ...CHEEKS, ridge[0]!.at],
+	nose: [CHIN_BALL.centre, ...CHEEKS, [0, LEVELS.nose + 0.001, NOSE.tip[2] - 0.01]],
+	'nose-shape': [CHIN_BALL.centre, ...CHEEKS, NOSE_BALLS.tip.centre],
+	'mouth-bend': [CHIN_BALL.centre, ...CHEEKS, NOSE_BALLS.tip.centre],
+	mouth: [CHIN_BALL.centre, ...CHEEKS, NOSE_BALLS.tip.centre],
 	ears: WITH_EARS,
 	'ears-inside': WITH_EARS
 };

@@ -842,6 +842,10 @@ export function createStage(
 			if (line.facing) {
 				near.add(segments(line.id, pairsOf(line.points), color, weight));
 				if (line.parts) near.add(segments(line.id, partTicks(line), color, weight));
+				if (line.halves && show === 'bold')
+					near.add(
+						segments(line.id, halfTicks(line.points, [0, 0, 1], midpoint(line.points)), color, show)
+					);
 				addLineTag(line);
 				continue;
 			}

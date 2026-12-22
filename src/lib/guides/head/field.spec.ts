@@ -177,3 +177,41 @@ describe('nose form', () => {
 			expect(nose([x, -0.1614, x === 0.375 ? 0.9375 : 0.75])).toBeCloseTo(0, 3);
 	});
 });
+
+describe('cheekbone form', () => {
+	const [flat, bone] = [fieldOf('soft-side'), fieldOf('cheekbone')];
+	const K_LEVEL = -0.3307;
+	// how far the form grew at the old skin, on the way from the up-down axis at this height
+	const grown = (y: number, degrees: number) => {
+		const turn = (degrees * Math.PI) / 180;
+		const reach = surfaceDistance(flat, [0, y, 0], [Math.sin(turn), 0, Math.cos(turn)]);
+		const at = [reach * Math.sin(turn), y, reach * Math.cos(turn)] as const;
+		return flat(at) - bone(at);
+	};
+	const K_SIDE = 0.6311;
+	const k = [K_SIDE, K_LEVEL, surfaceDistance(flat, [K_SIDE, K_LEVEL, 0], [0, 0, 1])] as const;
+	const kTurn = (Math.atan2(k[0], k[2]) * 180) / Math.PI;
+
+	it('stands out 0.05 R at K, and less everywhere else', () => {
+		expect(flat(k) - bone(k)).toBeCloseTo(0.05, 4);
+		for (let y = -1.4; y < 1; y += 0.05)
+			for (let turn = 0; turn <= 180; turn += 5) {
+				const [s, c] = [Math.sin((turn * Math.PI) / 180), Math.cos((turn * Math.PI) / 180)];
+				for (const r of [0.6, 0.8, 1]) {
+					const out = flat([r * s, y, r * c]) - bone([r * s, y, r * c]);
+					expect(out).toBeGreaterThanOrEqual(0);
+					expect(out).toBeLessThanOrEqual(0.05 + 1e-9);
+				}
+			}
+	});
+
+	it('leaves a low ridge back to the ear and nothing at the nose, the lower mark and the brow line', () => {
+		expect(grown(K_LEVEL, 90)).toBeGreaterThan(0.01);
+		expect(grown(K_LEVEL, 90)).toBeLessThan(0.03);
+		for (let turn = kTurn + 5; turn <= 90; turn += 5)
+			expect(grown(K_LEVEL, turn)).toBeLessThan(grown(K_LEVEL, turn - 5));
+		expect(grown(K_LEVEL, 0)).toBeCloseTo(0, 6);
+		expect(grown(-0.6614, kTurn)).toBeCloseTo(0, 3);
+		for (let turn = 0; turn <= 180; turn += 10) expect(grown(0, turn)).toBeCloseTo(0, 9);
+	});
+});
