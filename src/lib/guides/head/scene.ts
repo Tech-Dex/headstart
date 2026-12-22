@@ -23,7 +23,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import type { Highlight } from '#lib/guides/highlight.ts';
 import { drawnPoints, type Line, type Show, type Vec3, type View } from '#lib/guides/lesson.ts';
-import { headField, normal } from './field.ts';
+import { fieldOf, normal } from './field.ts';
 import { grow } from './grow.ts';
 import type { Mesh as Built } from './mesher.ts';
 import {
@@ -542,9 +542,10 @@ export function createStage(
 			const holder = addSpaceLine(line.points, line, 'normal');
 			addWeigh(line.id, (weight) => (holder.visible = weight === 'lit'));
 		}
+		const field = fieldOf(view.form);
 		for (const point of view.points) {
 			const show = view.show[point.id]!;
-			const inside = headField(point.at) < -0.01;
+			const inside = field(point.at) < -0.01;
 			const radius = show === 'bold' ? 0.035 : 0.025;
 			const dot = new Mesh(
 				new SphereGeometry(radius, 12, 8),
@@ -601,7 +602,7 @@ export function createStage(
 				home,
 				inside,
 				at: new Vector3(...point.at),
-				normal: new Vector3(...normal(headField, point.at))
+				normal: new Vector3(...normal(field, point.at))
 			});
 		}
 	}

@@ -14,7 +14,7 @@ import {
 import {
 	BALL_RADIUS,
 	browCircle,
-	headField,
+	fieldOf,
 	middleCircle,
 	surfaceDistance
 } from '#lib/guides/head/field.ts';
@@ -62,21 +62,22 @@ const BOX_EDGES: readonly [string, string, keyof typeof BOX_WHY, Corner, Corner]
 	['box-bottom-far', 'Bottom box edge by E′', 'front-back', [-1, -1, -1], [-1, -1, 1]]
 ];
 
-// shortcut: one box for every form, measured along the head axes; measure each form's own bounds when the side slices or the jaw arrive.
-function boxEdges(): Line[] {
-	const reach = (x: number, y: number, z: number) => surfaceDistance(headField, CENTRE, [x, y, z]);
+// shortcut: measured along the head axes; measure the form's own bounds when the jaw arrives.
+function boxEdges(form: string): Line[] {
+	const field = fieldOf(form);
+	const reach = (x: number, y: number, z: number) => surfaceDistance(field, CENTRE, [x, y, z]);
 	const at = ([x, y, z]: Corner): Vec3 => [
 		x * reach(x, 0, 0),
 		y * reach(0, y, 0),
 		z * reach(0, 0, z)
 	];
 	return BOX_EDGES.map(([id, label, family, from, to]) => ({
-		id,
+		id: `${form}-${id}`,
 		label,
 		colour: '--line-ink',
 		kind: 'straight',
 		family,
-		box: true,
+		box: form,
 		points: [at(from), at(to)],
 		why: BOX_WHY[family]
 	}));
@@ -242,7 +243,8 @@ function records(): Records {
 			],
 			why: 'The tangent at F, copied through the middle of the ball.'
 		},
-		...boxEdges()
+		...boxEdges('ball'),
+		...boxEdges('sliced')
 	];
 	const points: Point[] = [
 		{
@@ -306,7 +308,7 @@ function records(): Records {
 			unit: 'R',
 			ref: 'radius-to-f',
 			source: 'measured',
-			measure: () => surfaceDistance(headField, CENTRE, FACE_POINT)
+			measure: () => surfaceDistance(fieldOf('ball'), CENTRE, FACE_POINT)
 		}
 	];
 	return { lines, points, families, numbers };

@@ -130,7 +130,7 @@ describe('learnerView', () => {
 		const family = { id: 'x', label: '', why: '', reference: 'jaw' };
 		const boxed = {
 			...records,
-			lines: [...records.lines, straight('edge', { box: true })],
+			lines: [...records.lines, straight('edge', { box: 'ball' }), straight('other', { box: 'sliced' })],
 			families: [family]
 		};
 		const early = view({ brow: 'normal' }, 'ball', boxed);
@@ -144,6 +144,11 @@ describe('learnerView', () => {
 		expect(
 			learnerView(late, boxed, { layers: { jaw: false }, chords: 'wrap', box: true }).show
 		).toEqual({ edge: 'normal' });
+		const sliced = view({ jaw: 'normal' }, 'sliced', boxed);
+		expect(learnerView(sliced, boxed, { layers: {}, chords: 'wrap', box: true }).show).toEqual({
+			jaw: 'normal',
+			other: 'normal'
+		});
 	});
 
 	it('never changes the Step itself', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { headField } from '#lib/guides/head/field.ts';
+import { fieldOf } from '#lib/guides/head/field.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { boxReady, drawnPoints, type Line, type Vec3 } from '#lib/guides/lesson.ts';
@@ -174,10 +174,11 @@ describe('head model', () => {
 
 describe('box', () => {
 	const edges = lesson.lines.filter((l) => l.box);
+	const edgesOf = (form: string) => edges.filter((l) => l.box === form);
 
-	it('fits the meshed form on every side', () => {
-		const { positions } = mesh(headField, 0.05, [-2, -2, -2], [2, 2, 2]);
-		const corners = edges.flatMap((edge) => edge.points!);
+	it.each(['ball', 'sliced'])('fits the meshed %s on every side', (form) => {
+		const { positions } = mesh(fieldOf(form), 0.05, [-2, -2, -2], [2, 2, 2]);
+		const corners = edgesOf(form).flatMap((edge) => edge.points!);
 		for (const axis of [0, 1, 2] as const) {
 			const onForm = [...positions].filter((_, i) => i % 3 === axis);
 			const onBox = corners.map((corner) => corner[axis]);
@@ -188,12 +189,13 @@ describe('box', () => {
 		}
 	});
 
-	it('has four different edges in each Parallel family', () => {
+	it.each(['ball', 'sliced'])('has four different edges of the %s in each family', (form) => {
+		const own = edgesOf(form);
 		for (const family of lesson.families)
-			expect(edges.filter((edge) => edge.family === family.id)).toHaveLength(4);
-		const places = edges.map((edge) => JSON.stringify([...edge.points!].sort()));
+			expect(own.filter((edge) => edge.family === family.id)).toHaveLength(4);
+		const places = own.map((edge) => JSON.stringify([...edge.points!].sort()));
 		expect(new Set(places).size).toBe(12);
-		expect(new Set(edges.map((edge) => edge.label)).size).toBe(12);
+		expect(new Set(own.map((edge) => edge.label)).size).toBe(12);
 	});
 
 	it('names an edge by the ear point on its side', () => {
@@ -201,7 +203,7 @@ describe('box', () => {
 			['by E', 'ear-point'],
 			['by E′', 'far-ear-point']
 		] as const) {
-			const named = edges.filter((edge) => edge.label.endsWith(name));
+			const named = edgesOf('sliced').filter((edge) => edge.label.endsWith(name));
 			expect(named).toHaveLength(4);
 			for (const edge of named)
 				for (const [x] of edge.points!) expect(Math.sign(x)).toBe(Math.sign(point(id)[0]));

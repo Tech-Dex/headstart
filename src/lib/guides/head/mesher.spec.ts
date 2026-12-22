@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { headField, normal } from './field.ts';
+import { fieldOf, normal } from './field.ts';
 import { mesh } from './mesher.ts';
 
 describe('mesh', () => {
 	const h = 0.05;
-	const ball = mesh(headField, h, [-1.2, -1.2, -1.2], [1.2, 1.2, 1.2]);
+	const ball = mesh(fieldOf('ball'), h, [-1.2, -1.2, -1.2], [1.2, 1.2, 1.2]);
 
 	it('puts every vertex of the bare ball within one grid step of its surface', () => {
 		expect(ball.positions.length).toBeGreaterThan(0);
@@ -29,9 +29,32 @@ describe('mesh', () => {
 	});
 });
 
+describe('sliced form', () => {
+	const { positions } = mesh(fieldOf('sliced'), 0.05, [-1.2, -1.2, -1.2], [1.2, 1.2, 1.2]);
+	const onSide = Array.from({ length: positions.length / 3 }, (_, i) => [
+		...positions.slice(3 * i, 3 * i + 3)
+	]).filter(([x]) => Math.abs(x!) > 0.749);
+
+	it('loses both sides of the ball at three quarters of the radius', () => {
+		for (let n = 0; n < positions.length; n += 3)
+			expect(Math.abs(positions[n]!)).toBeLessThanOrEqual(0.75 + 1e-6);
+		expect(onSide.some(([x]) => x! > 0)).toBe(true);
+		expect(onSide.some(([x]) => x! < 0)).toBe(true);
+	});
+
+	it('has a flat side about two thirds of R from its middle to its edge', () => {
+		const reach = Math.max(...onSide.map(([, y, z]) => Math.hypot(y!, z!)));
+		expect(Math.abs(reach - 0.66)).toBeLessThan(0.05);
+	});
+});
+
+it('refuses a form it does not know', () => {
+	expect(() => fieldOf('cube')).toThrow('no form "cube"');
+});
+
 describe('normal', () => {
 	it('points straight out of the ball', () => {
-		const [x, y, z] = normal(headField, [0.6, 0, 0.8]);
+		const [x, y, z] = normal(fieldOf('ball'), [0.6, 0, 0.8]);
 		expect(x).toBeCloseTo(0.6, 4);
 		expect(y).toBeCloseTo(0, 4);
 		expect(z).toBeCloseTo(0.8, 4);

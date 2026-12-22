@@ -30,7 +30,7 @@ describe('highlight of a line', () => {
 			chords: 'wrap',
 			box: true
 		});
-		const edge = highlightOf(seen, 'box-front-top')!;
+		const edge = highlightOf(seen, 'ball-box-front-top')!;
 		expect(edge).toMatchObject({
 			kind: 'straight',
 			family: { id: 'left-right' },
@@ -43,7 +43,7 @@ describe('highlight of a line', () => {
 			reference: { label: 'Ear-to-ear axis', itself: false }
 		});
 		expect(edge.reference!.angle).toBeCloseTo(0, 6);
-		expect(highlightOf(seen, 'ear-to-ear-axis')!.lit).toContain('box-front-top');
+		expect(highlightOf(seen, 'ear-to-ear-axis')!.lit).toContain('ball-box-front-top');
 	});
 
 	it('has nothing parallel when no other line of the family is drawn', () => {

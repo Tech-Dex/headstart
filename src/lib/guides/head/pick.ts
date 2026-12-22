@@ -1,4 +1,4 @@
-import { headField } from '#lib/guides/head/field.ts';
+import { fieldOf } from '#lib/guides/head/field.ts';
 import {
 	ELLIPSE_AXES,
 	ellipseAxes,
@@ -33,10 +33,11 @@ function nearest([x, y]: ScreenPoint, a: ScreenPoint, b: ScreenPoint) {
 
 function tierOf(point: Vec3, [pose, camera, size]: Seen, form: string) {
 	if (form === 'none') return TIER.visible;
-	if (headField(point) < -SKIN) return TIER.inside;
+	const field = fieldOf(form);
+	if (field(point) < -SKIN) return TIER.inside;
 	const eye = towardEye(point, pose, camera, size);
 	for (let t = SIGHT.step; t < SIGHT.far; t += SIGHT.step)
-		if (headField([point[0] + t * eye[0], point[1] + t * eye[1], point[2] + t * eye[2]]) < -SKIN)
+		if (field([point[0] + t * eye[0], point[1] + t * eye[1], point[2] + t * eye[2]]) < -SKIN)
 			return TIER.behind;
 	return TIER.visible;
 }

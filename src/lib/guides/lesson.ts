@@ -16,8 +16,8 @@ interface LineBase {
 	facing?: true;
 	// the Stage marks it and the Reference line of its family as parallel
 	markParallel?: true;
-	// an edge of the box, which the learner switches on as a whole
-	box?: true;
+	// an edge of the box round this form; the learner switches the box on as a whole
+	box?: string;
 }
 
 type SpaceLine = LineBase & { points: readonly Vec3[] };
@@ -172,9 +172,9 @@ export function learnerView(
 ): View {
 	const show: Record<string, Show> = { ...base.show };
 	const withBox = box && boxReady(base, records);
-	for (const { id, box: isBoxEdge } of records.lines) {
-		if (isBoxEdge) {
-			if (withBox) show[id] = 'normal';
+	for (const { id, box: boxedForm } of records.lines) {
+		if (boxedForm) {
+			if (withBox && boxedForm === base.form) show[id] = 'normal';
 		} else if (layers[id] === false) delete show[id];
 		else if (layers[id]) show[id] ??= 'normal';
 	}
