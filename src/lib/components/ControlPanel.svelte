@@ -68,7 +68,7 @@
 
 <aside class="rail" aria-label="Controls">
 	<div class="top">{@render top()}</div>
-	<div class={['hover', { off: !settings.hover }]}>
+	<div class="hover">
 		<Field
 			label="Hover"
 			role="group"
@@ -253,11 +253,6 @@
 
 	.hover {
 		padding: var(--space-1) var(--space-4) var(--space-2);
-	}
-
-	.hover.off {
-		--ink-muted: var(--ink);
-		background: var(--tint-colour);
 	}
 
 	.tabs {
