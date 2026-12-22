@@ -156,7 +156,7 @@ const eyesField: Field = ([side, y, z]) => {
 // how high the upper lid and how low the lower lid is open, and how much bigger than the eyeball the lids are
 export const LID = { up: -EYE_LEVEL / 2, down: -EYE_LEVEL / 4, thick: -EYE_LEVEL / 4 };
 // at least the slope of the lid edges, so that the opening stays a distance
-const LID_SLOPE = 1.5;
+const LID_SLOPE = 2;
 
 // the field of the eyes form with lids: a bigger ball round each eyeball, cut open from its middle outwards between the lid edges
 const lidsField: Field = (p) => {
@@ -263,6 +263,7 @@ const shapeSide = cross(
 );
 const shapeSideLength = size(...shapeSide);
 const SHAPE_MIDDLE: Vec3 = [0, (EYE_LEVEL + LEVELS.nose) / 2, 1.03 * BALL_RADIUS];
+// shortcut: hand-kept, 0.1 R more than the furthest ball needs; work it out from NOSE_BALLS when a setting can change the nose
 const SHAPE_REACH = 0.42;
 export const NOSTRIL = {
 	back: [0.1, LEVELS.nose, wingZ + 0.09],

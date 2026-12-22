@@ -79,7 +79,7 @@ const PAPER_TICK = 0.08;
 const DRAW_MS = 400;
 // a carried length is shown on its source, then travels, then is laid down
 const CARRY = { slots: 4, leave: 0.3, land: 0.7, cap: 5, arrow: 8, tag: 20 };
-const BAND = { opacity: 0.55, offset: -8 };
+const BAND = { opacity: 0.55, offset: -3 };
 const TAGGED_BARS: Record<string, number> = { 'carry-h': 4, 'carry-ball': 1 };
 const FADE_MS = 800;
 

@@ -603,7 +603,8 @@ describe('eye hollows', () => {
 		expect(order.filter((id) => halving.includes(id))).toEqual(halving);
 		expect(halving.slice(1).map((id) => line(id).parts)).toEqual([2, 4, 8]);
 		for (const id of halving) {
-			expect(line(id).family).toBe('up-down');
+			// one line with more marks, so only the first is listed as a parallel
+			expect(line(id).family).toBe(id === 'eye-heights' ? 'up-down' : undefined);
 			expect(line(id).points).toEqual(line('eye-heights').points);
 		}
 		expect(top![1]).toBe(0);
@@ -702,6 +703,10 @@ describe('eyelids', () => {
 
 	it('marks the thickness on the corner line, as long as one part of the eye heights line', () => {
 		const [top, bottom] = line('eye-heights').points!;
+		const [from, to] = line('lid-part').points!;
+		expect(from).toEqual(point('pupil'));
+		expect(from![1] - to![1]).toBeCloseTo((top![1] - bottom![1]) / 8, 6);
+		expect(step('lid-thickness').drawIn[0]).toBe('lid-part');
 		for (const name of ['inner', 'outer']) {
 			const thick = line(`lid-thick-${name}`);
 			const [from, to] = thick.points!;
@@ -844,6 +849,11 @@ describe('nose shape', () => {
 		expect(centre[2] - radius).toBeCloseTo(point('nose-base')[2], 6);
 		expect(centre[2] + radius).toBeCloseTo(point('nose-tip')[2], 6);
 		expect(centre[1] - radius).toBeCloseTo(point('nose-tip')[1], 6);
+	});
+
+	it('shows the marks that the balls are fitted to', () => {
+		for (const id of ['nose-base', 'nose-tip', 'wing', 'far-wing'])
+			expect(shape.show[id]).toBe('normal');
 	});
 
 	it('gives each wing a ball half as big that reaches out to the wing mark', () => {
