@@ -157,6 +157,10 @@ const jawShapeField: Field = (p) => {
 	return block + t * t * (3 - 2 * t) * (round - block);
 };
 
+// the head that every feature is built on and every line of the face is laid on
+export const FACE_FORM = 'jaw-shape';
+const faceField = jawShapeField;
+
 // four marks on the edge of the hollow, seen straight from the front, and how far back it is cut
 export const HOLLOW = {
 	inner: INNER_X / 2,
@@ -180,13 +184,13 @@ export const hollowEdge = (turn: number) =>
 // shortcut: rounds the rim of the hollow, but the mesher still leaves it a little rough close up; use a finer grid round the eyes when the budget has room.
 const RIM = 0.05;
 
-// the field of the jaw shape form with an eyeball in a hollow on each side
+// the field of the face form with an eyeball in a hollow on each side
 const eyesField: Field = ([side, y, z]) => {
 	const x = Math.abs(side);
 	const oval = size((x - EYE.centre[0]) / HOLLOW_WIDE, (y - HOLLOW_MIDDLE) / HOLLOW_TALL, 0) - 1;
 	const hollow = Math.max(oval * HOLLOW_TALL, HOLLOW.back - z);
 	const ball = size(x - EYE.centre[0], y - EYE.centre[1], z - EYE.centre[2]) - EYE.radius;
-	const head = jawShapeField([x, y, z]);
+	const head = faceField([x, y, z]);
 	const round = Math.max(0, RIM - Math.abs(head + hollow)) ** 2 / (4 * RIM);
 	return Math.min(Math.max(head, -hollow) + round, ball);
 };
@@ -217,7 +221,7 @@ const ridge = Array.from({ length: BROW_PIECES + 1 }, (_, i) => {
 	const t = i / BROW_PIECES;
 	const x = BROW.start[0] + t * (BROW.tail[0] - BROW.start[0]);
 	const y = browHeight(x);
-	const at: Vec3 = [x, y, surfaceDistance(jawShapeField, [x, y, 0], [0, 0, 1])];
+	const at: Vec3 = [x, y, surfaceDistance(faceField, [x, y, 0], [0, 0, 1])];
 	return { at, thick: BROW_THICK.start + t * (BROW_THICK.tail - BROW_THICK.start) };
 });
 const ridgeMiddle = ridge[BROW_PIECES / 2]!.at;
@@ -242,7 +246,7 @@ const browsField: Field = (p) => {
 	return least;
 };
 
-const wingZ = surfaceDistance(jawShapeField, [INNER_X, LEVELS.nose, 0], [0, 0, 1]);
+const wingZ = surfaceDistance(faceField, [INNER_X, LEVELS.nose, 0], [0, 0, 1]);
 export const NOSE = {
 	root: [0, EYE_LEVEL, BALL_RADIUS],
 	base: [0, LEVELS.nose, BALL_RADIUS],
@@ -340,14 +344,14 @@ const noseShapeField: Field = (p) => {
 const LIP = (LEVELS.nose - LEVELS.chin) / 6;
 const MOUTH_SHARE = 0.45;
 const MOUTH_HALF =
-	MOUTH_SHARE * surfaceDistance(jawShapeField, [0, MOUTH_LEVEL, 0], [BALL_RADIUS, 0, 0]);
+	MOUTH_SHARE * surfaceDistance(faceField, [0, MOUTH_LEVEL, 0], [BALL_RADIUS, 0, 0]);
 export const MOUTH = {
 	percent: 100 * MOUTH_SHARE,
 	half: MOUTH_HALF,
 	corner: [
 		MOUTH_HALF,
 		MOUTH_LEVEL,
-		surfaceDistance(jawShapeField, [MOUTH_HALF, MOUTH_LEVEL, 0], [0, 0, 1])
+		surfaceDistance(faceField, [MOUTH_HALF, MOUTH_LEVEL, 0], [0, 0, 1])
 	],
 	// half as far forward as the nose
 	front: [0, MOUTH_LEVEL, (NOSE.base[2] + NOSE.tip[2]) / 2],

@@ -27,6 +27,7 @@ import {
 	LID,
 	hollowEdge,
 	EYE_LEVEL,
+	FACE_FORM,
 	fieldOf,
 	JAW,
 	JAW_ROUND,
@@ -547,7 +548,7 @@ function faceRule(
 	id: string,
 	{ y, colour, label }: Pick<Line, 'colour' | 'label'> & { y: number },
 	why: string,
-	form = 'jaw'
+	form = FACE_FORM
 ): Line {
 	const half = halfWidth(y);
 	return {
@@ -660,7 +661,7 @@ function hollowLines(): Line[] {
 			family: 'front-back',
 			facing: true,
 			helper: true,
-			points: [[at, y, 0], ahead('jaw', [at, y, 0])],
+			points: [[at, y, 0], ahead(FACE_FORM, [at, y, 0])],
 			why: 'From the middle mark straight forward to the front of the face, where the edge of the hollow is.'
 		}
 	]);
@@ -753,7 +754,7 @@ function hollowLines(): Line[] {
 			colour: '--line-eyes',
 			kind: 'curve',
 			points: Array.from({ length: RIM_PIECES + 1 }, (_, i) =>
-				ahead('jaw', [...hollowEdge((i / RIM_PIECES) * 2 * Math.PI), 0])
+				ahead(FACE_FORM, [...hollowEdge((i / RIM_PIECES) * 2 * Math.PI), 0])
 			),
 			why: 'An oval on the front of the face through the four marks. The hollow is cut straight back from it.'
 		}),
@@ -764,7 +765,7 @@ function hollowLines(): Line[] {
 			kind: 'straight',
 			family: 'front-back',
 			facing: true,
-			points: [ahead('jaw', [HOLLOW.inner, y, 0]), [HOLLOW.inner, y, HOLLOW.back]],
+			points: [ahead(FACE_FORM, [HOLLOW.inner, y, 0]), [HOLLOW.inner, y, HOLLOW.back]],
 			why: 'From the edge of the hollow straight back to the corner line: the hollow is cut as deep as this.'
 		}
 	];
@@ -985,7 +986,7 @@ const EYE_POINTS: readonly FeaturePoint[] = [
 		lines: ['eye-heights']
 	}
 ];
-const OUTER_MARK = ahead('jaw', [OUTER_CORNER[0], OUTER_CORNER[1], 0]);
+const OUTER_MARK = ahead(FACE_FORM, [OUTER_CORNER[0], OUTER_CORNER[1], 0]);
 const BROW_POINTS: readonly FeaturePoint[] = [
 	{
 		id: 'brow-start',
@@ -1625,7 +1626,7 @@ const dotPlace = ({ rule, percent }: (typeof DOTS)[number], side: Sign) => {
 	const x = (side * percent * halfWidth(y)) / 100;
 	return {
 		at: [x, y, 0] as Vec3,
-		wrap: [x, y, surfaceDistance(jawField, [x, y, 0], [0, 0, 1])] as Vec3
+		wrap: [x, y, surfaceDistance(fieldOf(FACE_FORM), [x, y, 0], [0, 0, 1])] as Vec3
 	};
 };
 
