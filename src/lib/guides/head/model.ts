@@ -2354,6 +2354,24 @@ function records(): Records {
 		...gapLines(),
 		...jawLines(),
 		...jawShapeLines(),
+		...(
+			[
+				['a', 0],
+				['b', 45],
+				['c', 70]
+			] as const
+		).flatMap(([name, down]) => {
+			const turn = (down * Math.PI) / 180;
+			const mark: Vec3 = [SLICE_OUT, -SLICE_RADIUS * Math.sin(turn), SLICE_RADIUS * Math.cos(turn)];
+			return onBothSides({
+				id: `proto-${name}`,
+				label: name,
+				colour: '--line-nose',
+				kind: 'curve',
+				points: sweep(0, 1, 40, (t) => onForm('jaw', CENTRE, between(JAW.chinEnd, mark, t))),
+				why: 'prototype'
+			});
+		}),
 		...softSideLines(),
 		...cheekLines(),
 		...ruleLines(),
@@ -3051,11 +3069,10 @@ const CONSTRUCTION: LessonData = {
 				'In the flat view, find C. From the nearer slice centre drop a line one and a half times as long as the way to the bottom of the slice. From its end rule a line to the up-down axis, split it into four and mark the jaw corner one part in. Copy a quarter of the way from the middle to the ear point beside C, then join the bottom of the slice, the jaw corner and the end of the chin.',
 			show: {
 				...jawShown,
-				'ear-quarters': 'normal',
-				...shownAs('bold', NEAR_JAW_STEPS.flat())
+				...shownAs('normal', JAW_SIDES.flat()),
+				...shownAs('bold', bothSides('proto-a'))
 			},
-			drawIn: NEAR_JAW_STEPS,
-			nearOnly: JAW_SIDES.flat(),
+			drawIn: ['proto-a'],
 			proportionNote: true,
 			form: 'jaw'
 		},
@@ -3068,10 +3085,10 @@ const CONSTRUCTION: LessonData = {
 				'Rule a line from the jaw corner across the up-down axis, parallel to the ear-to-ear axis, and mark the same length on the other side. Rule the same kind of line from the end of the chin through C, and as far again. Then draw the far jaw line lightly.',
 			show: {
 				...jawShown,
-				...shownAs('normal', ['face-drop', 'chin-point']),
-				...shownAs('bold', FAR_JAW_STEPS.flat())
+				...shownAs('normal', JAW_SIDES.flat()),
+				...shownAs('bold', bothSides('proto-b'))
 			},
-			drawIn: FAR_JAW_STEPS,
+			drawIn: ['proto-b'],
 			proportionNote: true,
 			form: 'jaw'
 		},
@@ -3084,14 +3101,12 @@ const CONSTRUCTION: LessonData = {
 				'In the flat view, at each end of the chin mark halfway to C and a quarter of the way to the jaw corner. Join them. Draw a smooth curve just inside. Rub out corners.',
 			show: {
 				...jawShown,
-				...shownAs('normal', ['face-drop', 'chin-point', ...JAW_SIDES[0]!]),
-				...shownAs('faint', JAW_BLOCK),
-				...shownAs('bold', JAW_SHAPE_STEPS.flat())
+				...shownAs('normal', JAW_SIDES.flat()),
+				...shownAs('bold', bothSides('proto-c'))
 			},
-			drawIn: JAW_SHAPE_STEPS,
-			nearOnly: bothSides('chin-side-parts'),
+			drawIn: ['proto-c'],
 			proportionNote: true,
-			form: 'jaw-shape'
+			form: 'jaw'
 		},
 		{
 			slug: 'chin-under',
