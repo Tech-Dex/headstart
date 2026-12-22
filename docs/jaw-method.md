@@ -23,14 +23,17 @@ A quarter of R each side of C: the first of the four parts of the ear-to-ear axi
 ## Side of the jaw
 
 1. Rule a line from the front end of the front-back line through S to the end of the chin. Shade everything between it and the jaw line with one light tone.
-2. Halve the lower front quarter of the slice edge: rule a straight line from that front end to the bottom of the slice, mark its middle, and go from S through the middle out to the edge. Rule a second line from there to the end of the chin.
-3. Shade below the second line once more, then blend the tones.
+2. Halve the lower front quarter of the slice edge: rule a straight line from that front end to the bottom of the slice, mark its middle, and go from S through the middle, just past the edge. Rule a second line from there to the end of the chin.
+3. On this head the darkest part starts lower. Halve the rest of the edge by eye, so that a quarter of it is left below, and move the second line down to there. The Stage slides it down with the darker tone.
+4. Shade below the moved line once more, then blend the tones.
 
-The skin turns slowly here, so neither line is an edge. On `jawField` it has turned 46° from straight ahead along the first line, 68° along the second, and 85° on the flat part above the jaw line. So the first line is about halfway to the side, and the second about halfway again. `model.spec.ts` checks these numbers.
+Where the dark part starts differs a lot from face to face; the caption says that this is one example.
 
-The first line lies on the form. The second crosses the last bit of the flat side first (it runs up to 0.057 R past the edge of the slice there), so its drawn line has a slight bend, less than 0.025 R away from a ruled one.
+The skin turns slowly here, so none of the lines is an edge. On `jawField` it has turned 46° from straight ahead along the first line, 68° along the second, 84° along the moved one, and 85° on the flat part above the jaw line. `model.spec.ts` checks these numbers.
 
-The first line is from Loomis: Plate 9, basic planes, one straight line from the side of the head to the end of the chin, and Plate 1, bottom row; both are read from the drawings, his text gives no rule. Fine Art Tutorials, [Loomis method](https://finearttutorials.com/guide/loomis-method/), drops a line "from the corner of the near side brow down to the near side corner of the chin to represent the plane change". The second line and the two tones are this Guide's choice; no source was found for them. The [cheek line](soft-side-method.md) later refines the first line: it bends through K.
+All lines lie on the form. The flat side runs up to 0.064 R past the edge of the slice there, so the second line and the moved one start just past the edge; from the edge itself a straight line would sink into the form.
+
+The first line is from Loomis: Plate 9, basic planes, one straight line from the side of the head to the end of the chin, and Plate 1, bottom row; both are read from the drawings, his text gives no rule. Fine Art Tutorials, [Loomis method](https://finearttutorials.com/guide/loomis-method/), drops a line "from the corner of the near side brow down to the near side corner of the chin to represent the plane change". The second line, its move and the two tones are this Guide's choice; no source was found for them. The [cheek line](soft-side-method.md) later refines the first line: it bends through K.
 
 ## Round chin
 

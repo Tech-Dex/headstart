@@ -33,7 +33,7 @@ import {
 	type View
 } from '#lib/guides/lesson.ts';
 import { fieldOf, normal, SLICE_OUT } from './field.ts';
-import { grow } from './grow.ts';
+import { grow, slid } from './grow.ts';
 import type { Mesh as Built } from './mesher.ts';
 import {
 	carryBars,
@@ -80,8 +80,9 @@ const PAPER_TICK = 0.08;
 const DRAW_MS = 400;
 // a carried length is shown on its source, then travels, then is laid down
 const CARRY = { slots: 4, leave: 0.3, land: 0.7, cap: 5, arrow: 8, tag: 20 };
-const BAND = { opacity: 0.55, offset: -3 };
+const BAND = { opacity: 0.55, tone: 0.35, offset: -3 };
 const TAGGED_BARS: Record<string, number> = { 'carry-h': 4, 'carry-ball': 1 };
+const SLIDE_SLOTS = 4;
 const FADE_MS = 800;
 
 const TAG_AT: Readonly<Record<string, number | 'top'>> = {
@@ -305,13 +306,15 @@ export function createStage(
 		onDrawing(false);
 	}
 
+	const slides = (id: string) => !!drawn?.lines.find((line) => line.id === id)?.slide;
+
 	function play() {
 		stop();
 		if (!drawn) return;
 		let total = 0;
 		const items = drawn.drawIn.map((item) => {
 			const ids = [item].flat();
-			const slots = ids.some(isCarry) ? CARRY.slots : 1;
+			const slots = ids.some(isCarry) ? CARRY.slots : ids.some(slides) ? SLIDE_SLOTS : 1;
 			total += slots;
 			return { reveals: ids.flatMap((id) => reveals.get(id) ?? []), from: total - slots, slots };
 		});
@@ -398,7 +401,8 @@ export function createStage(
 		positions: number[],
 		color: string,
 		show: Show,
-		pass: Pass = 'top'
+		pass: Pass = 'top',
+		places?: readonly number[][]
 	) => {
 		const hidden = pass === 'hidden';
 		const material = new LineMaterial({
@@ -419,7 +423,10 @@ export function createStage(
 		});
 		addReveal(id, (t) => {
 			made.visible = t > 0;
-			if (t > 0) made.geometry.setPositions(t < 1 ? grow(positions, t) : positions);
+			if (t > 0) {
+				const partly = places ? slid(places, t) : grow(positions, t);
+				made.geometry.setPositions(t < 1 ? partly : positions);
+			}
 		});
 		return made;
 	};
@@ -767,12 +774,16 @@ export function createStage(
 	function addBand(line: Line, home: Object3D) {
 		const { points, band } = line;
 		if (!points || !band) return;
-		const quads = points.slice(1).flatMap((b, i) => {
-			const [a, c, d] = [points[i]!, band[i]!, band[i + 1]!];
-			return [...a, ...b, ...d, ...a, ...d, ...c];
-		});
+		const quadsOf = (points: readonly Vec3[], band: readonly Vec3[]) =>
+			points.slice(1).flatMap((b, i) => {
+				const [a, c, d] = [points[i]!, band[i]!, band[i + 1]!];
+				return [...a, ...b, ...d, ...a, ...d, ...c];
+			});
+		const quads = quadsOf(points, band);
+		const places = line.slide?.map((place) => quadsOf(place.points, place.band!));
 		const geometry = new BufferGeometry();
-		geometry.setAttribute('position', new BufferAttribute(new Float32Array(quads), 3));
+		const corners = new BufferAttribute(new Float32Array(quads), 3);
+		geometry.setAttribute('position', corners);
 		const strip = new Mesh(
 			geometry,
 			new MeshBasicMaterial({
@@ -790,9 +801,14 @@ export function createStage(
 		home.add(strip);
 		let drawnPart = 1;
 		let strength = 1;
-		const paint = () => (strip.material.opacity = BAND.opacity * drawnPart * strength);
+		const paint = () =>
+			(strip.material.opacity = (line.tone ? BAND.tone : BAND.opacity) * drawnPart * strength);
 		addReveal(line.id, (t) => {
-			drawnPart = t;
+			drawnPart = places && t > 0 ? 1 : t;
+			if (places) {
+				corners.copyArray(t < 1 ? slid(places, t) : quads);
+				corners.needsUpdate = true;
+			}
 			paint();
 		});
 		addWeigh(line.id, (weight) => {
@@ -804,9 +820,10 @@ export function createStage(
 
 	function addSpaceLine(points: readonly Vec3[], line: Line, show: Show) {
 		const { id, colour } = line;
+		const places = line.slide?.map((place) => pairsOf(place.points));
 		const holder = new Group();
 		for (const pass of ['hidden', 'visible'] as const)
-			holder.add(segments(id, pairsOf(points), token(colour), show, pass));
+			holder.add(segments(id, pairsOf(points), token(colour), show, pass, places));
 		homeOf(line).add(holder);
 		return holder;
 	}

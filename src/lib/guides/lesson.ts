@@ -14,6 +14,10 @@ export interface LineBase {
 	wrap?: readonly Vec3[];
 	// the Stage shades the strip from this curve to these points, one for each of its own
 	band?: readonly Vec3[];
+	// that strip is a light pencil tone, so the form shows through
+	tone?: true;
+	// drawn in, it slides through these places to its own instead of growing from one end
+	slide?: readonly { points: readonly Vec3[]; band?: readonly Vec3[] }[];
 	// the Stage mirrors it to the side of the ball facing the learner
 	facing?: true;
 	// the Stage keeps it beside the head: it turns with every tilt but not with the yaw

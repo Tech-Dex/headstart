@@ -497,12 +497,19 @@ const onSliceEdge = (turn: number): Vec3 => [
 function jawSideLines(): Line[] {
 	const onBlock = (p: Vec3) => onForm('jaw', CENTRE, p);
 	const chinEnd = onBlock(JAW.chinEnd);
+	const frontEnd: Vec3 = [SLICE_OUT, 0, SLICE_RADIUS];
 	const middle = Math.PI / 4;
 	const bottom: Vec3 = [SLICE_OUT, -SLICE_RADIUS, 0];
 	// the flat side of the block runs a little past the edge of the slice; the turning skin starts where it ends
 	const flatEdge = (turn: number) =>
 		onForm('jaw', [SLICE_OUT - LIFT, 0, 0], [0, -Math.sin(turn), Math.cos(turn)]);
-	// two strips in one: the last bit of the flat side, then from there to the end of the chin
+	const low = (3 * Math.PI) / 8;
+	const turns = Array.from({ length: 5 }, (_, i) => middle + (i / 4) * (low - middle));
+	const outTo = (turn: number): Vec3 => {
+		const [, y, z] = flatEdge(turn);
+		return [SLICE_OUT, y, z];
+	};
+	// a strip of the flat side, then a strip from there to the end of the chin; the shared pair joins them without a gap
 	const tone = (from: number) => {
 		const flat = sweep(from, Math.PI / 2, 24, flatEdge);
 		const down = sweep(0, 1, 12, (t) => onBlock(between(bottom, JAW.corner, t))).slice(1);
@@ -512,7 +519,7 @@ function jawSideLines(): Line[] {
 			band: [...flat.toReversed(), flat[0]!, ...flat, ...down]
 		};
 	};
-	const shade = { colour: '--line-skull', kind: 'curve', helper: true } as const;
+	const shade = { colour: '--line-shade', kind: 'curve', helper: true, tone: true } as const;
 	const ruled = { colour: '--line-planes' } as const;
 	const measure = { colour: '--line-ink', kind: 'straight', facing: true, helper: true } as const;
 	return [
@@ -521,7 +528,7 @@ function jawSideLines(): Line[] {
 			id: 'jaw-side-line',
 			kind: 'straight',
 			label: 'Front of the face to side of the jaw',
-			points: [onBlock(onSliceEdge(0)), chinEnd],
+			points: [onBlock(frontEnd), chinEnd],
 			why: 'From the front end of the front-back line through S to the end of the chin. Here the face has turned about halfway from the front to the side.'
 		}),
 		...onBothSides({
@@ -536,31 +543,48 @@ function jawSideLines(): Line[] {
 			id: 'jaw-turn-chord',
 			label: 'Front end to bottom of the slice, in two',
 			halves: true,
-			points: [[SLICE_OUT, 0, SLICE_RADIUS], bottom],
+			points: [frontEnd, bottom],
 			why: 'A straight line across the lower front quarter of the slice. Its middle shows the way to the middle of the edge.'
 		},
 		{
 			...measure,
 			id: 'jaw-turn-out',
-			label: 'S to the middle of the edge',
-			points: [SLICE_CENTRE, onSliceEdge(middle)],
-			why: 'From S through the middle of the straight line, out to the edge of the slice. It halves that quarter of the edge.'
+			label: 'S through the middle, just past the edge',
+			points: [SLICE_CENTRE, outTo(middle)],
+			why: 'From S through the middle of the straight line, so it halves that quarter of the edge. It goes on to where the flat side ends, just past the edge of the slice.'
 		},
 		...onBothSides({
 			...ruled,
 			id: 'jaw-turn-line',
-			// it crosses the last bit of the flat side first, so one straight line would sink into the form
-			kind: 'curve',
-			label: 'Where the darker part starts',
-			points: [onBlock(onSliceEdge(middle)), flatEdge(middle), chinEnd],
-			why: 'From the middle of the slice edge to the end of the chin. Here the face has turned about halfway again, from the first line to the jaw line.'
+			kind: 'straight',
+			label: 'Second line, from halfway down the edge',
+			helper: true,
+			points: [flatEdge(middle), chinEnd],
+			why: 'From just past the middle of the slice edge, where the flat side ends, to the end of the chin. Here the face has turned about halfway again, from the first line to the jaw line.'
+		}),
+		{
+			...measure,
+			id: 'jaw-low-out',
+			label: 'S to halfway down the rest of the edge',
+			points: [SLICE_CENTRE, outTo(low)],
+			why: 'It halves the lower half of that quarter of the edge once more, so a quarter of it is left below.'
+		},
+		...onBothSides({
+			...ruled,
+			id: 'jaw-low-line',
+			kind: 'straight',
+			label: 'Second line, moved down',
+			points: [flatEdge(low), chinEnd],
+			slide: turns.map((turn) => ({ points: [flatEdge(turn), chinEnd] })),
+			why: 'The second line, moved down to where this head gets darkest. On a real face the place differs a lot.'
 		}),
 		...onBothSides({
 			...shade,
 			id: 'jaw-turn-tone',
 			label: 'Darker part of the side of the jaw',
-			...tone(middle),
-			why: 'Everything between the second line and the jaw line. It faces almost straight to the side.'
+			...tone(low),
+			slide: turns.map(tone),
+			why: 'Everything between the moved line and the jaw line. It faces almost straight to the side. On a real face its size differs a lot.'
 		})
 	];
 }
@@ -895,7 +919,13 @@ const onBothSides = (line: Line & { points: readonly Vec3[] }): Line[] => [
 		id: `far-${line.id}`,
 		label: `${line.label}, on the side of E′`,
 		points: line.points.map((p) => mirrored(p, -1)),
-		...(line.band && { band: line.band.map((p) => mirrored(p, -1)) })
+		...(line.band && { band: line.band.map((p) => mirrored(p, -1)) }),
+		...(line.slide && {
+			slide: line.slide.map(({ points, band }) => ({
+				points: points.map((p) => mirrored(p, -1)),
+				...(band && { band: band.map((p) => mirrored(p, -1)) })
+			}))
+		})
 	}
 ];
 
@@ -2855,7 +2885,9 @@ const JAW_SIDE_STEPS = ['jaw-side-line', 'jaw-side-tone'].map(bothSides);
 const JAW_TURN_STEPS = [
 	'jaw-turn-chord',
 	'jaw-turn-out',
-	...['jaw-turn-line', 'jaw-turn-tone'].map(bothSides)
+	bothSides('jaw-turn-line'),
+	'jaw-low-out',
+	['jaw-low-line', 'jaw-turn-tone'].flatMap(bothSides)
 ];
 const JAW_SHAPE_STEPS = ['chin-half-parts', 'chin-side-parts', 'chin-cut', 'jaw-curve'].map(
 	bothSides
@@ -3167,7 +3199,8 @@ const CONSTRUCTION: LessonData = {
 				'Rule a light line from the front end of the front-back line through S, or S′, to the end of the chin. Shade everything between it and the jaw line with one light tone.',
 			show: {
 				...jawShown,
-				...shownAs('normal', ['face-drop', 'chin-point', ...JAW_SIDES[0]!, ...JAW_BLOCK]),
+				...shownAs('normal', ['face-drop', ...JAW_BLOCK]),
+				...shownAs('faint', ['chin-point', ...JAW_SIDES[0]!]),
 				...shownAs('bold', JAW_SIDE_STEPS.flat())
 			},
 			drawIn: JAW_SIDE_STEPS,
@@ -3178,18 +3211,13 @@ const CONSTRUCTION: LessonData = {
 			slug: 'jaw-turn',
 			title: 'Where the face turns',
 			caption:
-				'The face turns slowly, so give its side a second, darker tone. First halve the lower front part of the slice edge. Rule a straight line from the front end of the front-back line to the bottom of the slice and mark its middle; the double marks show the equal halves. From S or S′ rule a line through that middle, out to the edge. From there rule a second line to the end of the chin. Between your two lines the face is still turning: keep the light tone. Below the second line it looks almost straight to the side: go over it once more. Now blend the tones into each other and into the front, so that no edge shows. That is the soft shadow on the form. On paper halve the line in the flat view: with a lens equal halves can look unequal.',
+				'The face turns slowly, so give its side a second, darker tone. If the head looks straight at you, turn it a little first. Rule a line from the front end of the front-back line to the bottom of the slice; the double marks show its equal halves. From S or S′ go through its middle, just past the edge, and rule a second line to the end of the chin. Here the face is still turning. On this head the darkest part starts lower: halve the rest of the edge by eye and move your second line down to there. Below it the jaw looks almost straight to the side, so shade it once more. Then blend the tones until no edge shows. This is only an example: that place differs a lot from face to face, so look at your model. Do the same on the other side.',
 			onPaper:
-				'Halve the lower front part of the slice edge. Rule a second light line from there to the end of the chin. Shade below it once more, then blend the tones until no edge shows.',
+				'In the flat view, rule the second line from halfway down the edge. Halve the rest and move the line down. Shade below it again and blend. Every face differs: look at your model.',
 			show: {
 				...jawShown,
-				...shownAs('normal', [
-					'face-drop',
-					'chin-point',
-					...JAW_SIDES[0]!,
-					...JAW_BLOCK,
-					...JAW_SIDE_STEPS.flat()
-				]),
+				...shownAs('normal', ['face-drop', ...JAW_BLOCK, ...JAW_SIDE_STEPS.flat()]),
+				...shownAs('faint', ['chin-point', ...JAW_SIDES[0]!]),
 				...shownAs('bold', JAW_TURN_STEPS.flat())
 			},
 			drawIn: JAW_TURN_STEPS,
@@ -3285,7 +3313,7 @@ const CONSTRUCTION: LessonData = {
 			slug: 'cheek-line',
 			title: 'Cheek line',
 			caption:
-				'The cheek line shows where the front of the face turns to the side. It is one curve through three marks. The first is on the brow line, where the outer line of the soft side crosses it. The second is K. The third is a mark you know from the chin: on the straight jaw line, a quarter of the way from the end of the chin to the jaw corner. The chin is round now, so go in from that mark to the round jaw line and end there. Draw from the brow line down to K, then let the curve swing in towards the chin. Draw it lightly: it is not a sharp edge, the face rolls over it. It helps you shade later: with the light in front, the front of the face is light and the side behind this line gets darker. Copy it across.',
+				'The cheek line refines the first line you ruled on the side of the jaw. It shows where the front of the face turns to the side. It is one curve through three marks. The first is on the brow line, where the outer line of the soft side crosses it. The second is K. The third is on the straight jaw line, a quarter of the way from the end of the chin to the jaw corner. The chin is round now, so go in from that mark to the round jaw line and end there. Draw from the brow line down to K, then let the curve swing in towards the chin. Draw it lightly: the face rolls over it. It helps you shade later: with the light in front, the front of the face is light and the side behind this line gets darker. Copy it across.',
 			onPaper:
 				'Mark where the soft edge crosses the brow line, K, and a quarter of the jaw line from the chin. Join the three with one light curve. End it on the round jaw line.',
 			show: {
