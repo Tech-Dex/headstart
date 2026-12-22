@@ -11,7 +11,7 @@ Work in the flat view, at the top of the side slice nearer to you. There the edg
 3. Join the marks with a straight line: the cut.
 4. Bend the cut out into a soft curve.
 5. Draw a full circle through the lower mark, round the slice centre. It is three quarters as big as the slice, so on paper it is the same oval, smaller.
-6. From the upper mark follow the old edge to the front and to the back. Below the brow line the soft edge gets narrower, and at the height of the nose base it is gone. Copy it across.
+6. From the upper mark follow the old edge to the front and to the back. Low down, a quarter of R above the nose base, the soft edge starts to get narrower, and at the height of the nose base it is gone. Copy it across.
 
 A first version put the marks at the front, on the brow line, and drew only the front of both curves. The user found it hard to read there, so the marks moved to the top and the inner circle is drawn in full.
 

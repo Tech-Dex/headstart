@@ -2878,9 +2878,9 @@ const CONSTRUCTION: LessonData = {
 			slug: 'soft-side',
 			title: 'Soften the sides',
 			caption:
-				'The side slice left a hard edge. Cut it off, then soften the cut. Work in the flat view, at the top of the nearer slice. Split the line from the slice centre up to the edge into four equal parts. The first part down from the edge gives a mark on the flat side. Swing the same length over the edge onto the ball, towards the top of the head: the second mark. The two lengths marked ¼ are equal on the head; on paper they can look different. Join the marks with a straight line: the cut. Bend it out into a soft curve. Draw a full circle through the lower mark, round the slice centre. From the upper mark follow the old edge to both sides. Between these lines the edge is soft. Below the brow line it gets narrower; at the nose base it is gone.',
+				'The side slice left a hard edge. Cut it off, then soften the cut. Work in the flat view, at the top of the nearer slice. Split the line from the slice centre up to the edge into four equal parts. The first part down from the edge gives a mark on the flat side. Swing the same length over the edge onto the ball, towards the top of the head: the second mark. The two lengths marked ¼ are equal on the head; on paper they can look different. Join the marks with a straight line: the cut. Bend it out into a soft curve. Draw a full circle through the lower mark, round the slice centre. From the upper mark follow the old edge to the front and back. Between these lines the edge is soft. Low down it gets narrower; at the nose base it is gone.',
 			onPaper:
-				'In the flat view, draw a second oval inside the slice, three quarters as big. Mark the same width outside the top edge by eye. Join the marks, bend the line outwards, follow the edge.',
+				'In the flat view, draw a second oval inside the slice, three quarters as big. Put a mark outside the top edge by eye. Join the marks, bend the line outwards, follow the edge.',
 			show: {
 				...jawShown,
 				...shownAs('normal', [
