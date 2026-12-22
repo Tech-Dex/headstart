@@ -4,7 +4,7 @@
 	import { Tabs } from 'bits-ui';
 	import { LENSES } from '#lib/guides/head/lens.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
-	import type { Records, View } from '#lib/guides/lesson.ts';
+	import { boxReady, type Records, type View } from '#lib/guides/lesson.ts';
 	import {
 		getHeadSettings,
 		VIEW_RANGES,
@@ -62,6 +62,8 @@
 			changed: settings.layersChanged || settings.chords !== 'wrap' || settings.box
 		}
 	]);
+	const canBox = $derived(boxReady(base, records));
+	const layerLines = $derived(records.lines.filter((line) => !line.box));
 	const hasFaceChords = $derived(view.lines.some((line) => line.wrap));
 </script>
 
@@ -132,7 +134,7 @@
 								onreset={() => settings.resetLayers()}
 							>
 								<LayerList
-									lines={records.lines}
+									lines={layerLines}
 									step={inLesson ? base.show : undefined}
 									show={view.show}
 									ontoggle={(id: string, shown: boolean) =>
@@ -144,15 +146,18 @@
 								role="group"
 								changed={settings.box}
 								onreset={() => (settings.box = false)}
-								hint="Not ready yet: the box around the head is still being built."
+								hint={canBox
+									? undefined
+									: 'The box needs all three head axes: front-back, ear-to-ear and up-down. This Step does not have them all yet.'}
 							>
 								{#snippet children({ describedby })}
 									<label class="check ui">
 										<input
 											type="checkbox"
-											disabled
+											disabled={!canBox}
 											checked={settings.box}
 											aria-describedby={describedby}
+											onchange={(event) => (settings.box = event.currentTarget.checked)}
 										/>
 										Show the box
 									</label>

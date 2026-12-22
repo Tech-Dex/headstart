@@ -37,6 +37,51 @@ const CHORD_MIDDLE: Vec3 = [
 const EAR_POINT: Vec3 = [R, 0, 0];
 const FAR_EAR_POINT: Vec3 = [-R, 0, 0];
 
+type Sign = 1 | -1;
+type Corner = readonly [Sign, Sign, Sign];
+const BOX_WHY = {
+	'left-right':
+		'An edge of the box round the form. It runs from ear side to ear side, as long as the form is wide.',
+	'up-down':
+		'An edge of the box round the form. It runs from bottom to top, as long as the form is tall.',
+	'front-back':
+		'An edge of the box round the form. It runs from back to front, as long as the form is deep.'
+};
+const BOX_EDGES: readonly [string, string, keyof typeof BOX_WHY, Corner, Corner][] = [
+	['box-front-top', 'Front top box edge', 'left-right', [-1, 1, 1], [1, 1, 1]],
+	['box-front-bottom', 'Front bottom box edge', 'left-right', [-1, -1, 1], [1, -1, 1]],
+	['box-back-top', 'Back top box edge', 'left-right', [-1, 1, -1], [1, 1, -1]],
+	['box-back-bottom', 'Back bottom box edge', 'left-right', [-1, -1, -1], [1, -1, -1]],
+	['box-front-near', 'Front box edge by E', 'up-down', [1, -1, 1], [1, 1, 1]],
+	['box-front-far', 'Front box edge by E′', 'up-down', [-1, -1, 1], [-1, 1, 1]],
+	['box-back-near', 'Back box edge by E', 'up-down', [1, -1, -1], [1, 1, -1]],
+	['box-back-far', 'Back box edge by E′', 'up-down', [-1, -1, -1], [-1, 1, -1]],
+	['box-top-near', 'Top box edge by E', 'front-back', [1, 1, -1], [1, 1, 1]],
+	['box-top-far', 'Top box edge by E′', 'front-back', [-1, 1, -1], [-1, 1, 1]],
+	['box-bottom-near', 'Bottom box edge by E', 'front-back', [1, -1, -1], [1, -1, 1]],
+	['box-bottom-far', 'Bottom box edge by E′', 'front-back', [-1, -1, -1], [-1, -1, 1]]
+];
+
+// shortcut: one box for every form, measured along the head axes; measure each form's own bounds when the side slices or the jaw arrive.
+function boxEdges(): Line[] {
+	const reach = (x: number, y: number, z: number) => surfaceDistance(headField, CENTRE, [x, y, z]);
+	const at = ([x, y, z]: Corner): Vec3 => [
+		x * reach(x, 0, 0),
+		y * reach(0, y, 0),
+		z * reach(0, 0, z)
+	];
+	return BOX_EDGES.map(([id, label, family, from, to]) => ({
+		id,
+		label,
+		colour: '--line-ink',
+		kind: 'straight',
+		family,
+		box: true,
+		points: [at(from), at(to)],
+		why: BOX_WHY[family]
+	}));
+}
+
 function records(): Records {
 	const lines: Line[] = [
 		{
@@ -196,7 +241,8 @@ function records(): Records {
 				[0, AXIS_OUT, 0]
 			],
 			why: 'The tangent at F, copied through the middle of the ball.'
-		}
+		},
+		...boxEdges()
 	];
 	const points: Point[] = [
 		{

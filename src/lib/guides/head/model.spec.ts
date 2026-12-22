@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { headField } from '#lib/guides/head/field.ts';
+import { mesh } from '#lib/guides/head/mesher.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
-import { drawnPoints, type Line, type Vec3 } from '#lib/guides/lesson.ts';
+import { boxReady, drawnPoints, type Line, type Vec3 } from '#lib/guides/lesson.ts';
 
 const lesson = resolveHead().lessons[0]!;
 const line = (id: string) => lesson.lines.find((l) => l.id === id)!;
@@ -167,5 +169,55 @@ describe('head model', () => {
 		for (const id of ['square-line', 'centre-ends', 'centre-major', 'centre-minor'])
 			expect(free.show).not.toHaveProperty(id);
 		expect(Object.values(free.show)).not.toContain('bold');
+	});
+});
+
+describe('box', () => {
+	const edges = lesson.lines.filter((l) => l.box);
+
+	it('fits the meshed form on every side', () => {
+		const { positions } = mesh(headField, 0.05, [-2, -2, -2], [2, 2, 2]);
+		const corners = edges.flatMap((edge) => edge.points!);
+		for (const axis of [0, 1, 2] as const) {
+			const onForm = [...positions].filter((_, i) => i % 3 === axis);
+			const onBox = corners.map((corner) => corner[axis]);
+			const low = onForm.reduce((a, b) => Math.min(a, b));
+			const high = onForm.reduce((a, b) => Math.max(a, b));
+			expect(Math.abs(Math.min(...onBox) - low)).toBeLessThan(0.01);
+			expect(Math.abs(Math.max(...onBox) - high)).toBeLessThan(0.01);
+		}
+	});
+
+	it('has four different edges in each Parallel family', () => {
+		for (const family of lesson.families)
+			expect(edges.filter((edge) => edge.family === family.id)).toHaveLength(4);
+		const places = edges.map((edge) => JSON.stringify([...edge.points!].sort()));
+		expect(new Set(places).size).toBe(12);
+		expect(new Set(edges.map((edge) => edge.label)).size).toBe(12);
+	});
+
+	it('names an edge by the ear point on its side', () => {
+		for (const [name, id] of [
+			['by E', 'ear-point'],
+			['by E′', 'far-ear-point']
+		] as const) {
+			const named = edges.filter((edge) => edge.label.endsWith(name));
+			expect(named).toHaveLength(4);
+			for (const edge of named)
+				for (const [x] of edge.points!) expect(Math.sign(x)).toBe(Math.sign(point(id)[0]));
+		}
+	});
+
+	it('can show from Step 7, when all three Reference lines are drawn, and in the Free view', () => {
+		const { free, records } = resolveHead();
+		expect(lesson.steps.filter((s) => boxReady(s, records)).map((s) => s.slug)).toEqual([
+			'centre-line'
+		]);
+		expect(boxReady(free, records)).toBe(true);
+	});
+
+	it('is in no Step and not in the Free view until the learner asks for it', () => {
+		for (const { show } of [...lesson.steps, resolveHead().free])
+			for (const edge of edges) expect(show).not.toHaveProperty(edge.id);
 	});
 });

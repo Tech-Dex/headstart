@@ -65,6 +65,8 @@
 	changed.adjust({ yaw: -50, lens: 50 });
 	changed.storeView();
 	changed.setLayer('brow-line', false, true);
+	const boxed = demoSettings();
+	boxed.box = true;
 	const between = demoSettings();
 	between.adjust({ lens: 14 });
 	const demoStage = { width: 4, height: 3 };
@@ -93,6 +95,7 @@
 			tab: 'layers',
 			from: withFaceChord
 		},
+		{ label: 'Layers, box on', settings: boxed, tab: 'layers', loading: true },
 		{ label: 'Pose, with a line lit', settings: asFound, tab: 'pose', lit: 'radius-to-f' },
 		{ label: 'Tabs hover', settings: asFound, tab: 'pose', forced: 'hover' },
 		{ label: 'Tabs focus', settings: asFound, tab: 'pose', forced: 'focus' },
@@ -101,10 +104,12 @@
 
 	let highlighted = $state<string>();
 	const cardOf = (view: typeof free, id: string) => highlightOf(view, id)!;
+	const withBox = learnerView(free, records, {}, 'wrap', true);
 	const cards = [
 		{ label: 'A line and its family', highlight: cardOf(steps[5]!, 'chord') },
 		{ label: 'The Reference line', highlight: cardOf(steps[5]!, 'radius-to-f') },
 		{ label: 'Nothing parallel drawn', highlight: cardOf(steps[3]!, 'radius-to-f') },
+		{ label: 'A box edge', highlight: cardOf(withBox, 'box-front-top') },
 		{ label: 'A curve', highlight: cardOf(free, 'brow-line') },
 		{ label: 'A Paper line', highlight: cardOf(free, 'circle') },
 		{ label: 'A point', highlight: cardOf(free, 'ear-point') },
@@ -297,7 +302,7 @@
 					<ControlPanel
 						records={from}
 						{base}
-						view={learnerView(base, from, settings.layers, settings.chords)}
+						view={learnerView(base, from, settings.layers, settings.chords, settings.box)}
 						inLesson={!loading}
 						highlight={highlightOf(base, lit)}
 						{forced}
@@ -334,7 +339,7 @@
 	<div class="states narrow">
 		{#each [{ label: 'In a Lesson', step: step.show, show: step.show }, { label: 'Free view', show: free.show }, { label: 'Row hover', step: step.show, show: step.show, forced: 'hover' }, { label: 'Row focus', step: step.show, show: step.show, forced: 'focus' }] as const as { label, ...rest } (label)}
 			<p class="small muted">{label}</p>
-			<LayerList lines={records.lines} ontoggle={() => {}} {...rest} />
+			<LayerList lines={records.lines.filter((line) => !line.box)} ontoggle={() => {}} {...rest} />
 		{/each}
 	</div>
 {/snippet}

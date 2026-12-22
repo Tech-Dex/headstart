@@ -350,7 +350,7 @@ test('the Rail settings survive a reload and no Step changes them', async ({ pag
 	await controls.getByRole('button', { name: 'Strong' }).click();
 	await controls.getByRole('tab', { name: 'Layers' }).click();
 	await controls.getByRole('checkbox', { name: 'Brow line', exact: true }).uncheck();
-	await expect(controls.getByRole('checkbox', { name: 'Show the box' })).toBeDisabled();
+	await controls.getByRole('checkbox', { name: 'Show the box' }).check();
 	const saved = await storedPose(page);
 
 	await page.getByRole('button', { name: 'Start lesson' }).click();
@@ -624,4 +624,40 @@ test('the Free view lights a point and a curve; Start lesson clears a kept highl
 	await page.getByRole('button', { name: 'Start lesson' }).click();
 	await expect(page).toHaveURL(`/head/construction/${STEPS[0]}/`);
 	await expect(line).toHaveCount(0);
+});
+
+test('the box waits for Step 7; its edges light their family', async ({ page }) => {
+	await page.goto('/head/construction/ear-to-ear-axis/');
+	await stageInk(page);
+	const controls = rail(page);
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	const toggle = controls.getByRole('checkbox', { name: 'Show the box' });
+	await expect(toggle).toBeDisabled();
+	await expect(toggle).toHaveAccessibleDescription(/needs all three head axes/);
+
+	await page.getByRole('button', { name: 'Next' }).click();
+	await expect(page).toHaveURL('/head/construction/centre-line/');
+	const without = await stageInk(page);
+	await expect(toggle).toBeEnabled();
+	await expect(toggle).toHaveAccessibleDescription('');
+	await toggle.check();
+	expect(await stageInk(page)).toBeGreaterThan(without);
+	await expect(controls.getByRole('checkbox', { name: /box edge/ })).toHaveCount(0);
+
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const card = controls.getByRole('region', { name: 'Highlighted line' });
+	await stage.scrollIntoViewIfNeeded();
+	const [x, y] = await onStage(page, [0.5, 1, 1]);
+	await page.mouse.move(x, y);
+	await expect(card.getByRole('heading')).toHaveText('Front top box edge');
+	await expect(card).toContainText('0° to Ear-to-ear axis');
+	await expect(stage).toContainText('Left-right lines: parallel on screen');
+
+	await page.reload();
+	expect(await stageInk(page)).toBeGreaterThan(without);
+	await page.getByRole('button', { name: 'Back', exact: true }).click();
+	await stageInk(page);
+	await stage.scrollIntoViewIfNeeded();
+	await page.mouse.move(...(await onStage(page, [0.5, 1, 1])));
+	await expect(card).toHaveCount(0);
 });

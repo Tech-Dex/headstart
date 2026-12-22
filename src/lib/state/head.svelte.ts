@@ -42,11 +42,13 @@ export class HeadSettings {
 	// $derived, so a turn of the head does not make readers rebuild the lines
 	#layers: Layers;
 	#chords: ChordDisplay;
+	#box: boolean;
 
 	constructor(backend?: Backend) {
 		this.#saved = persisted('head', 2, DEFAULTS, backend);
 		this.#layers = $derived(this.#saved.value.layers);
 		this.#chords = $derived(this.#saved.value.chords);
+		this.#box = $derived(this.#saved.value.box);
 	}
 
 	#save(change: Partial<Values>) {
@@ -135,7 +137,7 @@ export class HeadSettings {
 	}
 
 	get box() {
-		return this.#saved.value.box;
+		return this.#box;
 	}
 
 	set box(box: boolean) {

@@ -116,6 +116,20 @@ describe('learnerView', () => {
 		expect(seen.fadeIn).toBe(true);
 	});
 
+	it('adds the box as a guide only where every Reference line is in the Step', () => {
+		const family = { id: 'x', label: '', why: '', reference: 'jaw' };
+		const boxed = {
+			...records,
+			lines: [...records.lines, straight('edge', { box: true })],
+			families: [family]
+		};
+		const early = view({ brow: 'normal' }, 'ball', boxed);
+		expect(learnerView(early, boxed, { jaw: true }, 'wrap', true).show).not.toHaveProperty('edge');
+		const late = view({ jaw: 'normal' }, 'ball', boxed);
+		expect(learnerView(late, boxed, {}, 'wrap', false).show).toEqual({ jaw: 'normal' });
+		expect(learnerView(late, boxed, { jaw: false }, 'wrap', true).show).toEqual({ edge: 'normal' });
+	});
+
 	it('never changes the Step itself', () => {
 		learnerView(step, records, { chord: false, jaw: true }, 'straight');
 		expect(step.show).toEqual({ brow: 'normal', chord: 'bold', m: 'bold' });

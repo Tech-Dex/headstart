@@ -24,6 +24,24 @@ describe('highlight of a line', () => {
 		expect([...radius.lit].sort()).toEqual(['chord', 'radius-to-f']);
 	});
 
+	it('lights a box edge with its whole family', () => {
+		const seen = learnerView(step('centre-line'), records, {}, 'wrap', true);
+		const edge = highlightOf(seen, 'box-front-top')!;
+		expect(edge).toMatchObject({
+			kind: 'straight',
+			family: { id: 'left-right' },
+			parallelTo: [
+				'Ear-to-ear axis',
+				'Front bottom box edge',
+				'Back top box edge',
+				'Back bottom box edge'
+			],
+			reference: { label: 'Ear-to-ear axis', itself: false }
+		});
+		expect(edge.reference!.angle).toBeCloseTo(0, 6);
+		expect(highlightOf(seen, 'ear-to-ear-axis')!.lit).toContain('box-front-top');
+	});
+
 	it('has nothing parallel when no other line of the family is drawn', () => {
 		const radius = highlightOf(step('radius-to-f'), 'radius-to-f')!;
 		expect(radius.parallelTo).toEqual([]);

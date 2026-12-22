@@ -16,6 +16,8 @@ interface LineBase {
 	facing?: true;
 	// the Stage marks it and the Reference line of its family as parallel
 	markParallel?: true;
+	// an edge of the box, which the learner switches on as a whole
+	box?: true;
 }
 
 type SpaceLine = LineBase & { points: readonly Vec3[] };
@@ -154,15 +156,22 @@ export function view(show: ShowMap, form: string, records: Records): View {
 	};
 }
 
+export const boxReady = ({ show }: Pick<View, 'show'>, { families }: Records) =>
+	families.every(({ reference }) => reference in show);
+
 export function learnerView(
 	base: View,
 	records: Records,
 	layers: Layers,
-	chords: ChordDisplay
+	chords: ChordDisplay,
+	box = false
 ): View {
 	const show: Record<string, Show> = { ...base.show };
-	for (const { id } of records.lines) {
-		if (layers[id] === false) delete show[id];
+	const withBox = box && boxReady(base, records);
+	for (const { id, box: edge } of records.lines) {
+		if (edge) {
+			if (withBox) show[id] = 'normal';
+		} else if (layers[id] === false) delete show[id];
 		else if (layers[id]) show[id] ??= 'normal';
 	}
 	for (const { id, middleOf } of records.points)
