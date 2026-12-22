@@ -16,6 +16,19 @@ export type PaperLines = {
 
 export type EllipseAxes = Record<'major' | 'minor', readonly [ScreenPoint, ScreenPoint]>;
 
+// each pair of dots marks where the circle square to this axis meets the outline
+export const END_DOTS: Readonly<Record<string, Vec3>> = {
+	'brow-ends': [0, 1, 0],
+	'centre-ends': [1, 0, 0]
+};
+
+export const ELLIPSE_AXES: Readonly<Record<string, { axis: Vec3; which: keyof EllipseAxes }>> = {
+	'brow-major': { axis: [0, 1, 0], which: 'major' },
+	'brow-minor': { axis: [0, 1, 0], which: 'minor' },
+	'centre-major': { axis: [1, 0, 0], which: 'major' },
+	'centre-minor': { axis: [1, 0, 0], which: 'minor' }
+};
+
 const FIT = 1.35;
 
 const FAR = 2.5;
@@ -149,3 +162,29 @@ export function readout(
 }
 
 export const facingSide = (pose: Pose): 1 | -1 => (turn([1, 0, 0], pose)[2] >= 0 ? 1 : -1);
+
+export function extension(
+	points: readonly Vec3[],
+	at: ScreenPoint,
+	pose: Pose,
+	camera: Camera,
+	size: StageSize,
+	zoom: number
+): readonly [ScreenPoint, ScreenPoint] {
+	const [a, b] = [points[0]!, points.at(-1)!].map((p) => project(p, pose, camera, size, zoom));
+	const away = ([x, y]: ScreenPoint) => Math.hypot(x - at[0], y - at[1]);
+	return [away(a!) < away(b!) ? a! : b!, at];
+}
+
+export function towardEye(point: Vec3, pose: Pose, camera: Camera, size: StageSize): Vec3 {
+	const sight: Vec3 = [
+		turn([1, 0, 0], pose)[2],
+		turn([0, 1, 0], pose)[2],
+		turn([0, 0, 1], pose)[2]
+	];
+	if (camera.kind === 'orthographic') return sight;
+	const distance = eyeDistance(camera.fov, size);
+	const to = sight.map((s, i) => s * distance - point[i]!);
+	const length = Math.hypot(...to);
+	return [to[0]! / length, to[1]! / length, to[2]! / length];
+}

@@ -26,6 +26,8 @@ import { headField, normal } from './field.ts';
 import { grow } from './grow.ts';
 import type { Mesh as Built } from './mesher.ts';
 import {
+	ELLIPSE_AXES,
+	END_DOTS,
 	ellipseAxes,
 	endDots,
 	eyeDistance,
@@ -50,18 +52,11 @@ const TICK = { half: 0.07, gap: 0.035 };
 const DRAW_MS = 400;
 const FADE_MS = 800;
 
-const END_DOTS: Readonly<Record<string, Vec3>> = {
-	'brow-ends': [0, 1, 0],
-	'centre-ends': [1, 0, 0]
-};
-
-const ELLIPSE_AXES: Readonly<
-	Record<string, { axis: Vec3; which: 'major' | 'minor'; tagAt: number | 'top' }>
-> = {
-	'brow-major': { axis: [0, 1, 0], which: 'major', tagAt: 0.55 },
-	'brow-minor': { axis: [0, 1, 0], which: 'minor', tagAt: 'top' },
-	'centre-major': { axis: [1, 0, 0], which: 'major', tagAt: 0.38 },
-	'centre-minor': { axis: [1, 0, 0], which: 'minor', tagAt: 0.5 }
+const TAG_AT: Readonly<Record<string, number | 'top'>> = {
+	'brow-major': 0.55,
+	'brow-minor': 'top',
+	'centre-major': 0.38,
+	'centre-minor': 0.5
 };
 const LEFT_ABOVE = 'calc(-100% - var(--space-2)) -100%';
 const AXIS_TAG = {
@@ -331,6 +326,7 @@ export function createStage(
 		const ellipse = ELLIPSE_AXES[line.id];
 		if (ellipse) {
 			const { text, translate } = AXIS_TAG[ellipse.which];
+			const tagAt = TAG_AT[line.id]!;
 			const made = segments(line.id, UNIT_SEGMENT, color, HELPER[show]);
 			const holder = new Group().add(made);
 			paper.add(holder);
@@ -349,7 +345,7 @@ export function createStage(
 				if (!ends) return;
 				onSegment(made, ends);
 				const [a, b] = ends;
-				const along = ellipse.tagAt === 'top' ? Number(b[1] < a[1]) : ellipse.tagAt;
+				const along = tagAt === 'top' ? Number(b[1] < a[1]) : tagAt;
 				tag.hidden = !revealed || Math.hypot(b[0] - a[0], b[1] - a[1]) < MIN_TAGGED_PX;
 				tag.style.left = `${a[0] + along * (b[0] - a[0])}px`;
 				tag.style.top = `${a[1] + along * (b[1] - a[1])}px`;

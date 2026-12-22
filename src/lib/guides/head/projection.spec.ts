@@ -6,6 +6,7 @@ import {
 	facingSide,
 	paperLines,
 	project,
+	extension,
 	readout,
 	type Camera,
 	type Pose
@@ -429,5 +430,32 @@ describe('zoom', () => {
 			return read.at[0] - 400;
 		};
 		expect(at(2)).toBeCloseTo(2 * at(1), 6);
+	});
+});
+
+describe('extension to the vanishing point', () => {
+	const strong = { kind: 'perspective', fov: 50 } as const;
+	it.each([
+		[35, -12],
+		[-60, 20],
+		[150, 5]
+	])('runs on from the far end of every line of the family: yaw %i, up %i', (yaw, up) => {
+		const pose = { yaw, up, roll: 10 };
+		const read = readout([0, 0, 1], pose, strong, size, 1);
+		if (read.kind !== 'vanishing') throw new Error('expected a vanishing point');
+		for (const x of [-0.6, 0, 0.6]) {
+			const ends = [
+				[x, 0, -0.8],
+				[x, 0, 0.8]
+			] as const;
+			const [near, far] = Math.cos((yaw * Math.PI) / 180) > 0 ? [ends[1], ends[0]] : ends;
+			const [from, to] = extension(ends, read.at, pose, strong, size, 1);
+			expect(to).toEqual(read.at);
+			expect(from).toEqual(project(far, pose, strong, size, 1));
+			const start = project(near, pose, strong, size, 1);
+			const cross =
+				(from[0] - start[0]) * (to[1] - start[1]) - (from[1] - start[1]) * (to[0] - start[0]);
+			expect(cross / Math.hypot(to[0] - start[0], to[1] - start[1])).toBeCloseTo(0, 6);
+		}
 	});
 });
