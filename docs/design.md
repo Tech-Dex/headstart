@@ -16,7 +16,7 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 - IBM Plex Mono only for numbers that change (`readout`: `-35°`, `Step 7 of 25`). Never for labels.
 - `body` for captions, `ui` for controls, `small` for hints (12px is the floor). Group labels use `label`: sentence case and bold, never uppercase, never tracked.
 - `lead` for the intro paragraph under a page title. `ui-strong` for control text, row titles and the EmptyState title.
-- Sentence case everywhere: `Store this view`, not `Store This View`.
+- Sentence case everywhere: `Store this view`, not `Store This View`. The one exception is `◀ prev` and `next ▶` in the header.
 
 ## Colour
 
