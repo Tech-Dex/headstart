@@ -41,9 +41,17 @@ export function mesh(field: Field, h: number, lo: Vec3, hi: Vec3): Mesh {
 
 	const positions: number[] = [];
 	const cell = new Int32Array(v.length).fill(-1);
+	const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((c) => at(...corner(c)));
+	// most cells are far from the surface
+	const crossed = (n: number) => {
+		const inside = value(n) < 0;
+		for (const c of corners) if (value(n + c) < 0 !== inside) return true;
+		return false;
+	};
 	for (let k = 0; k < nz - 1; k++)
 		for (let j = 0; j < ny - 1; j++)
 			for (let i = 0; i < nx - 1; i++) {
+				if (!crossed(at(i, j, k))) continue;
 				const sum: [number, number, number] = [0, 0, 0];
 				let hits = 0;
 				for (const [a, b] of EDGES) {
@@ -54,7 +62,6 @@ export function mesh(field: Field, h: number, lo: Vec3, hi: Vec3): Mesh {
 					for (const axis of AXES) sum[axis] += a[axis] + (b[axis] - a[axis]) * t;
 					hits++;
 				}
-				if (!hits) continue;
 				cell[at(i, j, k)] = positions.length / 3;
 				const grid = [i, j, k] as const;
 				for (const axis of AXES) positions.push(lo[axis] + (grid[axis] + sum[axis] / hits) * h);
