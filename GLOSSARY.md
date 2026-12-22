@@ -88,7 +88,7 @@ An upright line and a level line through the middle of the paper circle. They fa
 _Avoid_: crosshair
 
 **Paper line**:
-A line or mark drawn flat on the paper, facing the learner, not on the 3D form: the circle, the Centre cross, the Square line, the major and minor axis of an ellipse, the lines R and h that give the size of a Side slice, the dots where the Brow line and the Centre line meet the circle, and the outline of the eyeball. A Paper line belongs to no Parallel family.
+A line or mark drawn flat on the paper, facing the learner, not on the 3D form: the circle, the Centre cross, the Square line, the major and minor axis of an ellipse, the lines R and h that give the size of a Side slice, the dots where the Brow line and the Centre line meet the circle, the outline of the eyeball, and the outline of the head. A Paper line belongs to no Parallel family.
 _Avoid_: screen line, 2D line
 
 **Square line**:

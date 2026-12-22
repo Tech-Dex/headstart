@@ -43,6 +43,7 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 - Give every number in a caption a drawn reference (bar, bracket, labelled line).
 - When a length is taken from another line, the Stage marks the same length on both lines and draws how it is carried across; the caption says which earlier line it comes from.
 - A Step never sets the angle, lens, size or any learner setting. It draws on the form the learner set up, including settings added later, and its caption numbers come from that form.
+- Explain a rounded form with marks and straight cuts the learner can draw, then soften them. Never only say "draw a ball and round it".
 - Read real tutorials (Drawabox, Proko and others) before building a Guide for a new topic. Each Guide lists its sources.
 
 ## Revamp
