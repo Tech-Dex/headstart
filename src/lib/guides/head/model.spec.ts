@@ -1028,6 +1028,12 @@ describe('mouth', () => {
 	it('takes the lip heights from the gap between the nose base and the chin in six', () => {
 		const heights = line('lip-heights');
 		expect(heights).toMatchObject({ family: 'up-down', parts: 6, facing: true });
+		const numbered = resolveHead()
+			.records.lines.filter((l) => /^\d$/.test(l.tag ?? ''))
+			.map((l) => l.id);
+		expect(numbered).toEqual(['upper-lip-level', 'lower-lip-level']);
+		for (const { slug, show } of lesson.steps)
+			if (slug !== 'mouth') for (const id of numbered) expect(show[id]).toBeUndefined();
 		const [top, bottom] = heights.points!;
 		const mark = (n: number) => top![1] + (n / 6) * (bottom![1] - top![1]);
 		expect(mark(2)).toBeCloseTo(level, 3);

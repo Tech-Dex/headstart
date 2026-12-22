@@ -1458,7 +1458,6 @@ function mouthLines(): Line[] {
 			...curve,
 			id: 'mouth-line',
 			label: 'Line of the mouth',
-			tag: '2',
 			points: edge(() => 0, CREASE_LIFT),
 			why: 'Where the lips meet, from corner to corner round the front of the face.'
 		},
