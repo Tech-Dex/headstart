@@ -40,6 +40,7 @@
 	const look = $derived({ strong: false, marks: false, close, style });
 	let figures = $state.raw<Figures>();
 	const widths: Record<string, number> = { Neutral: 1.2, Man: 1.27, Woman: 1.12 };
+	const throats: Record<string, number> = { Man: 0.8 };
 	const one = (name: keyof Shape, side: 1 | -1): [string, Partial<Shape>] => {
 		const s = SETTINGS.find((s) => s.name === name)!;
 		return [`${s.label} ${shown(s, side * s.most)}`, { [name]: side * s.most }];
@@ -192,7 +193,7 @@
 						Object.entries(VIEWS).map(([v, view]) => [
 							`${name}, ${v}`,
 							s,
-							{ width: widths[name]! },
+							{ width: widths[name]!, throat: throats[name] ?? 0 },
 							view
 						]),
 						310
@@ -229,6 +230,7 @@
 								onclick={() => {
 									shape = { ...s };
 									neck.width = widths[name]!;
+									neck.throat = throats[name] ?? 0;
 									void ask(FULL);
 								}}
 							>
