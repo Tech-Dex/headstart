@@ -8,7 +8,6 @@ import { defaultValues } from '#lib/guides/lesson.ts';
 import { addressesOf } from '#lib/guides/route.ts';
 import type { HeadView } from '#lib/state/head.svelte.ts';
 
-// shortcut: head-only, as Stage.svelte is; take the guide from the address when a second guide gets a Stage.
 const OUT = 'shots';
 const MAX_PAGES = 4;
 const VIEWS: Record<string, Partial<HeadView>> = {
@@ -25,6 +24,7 @@ const { values, positionals } = parseArgs({
 	options: { mild: { type: 'boolean' }, strong: { type: 'boolean' } }
 });
 const addresses = [...new Set(positionals)];
+// shortcut: head-only, as Stage.svelte is; take the guide from the address when a second guide gets a Stage.
 const known = addressesOf(HEAD_MODEL.resolve(defaultValues(HEAD_MODEL.settings)).lessons);
 const unknown = addresses.filter((address) => !known.includes(address));
 if (addresses.length === 0 || unknown.length > 0) {
@@ -46,7 +46,7 @@ const shots = LENSES.filter(
 	}))
 );
 
-const server = await createServer({ logLevel: 'warn', server: { port: 0, open: false } });
+const server = await createServer({ logLevel: 'warn', server: { port: 0, watch: null } });
 const browser = await chromium.launch();
 try {
 	await server.listen();
