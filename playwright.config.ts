@@ -3,12 +3,15 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
 	testDir: 'tests',
 	forbidOnly: !!process.env.CI,
+	fullyParallel: true,
+	// More workers starve software WebGL: the Stage then misses its 15 s wait.
+	workers: process.env.CI ? 2 : 4,
 	webServer: {
-		command: 'pnpm preview --port 4173 --strictPort',
-		port: 4173,
-		reuseExistingServer: !process.env.CI
+		command: 'pnpm preview --port 4174 --strictPort',
+		port: 4174,
+		reuseExistingServer: false
 	},
-	use: { baseURL: 'http://localhost:4173' },
+	use: { baseURL: 'http://localhost:4174' },
 	projects: [
 		{
 			name: 'wide',

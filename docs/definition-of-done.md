@@ -14,7 +14,7 @@ Collect the evidence that fits the change:
 
 - **A. Checks.** A full `pnpm check:all` run that passes. Quote its last lines. It covers format, lint, svelte-check, Vitest (with the Claim test), build and the Playwright smoke run. Playwright already fails on console errors, and the Claim test already checks 3D parallels, so neither needs a separate check.
 - **B. Screenshots.** For every lesson step the change touches, the Playwright screenshots at 1280x800 and 390x844. Open and view each one yourself before you write the report. Write one sentence per step on what it shows. A passing test does not prove that the drawing teaches the right thing.
-- **C. Caption table.** One row per Claim in each caption added or changed (a caption with no Claim gets one row): the caption text, the Claim it makes (what the line is parallel to, or the number and its drawn reference), and the screenshot that shows it. No test can check that the caption text matches the line data. Draft it with the `drawing-reviewer` agent after `mattpocock-skills:code-review`, then check every row against the screenshots yourself and fix each false Claim.
+- **C. Caption table.** One row per Claim in each caption added or changed (a caption with no Claim gets one row): the caption text, the Claim it makes (what the line is parallel to, or the number and its drawn reference), and the screenshot that shows it. No test can check that the caption text matches the line data. Draft it with the `drawing-reviewer` agent after `mattpocock-skills:code-review`, then check every row against the screenshots yourself, and fix each false Claim and each mark that cannot be found. Run `drawing-reviewer` again on every caption or line changed after its review.
 
 ## The Done report
 
@@ -26,6 +26,7 @@ Post it under `## Comments` in the ticket file. It holds:
 - screenshot paths (Playwright's output folder, gitignored, never committed; CI uploads them as an artifact when the branch is pushed);
 - for B, the local `pnpm preview` URL of each changed step, so the user can open the live Stage and rotate it;
 - for C, the caption table;
+- each open question, numbered, with a proposed answer, so the user can reply "all as proposed";
 - Budget: timings and size when the Stage, mesher or 3D bundle changed; any break announced with its cause and put to the user (numbers in [code-design.md](code-design.md#stage-budget)).
 
 ## Acceptance

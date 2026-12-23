@@ -27,7 +27,7 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 - Commit and push (code and `.work`) after each finished step of a ticket, and keep the ticket's `## Comments` current, so a session can stop at any point and resume with `/clear` and the same command.
 - Build tickets run one at a time with `/implement`. Propose `/implement-spec` only when tickets can run in parallel; the user decides.
 - Write `mattpocock-skills:code-review` in full: bare `/code-review` starts the built-in reviewer.
-- Merge a finished phase branch into `revamp` with `git merge --squash`, as one Conventional Commit for the phase. The phase branch keeps the step-by-step history.
+- Merge a finished phase branch into `revamp` with `git merge --squash`, as one Conventional Commit for the phase. The phase branch keeps the step-by-step history. CI runs only on `revamp`, not on phase branches: after the merge, wait for the CI run and fix it if it is red. The phase is finished when that run is green.
 
 ## Drawing rules
 
@@ -76,7 +76,7 @@ Legacy code is on `master`; read it in the `.legacy/` worktree (`git worktree ad
 
 - Implementer: `/implement` (calls `tdd`, then `mattpocock-skills:code-review`). Researcher: the `research` skill as a subagent. Planning: the user with `wayfinder`, `/to-spec`, `/to-tickets`.
 - `drawing-reviewer` (`.claude/agents/`, read-only): checks every Claim and caption number of a changed Lesson against the drawing and drafts the Done report's caption table. It never fixes.
-- Code rules live in `docs/code-design.md`, visual rules in `docs/design.md`. The Standards review reads both. All three files are written in the scaffold phase.
+- Code rules live in `docs/code-design.md`, visual rules in `docs/design.md`. The Standards review reads both.
 - Plugins: `.claude/settings.json` enables mattpocock skills and turns off superpowers and planning-with-files.
 
 ## Agent skills
