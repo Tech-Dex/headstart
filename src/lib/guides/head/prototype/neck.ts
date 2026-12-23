@@ -71,10 +71,10 @@ const chain = (points: readonly Vec3[], thick: readonly number[]): Bar[] =>
 	points.slice(1).map((p, i) => [points[i]!, p, thick[i]!, thick[i + 1]!] as const);
 // a ball round a group of bars, to skip the whole group at once
 function group(bars: readonly Bar[], wide: number): Field {
-	const ends = bars.flatMap(([a, b, r, s]) => [
+	const ends = bars.flatMap(([a, b, r, s]): [Vec3, number][] => [
 		[a, r],
 		[b, s]
-	]) as [Vec3, number][];
+	]);
 	const middle = mix(ends[0]![0], ends.at(-1)![0], 0.5);
 	const reach = Math.max(
 		...ends.map(([p, r]) => size(p[0] - middle[0], p[1] - middle[1], p[2] - middle[2]) + r)

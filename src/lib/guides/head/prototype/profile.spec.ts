@@ -24,7 +24,7 @@ it('measures the side view and the distance round the neck', () => {
 						front = Math.max(front, z);
 						back = Math.min(back, z);
 					}
-			out[name]!.push([y, back, front]);
+			out[name].push([y, back, front]);
 		}
 		// just below the Adam's apple, square to the middle line of the neck
 		const middle: Vec3 = [0, headOf(STARTS[name]).LEVELS.chin - 0.15, -0.13];
