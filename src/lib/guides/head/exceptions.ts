@@ -9,7 +9,7 @@ const EAR_PARTS = ['ear-ridge', 'ear-ridge-arm', 'ear-root', 'ear-flap'];
 export const HIDDEN_LINES: readonly Exception[] = [
 	{
 		reason:
-			'It runs through the inside of the head, as the caption says. The Stage draws it thinner and lighter through the form.',
+			'It runs through the inside of the head, from the places the caption names. The Stage draws it thinner and lighter through the form.',
 		at: {
 			'simple/radius-to-f': ['radius-to-f'],
 			'simple/ear-to-ear-axis': ['ear-to-ear-axis'],

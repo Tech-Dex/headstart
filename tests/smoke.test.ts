@@ -3,7 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { COVERED_LABELS, exceptedAt } from '#lib/guides/head/exceptions.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { paperLines, placed, project } from '#lib/guides/head/projection.ts';
-import type { ResolvedStep, Vec3 } from '#lib/guides/lesson.ts';
+import type { Vec3 } from '#lib/guides/lesson.ts';
+import { stepAt } from '#lib/guides/route.ts';
 
 const pages = readdirSync('.svelte-kit/output/prerendered/pages', {
 	recursive: true,
@@ -101,11 +102,9 @@ async function stageInk(page: Page) {
 // the blank part of a line box, above and below its letters
 const LABEL_TOLERANCE = 3;
 type Box = Record<'left' | 'top' | 'right' | 'bottom', number>;
-const overlap = (a: Box, b: Box) =>
-	Math.min(
-		Math.min(a.right, b.right) - Math.max(a.left, b.left),
-		Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
-	);
+const overlaps = (a: Box, b: Box, tolerance = 0) =>
+	Math.min(a.right, b.right) > Math.max(a.left, b.left) &&
+	Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > tolerance;
 
 async function coveredLabels(page: Page, isBold: (id: string) => boolean) {
 	const { stage, covers, labels } = await page.evaluate(async () => {
@@ -136,22 +135,18 @@ async function coveredLabels(page: Page, isBold: (id: string) => boolean) {
 			return [
 				...(off ? [`${label.name} leaves the Stage`] : []),
 				...covers
-					.filter((cover) => overlap(label, cover) > 0)
+					.filter((cover) => overlaps(label, cover))
 					.map((cover) => `${label.name} lies under ${cover.name}`),
 				...labels
 					.filter((other, j) => i !== j && !(isBold(other.name) && j < i))
-					.filter((other) => overlap(label, other) > LABEL_TOLERANCE)
+					.filter((other) => overlaps(label, other, LABEL_TOLERANCE))
 					.map((other) => `${label.name} overlaps ${other.name}`)
 			];
 		})
 		.sort();
 }
 
-const HEAD_STEPS = new Map<string, ResolvedStep>(
-	resolveHead().lessons.flatMap(({ id, steps }) =>
-		steps.map((step) => [`${id}/${step.slug}`, step] as const)
-	)
-);
+const LESSONS = resolveHead().lessons;
 
 const storedPose = (page: Page) => page.evaluate((key) => localStorage.getItem(key), HEAD_SETTINGS);
 
@@ -181,8 +176,8 @@ for (const path of pages) {
 			expect(await stageInk(page)).toBeGreaterThan(onlyCircle ? 0.002 : 0.05);
 		await page.screenshot({ path: testInfo.outputPath('page.png'), fullPage: true });
 		const address = path.slice('/head/'.length, -1);
-		const step = HEAD_STEPS.get(address);
-		// the mobile layout is not decided yet
+		const step = stepAt(LESSONS, address)?.step;
+		// shortcut: labels are checked at 1280x800 only, check the narrow size too when the mobile layout is decided
 		if (step && testInfo.project.name === 'wide')
 			expect(await coveredLabels(page, (id) => step.show[id] === 'bold')).toEqual(
 				exceptedAt(COVERED_LABELS, address)
@@ -191,7 +186,8 @@ for (const path of pages) {
 	});
 }
 
-test('the label check finds a label at the edge', async ({ page }) => {
+test('the label check finds a label at the edge', async ({ page }, testInfo) => {
+	test.skip(testInfo.project.name !== 'wide');
 	await page.goto('/head/simple/face-point/');
 	await stageInk(page);
 	const label = page.locator('[data-mark="face-point"]');

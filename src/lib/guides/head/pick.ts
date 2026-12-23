@@ -35,7 +35,6 @@ const TIER_GAP = 100;
 const LEAD: Record<Show, number> = { bold: 1, normal: 0.5, faint: 0 };
 const PIECE = 0.05;
 const SKIN = 0.01;
-// a line that shows less of itself than this counts as hidden
 const MIN_VISIBLE = 0.1;
 // shortcut: fixed steps can miss a part of the form thinner than one step; use sphere tracing when the form gets thin parts.
 const SIGHT = { step: 0.03, far: 3 };
@@ -110,6 +109,9 @@ function onOutline([x, y]: ScreenPoint, seen: Seen, form: string) {
 	});
 }
 
+const undrawn = (id: string, at: Vec3, view: View, pose: Pose) =>
+	view.nearOnly.includes(id) && !onNearSide(at, pose);
+
 function* piecesOf(line: Exclude<Line, { kind: 'paper' }>, view: View, pose: Pose) {
 	const points = drawnPoints(line, view.chords).map((p) => placed(p, line, pose));
 	for (const [i, end] of points.slice(1).entries()) {
@@ -133,7 +135,7 @@ export function hiddenLines(view: View, ...seen: Seen): string[] {
 		.filter((line) => {
 			if (view.show[line.id] !== 'bold' || line.facing) return false;
 			if (line.kind === 'paper' || line.kind === 'plane') return false;
-			if (view.nearOnly.includes(line.id) && !onNearSide(line.points[0]!, pose)) return false;
+			if (undrawn(line.id, line.points[0]!, view, pose)) return false;
 			let [visible, whole] = [0, 0];
 			for (const { from, middle, to } of piecesOf(line, view, pose)) {
 				const [a, b] = [project(from, ...seen), project(to, ...seen)];
@@ -141,14 +143,14 @@ export function hiddenLines(view: View, ...seen: Seen): string[] {
 				whole += length;
 				if (tierOf(middle, seen, view.form) === TIER.visible) visible += length;
 			}
-			return visible < MIN_VISIBLE * whole;
+			return visible <= MIN_VISIBLE * whole;
 		})
 		.map(({ id }) => id);
 }
 
 export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undefined {
 	const [pose] = seen;
-	const away = (id: string, at: Vec3) => view.nearOnly.includes(id) && !onNearSide(at, pose);
+	const away = (id: string, at: Vec3) => undrawn(id, at, view, pose);
 	let best: { id: string; score: number } | undefined;
 	const offer = (id: string, distance: number, reach: number, tier: () => number) => {
 		if (distance > reach) return;
