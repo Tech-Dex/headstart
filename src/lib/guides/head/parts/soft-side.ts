@@ -26,7 +26,7 @@ import { SLICE_CENTRE } from './slices.ts';
 const RING_PIECES = 96;
 
 function softEdgeLines(): Line[] {
-	const { edge, flat, ball, full } = SOFT_SIDE;
+	const { edge, flat, ball } = SOFT_SIDE;
 	const measure = { colour: '--line-ink', facing: true } as const;
 	const side = { colour: '--line-planes', kind: 'curve' } as const;
 	const turnOf = ([x, y]: Vec3, [fromX, fromY]: Vec3 = CENTRE) => Math.atan2(y - fromY, x - fromX);
@@ -41,7 +41,6 @@ function softEdgeLines(): Line[] {
 		edge[1] + length * Math.sin(turn),
 		0
 	]);
-	const lowest = Math.asin(full / ball[1]);
 	return [
 		{
 			...measure,
@@ -109,16 +108,16 @@ function softEdgeLines(): Line[] {
 				flat[1] * Math.sin(turn),
 				flat[1] * Math.cos(turn)
 			]),
-			why: 'Round the slice centre through the mark on the flat side, so three quarters as big as the side slice. The soft edge starts here, except at the bottom, where it runs out.'
+			why: 'Round the slice centre through the mark on the flat side, so three quarters as big as the side slice. The soft edge starts here, all the way round.'
 		}),
 		...onBothSides({
 			...side,
 			id: 'soft-ball-ring',
 			label: 'Outer edge of the soft side',
-			points: sweep(lowest, Math.PI - lowest, RING_PIECES, (turn) =>
+			points: sweep(0, 2 * Math.PI, RING_PIECES, (turn) =>
 				onForm('soft-side', [ball[0], 0, 0], [0, Math.sin(turn), Math.cos(turn)])
 			),
-			why: 'Beside the old edge through the mark on the ball, from the front over the top to the back. The soft edge ends here.'
+			why: 'Beside the old edge through the mark on the ball, all the way round. At the bottom it runs just above the jaw corner. The soft edge ends here.'
 		})
 	];
 }
@@ -172,6 +171,9 @@ function cheekPath(): Vec3[] {
 	];
 }
 
+// above the brow line, where the front part of the outer line starts
+const CHEEK_EDGE_TOP = 0.41 * R;
+
 function cheekLines(): Line[] {
 	const { k, back, low } = cheekMarks();
 	const path = cheekPath();
@@ -203,7 +205,7 @@ function cheekLines(): Line[] {
 			...side,
 			id: 'cheek-edge',
 			label: 'Outer edge of the soft side, front part',
-			points: down(-SOFT_SIDE.full, k[1]),
+			points: down(CHEEK_EDGE_TOP, k[1]),
 			why: 'The front of the line you drew round the soft side. It runs down through K.'
 		}),
 		...onBothSides({

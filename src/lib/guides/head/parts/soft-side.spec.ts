@@ -17,7 +17,8 @@ import {
 
 describe('soft side', () => {
 	const soft = step('soft-side');
-	const form = fieldOf(soft.form);
+	const [form, hard] = [fieldOf(soft.form), fieldOf('jaw-shape')];
+	const JAW_CORNER = -0.9922;
 	const EDGE: Vec3 = [0.75, 0.6614, 0];
 	const QUARTER_OF_HALF = 0.1654;
 	const ON_FORM = 0.006;
@@ -88,21 +89,19 @@ describe('soft side', () => {
 		for (const id of ['slice-major', 'ear-to-ear-axis']) expect(soft.show).toHaveProperty(id);
 	});
 
-	it('follows the edge on the ball from the front over the top to the back, square to the ear-to-ear axis', () => {
+	it('follows the edge all the way round, square to the ear-to-ear axis, and passes just above the jaw corner', () => {
 		for (const [id, side] of both('soft-ball-ring')) {
 			const ring = line(id);
 			expect(ring.kind).toBe('curve');
 			const mark = point(side === 1 ? 'soft-ball-mark' : 'far-soft-ball-mark');
 			expect(distanceToPolyline(mark, ring.points!)).toBeLessThan(ON_FORM);
 			for (const [x] of ring.points!) expect(x).toBeCloseTo(mark[0], 6);
-			// both ends are under the brow line, where the soft edge starts to get narrower
-			const [front, back] = [ring.points![0]!, ring.points!.at(-1)!];
-			expect(front[2]).toBeGreaterThan(0.6);
-			expect(back[2]).toBeLessThan(-0.6);
-			for (const [, y] of [front, back]) {
-				expect(y).toBeLessThan(-0.4);
-				expect(y).toBeGreaterThan(-0.46);
-			}
+			expect(close(ring.points![0]!, ring.points!.at(-1)!)).toBe(true);
+			const lowest = Math.min(...ring.points!.map(([, y]) => y));
+			expect(lowest).toBeLessThan(-0.85);
+			expect(lowest - JAW_CORNER).toBeGreaterThan(0.08);
+			// the softening is gone on this line
+			for (const p of ring.points!) expect(form(p) - hard(p)).toBeCloseTo(0, 4);
 		}
 	});
 

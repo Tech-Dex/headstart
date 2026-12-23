@@ -11,7 +11,7 @@ Work in the flat view, at the top of the side slice nearer to you. There the edg
 3. Join the marks with a straight line: the cut.
 4. Bend the cut out into a soft curve.
 5. Draw a full circle through the lower mark, round the slice centre. In the flat view it is the same ellipse as the slice, three quarters as big: its major axis lies on the major axis of the slice and its minor axis on the ear-to-ear axis (`projection.spec.ts`).
-6. From the upper mark follow the old edge to the front and to the back. Low down, a quarter of R above the nose base, the soft edge starts to get narrower, and at the height of the nose base it is gone. Copy it across.
+6. From the upper mark follow the old edge to the front and to the back. Close the line under the edge, just above the jaw corner. Copy it across.
 
 A first version put the marks at the front, on the brow line, and drew only the front of both curves. The user found it hard to read there, so the marks moved to the top and the inner circle is drawn in full.
 
@@ -23,9 +23,11 @@ A quarter of the half line is 0.165 R. The second length is measured over the ba
 
 ## Soft side: the form
 
-`softSideField` in `field.ts` replaces the hard corner between the flat side and the face with a smooth blend 0.112 R wide. It takes 0.028 R off the edge and runs from mark to mark: at both marks the form is as it was, within 0.0003 R. The blend is full down to 0.25 R above the nose base, narrows from there and is nothing at the nose base, so the jaw and the chin do not change. It goes all the way round the flat side, except at the bottom.
+`softSideField` in `field.ts` replaces the hard corner between the flat side and the face with a smooth blend 0.112 R wide. It takes 0.028 R off the edge and runs from mark to mark: at both marks the form is as it was, within 0.0003 R. It goes all the way round the flat side, at the same width. The jaw corners and the chin do not move, because they lie further in than the blend reaches.
 
-The two rings are square to the ear-to-ear axis, one through each mark. The inner one is a full circle on the flat side. The outer one runs from the front over the top to the back and ends where the blend starts to narrow. Above the brow line it is a circle on the ball; below it, at the front, the jaw stands out from the ball, so the ring follows the jaw.
+A first version narrowed the blend low down and ended it at the nose base. The bottom of the flat side lies at that height, so a crease of about 30° stayed under the ear and forward along the jaw. The user saw it, and `field.spec.ts` now checks that the skin has no crease there.
+
+The two rings are square to the ear-to-ear axis, one through each mark. The inner one is a full circle on the flat side. The outer one is closed too: the softening is zero on it all the way round, and its lowest place is 0.11 R above the jaw corner. Above the brow line it is a circle on the ball; below it, at the front, the jaw stands out from the ball, so the ring follows the jaw.
 
 `FACE_FORM` and `faceField` name the form that the features are built on and the lines of the face are laid on. A Step that changes the bare head changes these two. The lines through S stay straight on the old flat side, because the levels and the ear are measured from them. At the edge they stand 0.028 R off the form, and from Step 18 on the ridge of the cheekbone covers part of the lower one. Step 17 still shows the old outline of the side slice. From Step 18 on a faint copy laid on the skin (`side-slice-on-skin`) takes its place.
 

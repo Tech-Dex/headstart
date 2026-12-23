@@ -67,7 +67,7 @@ Sources: Andrew Loomis, [Drawing the Head and Hands](https://archive.org/details
 
 ## The form
 
-`jawField` in `field.ts` is the tightest skin round the ball, both jaw corners and the front edge of the chin, cut by the two flat sides. So the line from F to C, the line from J to the chin and the front edge of the chin lie exactly on it. `field.spec.ts` checks this. `jawShapeField` rounds that skin below the mouth; from the mouth up it is the same, so the chin does not move the face rules and their marks. Step 17 softens its sides and Step 18 adds the cheekbone, and every later form is built on that one (`faceField`): the wraps of the face rules lie on it, and their straight chords still end on the lines of the block.
+`jawField` in `field.ts` is the tightest skin round the ball, both jaw corners and the front edge of the chin, cut by the two flat sides. So the line from F to C, the line from J to the chin and the front edge of the chin lie exactly on it. `field.spec.ts` checks this. `jawShapeField` rounds that skin below the mouth; from the mouth up it is the same, so the chin does not move the face rules and their marks. Step 17 softens its sides and Step 18 adds the cheekbone, and every later form is built on that one (`faceField`): the wraps of the face rules lie on it, and their straight chords still end on the lines of the block. The nose rule ends on the edge that Step 17 softens, so there its wrap ends 0.019 R inside the chord.
 
 ## Where it holds
 
