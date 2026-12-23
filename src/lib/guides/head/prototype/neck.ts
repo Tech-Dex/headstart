@@ -1,0 +1,321 @@
+// PROTOTYPE, never merged: neck and small torso on the real head. Ticket "Neck on the real form".
+import type { Vec3 } from '#lib/guides/lesson.ts';
+import { headOf, type Field, type Shape } from '../field.ts';
+
+export const NECK = {
+	// how far in front of the ear-to-ear axis the pit sits, in R
+	pit: 0.25,
+	// in R
+	width: 1.2,
+	// 0 is a plain tube, 1 the drawn strength, 2 twice that
+	muscles: 1,
+	bones: 1,
+	throat: 1,
+	vein: 1,
+	// the head against the body, in degrees
+	turn: 0,
+	lean: 0
+};
+export type Neck = typeof NECK;
+export const LIMITS = { turn: 60, lean: 30 };
+// the head turns and leans about this place inside the neck
+export const PIVOT: Vec3 = [0, -1.25, -0.2];
+
+const ROOM = { out: 1.05, down: 0.2 };
+const rad = (d: number) => (d * Math.PI) / 180;
+const size = (x: number, y: number, z: number) => Math.sqrt(x * x + y * y + z * z);
+const clamp = (t: number, low: number, high: number) => Math.min(high, Math.max(low, t));
+const mix = (a: Vec3, b: Vec3, t: number): Vec3 => [
+	a[0] + t * (b[0] - a[0]),
+	a[1] + t * (b[1] - a[1]),
+	a[2] + t * (b[2] - a[2])
+];
+const soft = (a: number, b: number, wide: number) => {
+	const near = wide - Math.abs(a - b);
+	return near <= 0 ? Math.min(a, b) : Math.min(a, b) - (near * near) / (4 * wide);
+};
+
+// from the head's frame to the body's: turn first, then lean to the body's shoulder
+export function toBody([x, y, z]: Vec3, turn: number, lean: number): Vec3 {
+	const [c, s, d, t] = [
+		Math.cos(rad(turn)),
+		Math.sin(rad(turn)),
+		Math.cos(rad(lean)),
+		Math.sin(rad(lean))
+	];
+	const [px, py, pz] = [x - PIVOT[0], y - PIVOT[1], z - PIVOT[2]];
+	const [ax, az] = [c * px + s * pz, -s * px + c * pz];
+	return [d * ax - t * py + PIVOT[0], t * ax + d * py + PIVOT[1], az + PIVOT[2]];
+}
+export function toHead([x, y, z]: Vec3, turn: number, lean: number): Vec3 {
+	const [c, s, d, t] = [
+		Math.cos(rad(turn)),
+		Math.sin(rad(turn)),
+		Math.cos(rad(lean)),
+		Math.sin(rad(lean))
+	];
+	const [px, py, pz] = [x - PIVOT[0], y - PIVOT[1], z - PIVOT[2]];
+	const [ax, ay] = [d * px + t * py, -t * px + d * py];
+	return [c * ax - s * pz + PIVOT[0], ay + PIVOT[1], s * ax + c * pz + PIVOT[2]];
+}
+
+type Bar = readonly [Vec3, Vec3, number, number];
+const bar = (p: Vec3, [a, b, from, to]: Bar) => {
+	const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+	const [vx, vy, vz] = [p[0] - a[0], p[1] - a[1], p[2] - a[2]];
+	const t = clamp((vx * ux + vy * uy + vz * uz) / (ux * ux + uy * uy + uz * uz), 0, 1);
+	return size(vx - t * ux, vy - t * uy, vz - t * uz) - from - t * (to - from);
+};
+const chain = (points: readonly Vec3[], thick: readonly number[]): Bar[] =>
+	points.slice(1).map((p, i) => [points[i]!, p, thick[i]!, thick[i + 1]!] as const);
+// a ball round a group of bars, to skip the whole group at once
+function group(bars: readonly Bar[], wide: number): Field {
+	const ends = bars.flatMap(([a, b, r, s]) => [
+		[a, r],
+		[b, s]
+	]) as [Vec3, number][];
+	const middle = mix(ends[0]![0], ends.at(-1)![0], 0.5);
+	const reach = Math.max(
+		...ends.map(([p, r]) => size(p[0] - middle[0], p[1] - middle[1], p[2] - middle[2]) + r)
+	);
+	return (p) => {
+		const far = size(p[0] - middle[0], p[1] - middle[1], p[2] - middle[2]) - reach;
+		if (far > wide) return far;
+		let least = Infinity;
+		for (const one of bars) least = Math.min(least, bar(p, one));
+		return least;
+	};
+}
+// a smooth curve through the points, so that a bent tube has no crease on its inner side
+function curve(points: readonly Vec3[], thick: readonly number[], pieces: number) {
+	const at = (i: number) => points[clamp(i, 0, points.length - 1)]!;
+	const [way, wide]: [Vec3[], number[]] = [[points[0]!], [thick[0]!]];
+	for (let i = 1; i < points.length; i++)
+		for (let j = 1; j <= pieces; j++) {
+			const t = j / pieces;
+			const [a, b, c, d] = [at(i - 2), at(i - 1), at(i), at(i + 1)];
+			way.push(
+				[0, 1, 2].map((k) => {
+					const [w, x, y, z] = [a[k]!, b[k]!, c[k]!, d[k]!];
+					return (
+						0.5 *
+						(2 * x +
+							(y - w) * t +
+							(2 * w - 5 * x + 4 * y - z) * t * t +
+							(3 * x - w - 3 * y + z) * t ** 3)
+					);
+				}) as unknown as Vec3
+			);
+			wide.push(thick[i - 1]! + t * (thick[i]! - thick[i - 1]!));
+		}
+	return chain(way, wide);
+}
+
+export function neckOf(shape: Partial<Shape>, options: Partial<Neck>) {
+	const o = { ...NECK, ...options };
+	const head = headOf(shape);
+	const chin = head.LEVELS.chin;
+	const pitY = chin - (1 - chin) / 3;
+	const pit: Vec3 = [0, pitY, o.pit];
+	const radius = o.width / 2;
+	// the pit and the knob are the front and the back of the tube's tilted base
+	const knob: Vec3 = [0, chin, o.pit - 1.1];
+	const face = head.fieldOf(head.FACE_FORM);
+
+	// part of the way from the body to the head, in the body's frame
+	const follow = (p: Vec3, share: number) => toBody(p, share * o.turn, share * o.lean);
+
+	const axis = [
+		follow([0, -0.45, -0.1], 1),
+		follow([0, -1.0, -0.18], 0.75),
+		follow([0, -1.45, (o.pit - 0.25) / 2 - 0.27], 0.35),
+		[0, pitY + 0.1, o.pit - radius - 0.02] as Vec3
+	];
+	const tube = group(curve(axis, [radius - 0.05, radius, radius, radius + 0.03], 3), 0.3);
+	// the nearest place on the middle line of the tube
+	const onAxis = (p: Vec3) => {
+		let [least, best] = [Infinity, axis[0]!];
+		for (let i = 1; i < axis.length; i++) {
+			const [a, b] = [axis[i - 1]!, axis[i]!];
+			const u: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+			const t = clamp(
+				((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1] + (p[2] - a[2]) * u[2]) /
+					(u[0] ** 2 + u[1] ** 2 + u[2] ** 2),
+				0,
+				1
+			);
+			const at = mix(a, b, t);
+			const far = size(p[0] - at[0], p[1] - at[1], p[2] - at[2]);
+			if (far < least) [least, best] = [far, at];
+		}
+		return { at: best, far: least };
+	};
+	// moved straight out until it is at least this far from the middle line
+	const wrapped = (p: Vec3, least: number): Vec3 => {
+		const { at, far } = onAxis(p);
+		return far >= least ? p : mix(at, p, least / Math.max(far, 1e-6));
+	};
+
+	// the body: an egg, two shoulders and short arms, cut at the nipple line
+	const egg = { at: [0, pitY - 1.32, o.pit - 0.62] as Vec3, wide: 1.5, tall: 1.5, deep: 1.12 };
+	const eggField: Field = ([x, y, z]) => {
+		const [a, b, c] = [x - egg.at[0], y - egg.at[1], z - egg.at[2]];
+		const k = size(a / egg.wide, b / egg.tall, c / egg.deep);
+		const l = size(a / egg.wide ** 2, b / egg.tall ** 2, c / egg.deep ** 2);
+		return l === 0 ? -egg.deep : (k * (k - 1)) / l;
+	};
+	const back = o.pit - 0.62;
+	const shoulder: Vec3 = [1.95, pitY - 0.42, back + 0.05];
+	const arms = group(
+		[
+			[[0.5, pitY - 0.3, back - 0.05], shoulder, 0.42, 0.42],
+			[shoulder, [2.05, pitY - 1.9, back], 0.42, 0.36]
+		],
+		0.4
+	);
+	const floor = pitY - 1.55;
+	const collar: Vec3[] = [
+		[0.2, pitY - 0.02, o.pit - 0.07],
+		[0.6, pitY + 0.01, o.pit - 0.06],
+		[1.05, pitY + 0.05, o.pit - 0.2],
+		[1.5, pitY + 0.06, o.pit - 0.42],
+		[1.95, pitY - 0.03, o.pit - 0.52]
+	];
+	const bone = 0.05 + 0.035 * o.bones;
+	const collars = group(
+		curve(collar, [bone, bone * 0.85, bone * 0.75, bone * 0.75, bone * 0.7], 2),
+		0.25
+	);
+	const torso: Field = (q) => {
+		const near: Vec3 = [Math.abs(q[0]), q[1], q[2]];
+		let d = soft(eggField(q), arms(near), 0.35);
+		if (o.bones > 0) d = soft(d, collars(near), 0.13);
+		return -soft(-d, q[1] - floor, 0.08);
+	};
+
+	// The muscles. The one away from the face stands out, the other sinks in.
+	const sides = [1, -1].map((side) => {
+		const pull = clamp((-side * o.turn) / 60, -1, 1);
+		const out = o.muscles * (pull > 0 ? 1 + 0.8 * pull : 1 + 0.6 * pull);
+		const skull = follow([side * 0.66, -0.6, -0.24], 1);
+		const breast: Vec3 = [side * 0.1, pitY + 0.02, o.pit - 0.03];
+		const thick = [0.1, 0.12, 0.13, 0.115, 0.09, 0.055];
+		const at = (t: number, end: Vec3, r: number) =>
+			wrapped(mix(skull, end, t), radius - r + 0.045 * out);
+		const cord = thick.map((r, i) => at(i / 5, breast, r));
+		cord[5] = breast;
+		const middle = cord[2]!;
+		const outer: Vec3 = [side * 0.55, pitY + 0.05, o.pit - 0.08];
+		const flat = [0, 1 / 3, 2 / 3, 1].map((t) =>
+			wrapped(mix(middle, outer, t), radius - 0.08 + 0.02 * out)
+		);
+		flat[3] = outer;
+		const table = [
+			follow([side * 0.2, -0.62, -0.72], 1),
+			follow([side * 0.36, -1.15, -0.55], 0.55),
+			[side * 0.62, pitY + 0.42, o.pit - 0.78] as Vec3,
+			[side * 1.5, pitY - 0.02, o.pit - 0.55] as Vec3
+		];
+		return {
+			cord,
+			muscle: group([...chain(cord, thick), ...chain(flat, [0.09, 0.075, 0.06, 0.04])], 0.2),
+			table: group(curve(table, [0.16, 0.22, 0.24, 0.14], 5), 0.4)
+		};
+	});
+
+	// the throat: the hyoid corner, the Adam's apple and the windpipe down to the pit
+	const hyoid = follow([0, chin - 0.08, 0.36], 0.9);
+	const apple = wrapped(follow([0, chin - 0.27, 0.36], 0.6), radius - 0.1 + 0.04 * o.throat);
+	const low = wrapped([0, pitY + 0.2, o.pit], radius - 0.13 + 0.03 * o.throat);
+	const pipe = group(curve([hyoid, apple, low], [0.09, 0.11, 0.12], 3), 0.25);
+
+	const withoutVein: Field = (q) => {
+		let d = soft(tube(q), torso(q), 0.3);
+		if (o.muscles > 0) {
+			for (const { table } of sides) d = soft(d, table(q), 0.25);
+			for (const { muscle } of sides) d = soft(d, muscle(q), 0.09);
+		}
+		if (o.throat > 0) d = soft(d, pipe(q), 0.16);
+		if (o.bones > 0) {
+			const dent = size(q[0], q[1] - pitY - 0.09, q[2] - o.pit - 0.08) - 0.1;
+			d = -soft(-d, dent, 0.12);
+		}
+		return d;
+	};
+
+	// the vein lies on the skin: from the jaw corner over the side muscle to behind its second end
+	const skin = (p: Vec3): Vec3 => {
+		const { at, far } = onAxis(p);
+		const way: Vec3 = [(p[0] - at[0]) / far, (p[1] - at[1]) / far, (p[2] - at[2]) / far];
+		let [inside, outside] = [0, 1.6];
+		for (let i = 0; i < 24; i++) {
+			const t = (inside + outside) / 2;
+			const d = withoutVein([at[0] + t * way[0], at[1] + t * way[1], at[2] + t * way[2]]);
+			if (d < 0) inside = t;
+			else outside = t;
+		}
+		return [at[0] + inside * way[0], at[1] + inside * way[1], at[2] + inside * way[2]];
+	};
+	const veins =
+		o.vein > 0
+			? [1, -1].map((side) => {
+					const from = follow([side * 0.62, head.JAW.corner[1] - 0.06, 0.02], 1);
+					const to: Vec3 = [side * 0.82, pitY + 0.16, o.pit - 0.2];
+					const points = Array.from({ length: 9 }, (_, i) => skin(mix(from, to, i / 8)));
+					return group(chain(points, Array(9).fill(0.013 * o.vein) as number[]), 0.1);
+				})
+			: [];
+	const body: Field = (q) => {
+		let d = withoutVein(q);
+		for (const vein of veins) if (d < 0.1) d = soft(d, vein(q), 0.025);
+		return d;
+	};
+
+	const JOIN = 0.14;
+	// In the body's frame. Where neck and head meet, the skin is soft and runs just under the head's own mesh.
+	const field: Field = (q) => {
+		const d = body(q);
+		if (d > JOIN || q[1] < chin - 0.6) return d;
+		const near = face(toHead(q, o.turn, o.lean));
+		const under = 0.004 * clamp(1 - (near - d) / JOIN, 0, 1);
+		return Math.max(soft(d, near, JOIN) + under, d - JOIN + 0.01);
+	};
+	// 1 where the skin belongs to the head, 0 where it belongs to the body
+	const share = (q: Vec3) => {
+		const toTorso = Math.max(0, torso(q));
+		const p = toHead(q, o.turn, o.lean);
+		// the jaw's own field jumps further out, which would tear the skin
+		const jaw = bar(p, [[0, -0.5, 0.1], [0, chin + 0.42, 0.55], 0.6, 0.4]);
+		const toFace = Math.max(0, soft(size(p[0], p[1], p[2]) - 1, jaw, 0.3));
+		return toTorso + toFace === 0 ? 1 : toTorso / (toTorso + toFace);
+	};
+	return {
+		field,
+		body,
+		torso,
+		face,
+		share,
+		symmetric: o.turn === 0 && o.lean === 0,
+		whole: [
+			[-2.55, floor - 0.1, back - 1.25],
+			[2.55, 0.45, back + 1.3]
+		] as [Vec3, Vec3],
+		// only this part changes with a pose
+		box: [
+			[-ROOM.out, pitY - ROOM.down, -1.35],
+			[ROOM.out, 0, 0.95]
+		] as [Vec3, Vec3],
+		// everything else, reaching a little into the box
+		rest: ((q) => {
+			const LAP = 0.07;
+			const out = Math.max(Math.abs(q[0]) - ROOM.out, pitY - ROOM.down - q[1]);
+			// its cut edge lies under the skin of the neck
+			return Math.max(body(q) + 0.004 * clamp((-2 * out) / LAP, 0, 1), -out - LAP);
+		}) as Field,
+		restBox: [
+			[-2.55, floor - 0.1, back - 1.25],
+			[2.55, pitY + 0.6, back + 1.3]
+		] as [Vec3, Vec3],
+		marks: { pit, knob, shoulder: [2, pitY, back + 0.1] as Vec3, hyoid }
+	};
+}

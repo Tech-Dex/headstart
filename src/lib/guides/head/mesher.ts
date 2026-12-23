@@ -16,10 +16,11 @@ const EDGES = [1, 2, 4].flatMap((bit) =>
 const BLOCK = 4;
 
 // shortcut: the field must be the same on both sides of x = 0, because only one half is sampled; sample both halves when a form differs from side to side
-export function mesh(field: Field, h: number, from: Vec3, hi: Vec3): Mesh {
+export function mesh(field: Field, h: number, from: Vec3, hi: Vec3, mirrored = true): Mesh {
 	const half = Math.ceil(hi[0] / h);
 	const lo: Vec3 = [-half * h, from[1], from[2]];
 	const nx = 2 * half + 1;
+	const last = mirrored ? half : nx - 1;
 	const [ny, nz] = ([1, 2] as const).map((axis) => Math.ceil((hi[axis] - lo[axis]) / h) + 1) as [
 		number,
 		number
@@ -32,13 +33,16 @@ export function mesh(field: Field, h: number, from: Vec3, hi: Vec3): Mesh {
 	const reach = (middle * Math.sqrt(3) + 1) * h;
 	for (let bk = 0; bk < nz; bk += BLOCK)
 		for (let bj = 0; bj < ny; bj += BLOCK)
-			for (let bi = 0; bi <= half; bi += BLOCK) {
+			for (let bi = 0; bi <= last; bi += BLOCK) {
 				const mid = sample(bi + middle, bj + middle, bk + middle);
 				const far = Math.abs(mid) > reach;
 				for (let k = bk; k < Math.min(bk + BLOCK, nz); k++)
 					for (let j = bj; j < Math.min(bj + BLOCK, ny); j++)
-						for (let i = bi; i <= Math.min(bi + BLOCK - 1, half); i++)
-							v[at(i, j, k)] = v[at(nx - 1 - i, j, k)] = far ? mid : sample(i, j, k);
+						for (let i = bi; i <= Math.min(bi + BLOCK - 1, last); i++) {
+							const value = far ? mid : sample(i, j, k);
+							v[at(i, j, k)] = value;
+							if (mirrored) v[at(nx - 1 - i, j, k)] = value;
+						}
 			}
 	const value = (n: number) => v[n]!;
 
@@ -88,7 +92,7 @@ export function mesh(field: Field, h: number, from: Vec3, hi: Vec3): Mesh {
 			}
 
 	const twin: number[] = [];
-	for (let k = 0; k < nz - 1; k++)
+	for (let k = 0; mirrored && k < nz - 1; k++)
 		for (let j = 0; j < ny - 1; j++)
 			for (let i = 0; i < nx - 1; i++) {
 				const n = cellAt(at(i, j, k));
