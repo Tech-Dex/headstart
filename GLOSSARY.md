@@ -39,6 +39,12 @@ _Avoid_: page, tutorial
 An ordered run of Steps inside a Guide that builds one drawing.
 _Avoid_: tutorial, tour, play
 
+**Full Lesson**:
+The Lesson of a Guide that shows how to find every mark and includes the small details. On the head: "Full construction".
+
+**Simplified Lesson**:
+A shorter Lesson that builds the same form as the Full Lesson, with fewer Steps and most marks placed by eye. On the head: "Simple head".
+
 **Step**:
 One stage of a Lesson, with its own caption and its own address.
 _Avoid_: slide, frame
