@@ -32,7 +32,7 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 ## Shape and depth
 
 - `radius-sm` on controls, `radius-md` on cards, menus and the Stage, `radius-pill` on chips and tags only, `radius-round` on the dial, swatches and dots.
-- Borders, not shadows: panels and cards are a 1px rule. Only things that float over the Stage (menus, the Stage toolbar, the Lens note, the Proportion note, the Lens drawer) use `shadow-float`.
+- Borders, not shadows: panels and cards are a 1px rule. Only things that float over the Stage (menus, the Stage toolbar, the Lens note, the Proportion note, the Long lesson note, the Lens drawer) use `shadow-float`.
 - A card only where the whole card is a link. Everything else is a row, a divider or a plain panel.
 
 ## States

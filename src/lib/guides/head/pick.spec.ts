@@ -14,7 +14,10 @@ const size = { width: 800, height: 600 };
 const pose = { yaw: 35, up: -12, roll: 0 };
 const flat: Camera = { kind: 'orthographic' };
 const strong: Camera = { kind: 'perspective', fov: 50 };
-const step = (slug: string) => resolveHead().lessons[0]!.steps.find((s) => s.slug === slug)!;
+const step = (slug: string) =>
+	resolveHead()
+		.lessons.find(({ id }) => id === 'construction')!
+		.steps.find((s) => s.slug === slug)!;
 
 const curve = (id: string, points: Vec3[]): Line => ({
 	id,

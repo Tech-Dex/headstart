@@ -70,6 +70,7 @@ const two: StepData = {
 const lesson = (steps: StepData[] = [one, two]): LessonData => ({
 	id: 'fixture',
 	title: 'Fixture',
+	start: { label: '', text: '' },
 	middle: { plane: 'plane', centre: 'centre', allowedBefore: ['axis'] },
 	steps
 });

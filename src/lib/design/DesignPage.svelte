@@ -14,6 +14,9 @@
 	import LensNote from '#lib/components/LensNote.svelte';
 	import LessonBar from '#lib/components/LessonBar.svelte';
 	import BeginnerNotice from '#lib/components/BeginnerNotice.svelte';
+	import HowToUseNotice from '#lib/components/HowToUseNotice.svelte';
+	import LessonStarts from '#lib/components/LessonStarts.svelte';
+	import LongLessonNote from '#lib/components/LongLessonNote.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import ProportionNote from '#lib/components/ProportionNote.svelte';
 	import PathItem from '#lib/components/PathItem.svelte';
@@ -54,7 +57,8 @@
 
 	setHeadSettings(new HeadSettings());
 	const { free, lessons, records } = resolveHead();
-	const steps = lessons[0]!.steps;
+	const full = lessons.find(({ id }) => id === 'construction')!;
+	const steps = full.steps;
 	const step = steps[4]!;
 
 	const demoSettings = () =>
@@ -225,6 +229,21 @@
 	<div class="cards"><ProportionNote /></div>
 {/snippet}
 
+{#snippet longLessonNoteStates()}
+	<div class="cards">
+		{#each [{ label: 'Default' }, { label: 'Link hover', forced: 'hover' }, { label: 'Link focus', forced: 'focus' }] as const as { label, ...rest } (label)}
+			<div class="states">
+				<p class="small muted">{label}</p>
+				<LongLessonNote shows={full.shorter!.shows} href="#long-lesson-note" {...rest} />
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet lessonStartsStates()}
+	<div class="cards"><LessonStarts {lessons} onstart={() => {}} /></div>
+{/snippet}
+
 {#snippet lensDrawerStates()}
 	<div class="cards">
 		{#each [{ label: 'Open, flat view', settings: asFound }, { label: 'Open, Strong', settings: changed }, { label: 'Open, the eye beyond the drawing', settings: between }, { label: 'Hidden', settings: asFound, open: false }, { label: 'Hidden, hover', settings: asFound, open: false, forced: 'hover' }, { label: 'Hidden, focus', settings: asFound, open: false, forced: 'focus' }, { label: 'Buttons hover', settings: asFound, forced: 'hover' }, { label: 'Buttons focus', settings: asFound, forced: 'focus' }] as const as { label, ...rest } (label)}
@@ -324,11 +343,15 @@
 						onsave={loading ? undefined : () => {}}
 					>
 						{#snippet top()}
-							<div class="row">
-								<Button>Back</Button>
-								<Button variant="primary">Next</Button>
-								<Button variant="quiet">Close</Button>
-							</div>
+							{#if loading}
+								<LessonStarts {lessons} onstart={() => {}} />
+							{:else}
+								<div class="row">
+									<Button>Back</Button>
+									<Button variant="primary">Next</Button>
+									<Button variant="quiet">Close</Button>
+								</div>
+							{/if}
 						{/snippet}
 					</ControlPanel>
 				</div>
@@ -384,17 +407,12 @@
 		<p class="small muted">In the Free view, no ready neighbour</p>
 		<Header route="/[guide]/[...rest]" guide={readyGuide} />
 		<p class="small muted">In a Lesson, with ready neighbours</p>
-		<Header
-			route="/[guide]/[...rest]"
-			guide={readyGuide}
-			lesson={lessons[0]!.title}
-			guides={threeReady}
-		/>
+		<Header route="/[guide]/[...rest]" guide={readyGuide} lesson={full.title} guides={threeReady} />
 		<p class="small muted">Links hover</p>
 		<Header
 			route="/[guide]/[...rest]"
 			guide={readyGuide}
-			lesson={lessons[0]!.title}
+			lesson={full.title}
 			guides={threeReady}
 			forced="hover"
 		/>
@@ -402,7 +420,7 @@
 		<Header
 			route="/[guide]/[...rest]"
 			guide={readyGuide}
-			lesson={lessons[0]!.title}
+			lesson={full.title}
 			guides={threeReady}
 			forced="focus"
 		/>
@@ -453,6 +471,8 @@
 		<BeginnerNotice forced="hover" />
 		<p class="small muted">Links focus</p>
 		<BeginnerNotice forced="focus" />
+		<p class="small muted">How to use the lessons</p>
+		<HowToUseNotice />
 		<p class="small muted">Any other title and text</p>
 		<Notice title="What PhotoCraft is">PhotoCraft is a free, open-source image editor.</Notice>
 	</div>
@@ -596,6 +616,15 @@
 			</span>
 		</p>
 		{@render themes(proportionNoteStates)}
+		<h3 class="heading" id="long-lesson-note">LongLessonNote</h3>
+		<p class="body muted">
+			On the Stage, in the place of the LensNote, on Step 1 of a Full Lesson: what it adds, and a
+			link to the Simplified Lesson.
+			<span class="readout">
+				raised rule ink shadow-float radius-md space-3 space-4 size-card-min type-heading type-ui
+			</span>
+		</p>
+		{@render themes(longLessonNoteStates)}
 		<h3 class="heading">LensDrawer</h3>
 		<p class="body muted">
 			At the right edge of the Stage: a side view of the ball, the eye and its lines of sight. The
@@ -618,6 +647,15 @@
 			</span>
 		</p>
 		{@render themes(lensCompareStates)}
+		<h3 class="heading">LessonStarts</h3>
+		<p class="body muted">
+			At the top of the Rail in the Free view: one button for each Lesson, the first one primary,
+			with its Step count and what it is for.
+			<span class="readout">
+				ink on-ink ink-muted raised space-2 space-3 type-ui-strong type-small
+			</span>
+		</p>
+		{@render themes(lessonStartsStates)}
 		<h3 class="heading">LessonBar</h3>
 		<p class="body muted">
 			Docked under the Stage: one tick per Step (done in ink, the current one in the group's
@@ -653,8 +691,9 @@
 		{@render themes(pathItemStates)}
 		<h3 class="heading">Notice</h3>
 		<p class="body muted">
-			A titled aside: the honest beginner notice on Home (BeginnerNotice) and what PhotoCraft is on
-			Resources. A pencil underline in ink sits under its heading.
+			A titled aside: the honest beginner notice on Home (BeginnerNotice), how to use the lessons on
+			Home and in every Free view (HowToUseNotice) and what PhotoCraft is on Resources. A pencil
+			underline in ink sits under its heading.
 			<span class="readout">
 				sunk rule-strong ink radius-md space-3 space-4 size-measure type-label type-ui
 			</span>

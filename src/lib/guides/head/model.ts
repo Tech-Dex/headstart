@@ -6,12 +6,14 @@ import {
 	type GuideModel,
 	type Line,
 	type LessonData,
+	type MiddleRule,
 	type NumberRecord,
 	type Point,
 	type Records,
 	type ResolvedGuide,
 	type Show,
 	type ShowMap,
+	type StepData,
 	type Vec3
 } from '#lib/guides/lesson.ts';
 import {
@@ -2979,153 +2981,174 @@ const FACE = [...LIDS, ...bothSides('brow'), ...NOSE_CURVES];
 
 const isEllipseHelper = (id: string) => /-(ends|major|minor)$|^square-line$/.test(id);
 
+const OPENING_MIDDLE: MiddleRule = {
+	plane: 'middle-plane',
+	centre: 'centre-line',
+	allowedBefore: [
+		'circle',
+		'cross-upright',
+		'cross-level',
+		'face-point',
+		'radius-to-f',
+		'brow-ends',
+		'brow-major',
+		'brow-minor',
+		'brow-line',
+		'brow-plane',
+		'chord',
+		'chord-middle',
+		'ear-to-ear-axis',
+		'ear-point',
+		'far-ear-point'
+	]
+};
+
+// both Lessons start with these Steps
+const OPENING: readonly StepData[] = [
+	{
+		slug: 'circle',
+		title: 'Circle',
+		caption: 'Draw a circle. It is the ball of the skull, seen flat. The whole head grows from it.',
+		onPaper: 'Draw a circle.',
+		show: { circle: 'bold' },
+		drawIn: ['circle'],
+		form: 'none'
+	},
+	{
+		slug: 'centre-cross',
+		title: 'Centre cross',
+		caption:
+			'Draw an upright line and a level line through the middle of the circle: the centre cross. Where they cross is the middle of the ball. From here on the circle is a ball you can turn; the circle and the cross stay flat on the paper, facing you.',
+		onPaper: 'Draw an upright line and a level line that cross at the middle of the circle.',
+		show: { circle: 'normal', 'cross-upright': 'bold', 'cross-level': 'bold' },
+		drawIn: ['cross-upright', 'cross-level'],
+		form: 'ball'
+	},
+	{
+		slug: 'face-point',
+		title: 'Face point',
+		caption:
+			'Mark the face point, F: the one point on the ball where the face looks. Turn the head to aim it. The brow line and the centre line will cross at F.',
+		onPaper: 'Mark one dot on the ball where you want the face to look.',
+		show: { ...paperShown, 'face-point': 'bold' },
+		drawIn: ['face-point'],
+		form: 'ball'
+	},
+	{
+		slug: 'radius-to-f',
+		title: 'Radius to F',
+		caption:
+			'Draw a straight line from the middle of the ball to F: the radius to F. On the ball it is {radius} long; every length in this lesson is measured in R. It shows where the head points: it is the front-back axis.',
+		onPaper: 'Draw a straight line from the middle of the cross to F.',
+		show: { ...paperShown, 'face-point': 'normal', 'radius-to-f': 'bold' },
+		drawIn: ['radius-to-f'],
+		form: 'ball'
+	},
+	{
+		slug: 'brow-line',
+		title: 'Brow line',
+		caption:
+			'Mark the two dots where the brow line meets the circle. Then draw the brow line: an ellipse from dot to dot through F, round the ball like an equator. In the flat view its major axis (the long one) is the level line, from dot to dot, and its minor axis (the short one) lies on the upright line. The radius to F lies in its plane.',
+		onPaper: 'Mark the two dots on the circle, then draw an ellipse from dot to dot through F.',
+		show: {
+			...paperShown,
+			'face-point': 'normal',
+			'radius-to-f': 'normal',
+			'brow-ends': 'bold',
+			'brow-major': 'bold',
+			'brow-minor': 'bold',
+			'brow-line': 'bold'
+		},
+		drawIn: ['brow-ends', 'brow-major', 'brow-minor', 'brow-line'],
+		lensNote: {
+			flat: 'Flat view: the two dots sit exactly on the ends of the level line.',
+			lens: 'This view has a lens. When you look down on the head, the two dots sit lower than the ends of the level line; when you look up, higher. The major axis moves the same way but less, so the dots are not its ends. The more you look up or down, the wider the gap; close to a top or bottom view there are no dots. Try it in the flat view first; it is easier.'
+		},
+		form: 'ball'
+	},
+	{
+		slug: 'ear-to-ear-axis',
+		title: 'Ear-to-ear axis',
+		caption:
+			'The brow line lies in a flat cut through the ball, the brow plane (shown faint). In it, draw a chord inside the brow line, parallel to the radius to F: a straight line with both ends on the brow line. Mark its middle, M; the ticks show the two halves are equal. Draw a line from the middle of the ball through M: that is the ear-to-ear axis. It meets the brow line at the ear points E and E′. This chord method is exact on the ball; on paper it is exact in the flat view and close with a mild lens.',
+		onPaper:
+			'Draw a chord parallel to the radius to F, mark its middle M, then draw a line from the middle of the cross through M to the brow line on both sides.',
+		show: {
+			...browShown,
+			'brow-plane': 'faint',
+			chord: 'bold',
+			'chord-middle': 'bold',
+			'ear-to-ear-axis': 'bold',
+			'ear-point': 'bold',
+			'far-ear-point': 'bold'
+		},
+		drawIn: ['chord', 'chord-middle', 'ear-to-ear-axis', 'ear-point', 'far-ear-point'],
+		lensNote: {
+			flat: 'Flat view: the middle you measure on paper is exactly M.',
+			lens: 'This view has a lens. Unless you see the head exactly from the side, the near half of the chord looks longer than the far half, and the middle you measure on paper is not quite M. Try it in the flat view first; it is easier.'
+		},
+		form: 'ball'
+	},
+	{
+		slug: 'centre-line',
+		title: 'Centre line and middle plane',
+		caption:
+			'Draw the square line: through the middle of the circle, at a right angle on the paper to the ear-to-ear axis (corner mark). Mark the two dots where it meets the circle. Draw the centre line: an ellipse from dot to dot through F. Its major axis lies on the square line, its minor axis on the ear-to-ear axis. This is exact in the flat view; with a lens the true dots can slide off the line or vanish. The centre line lies in the middle plane (faint), which is square to the ear-to-ear axis and halves the head, left and right. Last, draw a short straight line touching the centre line at F, and a parallel one through the middle of the ball: the up-down axis.',
+		onPaper:
+			'In the flat view, draw a line through the middle of the cross, square to the ear-to-ear axis, and mark two dots where it meets the circle. Draw an ellipse from dot to dot through F, then a short line touching it at F and a parallel line through the middle of the cross. In a level side view the ear-to-ear axis is only a dot: turn the head a little first.',
+		show: {
+			...browShown,
+			'ear-to-ear-axis': 'normal',
+			'ear-point': 'normal',
+			'far-ear-point': 'normal',
+			'square-line': 'bold',
+			'centre-ends': 'bold',
+			'centre-major': 'bold',
+			'centre-minor': 'bold',
+			'middle-plane': 'faint',
+			'centre-line': 'bold',
+			'up-down-tangent': 'bold',
+			'up-down-axis': 'bold'
+		},
+		drawIn: [
+			'square-line',
+			'centre-ends',
+			'centre-major',
+			'centre-minor',
+			'centre-line',
+			'up-down-tangent',
+			'up-down-axis'
+		],
+		lensNote: {
+			flat: 'Flat view: the two dots sit exactly on the ends of the square line. In a level side view neither can be drawn.',
+			lens: 'This view has a lens. When the head is turned, the two dots slide off the square line, away from the ear nearer to you, and the major axis moves the same way but less, so the dots are not its ends. Close to a side view there are no dots. The short line at F and the up-down axis are parallel on the head, but on paper they can lean towards each other. Try it in the flat view first; it is easier.'
+		},
+		form: 'ball'
+	}
+];
+
 const CONSTRUCTION: LessonData = {
 	id: 'construction',
-	title: 'Construction',
-	middle: {
-		plane: 'middle-plane',
-		centre: 'centre-line',
-		allowedBefore: [
-			'circle',
-			'cross-upright',
-			'cross-level',
-			'face-point',
-			'radius-to-f',
-			'brow-ends',
-			'brow-major',
-			'brow-minor',
-			'brow-line',
-			'brow-plane',
-			'chord',
-			'chord-middle',
-			'ear-to-ear-axis',
-			'ear-point',
-			'far-ear-point'
+	title: 'Full construction',
+	start: {
+		label: 'Start lesson',
+		text: 'The same head in full detail: how to find each mark, and small things like the cheekbones, the eye hollows and the thickness of the lids.'
+	},
+	shorter: {
+		id: 'simple',
+		shows: [
+			'where the face turns to the side, and how to shade it',
+			'how to round the chin and soften the sides',
+			'where the cheekbones stand out',
+			'the hollows round the eyes, and the thickness of the lids',
+			'how the mouth comes forward over the teeth',
+			'the small parts inside the ear'
 		]
 	},
+	middle: OPENING_MIDDLE,
 	// provisional: the user has not reviewed the whole order yet, so expect Steps to move
 	steps: [
-		{
-			slug: 'circle',
-			title: 'Circle',
-			caption:
-				'Draw a circle. It is the ball of the skull, seen flat. The whole head grows from it.',
-			onPaper: 'Draw a circle.',
-			show: { circle: 'bold' },
-			drawIn: ['circle'],
-			form: 'none'
-		},
-		{
-			slug: 'centre-cross',
-			title: 'Centre cross',
-			caption:
-				'Draw an upright line and a level line through the middle of the circle: the centre cross. Where they cross is the middle of the ball. From here on the circle is a ball you can turn; the circle and the cross stay flat on the paper, facing you.',
-			onPaper: 'Draw an upright line and a level line that cross at the middle of the circle.',
-			show: { circle: 'normal', 'cross-upright': 'bold', 'cross-level': 'bold' },
-			drawIn: ['cross-upright', 'cross-level'],
-			form: 'ball'
-		},
-		{
-			slug: 'face-point',
-			title: 'Face point',
-			caption:
-				'Mark the face point, F: the one point on the ball where the face looks. Turn the head to aim it. The brow line and the centre line will cross at F.',
-			onPaper: 'Mark one dot on the ball where you want the face to look.',
-			show: { ...paperShown, 'face-point': 'bold' },
-			drawIn: ['face-point'],
-			form: 'ball'
-		},
-		{
-			slug: 'radius-to-f',
-			title: 'Radius to F',
-			caption:
-				'Draw a straight line from the middle of the ball to F: the radius to F. On the ball it is {radius} long; every length in this lesson is measured in R. It shows where the head points: it is the front-back axis.',
-			onPaper: 'Draw a straight line from the middle of the cross to F.',
-			show: { ...paperShown, 'face-point': 'normal', 'radius-to-f': 'bold' },
-			drawIn: ['radius-to-f'],
-			form: 'ball'
-		},
-		{
-			slug: 'brow-line',
-			title: 'Brow line',
-			caption:
-				'Mark the two dots where the brow line meets the circle. Then draw the brow line: an ellipse from dot to dot through F, round the ball like an equator. In the flat view its major axis (the long one) is the level line, from dot to dot, and its minor axis (the short one) lies on the upright line. The radius to F lies in its plane.',
-			onPaper: 'Mark the two dots on the circle, then draw an ellipse from dot to dot through F.',
-			show: {
-				...paperShown,
-				'face-point': 'normal',
-				'radius-to-f': 'normal',
-				'brow-ends': 'bold',
-				'brow-major': 'bold',
-				'brow-minor': 'bold',
-				'brow-line': 'bold'
-			},
-			drawIn: ['brow-ends', 'brow-major', 'brow-minor', 'brow-line'],
-			lensNote: {
-				flat: 'Flat view: the two dots sit exactly on the ends of the level line.',
-				lens: 'This view has a lens. When you look down on the head, the two dots sit lower than the ends of the level line; when you look up, higher. The major axis moves the same way but less, so the dots are not its ends. The more you look up or down, the wider the gap; close to a top or bottom view there are no dots. Try it in the flat view first; it is easier.'
-			},
-			form: 'ball'
-		},
-		{
-			slug: 'ear-to-ear-axis',
-			title: 'Ear-to-ear axis',
-			caption:
-				'The brow line lies in a flat cut through the ball, the brow plane (shown faint). In it, draw a chord inside the brow line, parallel to the radius to F: a straight line with both ends on the brow line. Mark its middle, M; the ticks show the two halves are equal. Draw a line from the middle of the ball through M: that is the ear-to-ear axis. It meets the brow line at the ear points E and E′. This chord method is exact on the ball; on paper it is exact in the flat view and close with a mild lens.',
-			onPaper:
-				'Draw a chord parallel to the radius to F, mark its middle M, then draw a line from the middle of the cross through M to the brow line on both sides.',
-			show: {
-				...browShown,
-				'brow-plane': 'faint',
-				chord: 'bold',
-				'chord-middle': 'bold',
-				'ear-to-ear-axis': 'bold',
-				'ear-point': 'bold',
-				'far-ear-point': 'bold'
-			},
-			drawIn: ['chord', 'chord-middle', 'ear-to-ear-axis', 'ear-point', 'far-ear-point'],
-			lensNote: {
-				flat: 'Flat view: the middle you measure on paper is exactly M.',
-				lens: 'This view has a lens. Unless you see the head exactly from the side, the near half of the chord looks longer than the far half, and the middle you measure on paper is not quite M. Try it in the flat view first; it is easier.'
-			},
-			form: 'ball'
-		},
-		{
-			slug: 'centre-line',
-			title: 'Centre line and middle plane',
-			caption:
-				'Draw the square line: through the middle of the circle, at a right angle on the paper to the ear-to-ear axis (corner mark). Mark the two dots where it meets the circle. Draw the centre line: an ellipse from dot to dot through F. Its major axis lies on the square line, its minor axis on the ear-to-ear axis. This is exact in the flat view; with a lens the true dots can slide off the line or vanish. The centre line lies in the middle plane (faint), which is square to the ear-to-ear axis and halves the head, left and right. Last, draw a short straight line touching the centre line at F, and a parallel one through the middle of the ball: the up-down axis.',
-			onPaper:
-				'In the flat view, draw a line through the middle of the cross, square to the ear-to-ear axis, and mark two dots where it meets the circle. Draw an ellipse from dot to dot through F, then a short line touching it at F and a parallel line through the middle of the cross. In a level side view the ear-to-ear axis is only a dot: turn the head a little first.',
-			show: {
-				...browShown,
-				'ear-to-ear-axis': 'normal',
-				'ear-point': 'normal',
-				'far-ear-point': 'normal',
-				'square-line': 'bold',
-				'centre-ends': 'bold',
-				'centre-major': 'bold',
-				'centre-minor': 'bold',
-				'middle-plane': 'faint',
-				'centre-line': 'bold',
-				'up-down-tangent': 'bold',
-				'up-down-axis': 'bold'
-			},
-			drawIn: [
-				'square-line',
-				'centre-ends',
-				'centre-major',
-				'centre-minor',
-				'centre-line',
-				'up-down-tangent',
-				'up-down-axis'
-			],
-			lensNote: {
-				flat: 'Flat view: the two dots sit exactly on the ends of the square line. In a level side view neither can be drawn.',
-				lens: 'This view has a lens. When the head is turned, the two dots slide off the square line, away from the ear nearer to you, and the major axis moves the same way but less, so the dots are not its ends. Close to a side view there are no dots. The short line at F and the up-down axis are parallel on the head, but on paper they can lean towards each other. Try it in the flat view first; it is easier.'
-			},
-			form: 'ball'
-		},
+		...OPENING,
 		{
 			slug: 'slice-centre',
 			title: 'Slice centre and long axis',
@@ -3672,10 +3695,358 @@ const CONSTRUCTION: LessonData = {
 	]
 };
 
+// a point an earlier Step placed stays as a small dot; only the marks a Step uses get their label
+const simpleShown = {
+	...paperShown,
+	...shownAs('normal', [
+		'radius-to-f',
+		'brow-line',
+		'ear-to-ear-axis',
+		'centre-line',
+		'up-down-axis'
+	]),
+	...shownAs('faint', ['middle-plane', 'face-point', 'ear-point', 'far-ear-point'])
+};
+const SLICE_CROSS = SLICE_OUTLINES.slice(1);
+const SIMPLE_SLICE_STEPS = [
+	'ear-quarters',
+	SLICE_CENTRES,
+	'radius-thirds',
+	'slice-major',
+	'slice-minor',
+	SLICE_OUTLINES[0]!
+];
+const SIMPLE_HEIGHT_STEPS = [
+	...SLICE_CROSS,
+	'proportion-line',
+	'tick-top',
+	'tick-hairline',
+	['tick-brow', 'gap-brow'],
+	['tick-nose', 'gap-nose'],
+	['tick-chin', 'gap-chin']
+];
+const SIMPLE_JAW_STEPS = [
+	'face-drop',
+	'chin-point',
+	'quarter',
+	'chin-half',
+	'chin-edge',
+	'jaw-drop',
+	'jaw-in',
+	...JAW_SIDES
+];
+const SIMPLE_JAW_SIDE_STEPS = [
+	...JAW_SIDE_STEPS,
+	'jaw-turn-out',
+	'jaw-low-out',
+	['jaw-low-line', 'jaw-turn-tone'].flatMap(bothSides)
+];
+const SIMPLE_CHEEK_STEPS = [
+	bothSides('jaw-curve'),
+	bothSides('cheek-edge'),
+	'cheek-halves',
+	bothSides('cheek-level'),
+	bothSides('cheek-point')
+];
+const SIMPLE_RULE_STEPS = [
+	['half-upper', 'half-lower'],
+	'tick-eyes',
+	'eye-rule',
+	'nose-rule',
+	'nose-to-chin',
+	'mouth-rule'
+];
+const SIMPLE_EYE_STEPS = [
+	'eye-half',
+	'eye-chord',
+	'eyeball',
+	bothSides('hollow-rim'),
+	bothSides('inner-corner'),
+	bothSides('outer-corner'),
+	bothSides('upper-lid'),
+	bothSides('lower-lid'),
+	LID_EDGES.map((id) => `${id}-front`)
+];
+const SIMPLE_BROW_STEPS = ['brow-start', 'brow-peak', 'brow-tail', 'brow'].map(bothSides);
+const SIMPLE_NOSE_STEPS = [
+	'nose-root',
+	'nose-base',
+	'r-quarter',
+	'nose-out',
+	'nose-tip',
+	bothSides('wing'),
+	...NOSE_SHAPE_STEPS
+];
+const SIMPLE_MOUTH_STEPS = [
+	bothSides('mouth-end'),
+	'nose-out-half',
+	'lip-heights',
+	'mouth-front',
+	...LIPS
+];
+const SIMPLE_EAR_STEPS = [
+	'ear-wide',
+	bothSides('ear'),
+	bothSides('ear-rim'),
+	EAR_PARTS.flatMap(bothSides)
+];
+
+const simpleSliced = {
+	...simpleShown,
+	...shownAs('normal', [...SLICE_OUTLINES.flat()]),
+	...shownAs('faint', SLICE_CENTRES)
+};
+const simpleSkin = {
+	...Object.fromEntries(
+		Object.entries(simpleSliced).filter(([id]) => !SLICE_OUTLINES[0]!.includes(id))
+	),
+	...shownAs('normal', ['face-drop', ...bothSides('jaw-curve')]),
+	...shownAs('faint', ['chin-point', ...JAW_SIDES[0]!, ...bothSides('side-slice-on-skin')])
+};
+const simpleRuled = {
+	...simpleSkin,
+	...shownAs('faint', ['eye-rule', 'nose-rule', 'mouth-rule'])
+};
+const simpleLids = {
+	...simpleRuled,
+	...shownAs('normal', LIDS),
+	...shownAs('faint', bothSides('pupil'))
+};
+const simpleFace = {
+	...simpleLids,
+	...shownAs('normal', [...bothSides('brow'), ...NOSE_CURVES])
+};
+
+const SIMPLE: LessonData = {
+	id: 'simple',
+	title: 'Simple head',
+	start: {
+		label: 'Start simplified lesson',
+		text: 'The whole head with fewer details. You place most marks by eye. Good for a first try.'
+	},
+	middle: OPENING_MIDDLE,
+	steps: [
+		...OPENING,
+		{
+			slug: 'flat-sides',
+			title: 'Flat sides',
+			caption:
+				'The sides of the head are flatter than the ball, so cut them flat. Three quarters of the way from the middle to the nearer ear point is the slice centre, S or S′. In the flat view the major axis (the long one) runs through it, parallel on the paper to the square line, about two thirds of R each way. The minor axis (the short one) lies on the ear-to-ear axis. Draw the ellipse, then its copy.',
+			onPaper:
+				'In the flat view, mark the slice centre, draw the long axis through it and the short axis across it, then the ellipse. Draw the same one on the other side.',
+			show: {
+				...simpleShown,
+				...shownAs('normal', ['ear-point', 'far-ear-point', 'square-line']),
+				...shownAs('bold', SIMPLE_SLICE_STEPS.flat())
+			},
+			drawIn: SIMPLE_SLICE_STEPS,
+			proportionNote: true,
+			form: 'sliced'
+		},
+		{
+			slug: 'heights',
+			title: 'Heights of the face',
+			caption:
+				'Draw two straight lines through each slice centre: one parallel to the up-down axis, one parallel to the radius to F. The upright one ends at the hairline and at the nose base. The brow line is halfway. One more equal gap down is the chin. Beside the head draw the proportion line, parallel to the up-down axis, with a tick at each height. The three bars down to the chin are equal.',
+			onPaper:
+				'Draw the two lines through S and S′. Beside the head draw the proportion line, tick the hairline, the brow and the nose base, then one more equal gap to the chin.',
+			show: {
+				...simpleSliced,
+				...shownAs('normal', SLICE_CENTRES),
+				...shownAs('bold', SIMPLE_HEIGHT_STEPS.flat())
+			},
+			drawIn: SIMPLE_HEIGHT_STEPS,
+			proportionNote: true,
+			form: 'sliced'
+		},
+		{
+			slug: 'jaw',
+			title: 'Jaw and chin',
+			caption:
+				'Go straight down from F, parallel to the up-down axis, to the height of the chin: the chin point, C. The chin reaches a quarter of R to each side; the bars marked ¼ R are equal. Then go straight down from the nearer slice centre, to the bottom of the flat side and half as far again. A quarter of the way in is the jaw corner, J or J′. Join flat side, corner and chin. Mirror it.',
+			onPaper:
+				'Mark C under F and the two ends of the chin. Mark both jaw corners by eye. On each side join flat side, jaw corner and chin with straight lines.',
+			show: {
+				...simpleSliced,
+				...shownAs('normal', ['face-point', ...SLICE_CENTRES, 'proportion-line', 'tick-chin']),
+				...shownAs('bold', SIMPLE_JAW_STEPS.flat())
+			},
+			drawIn: SIMPLE_JAW_STEPS,
+			proportionNote: true,
+			form: 'jaw'
+		},
+		{
+			slug: 'jaw-side',
+			title: 'Side of the jaw',
+			caption:
+				'Show where the front of the face turns to the side. The line through the slice centre, parallel to the radius to F, ends at the front edge of the flat side. From that end rule a straight line to the end of the chin. Shade the jaw below it lightly. Halve the edge from there to the bottom, then halve its lower part. From that mark rule a second line to the same end. Shade below it darker.',
+			onPaper:
+				'Rule both lines. Shade lightly below the first and darker below the second, then blend. Do the same on the other side. Every face differs, so look at your model.',
+			show: {
+				...simpleSliced,
+				...shownAs('normal', ['face-drop', ...SLICE_CENTRES, ...JAW_BLOCK]),
+				...shownAs('faint', ['chin-point', ...JAW_SIDES[0]!]),
+				...shownAs('bold', SIMPLE_JAW_SIDE_STEPS.flat())
+			},
+			drawIn: SIMPLE_JAW_SIDE_STEPS,
+			proportionNote: true,
+			form: 'jaw'
+		},
+		{
+			slug: 'round-sides',
+			title: 'Round the sides',
+			caption:
+				'The flat side has a hard edge and the chin has hard corners. Round both off by eye. Then find the cheekbone. Halve the line from the nearer slice centre down to the bottom of the flat side. From its middle go forward round the face, at the same height, to the front of the rounded edge. There is the cheek point, K, where the cheekbone stands out most. Make it a low, smooth hill. Copy it across.',
+			onPaper:
+				'Soften the edge of the flat side and the corners of the chin. Mark K at the front of it, halfway in height between the brow line and the nose base. Copy it across.',
+			show: {
+				...simpleSkin,
+				...shownAs('normal', SLICE_CENTRES),
+				...shownAs('bold', SIMPLE_CHEEK_STEPS.flat())
+			},
+			drawIn: SIMPLE_CHEEK_STEPS,
+			proportionNote: true,
+			form: 'cheekbone'
+		},
+		{
+			slug: 'face-rules',
+			title: 'Face rules',
+			caption:
+				'Draw three light rules round the face. The eyes sit halfway from the top of the ball to the chin: the two bars marked ½ are equal. The nose base has its tick already. The mouth sits a third of the way from there to the chin, at the first mark on the line down the middle. Each rule stands for a straight line through the head, parallel to the ear-to-ear axis; the round face bends it.',
+			onPaper:
+				'Mark the three heights by eye, then draw a light curve round the face at each: the eyes, the nose base and the mouth.',
+			show: {
+				...simpleSkin,
+				...shownAs('normal', ['proportion-line', 'tick-top', 'tick-nose', 'tick-chin']),
+				...shownAs('bold', SIMPLE_RULE_STEPS.flat())
+			},
+			drawIn: SIMPLE_RULE_STEPS,
+			proportionNote: true,
+			form: FACE_FORM
+		},
+		{
+			slug: 'eyes',
+			title: 'Eyes',
+			caption:
+				'Rule a straight line through the head, level with the eyes and parallel to the ear-to-ear axis, a little behind the front of the face. It reaches three quarters as far out as the eye rule. Its three equal parts are an eye, the gap and an eye. Draw a ball in each eye part, with a soft hollow round it. Join the corners with two lids that bend round the ball. Double their edges to make them thick.',
+			onPaper:
+				'Divide the line into three. Draw a ball in each outer part and a hollow round it. Draw the lids round the ball, then mark the pupil at its front.',
+			show: {
+				...simpleRuled,
+				'eye-rule': 'normal',
+				...shownAs('faint', bothSides('pupil')),
+				...shownAs('bold', SIMPLE_EYE_STEPS.flat())
+			},
+			drawIn: SIMPLE_EYE_STEPS,
+			proportionNote: true,
+			form: 'lids'
+		},
+		{
+			slug: 'brows',
+			title: 'Brows',
+			caption:
+				'Each brow is one soft arch on the ridge above the eye. Mark three places by eye. The start is above the inner corner of the eye, a little lower than the brow line. The peak is as high as the brow line, above the outer half of the eye. The tail is as low as the start, a little further out than the outer corner. Join the three with one arch.',
+			onPaper:
+				'Mark the start, the peak and the tail over each eye, then join them with one soft arch.',
+			show: {
+				...simpleLids,
+				...shownAs('normal', [...bothSides('inner-corner'), ...bothSides('outer-corner')]),
+				...shownAs('bold', SIMPLE_BROW_STEPS.flat())
+			},
+			drawIn: SIMPLE_BROW_STEPS,
+			proportionNote: true,
+			form: 'brows'
+		},
+		{
+			slug: 'nose',
+			title: 'Nose',
+			caption:
+				'Start with a wedge. The root is on the line down from F, level with the eyes. The base is below it, on the nose base rule. The tip is a quarter of R in front of the base; the bars marked ¼ R are equal. The wings are on the rule, as far out as the inner corners of the eyes. Join them. Then round the wedge: three balls, soft lines and two nostrils.',
+			onPaper:
+				'Mark the root, base, tip and wings and join them lightly. Draw a ball for the tip and one half as big in each wing. Draw the soft lines, then rub out the wedge.',
+			show: {
+				...simpleLids,
+				...shownAs('normal', [
+					...bothSides('brow'),
+					...WEDGE,
+					'face-point',
+					'nose-rule',
+					...bothSides('inner-corner')
+				]),
+				...shownAs('bold', SIMPLE_NOSE_STEPS.flat())
+			},
+			drawIn: SIMPLE_NOSE_STEPS,
+			proportionNote: true,
+			form: 'nose-shape'
+		},
+		{
+			slug: 'mouth',
+			title: 'Mouth',
+			caption:
+				'Mark the corners on the mouth rule, a little further out than the wings of the nose. The mouth bends forward round the teeth. Halve the line from the nose base to the tip and go straight down from its middle, parallel to the up-down axis. This line has six equal parts down to the chin. The upper lip reaches the first mark, the front of the mouth is at the second, the lower lip reaches the third.',
+			onPaper:
+				'Mark both corners and the front, and draw the line of the mouth through them. Give the upper lip two peaks with a dip between, the lower lip one full curve.',
+			show: {
+				...simpleFace,
+				...shownAs('normal', ['mouth-rule', 'nose-base', 'nose-tip', ...bothSides('wing')]),
+				...shownAs('bold', SIMPLE_MOUTH_STEPS.flat())
+			},
+			drawIn: SIMPLE_MOUTH_STEPS,
+			proportionNote: true,
+			form: 'mouth'
+		},
+		{
+			slug: 'ears',
+			title: 'Ears',
+			caption:
+				'Each ear is as high as the gap from the brow line to the nose base. Its front edge is on the line down from the slice centre. From the slice centre go back, parallel to the radius to F, to the edge of the flat side. The ear reaches to the middle of that line and stands out a little. Draw it round at the top, narrow at the lobe, then add the rim and the parts inside.',
+			onPaper:
+				'Draw the ear between the two heights, then the rim. Inside it draw a ridge like a Y and the small flap at the front, and shade the bowl. Copy it across.',
+			show: {
+				...simpleFace,
+				...shownAs('normal', [
+					...LIPS,
+					...SLICE_CENTRES,
+					'proportion-line',
+					'tick-brow',
+					'tick-nose',
+					'gap-nose'
+				]),
+				...shownAs('bold', SIMPLE_EAR_STEPS.flat())
+			},
+			drawIn: SIMPLE_EAR_STEPS,
+			proportionNote: true,
+			form: 'ears-inside'
+		},
+		{
+			slug: 'outline',
+			title: 'Outline',
+			caption:
+				'Last, draw the outline: the edge where the head turns away from you. Go round the skull, down past the ear, along the jaw to the chin and up the other side of the face. Where the nose, a lip or an ear stands in front of something, draw its edge too. The outline moves when the head turns, so draw it for the view you have. Then rub out the construction. What is left is a head.',
+			onPaper:
+				'Draw one firm line round the head, then the edges of the nose, lips and ears that stand in front. Rub out the construction lines.',
+			show: {
+				...shownAs('faint', Object.keys(simpleFace)),
+				...shownAs('normal', [
+					...FACE,
+					...LIPS,
+					...['ear', 'ear-rim', ...EAR_PARTS].flatMap(bothSides),
+					'centre-line'
+				]),
+				...shownAs('faint', bothSides('pupil')),
+				outline: 'bold'
+			},
+			drawIn: ['outline'],
+			proportionNote: true,
+			form: 'ears-inside'
+		}
+	]
+};
+
 export function resolveHead(): ResolvedGuide {
 	const all = records();
-	const lesson = resolveLesson(CONSTRUCTION, all);
-	const last = lesson.steps.at(-1)!;
+	const full = resolveLesson(CONSTRUCTION, all);
+	const last = full.steps.at(-1)!;
 	const named = all.points.map(({ id }) => id).filter((id) => id in ruledShown);
 	const free = Object.fromEntries(
 		Object.entries({ ...last.show, ...shownAs('normal', named) })
@@ -3687,7 +4058,12 @@ export function resolveHead(): ResolvedGuide {
 			)
 			.map(([id, show]) => [id, show === 'bold' ? 'normal' : show])
 	);
-	return { lessons: [lesson], free: view(free, last.form, all), records: all };
+	// the Free view offers them in this order
+	return {
+		lessons: [resolveLesson(SIMPLE, all), full],
+		free: view(free, last.form, all),
+		records: all
+	};
 }
 
 export const HEAD_MODEL: GuideModel = { settings: [], resolve: resolveHead };

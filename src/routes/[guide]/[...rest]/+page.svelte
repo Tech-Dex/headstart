@@ -4,15 +4,19 @@
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/Button.svelte';
 	import ControlPanel from '#lib/components/ControlPanel.svelte';
+	import HowToUseNotice from '#lib/components/HowToUseNotice.svelte';
 	import LensCompare from '#lib/components/LensCompare.svelte';
 	import LensDrawer from '#lib/components/LensDrawer.svelte';
 	import LensNote from '#lib/components/LensNote.svelte';
 	import LessonBar from '#lib/components/LessonBar.svelte';
+	import LessonStarts from '#lib/components/LessonStarts.svelte';
+	import LongLessonNote from '#lib/components/LongLessonNote.svelte';
 	import ProportionNote from '#lib/components/ProportionNote.svelte';
 	import Stage from '#lib/components/Stage.svelte';
 	import { highlightOf } from '#lib/guides/highlight.ts';
 	import { groupOf } from '#lib/guides/index.ts';
 	import { learnerView } from '#lib/guides/lesson.ts';
+	import { firstStep } from '#lib/guides/route.ts';
 	import { HeadSettings, setHeadSettings } from '#lib/state/head.svelte.ts';
 	import type { PageProps } from './$types';
 
@@ -38,8 +42,8 @@
 		return () => opener instanceof HTMLElement && opener.focus();
 	};
 
-	const go = (rest: string | undefined) => () =>
-		rest !== undefined && goto(resolve('/[guide]/[...rest]', { guide: data.guide.id, rest }));
+	const urlOf = (rest: string) => resolve('/[guide]/[...rest]', { guide: data.guide.id, rest });
+	const go = (rest: string | undefined) => () => rest !== undefined && goto(urlOf(rest));
 </script>
 
 {#snippet top()}
@@ -52,7 +56,10 @@
 			<Button variant="quiet" onclick={go('')}>Close</Button>
 		</div>
 	{:else}
-		<Button variant="primary" disabled={!data.start} onclick={go(data.start)}>Start lesson</Button>
+		<LessonStarts
+			lessons={data.lessons}
+			onstart={(id) => go(firstStep(data.lessons.find((lesson) => lesson.id === id)!))()}
+		/>
 	{/if}
 {/snippet}
 
@@ -92,6 +99,10 @@
 				<div class="note"><LensNote note={data.step.lensNote} /></div>
 			{:else if data.step?.proportionNote}
 				<div class="note"><ProportionNote /></div>
+			{:else if data.longer}
+				<div class="note">
+					<LongLessonNote shows={data.longer.shows} href={urlOf(data.longer.shorter)} />
+				</div>
 			{/if}
 			<LensDrawer stage={{ width, height }} oncompare={() => (comparing = true)} />
 		</div>
@@ -122,9 +133,11 @@
 					<h2 class="heading">Free view</h2>
 					<p class="body">
 						Drag the head to turn it. Click a line to light it and see why it is there; switch on
-						Hover in the controls to do it by pointing. Start lesson to build the head step by step.
+						Hover in the controls to do it by pointing. Start a lesson to build the head step by
+						step.
 					</p>
 				</div>
+				<HowToUseNotice />
 				<div>
 					<h2 class="heading" id="sources">Sources</h2>
 					<ul class="ui" aria-labelledby="sources">
@@ -159,7 +172,8 @@
 
 	.free {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: 1fr 1fr 1fr;
+		align-items: start;
 		gap: var(--space-5);
 		padding: var(--space-4);
 	}

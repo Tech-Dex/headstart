@@ -4,7 +4,8 @@ import { resolveHead } from '#lib/guides/head/model.ts';
 import { learnerView } from '#lib/guides/lesson.ts';
 
 const { lessons, records } = resolveHead();
-const step = (slug: string) => lessons[0]!.steps.find((each) => each.slug === slug)!;
+const step = (slug: string) =>
+	lessons.find(({ id }) => id === 'construction')!.steps.find((each) => each.slug === slug)!;
 
 describe('highlight of a line', () => {
 	it('lights the Step 6 chord with the radius to F as one family', () => {

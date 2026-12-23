@@ -146,6 +146,10 @@ export interface MiddleRule {
 export interface LessonData {
 	id: string;
 	title: string;
+	// the button in the Free view that starts it, and the words under that button
+	start: { label: string; text: string };
+	// a shorter Lesson on the same form, and what this one shows more closely
+	shorter?: { id: string; shows: readonly string[] };
 	middle?: MiddleRule;
 	steps: readonly StepData[];
 }
@@ -157,10 +161,7 @@ export interface Records {
 	numbers: readonly NumberRecord[];
 }
 
-export interface ResolvedLesson extends Records {
-	id: string;
-	title: string;
-	middle?: MiddleRule;
+export interface ResolvedLesson extends Records, Omit<LessonData, 'steps'> {
 	steps: ResolvedStep[];
 }
 
@@ -279,7 +280,7 @@ export function resolveLesson(data: LessonData, records: Records): ResolvedLesso
 			numbers
 		};
 	});
-	return { ...records, id: data.id, title: data.title, middle: data.middle, steps };
+	return { ...data, ...records, steps };
 }
 
 export const defaultValues = (settings: readonly Setting[]): Record<string, number> =>

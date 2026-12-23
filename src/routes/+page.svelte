@@ -2,6 +2,7 @@
 	import BeginnerNotice from '#lib/components/BeginnerNotice.svelte';
 	import GroupHeading from '#lib/components/GroupHeading.svelte';
 	import GuideCard from '#lib/components/GuideCard.svelte';
+	import HowToUseNotice from '#lib/components/HowToUseNotice.svelte';
 	import { GROUPS, guidesInGroup } from '#lib/guides/index.ts';
 </script>
 
@@ -12,6 +13,7 @@
 		by step, right in your browser.
 	</p>
 	<BeginnerNotice />
+	<HowToUseNotice />
 
 	{#each GROUPS as group (group.id)}
 		<section>

@@ -54,6 +54,21 @@ const STEPS = [
 	'ear-inside',
 	'outline'
 ];
+const SIMPLE_STEPS = [
+	...STEPS.slice(0, 7),
+	'flat-sides',
+	'heights',
+	'jaw',
+	'jaw-side',
+	'round-sides',
+	'face-rules',
+	'eyes',
+	'brows',
+	'nose',
+	'mouth',
+	'ears',
+	'outline'
+];
 const HEAD_SETTINGS = 'headstart:v2:head';
 // CI draws the Stage without a GPU, so a test that walks every Step needs time for each of them
 const WALK_MS = 10_000 + STEPS.length * 3_000;
@@ -85,7 +100,12 @@ const storedPose = (page: Page) => page.evaluate((key) => localStorage.getItem(k
 
 test('the build prerenders Home, the head Free view and every head Step', () => {
 	expect(pages).toEqual(
-		expect.arrayContaining(['/', '/head/', ...STEPS.map((slug) => `/head/construction/${slug}/`)])
+		expect.arrayContaining([
+			'/',
+			'/head/',
+			...STEPS.map((slug) => `/head/construction/${slug}/`),
+			...SIMPLE_STEPS.map((slug) => `/head/simple/${slug}/`)
+		])
 	);
 });
 
@@ -99,7 +119,7 @@ for (const path of pages) {
 
 		const response = await page.goto(path, { waitUntil: 'networkidle' });
 		expect(response?.ok()).toBe(true);
-		const onlyCircle = path === `/head/construction/${STEPS[0]}/`;
+		const onlyCircle = path.endsWith(`/${STEPS[0]}/`);
 		if (path.startsWith('/head/'))
 			expect(await stageInk(page)).toBeGreaterThan(onlyCircle ? 0.002 : 0.05);
 		await page.screenshot({ path: testInfo.outputPath('page.png'), fullPage: true });
@@ -183,7 +203,7 @@ test('the breadcrumb on the head shows its group, the Guide and the Lesson', asy
 	await expect(crumb.getByRole('link')).toHaveCount(0);
 
 	await page.goto(`/head/construction/${STEPS[4]}/`, { waitUntil: 'networkidle' });
-	await expect(crumb).toHaveText(/^\s*Face\s*\/\s*Head\s*\/\s*Construction\s*$/);
+	await expect(crumb).toHaveText(/^\s*Face\s*\/\s*Head\s*\/\s*Full construction\s*$/);
 	await crumb.getByRole('link', { name: 'Head' }).click();
 	await expect(page).toHaveURL('/head/');
 	await expect(crumb).toHaveText(/^\s*Face\s*\/\s*Head\s*$/);
@@ -239,6 +259,7 @@ test('Home shows every Guide by group; only the Head card is a link', async ({ p
 	const main = page.getByRole('main');
 	await expect(main.getByRole('heading', { level: 2 })).toHaveText([
 		'Made by a beginner',
+		'How to use these lessons',
 		'Forms',
 		'Light and colour',
 		'Face',
@@ -248,7 +269,12 @@ test('Home shows every Guide by group; only the Head card is a link', async ({ p
 	await expect(main.getByRole('heading', { level: 3 })).toHaveCount(18);
 	await expect(main.getByText('Soon', { exact: true })).toHaveCount(17);
 	await expect(main.getByRole('list').getByRole('link')).toHaveCount(1);
-	await expect(main.getByRole('note')).toContainText('beginner in drawing, with a lot of AI help');
+	await expect(main.getByRole('note', { name: 'Made by a beginner' })).toContainText(
+		'beginner in drawing, with a lot of AI help'
+	);
+	await expect(main.getByRole('note', { name: 'How to use these lessons' })).toContainText(
+		'develop your own way'
+	);
 	await main.getByRole('link', { name: /^Head/ }).click();
 	await expect(page).toHaveURL('/head/');
 });
@@ -313,23 +339,68 @@ test('Resources offers every template file, shows the how-to images and says wha
 		expect(await image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
 });
 
-test('the head Free view shows Start lesson beside the Stage', async ({ page }) => {
+test('the head Free view offers both Lessons, the simplified one first', async ({ page }) => {
 	await page.goto('/head/');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Head');
 	await expect(page.getByRole('region', { name: 'Stage' })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Start lesson' })).toBeVisible();
+	const starts = page.getByRole('button', { name: /^Start/ });
+	await expect(starts).toHaveText(['Start simplified lesson', 'Start lesson']);
+	await expect(starts.nth(0)).toHaveAccessibleDescription(/^19 Steps\. The whole head/);
+	await expect(starts.nth(1)).toHaveAccessibleDescription(/^35 Steps\. The same head/);
+	await expect(page.getByRole('note', { name: 'How to use these lessons' })).toBeVisible();
 	await expect(page.getByRole('button', { name: /^(Back|Next|Close)$/ })).toHaveCount(0);
 });
 
-test('Start lesson opens Step 1 of the construction', async ({ page }) => {
-	await page.goto('/head/');
+for (const [button, id, steps] of [
+	['Start simplified lesson', 'simple', SIMPLE_STEPS],
+	['Start lesson', 'construction', STEPS]
+] as const) {
+	test(`${button} opens Step 1 of its Lesson with the pose kept, and Close returns`, async ({
+		page
+	}) => {
+		await page.goto('/head/');
+		await stageInk(page);
+		await rail(page).getByRole('slider', { name: 'Yaw' }).fill('-50');
+		const pose = await storedPose(page);
+		await page.getByRole('button', { name: button }).click();
+		await expect(page).toHaveURL(`/head/${id}/${steps[0]}/`);
+		const bar = page.getByRole('region', { name: 'Lesson' });
+		await expect(bar).toContainText(`Step 1 of ${steps.length}`);
+		await expect(bar.getByRole('heading')).toHaveText('Circle');
+		await expect(bar).toContainText('On paper');
+		expect(await storedPose(page)).toBe(pose);
+		await page.getByRole('button', { name: 'Close' }).click();
+		await expect(page).toHaveURL('/head/');
+	});
+}
+
+test('the simplified Lesson walks its own Steps, with the Proportion note from Step 8 on', async ({
+	page
+}) => {
+	test.setTimeout(WALK_MS);
+	await page.goto(`/head/simple/${SIMPLE_STEPS[0]}/`);
 	await stageInk(page);
-	await page.getByRole('button', { name: 'Start lesson' }).click();
-	await expect(page).toHaveURL(`/head/construction/${STEPS[0]}/`);
-	const bar = page.getByRole('region', { name: 'Lesson' });
-	await expect(bar).toContainText(`Step 1 of ${STEPS.length}`);
-	await expect(bar.getByRole('heading')).toHaveText('Circle');
-	await expect(bar).toContainText('On paper');
+	const proportions = page.getByRole('complementary', { name: 'Proportion note' });
+	for (const [index, slug] of SIMPLE_STEPS.entries()) {
+		if (index > 0) await page.getByRole('button', { name: 'Next' }).click();
+		await expect(page).toHaveURL(`/head/simple/${slug}/`);
+		await expect(proportions, slug).toHaveCount(index >= 7 ? 1 : 0);
+	}
+	await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+});
+
+test('Step 1 of the Full Lesson says that it is long and links to the simplified one', async ({
+	page
+}) => {
+	const note = page.getByRole('complementary', { name: 'Long lesson note' });
+	await page.goto(`/head/construction/${STEPS[1]}/`);
+	await stageInk(page);
+	await expect(note).toHaveCount(0);
+	await page.getByRole('button', { name: 'Back', exact: true }).click();
+	await expect(note.getByRole('listitem')).toHaveCount(6);
+	await note.getByRole('link', { name: 'the simplified lesson' }).click();
+	await expect(page).toHaveURL(`/head/simple/${SIMPLE_STEPS[0]}/`);
+	await expect(note).toHaveCount(0);
 });
 
 test('Next and Back walk every Step slug in order', async ({ page }) => {

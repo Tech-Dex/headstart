@@ -25,6 +25,8 @@ describe('setting cases', () => {
 	});
 });
 
+const named = { id: 'l', title: '', start: { label: '', text: '' } };
+
 describe('resolveLesson', () => {
 	it('fades the form in only on the Step where it first appears from none', () => {
 		const step = (form: string) => ({
@@ -41,9 +43,9 @@ describe('resolveLesson', () => {
 			...step(form),
 			slug: `s${i}`
 		}));
-		const lesson = resolveLesson({ id: 'l', title: '', steps }, records);
+		const lesson = resolveLesson({ ...named, steps }, records);
 		expect(lesson.steps.map((s) => s.fadeIn)).toEqual([false, true, false, false]);
-		const opensWithForm = resolveLesson({ id: 'l', title: '', steps: [step('ball')] }, records);
+		const opensWithForm = resolveLesson({ ...named, steps: [step('ball')] }, records);
 		expect(opensWithForm.steps[0]!.fadeIn).toBe(true);
 	});
 
@@ -58,7 +60,7 @@ describe('resolveLesson', () => {
 			form: 'f'
 		};
 		const records = { lines: [], points: [], families: [], numbers: [] };
-		expect(() => resolveLesson({ id: 'l', title: '', steps: [step] }, records)).toThrow(
+		expect(() => resolveLesson({ ...named, steps: [step] }, records)).toThrow(
 			'Step s: caption has a bare number; refer to a number by id'
 		);
 	});

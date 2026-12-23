@@ -1,12 +1,8 @@
 import { error } from '@sveltejs/kit';
 import { readyGuides, type ReadyGuide } from '#lib/guides/index.ts';
-import { defaultValues, type ResolvedLesson } from '#lib/guides/lesson.ts';
+import { defaultValues } from '#lib/guides/lesson.ts';
+import { addressesOf, firstStep, stepAt } from '#lib/guides/route.ts';
 import type { EntryGenerator, PageLoad } from './$types';
-
-const stepRest = (lesson: ResolvedLesson | undefined, index: number) => {
-	const step = lesson?.steps[index];
-	return lesson && step && `${lesson.id}/${step.slug}`;
-};
 
 async function lessonsOf(guide: ReadyGuide) {
 	const model = await guide.model();
@@ -17,12 +13,12 @@ async function lessonsOf(guide: ReadyGuide) {
 export const entries: EntryGenerator = async () =>
 	(
 		await Promise.all(
-			readyGuides().map(async (guide) => [
-				{ guide: guide.id, rest: '' },
-				...(await lessonsOf(guide)).lessons.flatMap((lesson) =>
-					lesson.steps.map((_, index) => ({ guide: guide.id, rest: stepRest(lesson, index)! }))
-				)
-			])
+			readyGuides().map(async (guide) =>
+				['', ...addressesOf((await lessonsOf(guide)).lessons)].map((rest) => ({
+					guide: guide.id,
+					rest
+				}))
+			)
 		)
 	).flat();
 
@@ -31,23 +27,25 @@ export const load: PageLoad = async ({ params }) => {
 	if (!guide) error(404);
 	const { lessons, free, records } = await lessonsOf(guide);
 
-	const rest = params.rest.replace(/\/$/, '');
-	if (rest === '') return { guide, records, free, start: stepRest(lessons[0], 0) };
+	if (params.rest === '') return { guide, records, free, lessons };
 
-	const [lessonId, slug, ...extra] = rest.split('/');
-	const lesson = lessons.find((each) => each.id === lessonId);
-	const index = lesson?.steps.findIndex((each) => each.slug === slug) ?? -1;
-	const step = lesson?.steps[index];
-	if (!lesson || !step || extra.length > 0) error(404);
+	const at = stepAt(lessons, params.rest);
+	if (!at) error(404);
+	const { lesson, step, number, back, next } = at;
+	const shorter = lessons.find(({ id }) => id === lesson.shorter?.id);
 
 	return {
 		guide,
 		records,
 		lesson: lesson.title,
 		step,
-		number: index + 1,
+		number,
 		count: lesson.steps.length,
-		back: stepRest(lesson, index - 1),
-		next: stepRest(lesson, index + 1)
+		back,
+		next,
+		longer:
+			number === 1 && lesson.shorter && shorter
+				? { shows: lesson.shorter.shows, shorter: firstStep(shorter)! }
+				: undefined
 	};
 };
