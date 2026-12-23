@@ -42,6 +42,7 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 - One idea per Step: a caption has at most 150 words and an On paper text at most 35, and the Stage labels only the marks that Step uses.
 - Give every number in a caption a drawn reference (bar, bracket, labelled line).
 - When a length is taken from another line, the Stage marks the same length on both lines and draws how it is carried across; the caption says which earlier line it comes from.
+- A Simplified Lesson may leave out the lines that only carry a length across; its marks are placed by eye, and the Full Lesson shows how each length is carried.
 - A Step never sets the angle, lens, size or any learner setting. It draws on the form the learner set up, including settings added later, and its caption numbers come from that form.
 - Explain a rounded form with marks and straight cuts the learner can draw, then soften them. Never only say "draw a ball and round it".
 - Read real tutorials (Drawabox, Proko and others) before building a Guide for a new topic. Each Guide lists its sources.
