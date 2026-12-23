@@ -1671,6 +1671,13 @@ function noseShapeLines(): Line[] {
 			),
 			why: 'The lower half of the ball of the tip.'
 		},
+		{
+			...curve,
+			id: 'bridge-top',
+			label: 'Top of the nose',
+			points: sweep(EYE_LEVEL, tip.centre[1], 24, (y) => onNose([0, y, 0.9], FORWARD)),
+			why: 'Down the middle, from the root over the bridge to the front of the tip. It gives the shape of the nose from the side.'
+		},
 		...onBothSides({
 			...curve,
 			id: 'bridge-curve',
@@ -1679,7 +1686,7 @@ function noseShapeLines(): Line[] {
 				const y = EYE_LEVEL + t * (tip.centre[1] + 0.06 - EYE_LEVEL);
 				return onNose([0, y, 0.9], [0.06 + 0.05 * (1 - t) ** 3 + 0.02 * t, 0, 0.13 + 0.17 * t]);
 			}),
-			why: 'From the inner end of the eye down along the bridge to the ball of the tip, where the front turns into the side.'
+			why: 'From the inner end of the eye down along the bridge to the ball of the tip, where the front turns into the side. Shade beyond it.'
 		}),
 		...onBothSides({
 			...curve,
@@ -2839,6 +2846,7 @@ const WEDGE = ['bridge', 'wing-chord', ...['nose-side', 'nose-edge'].flatMap(bot
 const NOSE_SHAPE_STEPS = [
 	'tip-ball',
 	['wing-ball', 'far-wing-ball'],
+	'bridge-top',
 	bothSides('bridge-curve'),
 	'tip-curve',
 	bothSides('wing-curve'),
@@ -2962,7 +2970,11 @@ const ruledShown = {
 const LID_EDGES = [...bothSides('upper-lid'), ...bothSides('lower-lid')];
 const LIDS = [...LID_EDGES, ...LID_EDGES.map((id) => `${id}-front`), ...bothSides('pupil')];
 
-const NOSE_CURVES = ['tip-curve', ...['bridge-curve', 'wing-curve', 'nostril'].flatMap(bothSides)];
+const NOSE_CURVES = [
+	'tip-curve',
+	'bridge-top',
+	...['bridge-curve', 'wing-curve', 'nostril'].flatMap(bothSides)
+];
 const FACE = [...LIDS, ...bothSides('brow'), ...NOSE_CURVES];
 
 const isEllipseHelper = (id: string) => /-(ends|major|minor)$|^square-line$/.test(id);
@@ -3530,9 +3542,9 @@ const CONSTRUCTION: LessonData = {
 			slug: 'nose-shape',
 			title: 'Shape the nose',
 			caption:
-				'Now turn the wedge into a nose. Draw a ball for the tip: it fits between the base and the tip, and sits on the underside. Draw a ball half as big in each wing; it reaches out to the wing mark. Now draw the nose over them with soft curves. Bring the bridge down on both sides and let it widen into the tip. Go round under the ball of the tip. Go round the outer side of each wing. Put a nostril in the underside between the tip and each wing; look from below to see them. Keep the curves and rub out the wedge and the balls. This is one simple nose, not a rule. Real noses are longer or shorter, wider or narrower, straight or curved, so look at the person you draw and change the curves.',
+				'Turn the wedge into a nose. Draw a ball for the tip: it fits between the base and the tip, and sits on the underside. Draw a ball half as big in each wing; it reaches out to the wing mark. Draw soft curves over them. First one line down the middle, from the root to the front of the tip: it gives the nose its shape from the side. From the front keep it very light; there is no edge. Next one on each side of the bridge: there the front turns into the side, so shade beyond it. Go round under the tip and round the outer side of each wing. Put a nostril in the underside between the tip and each wing. Rub out the wedge and the balls. This is one simple nose, not a rule: real noses differ, so look at the person you draw.',
 			onPaper:
-				'Draw one ball for the tip and a smaller one for each wing. Draw the soft curves over them, add the nostrils, then rub out the wedge and the balls.',
+				'Draw a ball for the tip and smaller ones for the wings. Draw the top line, the two sides, the tip and the wings. Add the nostrils, then rub out the wedge and the balls.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', [

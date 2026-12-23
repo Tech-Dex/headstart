@@ -56,7 +56,8 @@ A wedge with a flat underside.
 The wedge gives size and place; this Step makes it look like a nose.
 
 1. A ball for the tip, from the base to the tip (radius 1/8 R), on the underside. A ball half as big in each wing, out to the wing mark.
-2. Soft curves over them: both sides of the bridge, under the tip, round the outer side of each wing, a nostril between the tip and each wing.
+2. Soft curves over them: one line down the middle from the root to the front of the tip, both sides of the bridge, under the tip, round the outer side of each wing, a nostril between the tip and each wing.
+   The middle line takes the place of the straight top line of the wedge and gives the shape from the side; from the front it is no edge. The side lines show where the front turns into the side, which helps with shading.
 3. The wedge and the balls are rubbed out; the Free view leaves them out too.
 
 The order (wedge, tip, wings, nostrils, choose the lines to keep) follows Proko, [How to Draw a Nose](https://www.proko.com/course-lesson/how-to-draw-a-nose-anatomy-and-structure/notes), and the Tuts+ page below. Neither gives sizes: the balls, the nostrils and the curves are this Guide's choice, and the caption says that real noses differ.

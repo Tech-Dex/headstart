@@ -1362,8 +1362,20 @@ describe('nose shape', () => {
 	it('draws the balls first and then soft curves on the rounded nose', () => {
 		const order = shape.drawIn.flat();
 		expect(order.indexOf('far-wing-ball')).toBeLessThan(order.indexOf('bridge-curve'));
-		for (const id of ['tip-curve', 'bridge-curve', 'wing-curve'])
+		for (const id of ['tip-curve', 'bridge-top', 'bridge-curve', 'wing-curve'])
 			for (const p of line(id).points!) expect(Math.abs(form(p))).toBeLessThan(0.02);
+	});
+
+	it('brings one soft line down the middle, from the root to the front of the tip, before the sides', () => {
+		const points = line('bridge-top').points!;
+		for (const p of points) expect(p[0]).toBe(0);
+		expect(close(points[0]!, point('nose-root'), 0.05)).toBe(true);
+		expect(
+			close(points.at(-1)!, [0, BALLS['tip-ball']!.centre[1], point('nose-tip')[2]], 0.02)
+		).toBe(true);
+		const order = shape.drawIn.flat();
+		expect(order.indexOf('far-wing-ball')).toBeLessThan(order.indexOf('bridge-top'));
+		expect(order.indexOf('bridge-top')).toBeLessThan(order.indexOf('bridge-curve'));
 	});
 
 	it('keeps every curve of a wing at its ball and leaves the wedge out of the Free view', () => {
@@ -1679,6 +1691,7 @@ describe('outline', () => {
 			'upper-lip-edge',
 			'lower-lip-edge',
 			'nostril',
+			'bridge-top',
 			'bridge-curve',
 			'brow',
 			'upper-lid',
