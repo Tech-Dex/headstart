@@ -3771,7 +3771,6 @@ const SIMPLE_EYE_STEPS = [
 const SIMPLE_BROW_STEPS = ['brow-start', 'brow-peak', 'brow-tail', 'brow'].map(bothSides);
 const SIMPLE_NOSE_STEPS = [
 	'nose-root',
-	'nose-base',
 	'r-quarter',
 	'nose-out',
 	'nose-tip',
@@ -3835,7 +3834,7 @@ const SIMPLE: LessonData = {
 			caption:
 				'The sides of the head are flat. Three quarters of the way from the middle to the nearer ear point is the slice centre, S or S′. In the flat view the major axis (the long one) runs through it, parallel on the paper to the square line, about two thirds of R each way. The minor axis (the short one) lies on the ear-to-ear axis; the more that side faces you, the longer it is. Draw both ellipses.',
 			onPaper:
-				'In the flat view, mark the slice centre, draw the long axis through it and the short axis across it, then the ellipse. Draw the same one on the other side.',
+				'In the flat view, mark the slice centre three quarters of the way to the ear point. Draw the long axis, two thirds of R each way, and the short axis. Draw both ellipses.',
 			show: {
 				...simpleShown,
 				...shownAs('normal', ['ear-point', 'far-ear-point', 'square-line']),
@@ -3865,7 +3864,7 @@ const SIMPLE: LessonData = {
 			slug: 'jaw',
 			title: 'Jaw and chin',
 			caption:
-				'Go straight down from F, parallel to the up-down axis, to the height of the chin: the chin point, C. The chin reaches a quarter of R to each side; the bars marked ¼ R are equal. Go straight down from the nearer slice centre, to the bottom of the flat side and half as far again. A quarter of the way in to the up-down axis is the jaw corner, J or J′. Join flat side, corner and chin.',
+				'Go straight down from F, parallel to the up-down axis, to the height of the chin: the chin point, C. The chin reaches a quarter of R to each side; the bars marked ¼ R are equal. From the nearer slice centre go straight down to the bottom of the flat side and half as far again. A quarter of the way in to the up-down axis is the jaw corner, J or J′. Join side, corner and chin.',
 			onPaper:
 				'Mark C under F and the two ends of the chin. Mark both jaw corners by eye. On each side join flat side, jaw corner and chin with straight lines.',
 			show: {
@@ -3881,7 +3880,7 @@ const SIMPLE: LessonData = {
 			slug: 'jaw-side',
 			title: 'Side of the jaw',
 			caption:
-				'Show where the front of the face turns to the side. The line through the slice centre, parallel to the radius to F, ends at the front edge of the flat side. From that end rule a straight line to the end of the chin. Shade the jaw below it lightly. Rule a second line from halfway down the edge. Move it down until it halves the lower half of the edge, and shade below it darker.',
+				'Show where the front of the face turns to the side. The line through the slice centre, parallel to the radius to F, ends at the front edge of the flat side. From that end rule a straight line to the end of the chin. Shade the jaw below it lightly. Rule a second line from halfway down that edge. Move its start halfway down the rest of the edge and shade below it darker. Then blend.',
 			onPaper:
 				'Rule both lines. Shade lightly below the first and darker below the second, then blend. Do the same on the other side. Every face differs, so look at your model.',
 			show: {
@@ -3914,7 +3913,7 @@ const SIMPLE: LessonData = {
 			slug: 'face-rules',
 			title: 'Face rules',
 			caption:
-				'Draw three light rules round the face. The eyes sit halfway from the top of the ball to the chin: the two bars marked ½ are equal. The nose base has its tick already. The mouth sits a third of the way from there to the chin, at the first mark on the line down the middle. Each rule stands for a straight line through the head, parallel to the ear-to-ear axis; the round face bends it.',
+				'Draw three light rules round the face. The eyes sit halfway from the top of the ball to the chin: the bars marked ½ are equal. The nose base has its tick already. The mouth sits a third of the way from there to the chin, at the first mark. Each rule stands for a straight line through the head, parallel to the ear-to-ear axis. To see those lines, set Face chords to Straight in the Layers tab.',
 			onPaper:
 				'Mark the three heights by eye, then draw a light curve round the face at each: the eyes, the nose base and the mouth.',
 			show: {
@@ -3930,9 +3929,9 @@ const SIMPLE: LessonData = {
 			slug: 'eyes',
 			title: 'Eyes',
 			caption:
-				'Rule a straight line through the head, level with the eyes and parallel to the ear-to-ear axis, a little behind the front of the face. It reaches three quarters as far out as the eye rule. Its three equal parts are an eye, the gap and an eye. Draw a ball in each eye part, with a soft hollow round it. Join the corners with two lids that bend round the ball. Double their edges to make them thick.',
+				'Rule a straight line inside the head, level with the eyes and parallel to the ear-to-ear axis, a little behind the front of the face. On each side it ends as far out as the third mark from the middle on the straight half of the eye rule. Its three equal parts are an eye, the gap and an eye. Draw a ball in each eye part, in a soft hollow. Bend two lids round the ball, with double edges.',
 			onPaper:
-				'Divide the line into three. Draw a ball in each outer part and a hollow round it. Draw the lids round the ball, then mark the pupil at its front.',
+				'Rule the line inside the head and divide it into three. Draw a ball in each outer part and a hollow round it. Draw the lids round the ball, then the pupil at its front.',
 			show: {
 				...simpleRuled,
 				'eye-rule': 'normal',
@@ -3965,7 +3964,7 @@ const SIMPLE: LessonData = {
 			caption:
 				'Start with a wedge. The root is on the line down from F, level with the eyes. The base is below it, on the nose base rule. The tip is a quarter of R in front of the base; the bars marked ¼ R are equal. The wings are on the rule, as far out as the inner corners of the eyes. Join them. Then round the wedge: three balls, soft lines and two nostrils.',
 			onPaper:
-				'Mark the root, base, tip and wings and join them lightly. Draw a ball for the tip and one half as big in each wing. Draw the soft lines, then rub out the wedge.',
+				'Mark root, base, tip and wings and join them lightly. Draw a ball for the tip and one half as big in each wing. Draw soft lines and nostrils. Rub out the wedge and balls.',
 			show: {
 				...simpleLids,
 				...shownAs('normal', [
@@ -3974,6 +3973,7 @@ const SIMPLE: LessonData = {
 					'nose-rule',
 					...bothSides('inner-corner')
 				]),
+				'nose-base': 'faint',
 				...shownAs('bold', SIMPLE_NOSE_STEPS.flat())
 			},
 			drawIn: SIMPLE_NOSE_STEPS,
@@ -3984,12 +3984,13 @@ const SIMPLE: LessonData = {
 			slug: 'mouth',
 			title: 'Mouth',
 			caption:
-				'Mark the corners on the mouth rule, a little further out than the wings of the nose. The mouth bends forward round the teeth. Halve the line from the nose base to the tip and go straight down from its middle, parallel to the up-down axis. This line has six equal parts down to the chin. The upper lip reaches the first mark, the front of the mouth is at the second, the lower lip reaches the third.',
+				'Mark the corners on the mouth rule, a little further out than the wings of the nose. The mouth bends forward round the teeth. Halve the line from the nose base to the tip and go straight down from its middle, parallel to the up-down axis, to the height of the chin. Split this line into six equal parts. The upper lip reaches the first mark, the front of the mouth the second, the lower lip the third.',
 			onPaper:
 				'Mark both corners and the front, and draw the line of the mouth through them. Give the upper lip two peaks with a dip between, the lower lip one full curve.',
 			show: {
 				...simpleFace,
-				...shownAs('normal', ['mouth-rule', 'nose-base', 'nose-tip', ...bothSides('wing')]),
+				...shownAs('normal', ['mouth-rule', 'nose-tip']),
+				...shownAs('faint', ['nose-base', ...bothSides('wing')]),
 				...shownAs('bold', SIMPLE_MOUTH_STEPS.flat())
 			},
 			drawIn: SIMPLE_MOUTH_STEPS,
@@ -4002,7 +4003,7 @@ const SIMPLE: LessonData = {
 			caption:
 				'Each ear is as high as the gap from the brow line to the nose base. Its front edge is on the line down from the slice centre. From the slice centre go back, parallel to the radius to F, to the edge of the flat side. The ear reaches to the middle of that line and stands out a little. Draw it round at the top, narrow at the lobe, then add the rim and the parts inside.',
 			onPaper:
-				'Draw the ear between the two heights, then the rim. Inside it draw a ridge like a Y and the small flap at the front, and shade the bowl. Copy it across.',
+				'Draw the ear between the brow line and the nose base, then the rim. Inside draw a ridge like a Y and a flap at the front, and shade the bowl. Copy it across.',
 			show: {
 				...simpleFace,
 				...shownAs('normal', [
