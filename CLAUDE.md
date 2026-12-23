@@ -47,6 +47,7 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 - When a shape setting moves a mark away from the place its drawing rule gives, the caption teaches the rule and says "the standard place"; the Stage draws the Standard mark pale, the real mark and a labelled bar between them, and the Shape note gives the distance.
 - Explain a rounded form with marks and straight cuts the learner can draw, then soften them. Never only say "draw a ball and round it".
 - Read real tutorials (Drawabox, Proko and others) before building a Guide for a new topic. Each Guide lists its sources.
+- When building or changing a body form, compare it with the MakeHuman base mesh (CC0, `makehumancommunity/makehuman`, `makehuman/data/3dobjs/base.obj`) in the same view. It is a checker, never the truth: it is an artist's average, so always compare with other references too (anatomy plates, photos, measured sources).
 
 ## Revamp
 
