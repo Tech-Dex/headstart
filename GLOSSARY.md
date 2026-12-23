@@ -163,3 +163,13 @@ The straight line that touches the front of the eyeball, parallel to the up-down
 **Finished look**:
 The cosmetic surface of the head that the learner can switch on: skin colour, lip redness, brow hairs and hair. It is never part of a Step's teaching and carries no Claim.
 _Avoid_: skin, realistic mode
+
+**Starting point**:
+A named set of values for all shape settings: Neutral, Man or Woman. Neutral uses standard drawing proportions and is not an average.
+_Avoid_: preset, head type
+
+**Standard mark**:
+The place a drawing rule gives for a mark, before the learner's shape moves it.
+
+**Shape note**:
+The lines under a caption that say how far the learner's shape moves a mark from its Standard mark.
