@@ -1,0 +1,377 @@
+import { FACE_FORM } from '#lib/guides/head/field.ts';
+import { EAR_PARTS } from '#lib/guides/head/parts/ears.ts';
+import { LID_EDGES, LIDS } from '#lib/guides/head/parts/eyes.ts';
+import { JAW_SIDES, JAW_BLOCK, JAW_SIDE_STEPS } from '#lib/guides/head/parts/jaw.ts';
+import { shownAs, bothSides } from '#lib/guides/head/parts/marks.ts';
+import { LIPS } from '#lib/guides/head/parts/mouth.ts';
+import { WEDGE, NOSE_SHAPE_STEPS, NOSE_CURVES } from '#lib/guides/head/parts/nose.ts';
+import { SLICE_CENTRES, SLICE_OUTLINES } from '#lib/guides/head/parts/slices.ts';
+import type { LessonData } from '#lib/guides/lesson.ts';
+import { FACE } from './construction.ts';
+import { paperShown, OPENING_MIDDLE, OPENING } from './opening.ts';
+
+// a point an earlier Step placed stays as a small dot; only the marks a Step uses get their label
+const simpleShown = {
+	...paperShown,
+	...shownAs('normal', [
+		'radius-to-f',
+		'brow-line',
+		'ear-to-ear-axis',
+		'centre-line',
+		'up-down-axis'
+	]),
+	...shownAs('faint', ['middle-plane', 'face-point', 'ear-point', 'far-ear-point'])
+};
+
+const SLICE_CROSS = SLICE_OUTLINES.slice(1);
+
+const SIMPLE_SLICE_STEPS = [
+	'ear-quarters',
+	SLICE_CENTRES,
+	'radius-thirds',
+	'slice-major',
+	'slice-minor',
+	SLICE_OUTLINES[0]!
+];
+
+const SIMPLE_HEIGHT_STEPS = [
+	...SLICE_CROSS,
+	'proportion-line',
+	'tick-hairline',
+	['tick-brow', 'gap-brow'],
+	['tick-nose', 'gap-nose'],
+	['tick-chin', 'gap-chin']
+];
+
+const SIMPLE_JAW_STEPS = [
+	'face-drop',
+	'chin-point',
+	'quarter',
+	'chin-half',
+	'chin-edge',
+	'jaw-drop',
+	'jaw-in',
+	...JAW_SIDES
+];
+
+const SIMPLE_JAW_SIDE_STEPS = [
+	...JAW_SIDE_STEPS,
+	'jaw-turn-out',
+	'jaw-low-out',
+	['jaw-low-line', 'jaw-turn-tone'].flatMap(bothSides)
+];
+
+const SIMPLE_CHEEK_STEPS = [
+	'soft-cut',
+	bothSides('chin-cut'),
+	bothSides('jaw-curve'),
+	bothSides('cheek-edge'),
+	'cheek-halves',
+	bothSides('cheek-level'),
+	bothSides('cheek-point')
+];
+
+const SIMPLE_RULE_STEPS = [
+	'tick-top',
+	['half-upper', 'half-lower'],
+	'tick-eyes',
+	'eye-rule',
+	'nose-rule',
+	'nose-to-chin',
+	'mouth-rule'
+];
+
+const SIMPLE_EYE_STEPS = [
+	'eye-half',
+	'eye-chord',
+	'eyeball',
+	bothSides('hollow-rim'),
+	bothSides('upper-lid'),
+	bothSides('lower-lid'),
+	LID_EDGES.map((id) => `${id}-front`),
+	bothSides('pupil')
+];
+
+const SIMPLE_BROW_STEPS = ['brow-start', 'brow-peak', 'brow-tail', 'brow'].map(bothSides);
+
+const SIMPLE_NOSE_STEPS = [
+	'nose-root',
+	'r-quarter',
+	'nose-out',
+	'nose-tip',
+	bothSides('wing'),
+	WEDGE,
+	...NOSE_SHAPE_STEPS
+];
+
+const SIMPLE_MOUTH_STEPS = [
+	bothSides('mouth-end'),
+	'nose-out-half',
+	'lip-heights',
+	'mouth-front',
+	...LIPS
+];
+
+const SIMPLE_EAR_STEPS = [
+	'ear-wide',
+	bothSides('ear'),
+	bothSides('ear-rim'),
+	EAR_PARTS.flatMap(bothSides)
+];
+
+const simpleSliced = {
+	...simpleShown,
+	...shownAs('normal', [...SLICE_OUTLINES.flat()]),
+	...shownAs('faint', SLICE_CENTRES)
+};
+
+const simpleSkin = {
+	...Object.fromEntries(
+		Object.entries(simpleSliced).filter(([id]) => !SLICE_OUTLINES[0]!.includes(id))
+	),
+	...shownAs('normal', ['face-drop', ...bothSides('jaw-curve')]),
+	...shownAs('faint', ['chin-point', ...JAW_SIDES[0]!, ...bothSides('side-slice-on-skin')])
+};
+
+const simpleRuled = {
+	...simpleSkin,
+	...shownAs('faint', ['eye-rule', 'nose-rule', 'mouth-rule'])
+};
+
+const simpleLids = {
+	...simpleRuled,
+	...shownAs('normal', LIDS),
+	...shownAs('faint', bothSides('pupil'))
+};
+
+const simpleFace = {
+	...simpleLids,
+	...shownAs('normal', [...bothSides('brow'), ...NOSE_CURVES])
+};
+
+export const SIMPLE: LessonData = {
+	id: 'simple',
+	title: 'Simple head',
+	start: {
+		label: 'Start simplified lesson',
+		text: 'The whole head with fewer details. You place most marks by eye. Good for a first try.'
+	},
+	middle: OPENING_MIDDLE,
+	steps: [
+		...OPENING,
+		{
+			slug: 'flat-sides',
+			title: 'Flat sides',
+			caption:
+				'The sides of the head are flat. Three quarters of the way from the middle to the nearer ear point is the slice centre, S or S′. In the flat view the major axis (the long one) runs through it, parallel on the paper to the square line, about two thirds of R each way. The minor axis (the short one) lies on the ear-to-ear axis; the more that side faces you, the longer it is. Draw both ellipses.',
+			onPaper:
+				'In the flat view, mark the slice centre three quarters of the way to the ear point. Draw the long axis, two thirds of R each way, and the short axis. Draw both ellipses.',
+			show: {
+				...simpleShown,
+				...shownAs('normal', ['ear-point', 'far-ear-point', 'square-line']),
+				...shownAs('bold', SIMPLE_SLICE_STEPS.flat())
+			},
+			drawIn: SIMPLE_SLICE_STEPS,
+			proportionNote: true,
+			form: 'sliced'
+		},
+		{
+			slug: 'heights',
+			title: 'Heights of the face',
+			caption:
+				'Draw two straight lines through each slice centre: one parallel to the up-down axis, one parallel to the radius to F. The upright one ends at the hairline and at the nose base. The brow line is halfway. One more equal gap down is the chin. Beside the head draw the proportion line, parallel to the up-down axis, with a tick at each height. The three bars down to the chin are equal.',
+			onPaper:
+				'Draw the two lines through S and S′. Beside the head draw the proportion line, tick the hairline, the brow and the nose base, then one more equal gap to the chin.',
+			show: {
+				...simpleSliced,
+				...shownAs('normal', SLICE_CENTRES),
+				...shownAs('bold', SIMPLE_HEIGHT_STEPS.flat())
+			},
+			drawIn: SIMPLE_HEIGHT_STEPS,
+			proportionNote: true,
+			form: 'sliced'
+		},
+		{
+			slug: 'jaw',
+			title: 'Jaw and chin',
+			caption:
+				'Go straight down from F, parallel to the up-down axis, to the height of the chin: the chin point, C. The chin reaches a quarter of R to each side; the bars marked ¼ R are equal. From the nearer slice centre go straight down to the bottom of the flat side and half as far again. A quarter of the way in to the up-down axis is the jaw corner, J or J′. Join side, corner and chin.',
+			onPaper:
+				'Mark C under F and the two ends of the chin. Mark both jaw corners by eye. On each side join flat side, jaw corner and chin with straight lines.',
+			show: {
+				...simpleSliced,
+				...shownAs('normal', ['face-point', ...SLICE_CENTRES, 'proportion-line', 'tick-chin']),
+				...shownAs('bold', SIMPLE_JAW_STEPS.flat())
+			},
+			drawIn: SIMPLE_JAW_STEPS,
+			proportionNote: true,
+			form: 'jaw'
+		},
+		{
+			slug: 'jaw-side',
+			title: 'Side of the jaw',
+			caption:
+				'Show where the front of the face turns to the side. The line through the slice centre, parallel to the radius to F, ends at the front edge of the flat side. From that end rule a straight line to the end of the chin. Shade the jaw below it lightly. Rule a second line from halfway down that edge. Move its start halfway down the rest of the edge and shade below it darker. Then blend.',
+			onPaper:
+				'Rule both lines. Shade lightly below the first and darker below the second, then blend. Do the same on the other side. Every face differs, so look at your model.',
+			show: {
+				...simpleSliced,
+				...shownAs('normal', ['face-drop', ...SLICE_CENTRES, ...JAW_BLOCK]),
+				...shownAs('faint', ['chin-point', ...JAW_SIDES[0]!]),
+				...shownAs('bold', SIMPLE_JAW_SIDE_STEPS.flat())
+			},
+			drawIn: SIMPLE_JAW_SIDE_STEPS,
+			proportionNote: true,
+			form: 'jaw'
+		},
+		{
+			slug: 'round-sides',
+			title: 'Round the sides',
+			caption:
+				'The flat side has a hard edge and the chin has hard corners. Cut them off with short straight lines, then round the cuts. Now the cheekbone. Halve the line from the nearer slice centre down to the bottom of the flat side. From its middle go forward round the face, at the same height, to the front of the rounded edge: the cheek point, K. The cheekbone stands out most there, as a low, smooth hill. Copy it across.',
+			onPaper:
+				'Soften the edge of the flat side and the corners of the chin. Mark K at the front of the soft edge, halfway between brow line and nose base. Copy it across.',
+			show: {
+				...simpleSkin,
+				...shownAs('normal', SLICE_CENTRES),
+				...shownAs('bold', SIMPLE_CHEEK_STEPS.flat())
+			},
+			drawIn: SIMPLE_CHEEK_STEPS,
+			proportionNote: true,
+			form: 'cheekbone'
+		},
+		{
+			slug: 'face-rules',
+			title: 'Face rules',
+			caption:
+				'Draw three light rules round the face. The eyes sit halfway from the top of the ball to the chin: the bars marked ½ are equal. The nose base has its tick already. The mouth sits a third of the way from there to the chin, at the first mark. Each rule stands for a straight line through the head, parallel to the ear-to-ear axis. To see those lines, set Face chords to Straight in the Layers tab.',
+			onPaper:
+				'Mark the three heights by eye, then draw a light curve round the face at each: the eyes, the nose base and the mouth.',
+			show: {
+				...simpleSkin,
+				...shownAs('normal', ['proportion-line', 'tick-nose', 'tick-chin']),
+				...shownAs('bold', SIMPLE_RULE_STEPS.flat())
+			},
+			drawIn: SIMPLE_RULE_STEPS,
+			proportionNote: true,
+			form: FACE_FORM
+		},
+		{
+			slug: 'eyes',
+			title: 'Eyes',
+			caption:
+				'Rule a straight line inside the head, level with the eyes and parallel to the ear-to-ear axis, a little behind the front of the face. On each side it ends as far out as the third mark from the middle on the straight half of the eye rule. Its three equal parts are an eye, the gap and an eye. Draw a ball in each eye part, in a soft hollow. Bend two lids round the ball, with double edges.',
+			onPaper:
+				'Rule the line inside the head and divide it into three. Draw a ball in each outer part and a hollow round it. Draw the lids round the ball, then the pupil at its front.',
+			show: {
+				...simpleRuled,
+				'eye-rule': 'normal',
+				...shownAs('faint', [...bothSides('inner-corner'), ...bothSides('outer-corner')]),
+				...shownAs('bold', SIMPLE_EYE_STEPS.flat())
+			},
+			drawIn: SIMPLE_EYE_STEPS,
+			proportionNote: true,
+			form: 'lids'
+		},
+		{
+			slug: 'brows',
+			title: 'Brows',
+			caption:
+				'Each brow is one soft arch on the ridge above the eye. Mark three places by eye. The start is above the inner corner of the eye, a little lower than the brow line. The peak is as high as the brow line, above the outer half of the eye. The tail is as low as the start, a little further out than the outer corner. Join the three with one arch.',
+			onPaper:
+				'Mark the start, the peak and the tail over each eye, then join them with one soft arch.',
+			show: {
+				...simpleLids,
+				...shownAs('normal', [...bothSides('inner-corner'), ...bothSides('outer-corner')]),
+				...shownAs('bold', SIMPLE_BROW_STEPS.flat())
+			},
+			drawIn: SIMPLE_BROW_STEPS,
+			proportionNote: true,
+			form: 'brows'
+		},
+		{
+			slug: 'nose',
+			title: 'Nose',
+			caption:
+				'Start with a wedge. The root is on the line down from F, level with the eyes. The base is below it, on the nose base rule. The tip is a quarter of R in front of the base; the bars marked ¼ R are equal. The wings are on the rule, as far out as the inner corners of the eyes. Join them. Then round the wedge: three balls, soft lines and two nostrils.',
+			onPaper:
+				'Mark root, base, tip and wings and join them lightly. Draw a ball for the tip and one half as big in each wing. Draw soft lines and nostrils. Rub out the wedge and balls.',
+			show: {
+				...simpleLids,
+				...shownAs('normal', [
+					...bothSides('brow'),
+					'face-point',
+					'nose-rule',
+					...bothSides('inner-corner')
+				]),
+				'nose-base': 'faint',
+				...shownAs('bold', SIMPLE_NOSE_STEPS.flat())
+			},
+			drawIn: SIMPLE_NOSE_STEPS,
+			proportionNote: true,
+			form: 'nose-shape'
+		},
+		{
+			slug: 'mouth',
+			title: 'Mouth',
+			caption:
+				'Mark the corners on the mouth rule, a little further out than the wings of the nose. The mouth bends forward round the teeth. Halve the line from the nose base to the tip and go straight down from its middle, parallel to the up-down axis, to the height of the chin. Split this line into six equal parts. The upper lip reaches the first mark, the front of the mouth the second, the lower lip the third.',
+			onPaper:
+				'Mark both corners and the front, and draw the line of the mouth through them. Give the upper lip two peaks with a dip between, the lower lip one full curve.',
+			show: {
+				...simpleFace,
+				...shownAs('normal', ['mouth-rule', 'nose-tip']),
+				...shownAs('faint', ['nose-base', ...bothSides('wing')]),
+				...shownAs('bold', SIMPLE_MOUTH_STEPS.flat())
+			},
+			drawIn: SIMPLE_MOUTH_STEPS,
+			proportionNote: true,
+			form: 'mouth'
+		},
+		{
+			slug: 'ears',
+			title: 'Ears',
+			caption:
+				'Each ear is as high as the gap from the brow line to the nose base. Its front edge is on the line down from the slice centre. From the slice centre go back, parallel to the radius to F, to the edge of the flat side. The ear reaches to the middle of that line and stands out a little. Draw it round at the top, narrow at the lobe, then add the rim and the parts inside.',
+			onPaper:
+				'Draw the ear between the brow line and the nose base, then the rim. Inside draw a ridge like a Y and a flap at the front, and shade the bowl. Copy it across.',
+			show: {
+				...simpleFace,
+				...shownAs('normal', [
+					...LIPS,
+					...SLICE_CENTRES,
+					'proportion-line',
+					'tick-brow',
+					'tick-nose',
+					'gap-nose'
+				]),
+				...shownAs('bold', SIMPLE_EAR_STEPS.flat())
+			},
+			drawIn: SIMPLE_EAR_STEPS,
+			proportionNote: true,
+			form: 'ears-inside'
+		},
+		{
+			slug: 'outline',
+			title: 'Outline',
+			caption:
+				'Last, draw the outline: the edge where the head turns away from you. Go round the skull, down past the ear, along the jaw to the chin and up the other side of the face. Where the nose, a lip or an ear stands in front of something, draw its edge too. The outline moves when the head turns, so draw it for the view you have. Then rub out the construction. What is left is a head.',
+			onPaper:
+				'Draw one firm line round the head, then the edges of the nose, lips and ears that stand in front. Rub out the construction lines.',
+			show: {
+				...shownAs('faint', Object.keys(simpleFace)),
+				...shownAs('normal', [
+					...FACE,
+					...LIPS,
+					...['ear', 'ear-rim', ...EAR_PARTS].flatMap(bothSides),
+					'centre-line'
+				]),
+				...shownAs('faint', bothSides('pupil')),
+				outline: 'bold'
+			},
+			drawIn: ['outline'],
+			proportionNote: true,
+			form: 'ears-inside'
+		}
+	]
+};

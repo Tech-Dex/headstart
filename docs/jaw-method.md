@@ -29,7 +29,7 @@ A quarter of R each side of C: the first of the four parts of the ear-to-ear axi
 
 Where the dark part starts differs a lot from face to face; the caption says that this is one example.
 
-The skin turns slowly here, so none of the lines is an edge. On `jawField` it has turned 46° from straight ahead along the first line, 68° along the second, 84° along the moved one, and 85° on the flat part above the jaw line. `model.spec.ts` checks these numbers.
+The skin turns slowly here, so none of the lines is an edge. On `jawField` it has turned 46° from straight ahead along the first line, 68° along the second, 84° along the moved one, and 85° on the flat part above the jaw line. `parts/jaw.spec.ts` checks these numbers.
 
 All lines lie on the form. The flat side runs up to 0.064 R past the edge of the slice there, so the second line and the moved one start just past the edge; from the edge itself a straight line would sink into the form.
 
