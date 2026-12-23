@@ -14,6 +14,9 @@ The note on the Stage that says what the lens does to the Claim of the current S
 **Proportion note**:
 The note on the Stage, always open on Steps that set a proportion of the head, that says real heads differ.
 
+**Long lesson note**:
+The note on the Stage at Step 1 of a Full Lesson that says what the Lesson shows and links to the Simplified Lesson.
+
 **Lens drawer**:
 The drawer at the right edge of the Stage that shows from the side where the eye is for the learner's lens. Compare lenses opens Flat, Mild and Strong side by side.
 

@@ -3719,7 +3719,6 @@ const SIMPLE_SLICE_STEPS = [
 const SIMPLE_HEIGHT_STEPS = [
 	...SLICE_CROSS,
 	'proportion-line',
-	'tick-top',
 	'tick-hairline',
 	['tick-brow', 'gap-brow'],
 	['tick-nose', 'gap-nose'],
@@ -3742,6 +3741,8 @@ const SIMPLE_JAW_SIDE_STEPS = [
 	['jaw-low-line', 'jaw-turn-tone'].flatMap(bothSides)
 ];
 const SIMPLE_CHEEK_STEPS = [
+	'soft-cut',
+	bothSides('chin-cut'),
 	bothSides('jaw-curve'),
 	bothSides('cheek-edge'),
 	'cheek-halves',
@@ -3749,6 +3750,7 @@ const SIMPLE_CHEEK_STEPS = [
 	bothSides('cheek-point')
 ];
 const SIMPLE_RULE_STEPS = [
+	'tick-top',
 	['half-upper', 'half-lower'],
 	'tick-eyes',
 	'eye-rule',
@@ -3761,11 +3763,10 @@ const SIMPLE_EYE_STEPS = [
 	'eye-chord',
 	'eyeball',
 	bothSides('hollow-rim'),
-	bothSides('inner-corner'),
-	bothSides('outer-corner'),
 	bothSides('upper-lid'),
 	bothSides('lower-lid'),
-	LID_EDGES.map((id) => `${id}-front`)
+	LID_EDGES.map((id) => `${id}-front`),
+	bothSides('pupil')
 ];
 const SIMPLE_BROW_STEPS = ['brow-start', 'brow-peak', 'brow-tail', 'brow'].map(bothSides);
 const SIMPLE_NOSE_STEPS = [
@@ -3775,6 +3776,7 @@ const SIMPLE_NOSE_STEPS = [
 	'nose-out',
 	'nose-tip',
 	bothSides('wing'),
+	WEDGE,
 	...NOSE_SHAPE_STEPS
 ];
 const SIMPLE_MOUTH_STEPS = [
@@ -3831,7 +3833,7 @@ const SIMPLE: LessonData = {
 			slug: 'flat-sides',
 			title: 'Flat sides',
 			caption:
-				'The sides of the head are flatter than the ball, so cut them flat. Three quarters of the way from the middle to the nearer ear point is the slice centre, S or S′. In the flat view the major axis (the long one) runs through it, parallel on the paper to the square line, about two thirds of R each way. The minor axis (the short one) lies on the ear-to-ear axis. Draw the ellipse, then its copy.',
+				'The sides of the head are flat. Three quarters of the way from the middle to the nearer ear point is the slice centre, S or S′. In the flat view the major axis (the long one) runs through it, parallel on the paper to the square line, about two thirds of R each way. The minor axis (the short one) lies on the ear-to-ear axis; the more that side faces you, the longer it is. Draw both ellipses.',
 			onPaper:
 				'In the flat view, mark the slice centre, draw the long axis through it and the short axis across it, then the ellipse. Draw the same one on the other side.',
 			show: {
@@ -3863,7 +3865,7 @@ const SIMPLE: LessonData = {
 			slug: 'jaw',
 			title: 'Jaw and chin',
 			caption:
-				'Go straight down from F, parallel to the up-down axis, to the height of the chin: the chin point, C. The chin reaches a quarter of R to each side; the bars marked ¼ R are equal. Then go straight down from the nearer slice centre, to the bottom of the flat side and half as far again. A quarter of the way in is the jaw corner, J or J′. Join flat side, corner and chin. Mirror it.',
+				'Go straight down from F, parallel to the up-down axis, to the height of the chin: the chin point, C. The chin reaches a quarter of R to each side; the bars marked ¼ R are equal. Go straight down from the nearer slice centre, to the bottom of the flat side and half as far again. A quarter of the way in to the up-down axis is the jaw corner, J or J′. Join flat side, corner and chin.',
 			onPaper:
 				'Mark C under F and the two ends of the chin. Mark both jaw corners by eye. On each side join flat side, jaw corner and chin with straight lines.',
 			show: {
@@ -3879,7 +3881,7 @@ const SIMPLE: LessonData = {
 			slug: 'jaw-side',
 			title: 'Side of the jaw',
 			caption:
-				'Show where the front of the face turns to the side. The line through the slice centre, parallel to the radius to F, ends at the front edge of the flat side. From that end rule a straight line to the end of the chin. Shade the jaw below it lightly. Halve the edge from there to the bottom, then halve its lower part. From that mark rule a second line to the same end. Shade below it darker.',
+				'Show where the front of the face turns to the side. The line through the slice centre, parallel to the radius to F, ends at the front edge of the flat side. From that end rule a straight line to the end of the chin. Shade the jaw below it lightly. Rule a second line from halfway down the edge. Move it down until it halves the lower half of the edge, and shade below it darker.',
 			onPaper:
 				'Rule both lines. Shade lightly below the first and darker below the second, then blend. Do the same on the other side. Every face differs, so look at your model.',
 			show: {
@@ -3896,9 +3898,9 @@ const SIMPLE: LessonData = {
 			slug: 'round-sides',
 			title: 'Round the sides',
 			caption:
-				'The flat side has a hard edge and the chin has hard corners. Round both off by eye. Then find the cheekbone. Halve the line from the nearer slice centre down to the bottom of the flat side. From its middle go forward round the face, at the same height, to the front of the rounded edge. There is the cheek point, K, where the cheekbone stands out most. Make it a low, smooth hill. Copy it across.',
+				'The flat side has a hard edge and the chin has hard corners. Cut them off with short straight lines, then round the cuts. Now the cheekbone. Halve the line from the nearer slice centre down to the bottom of the flat side. From its middle go forward round the face, at the same height, to the front of the rounded edge: the cheek point, K. The cheekbone stands out most there, as a low, smooth hill. Copy it across.',
 			onPaper:
-				'Soften the edge of the flat side and the corners of the chin. Mark K at the front of it, halfway in height between the brow line and the nose base. Copy it across.',
+				'Soften the edge of the flat side and the corners of the chin. Mark K at the front of the soft edge, halfway between brow line and nose base. Copy it across.',
 			show: {
 				...simpleSkin,
 				...shownAs('normal', SLICE_CENTRES),
@@ -3917,7 +3919,7 @@ const SIMPLE: LessonData = {
 				'Mark the three heights by eye, then draw a light curve round the face at each: the eyes, the nose base and the mouth.',
 			show: {
 				...simpleSkin,
-				...shownAs('normal', ['proportion-line', 'tick-top', 'tick-nose', 'tick-chin']),
+				...shownAs('normal', ['proportion-line', 'tick-nose', 'tick-chin']),
 				...shownAs('bold', SIMPLE_RULE_STEPS.flat())
 			},
 			drawIn: SIMPLE_RULE_STEPS,
@@ -3934,7 +3936,7 @@ const SIMPLE: LessonData = {
 			show: {
 				...simpleRuled,
 				'eye-rule': 'normal',
-				...shownAs('faint', bothSides('pupil')),
+				...shownAs('faint', [...bothSides('inner-corner'), ...bothSides('outer-corner')]),
 				...shownAs('bold', SIMPLE_EYE_STEPS.flat())
 			},
 			drawIn: SIMPLE_EYE_STEPS,
@@ -3968,7 +3970,6 @@ const SIMPLE: LessonData = {
 				...simpleLids,
 				...shownAs('normal', [
 					...bothSides('brow'),
-					...WEDGE,
 					'face-point',
 					'nose-rule',
 					...bothSides('inner-corner')

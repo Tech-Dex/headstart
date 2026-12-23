@@ -241,7 +241,14 @@
 {/snippet}
 
 {#snippet lessonStartsStates()}
-	<div class="cards"><LessonStarts {lessons} onstart={() => {}} /></div>
+	<div class="cards">
+		{#each [{ label: 'Default' }, { label: 'Buttons hover', forced: 'hover' }, { label: 'Buttons focus', forced: 'focus' }] as const as { label, ...rest } (label)}
+			<div class="states">
+				<p class="small muted">{label}</p>
+				<LessonStarts {lessons} onstart={() => {}} {...rest} />
+			</div>
+		{/each}
+	</div>
 {/snippet}
 
 {#snippet lensDrawerStates()}

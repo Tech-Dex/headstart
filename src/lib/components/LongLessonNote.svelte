@@ -1,4 +1,5 @@
 <script lang="ts">
+	// shortcut: the words name the head; move them into the Lesson data when a second Guide gets a long Lesson.
 	import StageNote from './StageNote.svelte';
 
 	let {

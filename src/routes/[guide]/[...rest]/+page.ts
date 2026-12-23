@@ -43,9 +43,9 @@ export const load: PageLoad = async ({ params }) => {
 		count: lesson.steps.length,
 		back,
 		next,
-		longer:
+		longNote:
 			number === 1 && lesson.shorter && shorter
-				? { shows: lesson.shorter.shows, shorter: firstStep(shorter)! }
+				? { shows: lesson.shorter.shows, start: firstStep(shorter)! }
 				: undefined
 	};
 };

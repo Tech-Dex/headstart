@@ -15,7 +15,7 @@
 	import Stage from '#lib/components/Stage.svelte';
 	import { highlightOf } from '#lib/guides/highlight.ts';
 	import { groupOf } from '#lib/guides/index.ts';
-	import { learnerView } from '#lib/guides/lesson.ts';
+	import { learnerView, type ResolvedLesson } from '#lib/guides/lesson.ts';
 	import { firstStep } from '#lib/guides/route.ts';
 	import { HeadSettings, setHeadSettings } from '#lib/state/head.svelte.ts';
 	import type { PageProps } from './$types';
@@ -44,6 +44,7 @@
 
 	const urlOf = (rest: string) => resolve('/[guide]/[...rest]', { guide: data.guide.id, rest });
 	const go = (rest: string | undefined) => () => rest !== undefined && goto(urlOf(rest));
+	const start = (lesson: ResolvedLesson) => go(firstStep(lesson))();
 </script>
 
 {#snippet top()}
@@ -56,10 +57,7 @@
 			<Button variant="quiet" onclick={go('')}>Close</Button>
 		</div>
 	{:else}
-		<LessonStarts
-			lessons={data.lessons}
-			onstart={(id) => go(firstStep(data.lessons.find((lesson) => lesson.id === id)!))()}
-		/>
+		<LessonStarts lessons={data.lessons} onstart={start} />
 	{/if}
 {/snippet}
 
@@ -99,9 +97,9 @@
 				<div class="note"><LensNote note={data.step.lensNote} /></div>
 			{:else if data.step?.proportionNote}
 				<div class="note"><ProportionNote /></div>
-			{:else if data.longer}
+			{:else if data.longNote}
 				<div class="note">
-					<LongLessonNote shows={data.longer.shows} href={urlOf(data.longer.shorter)} />
+					<LongLessonNote shows={data.longNote.shows} href={urlOf(data.longNote.start)} />
 				</div>
 			{/if}
 			<LensDrawer stage={{ width, height }} oncompare={() => (comparing = true)} />

@@ -4,21 +4,25 @@
 
 	let {
 		lessons,
-		onstart
+		onstart,
+		forced
 	}: {
-		lessons: readonly Pick<ResolvedLesson, 'id' | 'start' | 'steps'>[];
-		onstart: (lesson: string) => void;
+		lessons: readonly ResolvedLesson[];
+		onstart: (lesson: ResolvedLesson) => void;
+		forced?: 'hover' | 'focus';
 	} = $props();
 	const uid = $props.id();
 </script>
 
 <ul>
-	{#each lessons as { id, start, steps }, index (id)}
+	{#each lessons as lesson, index (lesson.id)}
+		{@const { id, start, steps } = lesson}
 		<li>
 			<Button
 				variant={index === 0 ? 'primary' : 'plain'}
 				aria-describedby="{uid}-{id}"
-				onclick={() => onstart(id)}
+				class={forced && `is-${forced}`}
+				onclick={() => onstart(lesson)}
 			>
 				{start.label}
 			</Button>
