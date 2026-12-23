@@ -1291,7 +1291,7 @@ const DOTS: readonly { id: string; name: string; rule: Rule; percent: number; wh
 
 type FeaturePoint = Pick<
 	Point,
-	'id' | 'label' | 'name' | 'at' | 'why' | 'labelBelow' | 'unwritten'
+	'id' | 'label' | 'name' | 'at' | 'why' | 'labelAt' | 'unwritten'
 > & {
 	lines: readonly string[];
 	// each side has its own copy of these lines
@@ -1310,7 +1310,7 @@ const EYE_POINTS: readonly FeaturePoint[] = [
 		name: `${title}, marked on the corner line`,
 		at,
 		why: 'Where the line from the same mark on the straight half of the eye rule crosses the corner line.',
-		labelBelow: true as const,
+		labelAt: name === 'pupil' ? ('above' as const) : ('below' as const),
 		lines: ['eye-chord', `eye-${name}-forward`]
 	})),
 	...(
@@ -1324,6 +1324,7 @@ const EYE_POINTS: readonly FeaturePoint[] = [
 		name: `${label} corner of the eye`,
 		at,
 		why: 'At the mark on the corner line, where the two lids meet.',
+		labelAt: 'below' as const,
 		lines: ['eye-chord'],
 		sideLines: ['upper-lid', 'lower-lid']
 	})),
@@ -1418,6 +1419,7 @@ const BROW_POINTS: readonly FeaturePoint[] = [
 		name: 'Start of the brow',
 		at: BROW_MARKS.start,
 		why: 'As high as the brow rule, up and then forward from the inner corner of the eye.',
+		labelAt: 'above',
 		lines: ['brow-start-up', 'brow-start-forward'],
 		sideLines: ['brow']
 	},
@@ -1427,6 +1429,7 @@ const BROW_POINTS: readonly FeaturePoint[] = [
 		name: 'Peak of the brow',
 		at: BROW_MARKS.peak,
 		why: 'As high as the brow line, up and then forward from the middle between the pupil and the outer corner.',
+		labelAt: 'above',
 		lines: ['brow-peak-up', 'brow-peak-forward'],
 		sideLines: ['brow']
 	},
@@ -1436,6 +1439,7 @@ const BROW_POINTS: readonly FeaturePoint[] = [
 		name: 'Tail of the brow',
 		at: BROW_MARKS.tail,
 		why: 'As high as the start, on the line from the wing of the nose past the outer corner mark.',
+		labelAt: 'above',
 		lines: ['brow-reach'],
 		sideLines: ['brow']
 	},
@@ -1445,6 +1449,7 @@ const BROW_POINTS: readonly FeaturePoint[] = [
 		name: 'Outer corner, marked on the face',
 		at: OUTER_MARK,
 		why: 'The outer corner mark of the eye rule, on the face in front of the corner itself.',
+		labelAt: 'below',
 		lines: ['eye-rule', 'brow-reach']
 	}
 ];
@@ -1454,7 +1459,7 @@ const WING_POINT: FeaturePoint = {
 	name: 'Wing of the nose',
 	at: NOSE.wing,
 	why: 'The wing mark of the nose base rule, on the face.',
-	labelBelow: true,
+	labelAt: 'out',
 	lines: ['nose-rule', 'wing-chord', 'brow-reach'],
 	sideLines: ['nose-side', 'nose-edge']
 };
@@ -1726,7 +1731,7 @@ const MOUTH_POINTS: readonly FeaturePoint[] = [
 		label: 'Corner',
 		name: 'Corner of the mouth, on the face',
 		at: MOUTH.corner,
-		labelBelow: true,
+		labelAt: 'below',
 		why: 'The mouth mark of the mouth rule, on the face.',
 		lines: ['mouth-rule', 'mouth-chord', 'mouth-line', 'upper-lip-edge', 'lower-lip-edge']
 	}
@@ -1747,6 +1752,7 @@ const EAR_CORNERS = ([1, -1] as const).map((side): Point => ({
 	at: mirrored(EAR.corner, side),
 	why: 'Where the line back from halfway to the ear point meets the line out from halfway to the back of the slice.',
 	faces: [side, 0, 0],
+	labelAt: 'above',
 	lines: ['ear-carry-back', 'ear-carry-out', 'ear-back']
 }));
 
@@ -1767,7 +1773,7 @@ const NOSE_POINTS: readonly Point[] = [
 		at: NOSE.base,
 		why: 'On the line down from F, level with the nose base rule.',
 		faces: FORWARD,
-		labelBelow: true,
+		labelAt: 'below',
 		lines: ['nose-rule', 'face-drop', 'nose-depth', 'nose-out']
 	},
 	{
@@ -2177,7 +2183,7 @@ const dotPoints = (): Point[] =>
 			why: dot.why,
 			...dotPlace(dot, side),
 			labelNear: true,
-			...(dot.rule === 'mouth' && { labelBelow: true as const }),
+			...((dot.rule === 'mouth' || dot.id === 'eye-pupil') && { labelAt: 'below' as const }),
 			lines: [`${dot.rule}-rule`, `${dot.rule}-half`]
 		}))
 	);

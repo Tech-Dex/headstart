@@ -69,8 +69,8 @@ export interface Point {
 	faces?: Vec3;
 	// labelled only while it is on the side of the head facing the learner
 	labelNear?: true;
-	// its label sits under it, clear of its neighbours
-	labelBelow?: true;
+	// where its label sits, clear of its neighbours: under it, over it, or on its side away from the middle plane; to the right of it unless given
+	labelAt?: 'below' | 'above' | 'out';
 	// the Stage draws only its dot; the label is for the Points key and the Rail card
 	unwritten?: true;
 	lines: readonly string[];

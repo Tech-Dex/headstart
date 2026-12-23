@@ -28,6 +28,7 @@ import {
 	pointAt,
 	type Line,
 	type LineBase,
+	type Point,
 	type Show,
 	type Vec3,
 	type View
@@ -103,7 +104,13 @@ const TAG_AT: Readonly<Record<string, number | 'top'>> = {
 };
 const LEFT_ABOVE = 'calc(-100% - var(--space-2)) -100%';
 const CENTRED_BELOW = '-50% var(--space-1)';
+const CENTRED_ABOVE = '-50% calc(-100% - var(--space-1))';
 const RIGHT_ABOVE = 'var(--space-2) -100%';
+function labelPlace({ labelAt, at }: Point) {
+	if (labelAt === 'below') return CENTRED_BELOW;
+	if (labelAt === 'above') return CENTRED_ABOVE;
+	return labelAt === 'out' && at[0] < 0 ? LEFT_ABOVE : RIGHT_ABOVE;
+}
 const AXIS_TAG = {
 	major: { text: 'major (long)', translate: RIGHT_ABOVE },
 	minor: { text: 'minor (short)', translate: LEFT_ABOVE }
@@ -435,6 +442,7 @@ export function createStage(
 		const tag = document.createElement('span');
 		tag.textContent = text;
 		tag.className = 'small';
+		tag.dataset.mark = id;
 		tag.style.translate = translate;
 		labels.append(tag);
 		tags.push(tag);
@@ -734,6 +742,7 @@ export function createStage(
 		const el = document.createElement('span');
 		el.textContent = text;
 		el.className = className;
+		el.dataset.mark = id;
 		labels.append(el);
 		el.style.translate = place.translate ?? '';
 		const mark = { el, revealed: true, ...place };
@@ -993,7 +1002,7 @@ export function createStage(
 					at: new Vector3(...at),
 					normal: new Vector3(...(point.faces ?? normal(field, at))),
 					nearOnly: nearOnly || point.labelNear,
-					translate: point.labelBelow ? CENTRED_BELOW : ''
+					translate: labelPlace(point)
 				});
 			if (nearOnly) sided.push({ object: dot, at });
 		}

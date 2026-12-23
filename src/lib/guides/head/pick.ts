@@ -13,6 +13,7 @@ import {
 	project,
 	towardEye,
 	underPointer,
+	type Pose,
 	type ScreenPoint,
 	type Seen
 } from '#lib/guides/head/projection.ts';
@@ -20,6 +21,7 @@ import {
 	carrierOf,
 	drawnPoints,
 	pointAt,
+	type Line,
 	type Show,
 	type Vec3,
 	type View
@@ -33,6 +35,8 @@ const TIER_GAP = 100;
 const LEAD: Record<Show, number> = { bold: 1, normal: 0.5, faint: 0 };
 const PIECE = 0.05;
 const SKIN = 0.01;
+// a line that shows less of itself than this counts as hidden
+const MIN_VISIBLE = 0.1;
 // shortcut: fixed steps can miss a part of the form thinner than one step; use sphere tracing when the form gets thin parts.
 const SIGHT = { step: 0.03, far: 3 };
 // the whole head lies this near to its middle
@@ -106,6 +110,42 @@ function onOutline([x, y]: ScreenPoint, seen: Seen, form: string) {
 	});
 }
 
+function* piecesOf(line: Exclude<Line, { kind: 'paper' }>, view: View, pose: Pose) {
+	const points = drawnPoints(line, view.chords).map((p) => placed(p, line, pose));
+	for (const [i, end] of points.slice(1).entries()) {
+		const start = points[i]!;
+		const span = Math.hypot(end[0] - start[0], end[1] - start[1], end[2] - start[2]);
+		const pieces = Math.ceil(span / PIECE);
+		const on = (t: number): Vec3 => [
+			start[0] + t * (end[0] - start[0]),
+			start[1] + t * (end[1] - start[1]),
+			start[2] + t * (end[2] - start[2])
+		];
+		for (let k = 0; k < pieces; k++)
+			yield { from: on(k / pieces), middle: on((k + 0.5) / pieces), to: on((k + 1) / pieces) };
+	}
+}
+
+// the bold lines that the form covers, all but a small part; a far line of a nearOnly pair is not drawn at all
+export function hiddenLines(view: View, ...seen: Seen): string[] {
+	const [pose] = seen;
+	return view.lines
+		.filter((line) => {
+			if (view.show[line.id] !== 'bold' || line.facing) return false;
+			if (line.kind === 'paper' || line.kind === 'plane') return false;
+			if (view.nearOnly.includes(line.id) && !onNearSide(line.points[0]!, pose)) return false;
+			let [visible, whole] = [0, 0];
+			for (const { from, middle, to } of piecesOf(line, view, pose)) {
+				const [a, b] = [project(from, ...seen), project(to, ...seen)];
+				const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+				whole += length;
+				if (tierOf(middle, seen, view.form) === TIER.visible) visible += length;
+			}
+			return visible < MIN_VISIBLE * whole;
+		})
+		.map(({ id }) => id);
+}
+
 export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undefined {
 	const [pose] = seen;
 	const away = (id: string, at: Vec3) => view.nearOnly.includes(id) && !onNearSide(at, pose);
@@ -137,27 +177,10 @@ export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undef
 			continue;
 		}
 		if (away(line.id, line.points[0]!)) continue;
-		const points = drawnPoints(line, view.chords).map((p) => placed(p, line, pose));
-		for (const [i, end] of points.slice(1).entries()) {
-			const start = points[i]!;
-			const span = Math.hypot(end[0] - start[0], end[1] - start[1], end[2] - start[2]);
-			const pieces = Math.ceil(span / PIECE);
-			const on = (t: number): Vec3 => [
-				start[0] + t * (end[0] - start[0]),
-				start[1] + t * (end[1] - start[1]),
-				start[2] + t * (end[2] - start[2])
-			];
-			for (let k = 0; k < pieces; k++) {
-				const distance = nearest(
-					at,
-					project(on(k / pieces), ...seen),
-					project(on((k + 1) / pieces), ...seen)
-				);
-				offer(line.id, distance, REACH.line, () =>
-					line.facing ? TIER.visible : tierOf(on((k + 0.5) / pieces), seen, view.form)
-				);
-			}
-		}
+		for (const { from, middle, to } of piecesOf(line, view, pose))
+			offer(line.id, nearest(at, project(from, ...seen), project(to, ...seen)), REACH.line, () =>
+				line.facing ? TIER.visible : tierOf(middle, seen, view.form)
+			);
 	}
 	// the paper circle lies on most of the outline
 	const behind = !best || best.score > TIER.paper * TIER_GAP - 1;
