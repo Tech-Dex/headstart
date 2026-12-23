@@ -4,13 +4,13 @@ import { headOf, type Field, type Shape } from '../field.ts';
 
 export const NECK = {
 	// how far in front of the ear-to-ear axis the pit sits, in R
-	pit: 0.25,
+	pit: 0.3,
 	// in R
 	width: 1.2,
 	// 0 is a plain tube, 1 the drawn strength, 2 twice that
 	muscles: 1,
 	bones: 1,
-	throat: 1,
+	throat: 0,
 	vein: 1,
 	// the head against the body, in degrees
 	turn: 0,
@@ -117,21 +117,25 @@ export function neckOf(shape: Partial<Shape>, options: Partial<Neck>) {
 	const chin = head.LEVELS.chin;
 	const pitY = chin - (1 - chin) / 3;
 	const pit: Vec3 = [0, pitY, o.pit];
-	const radius = o.width / 2;
+	// the muscles add the rest of the width
+	const radius = o.width / 2 - 0.075 - 0.35 * Math.max(0, 1.27 - o.width);
+	// a slim neck has slim muscles too: 1 for Man
+	const slim = clamp((o.width / 1.27) ** 2.5, 0.6, 1.2);
+	const shift = o.pit - 0.3;
 	// the pit and the knob are the front and the back of the tube's tilted base
-	const knob: Vec3 = [0, chin, o.pit - 1.1];
+	const knob: Vec3 = [0, chin - 0.1, o.pit - 1.1];
 	const face = head.fieldOf(head.FACE_FORM);
 
 	// part of the way from the body to the head, in the body's frame
 	const follow = (p: Vec3, share: number) => toBody(p, share * o.turn, share * o.lean);
 
 	const axis = [
-		follow([0, -0.45, -0.1], 1),
-		follow([0, -1.0, -0.18], 0.75),
-		follow([0, -1.45, (o.pit - 0.25) / 2 - 0.27], 0.35),
-		[0, pitY + 0.1, o.pit - radius - 0.02] as Vec3
+		follow([0, -0.45, -0.06], 1),
+		follow([0, -1.0, -0.1], 0.75),
+		follow([0, -1.45, shift / 2 - 0.13], 0.35),
+		[0, pitY + 0.1, shift - 0.22] as Vec3
 	];
-	const tube = group(curve(axis, [radius - 0.05, radius, radius, radius + 0.03], 3), 0.3);
+	const tube = group(curve(axis, [radius - 0.05, radius, radius, radius + 0.03], 3), 0.45);
 	// the nearest place on the middle line of the tube
 	const onAxis = (p: Vec3) => {
 		let [least, best] = [Infinity, axis[0]!];
@@ -157,21 +161,27 @@ export function neckOf(shape: Partial<Shape>, options: Partial<Neck>) {
 	};
 
 	// the body: an egg, two shoulders and short arms, cut at the nipple line
-	const egg = { at: [0, pitY - 1.32, o.pit - 0.62] as Vec3, wide: 1.5, tall: 1.5, deep: 1.12 };
-	const eggField: Field = ([x, y, z]) => {
-		const [a, b, c] = [x - egg.at[0], y - egg.at[1], z - egg.at[2]];
-		const k = size(a / egg.wide, b / egg.tall, c / egg.deep);
-		const l = size(a / egg.wide ** 2, b / egg.tall ** 2, c / egg.deep ** 2);
-		return l === 0 ? -egg.deep : (k * (k - 1)) / l;
-	};
-	const back = o.pit - 0.62;
+	const egg = { at: [0, pitY - 1.32, shift - 0.3] as Vec3, wide: 1.5, tall: 1.5, deep: 1.12 };
+	const oval =
+		(egg: { at: Vec3; wide: number; tall: number; deep: number }): Field =>
+		([x, y, z]) => {
+			const [a, b, c] = [x - egg.at[0], y - egg.at[1], z - egg.at[2]];
+			const k = size(a / egg.wide, b / egg.tall, c / egg.deep);
+			const l = size(a / egg.wide ** 2, b / egg.tall ** 2, c / egg.deep ** 2);
+			return l === 0 ? -egg.deep : (k * (k - 1)) / l;
+		};
+	const eggField = oval(egg);
+	const back = shift - 0.32;
+	// the upper back stands out below the nape
+	const hump = { at: [0, pitY - 0.65, shift - 0.75] as Vec3, wide: 1.3, tall: 1.2, deep: 0.68 };
+	const humpField = oval(hump);
 	const shoulder: Vec3 = [1.95, pitY - 0.42, back + 0.05];
 	const arms = group(
 		[
 			[[0.5, pitY - 0.3, back - 0.05], shoulder, 0.42, 0.42],
 			[shoulder, [2.05, pitY - 1.9, back], 0.42, 0.36]
 		],
-		0.4
+		0.5
 	);
 	const floor = pitY - 1.55;
 	const collar: Vec3[] = [
@@ -184,11 +194,11 @@ export function neckOf(shape: Partial<Shape>, options: Partial<Neck>) {
 	const bone = 0.05 + 0.035 * o.bones;
 	const collars = group(
 		curve(collar, [bone, bone * 0.85, bone * 0.75, bone * 0.75, bone * 0.7], 2),
-		0.25
+		0.5
 	);
 	const torso: Field = (q) => {
 		const near: Vec3 = [Math.abs(q[0]), q[1], q[2]];
-		let d = soft(eggField(q), arms(near), 0.35);
+		let d = soft(soft(eggField(q), humpField(q), 0.3), arms(near), 0.35);
 		if (o.bones > 0) d = soft(d, collars(near), 0.13);
 		return -soft(-d, q[1] - floor, 0.08);
 	};
@@ -199,9 +209,9 @@ export function neckOf(shape: Partial<Shape>, options: Partial<Neck>) {
 		const out = o.muscles * (pull > 0 ? 1 + 0.8 * pull : 1 + 0.6 * pull);
 		const skull = follow([side * 0.66, -0.6, -0.24], 1);
 		const breast: Vec3 = [side * 0.1, pitY + 0.02, o.pit - 0.03];
-		const thick = [0.1, 0.12, 0.13, 0.115, 0.09, 0.055];
+		const thick = [0.1, 0.12, 0.13, 0.115, 0.09, 0.055].map((r) => r * slim);
 		const at = (t: number, end: Vec3, r: number) =>
-			wrapped(mix(skull, end, t), radius - r + 0.045 * out);
+			wrapped(mix(skull, end, t), radius - r + 0.045 * slim * out);
 		const cord = thick.map((r, i) => at(i / 5, breast, r));
 		cord[5] = breast;
 		const middle = cord[2]!;
@@ -211,33 +221,33 @@ export function neckOf(shape: Partial<Shape>, options: Partial<Neck>) {
 		);
 		flat[3] = outer;
 		const table = [
-			follow([side * 0.2, -0.62, -0.72], 1),
-			follow([side * 0.36, -1.15, -0.55], 0.55),
-			[side * 0.62, pitY + 0.42, o.pit - 0.78] as Vec3,
-			[side * 1.5, pitY - 0.02, o.pit - 0.55] as Vec3
+			follow([side * 0.17, -0.6, -0.58], 1),
+			follow([side * 0.27 * slim, -1.15, -0.48], 0.55),
+			[side * 0.55, pitY + 0.4, shift - 0.6] as Vec3,
+			[side * 1.5, pitY - 0.04, shift - 0.32] as Vec3
 		];
 		return {
 			cord,
 			muscle: group([...chain(cord, thick), ...chain(flat, [0.09, 0.075, 0.06, 0.04])], 0.2),
-			table: group(curve(table, [0.16, 0.22, 0.24, 0.14], 5), 0.4)
+			table: group(curve(table, [0.12 * slim, 0.19 * slim, 0.22 * slim, 0.14], 5), 0.4)
 		};
 	});
 
 	// the throat: the hyoid corner, the Adam's apple and the windpipe down to the pit
 	const hyoid = follow([0, chin - 0.08, 0.36], 0.9);
-	const apple = wrapped(follow([0, chin - 0.27, 0.36], 0.6), radius - 0.1 + 0.04 * o.throat);
-	const low = wrapped([0, pitY + 0.2, o.pit], radius - 0.13 + 0.03 * o.throat);
-	const pipe = group(curve([hyoid, apple, low], [0.09, 0.11, 0.12], 3), 0.25);
+	const bump = (down: number, share: number, r: number) =>
+		wrapped(follow([0, chin - down, 0.36], share), radius - r + 0.04 * o.throat);
+	const pipe = group(chain([bump(0.24, 0.65, 0.09), bump(0.34, 0.55, 0.08)], [0.09, 0.08]), 0.2);
 
 	const withoutVein: Field = (q) => {
-		let d = soft(tube(q), torso(q), 0.3);
+		let d = soft(tube(q), torso(q), 0.42);
 		if (o.muscles > 0) {
 			for (const { table } of sides) d = soft(d, table(q), 0.25);
 			for (const { muscle } of sides) d = soft(d, muscle(q), 0.09);
 		}
-		if (o.throat > 0) d = soft(d, pipe(q), 0.16);
+		if (o.throat > 0) d = soft(d, pipe(q), 0.08);
 		if (o.bones > 0) {
-			const dent = size(q[0], q[1] - pitY - 0.09, q[2] - o.pit - 0.08) - 0.1;
+			const dent = size(q[0], q[1] - pitY - 0.09, q[2] - o.pit - 0.12) - 0.1;
 			d = -soft(-d, dent, 0.12);
 		}
 		return d;
@@ -297,12 +307,12 @@ export function neckOf(shape: Partial<Shape>, options: Partial<Neck>) {
 		share,
 		symmetric: o.turn === 0 && o.lean === 0,
 		whole: [
-			[-2.55, floor - 0.1, back - 1.25],
+			[-2.55, floor - 0.1, back - 1.4],
 			[2.55, 0.45, back + 1.3]
 		] as [Vec3, Vec3],
 		// only this part changes with a pose
 		box: [
-			[-ROOM.out, pitY - ROOM.down, -1.35],
+			[-ROOM.out, pitY - ROOM.down, -1.7],
 			[ROOM.out, 0, 0.95]
 		] as [Vec3, Vec3],
 		// everything else, reaching a little into the box
@@ -313,7 +323,7 @@ export function neckOf(shape: Partial<Shape>, options: Partial<Neck>) {
 			return Math.max(body(q) + 0.004 * clamp((-2 * out) / LAP, 0, 1), -out - LAP);
 		}) as Field,
 		restBox: [
-			[-2.55, floor - 0.1, back - 1.25],
+			[-2.55, floor - 0.1, back - 1.4],
 			[2.55, pitY + 0.6, back + 1.3]
 		] as [Vec3, Vec3],
 		marks: { pit, knob, shoulder: [2, pitY, back + 0.1] as Vec3, hyoid }

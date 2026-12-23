@@ -49,6 +49,7 @@
 	const look = $derived({ strong, marks, close });
 	let figures = $state.raw<Figures>();
 	const widths: Record<string, number> = { Neutral: 1.2, Man: 1.27, Woman: 1.12 };
+	const throats: Record<string, number> = { Man: 0.8 };
 
 	const MOVES: [string, Partial<Neck>][] = [
 		['Straight', {}],
@@ -184,7 +185,7 @@
 		['width', 'Neck width (R)', 1, 1.4, 0.01],
 		['muscles', 'Muscles', 0, 2, 0.1],
 		['bones', 'Collarbones and pit', 0, 2, 0.1],
-		['throat', 'Throat', 0, 2, 0.1],
+		['throat', "Adam's apple", 0, 2, 0.1],
 		['vein', 'Vein', 0, 2, 0.1]
 	];
 </script>
@@ -236,7 +237,7 @@
 						Object.entries(VIEWS).map(([v, view]) => [
 							`${name}, ${v}`,
 							STARTS[name as keyof typeof STARTS],
-							{ width: widths[name]! },
+							{ width: widths[name]!, throat: throats[name] ?? 0 },
 							view
 						]),
 						310
@@ -264,7 +265,7 @@
 			{:else if tab === 'pit'}
 				{#each ['side', 'three-quarter'] as v (v)}
 					{@render row(
-						[0.1, 0.2, 0.25, 0.3, 0.4].map((pit) => [`${pit} R, ${v}`, {}, { pit }, VIEWS[v]!]),
+						[0.1, 0.2, 0.3, 0.35, 0.4].map((pit) => [`${pit} R, ${v}`, {}, { pit }, VIEWS[v]!]),
 						245
 					)}
 				{/each}
@@ -300,7 +301,7 @@
 						JAWS.map(([name, shape]) => [
 							`${name}, ${v}`,
 							shape,
-							{ width: widths[name] ?? 1.2 },
+							{ width: widths[name] ?? 1.2, throat: throats[name] ?? 0 },
 							VIEWS[v]!
 						]),
 						245
@@ -315,6 +316,7 @@
 								onclick={() => {
 									shapeName = name as keyof typeof STARTS;
 									neck.width = widths[name]!;
+									neck.throat = throats[name] ?? 0;
 									void ask(FULL);
 								}}
 							>
