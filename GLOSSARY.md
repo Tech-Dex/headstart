@@ -155,3 +155,7 @@ The straight line through all four eye corners, parallel to the ear-to-ear axis,
 
 **Eye heights line**:
 The straight line that touches the front of the eyeball, parallel to the up-down axis, from the height of the Brow line to as far below the eyes, in eight equal parts.
+
+**Finished look**:
+The cosmetic surface of the head that the learner can switch on: skin colour, lip redness, brow hairs and hair. It is never part of a Step's teaching and carries no Claim.
+_Avoid_: skin, realistic mode
