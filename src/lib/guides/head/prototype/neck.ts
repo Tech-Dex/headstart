@@ -199,15 +199,23 @@ export function neckOf(shape: Partial<Shape>, options: Partial<Neck>) {
 	// The muscles. The one away from the face stands out, the other sinks in.
 	const sides = [1, -1].map((side) => {
 		const pull = clamp((-side * o.turn) / 60, -1, 1);
-		const out = o.muscles * (pull > 0 ? 1 + 0.8 * pull : 1 + 0.6 * pull);
-		const skull = follow([side * 0.66, -0.6, -0.24], 1);
+		// hardly seen while the head looks ahead
+		const out = o.muscles * (pull > 0 ? 0.15 + 1.65 * pull : 0.15 * (1 + pull));
+		const skull = follow([side * 0.6, -0.45, -0.24], 1);
 		const breast: Vec3 = [side * 0.1, pitY - 0.02, frontOf(0.1, pitY - 0.02) - 0.05];
-		const thick = [0.1, 0.12, 0.13, 0.115, 0.09, 0.055].map((r) => r * slim);
+		const thick = [0.07, 0.1, 0.12, 0.11, 0.09, 0.055].map((r) => r * slim);
 		const at = (t: number, end: Vec3, r: number) =>
 			wrapped(mix(skull, end, t), radius - r + 0.045 * slim * out);
 		const cord = thick.map((r, i) => at(i / 5, breast, r));
 		cord[5] = breast;
 		const middle = cord[2]!;
+		// broad and thin where it starts on the skull, behind the ear
+		const behind = [0, 0.5, 1].map((t) =>
+			wrapped(
+				mix(follow([side * 0.5, -0.42, -0.42], 1), middle, t),
+				radius - 0.07 * slim + 0.03 * slim * out
+			)
+		);
 		const outer: Vec3 = [side * 0.5, pitY, frontOf(0.5, pitY) - 0.12];
 		const flat = [0, 1 / 3, 2 / 3, 1].map((t) =>
 			wrapped(mix(middle, outer, t), radius - 0.08 + 0.02 * out)
@@ -219,9 +227,15 @@ export function neckOf(shape: Partial<Shape>, options: Partial<Neck>) {
 			[side * 0.55, pitY + 0.4, shift - 0.6] as Vec3,
 			[side * 1.3, topOf(1.3, back - 0.1) - 0.16, back - 0.1] as Vec3
 		];
+		const strands = [
+			group(chain(cord, thick), 0.4),
+			group(chain(flat, [0.09, 0.075, 0.06, 0.04]), 0.4),
+			group(chain(behind, [0.05, 0.075, 0.09]), 0.4)
+		] as const;
 		return {
 			cord,
-			muscle: group([...chain(cord, thick), ...chain(flat, [0.09, 0.075, 0.06, 0.04])], 0.2),
+			// one sheet, not three cords
+			muscle: ((q) => soft(soft(strands[0](q), strands[2](q), 0.22), strands[1](q), 0.08)),
 			table: group(curve(table, [0.12 * slim, 0.19 * slim, 0.22 * slim, 0.14], 5), 0.4)
 		};
 	});
@@ -236,7 +250,7 @@ export function neckOf(shape: Partial<Shape>, options: Partial<Neck>) {
 		let d = soft(tube(q), torso(q), 0.3);
 		if (o.muscles > 0) {
 			for (const { table } of sides) d = soft(d, table(q), 0.25);
-			for (const { muscle } of sides) d = soft(d, muscle(q), 0.09);
+			for (const { muscle } of sides) d = soft(d, muscle(q), 0.16);
 		}
 		if (o.throat > 0) d = soft(d, pipe(q), 0.08);
 		if (o.bones > 0) {
@@ -257,6 +271,8 @@ export function neckOf(shape: Partial<Shape>, options: Partial<Neck>) {
 			if (d < 0) inside = t;
 			else outside = t;
 		}
+		// under the skin, so that only a low ridge shows
+		inside -= 0.02;
 		return [at[0] + inside * way[0], at[1] + inside * way[1], at[2] + inside * way[2]];
 	};
 	const veins =
@@ -265,12 +281,12 @@ export function neckOf(shape: Partial<Shape>, options: Partial<Neck>) {
 					const from = follow([side * 0.62, head.JAW.corner[1] - 0.06, 0.02], 1);
 					const to: Vec3 = [side * 0.82, pitY + 0.16, o.pit - 0.2];
 					const points = Array.from({ length: 9 }, (_, i) => skin(mix(from, to, i / 8)));
-					return group(chain(points, Array(9).fill(0.013 * o.vein) as number[]), 0.1);
+					return group(chain(points, Array(9).fill(0.009 * o.vein) as number[]), 0.1);
 				})
 			: [];
 	const body: Field = (q) => {
 		let d = withoutVein(q);
-		for (const vein of veins) if (d < 0.1) d = soft(d, vein(q), 0.025);
+		for (const vein of veins) if (d < 0.1) d = soft(d, vein(q), 0.05);
 		return d;
 	};
 
