@@ -235,7 +235,7 @@ export function neckOf(shape: Partial<Shape>, options: Partial<Neck>) {
 		return {
 			cord,
 			// one sheet, not three cords
-			muscle: ((q) => soft(soft(strands[0](q), strands[2](q), 0.22), strands[1](q), 0.08)),
+			muscle: (q: Vec3) => soft(soft(strands[0](q), strands[2](q), 0.22), strands[1](q), 0.08),
 			table: group(curve(table, [0.12 * slim, 0.19 * slim, 0.22 * slim, 0.14], 5), 0.4)
 		};
 	});
