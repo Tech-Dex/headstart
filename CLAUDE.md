@@ -50,7 +50,7 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 ## Revamp
 
 - The stack is fixed by [docs/adr/0001-stack-sveltekit-bits-ui-plain-threejs.md](docs/adr/0001-stack-sveltekit-bits-ui-plain-threejs.md).
-- Every revamp decision lives on the wayfinder map, `.scratch/headstart-revamp/map.md`, and its tickets.
+- Each effort (a Guide, the head extras) has its own wayfinder map, `.scratch/<effort>/map.md`. Decisions shared by all of them (stack, conventions, tests, site structure, line model) live in the tickets of the closed map, `.scratch/headstart-revamp/map.md`.
 - `.planning/` is a read-only archive of earlier work. A phase that needs something from it promotes it into `docs/` and links it.
 
 ## Legacy code
