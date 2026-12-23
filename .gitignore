@@ -11,6 +11,7 @@ node_modules
 
 # Playwright
 /test-results/
+/shots/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
