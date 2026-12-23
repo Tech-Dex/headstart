@@ -173,3 +173,7 @@ The place a drawing rule gives for a mark, before the learner's shape moves it.
 
 **Shape note**:
 The lines under a caption that say how far the learner's shape moves a mark from its Standard mark.
+
+**Reference image**:
+A picture the learner loads behind the head to match the head to it. It stays in the learner's browser and is never part of a Step's teaching.
+_Avoid_: reference (alone), overlay, photo
