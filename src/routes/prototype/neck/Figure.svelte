@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Shape } from '#lib/guides/head/field.ts';
 	import { NECK, type Neck } from '#lib/guides/head/prototype/neck.ts';
-	import { bend, type Figures, type Parts, type View } from './figures.ts';
+	import { bend, type Figures, type Parts, type Style, type View } from './figures.ts';
 
 	let {
 		figures,
@@ -18,7 +18,7 @@
 		shape?: Partial<Shape>;
 		neck?: Partial<Neck>;
 		view: View;
-		look: { strong: boolean; marks: boolean; close: boolean };
+		look: { strong: boolean; marks: boolean; close: boolean; style?: Style };
 		label: string;
 		size?: number;
 		bent?: boolean;
@@ -29,17 +29,21 @@
 	const options = $derived({ ...NECK, ...neck });
 	$effect(() => {
 		if (parts) return;
-		const [s, n, b] = [{ ...shape }, { ...options }, bent];
+		const [s, n, b, style] = [{ ...shape }, { ...options }, bent, look.style];
 		let stale = false;
 		void Promise.all([
 			figures.head(s),
 			figures.keptNeck(s, n, b),
-			b ? undefined : figures.torso(s, n)
-		]).then(([head, made, torso]) => {
+			b ? undefined : figures.torso(s, n),
+			style && style !== 'None' ? figures.hair(s, n, style) : undefined,
+			style ? figures.brows(s) : undefined
+		]).then(([head, made, torso, hair, brows]) => {
 			if (stale) return;
 			own = {
 				head: head.geometry,
 				torso: torso?.geometry,
+				hair: hair?.geometry,
+				brows: brows?.geometry,
 				neck: b ? bend(made.geometry, n) : made.geometry
 			};
 		});

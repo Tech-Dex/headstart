@@ -5,6 +5,7 @@
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import { pick } from '#lib/guides/head/pick.ts';
 	import { readout } from '#lib/guides/head/projection.ts';
+	import { look, stats } from '#lib/guides/head/prototype/look.svelte.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
 	import type { View } from '#lib/guides/lesson.ts';
 	import type { Stage3D } from '#lib/guides/head/scene.ts';
@@ -95,9 +96,44 @@
 		return `${highlight.family?.label} lines: ${WORDS[read.kind]}`;
 	});
 
-	$effect(() =>
-		stage?.draw(view, settings.pose, settings.camera, settings.view.zoom, highlight, read)
-	);
+	$effect(() => {
+		const bare = look.on && look.lines !== 'all';
+		const few = look.lines === 'few';
+		const keep = ['centre-line', 'brow-line', 'outline'];
+		const shown = shownView(view, bare, few, keep);
+		void look.halo;
+		stage?.setLook({ ...look });
+		stage?.draw(shown, settings.pose, settings.camera, settings.view.zoom, highlight, read);
+	});
+	let kept: { key: string; from: View; made: View } | undefined;
+	function shownView(from: View, bare: boolean, few: boolean, keep: string[]): View {
+		const key = `${bare} ${few} ${look.halo}`;
+		if (kept?.key === key && kept.from === from) return kept.made;
+		const made = bare
+			? {
+					...from,
+					lines: from.lines.filter(({ id }) => few && keep.includes(id)),
+					points: [],
+					hiddenReferences: [],
+					drawIn: []
+				}
+			: { ...from };
+		kept = { key, from, made };
+		return made;
+	}
+	$effect(() => {
+		const timer = setInterval(() => {
+			if (!stage) return;
+			stats.ready = stage.finish.ready;
+			stats.text = `${Math.round(stage.finish.triangles / 1000)}k triangles, built in ${Object.entries(
+				stage.finish.times
+			)
+				.filter(([key]) => key === `${look.style} ${look.way}`)
+				.map(([, ms]) => `${ms.toFixed(0)} ms`)
+				.join('')}`;
+		}, 200);
+		return () => clearInterval(timer);
+	});
 
 	$effect(() => {
 		if (!stage) return;

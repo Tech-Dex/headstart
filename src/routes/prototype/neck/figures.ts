@@ -8,6 +8,8 @@ import {
 	Group,
 	Line,
 	LineBasicMaterial,
+	Material,
+	Matrix4,
 	Mesh,
 	MeshLambertMaterial,
 	OrthographicCamera,
@@ -19,11 +21,23 @@ import type { Vec3 } from '#lib/guides/lesson.ts';
 import { headOf, type Shape } from '#lib/guides/head/field.ts';
 import { neckOf, PIVOT, toBody, toHead, type Neck } from '#lib/guides/head/prototype/neck.ts';
 import HeadWorker from '../shape-sliders/shape.worker.ts?worker';
+import { finishOf } from '#lib/guides/head/prototype/finish.ts';
+import { HAIRS, SKINS, type STYLES } from '#lib/guides/head/prototype/looks.ts';
+import HairWorker from '#lib/guides/head/prototype/hair.worker.ts?worker';
 import NeckWorker from './neck.worker.ts?worker';
 
 export const FULL = 0.03;
 export const ROUGH = 0.06;
-export type Parts = { head: BufferGeometry; neck: BufferGeometry; torso?: BufferGeometry };
+export type Parts = {
+	head: BufferGeometry;
+	neck: BufferGeometry;
+	torso?: BufferGeometry;
+	hair?: BufferGeometry;
+	brows?: BufferGeometry;
+	// the pose the hair was grown in; it follows the head from there
+	grown?: Lie;
+};
+export type Style = (typeof STYLES)[number];
 export type View = { yaw: number; up: number };
 export type Built = { geometry: BufferGeometry; ms: number; waited: number };
 type Job = { message: unknown; done: (built: Built) => void; asked: number };
@@ -40,6 +54,8 @@ function crewOf(Kind: new () => Worker, workers: number) {
 				const geometry = new BufferGeometry();
 				geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
 				geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
+				for (const name of ['lock', 'along'])
+					if (data[name]) geometry.setAttribute(name, new BufferAttribute(data[name], 3));
 				if (data.share?.length) geometry.setAttribute('share', new BufferAttribute(data.share, 1));
 				geometry.setIndex(new BufferAttribute(data.index, 1));
 				one.busy = false;
@@ -77,6 +93,8 @@ export function bend(rest: BufferGeometry, { turn, lean }: Lie, was: Lie = { tur
 export function createFigures(workers: number) {
 	const buildHead = crewOf(HeadWorker, workers);
 	const buildNeck = crewOf(NeckWorker, workers);
+	const buildHair = crewOf(HairWorker, workers);
+	const hairs = new Map<string, Promise<Built>>();
 	const heads = new Map<string, Promise<Built>>();
 	const necks = new Map<string, Promise<Built>>();
 	const torsos = new Map<string, Promise<Built>>();
@@ -89,15 +107,20 @@ export function createFigures(workers: number) {
 	const ambient = new AmbientLight();
 	const light = new DirectionalLight(undefined, 2.2);
 	const material = new MeshLambertMaterial({ color: '#e4e7ee', side: DoubleSide });
-	const make = () => new Mesh(undefined, material);
-	const [head, neck, torso] = [make(), make(), make()];
+	const make = () => new Mesh<BufferGeometry, Material>(undefined, material);
+	const [head, neck, torso, hair, brows] = [make(), make(), make(), make(), make()];
+	const plain = new MeshLambertMaterial({ side: DoubleSide });
+	const finishes = new Map<string, ReturnType<typeof finishOf>>();
+	hair.frustumCulled = brows.frustumCulled = false;
 	const figure = new Group();
 	const headGroup = new Group();
-	headGroup.add(head);
+	headGroup.add(head, brows);
+	const hairGroup = new Group();
+	hairGroup.add(hair);
 	const marks = new Group();
 	const headMarks = new Group();
 	headGroup.add(headMarks);
-	figure.add(headGroup, neck, torso, marks);
+	figure.add(headGroup, hairGroup, neck, torso, marks);
 	scene.add(ambient, light, figure);
 	const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 40);
 	camera.position.z = 15;
@@ -134,6 +157,13 @@ export function createFigures(workers: number) {
 	];
 
 	return {
+		hair: (shape: Partial<Shape>, options: Neck, style: Style, keep = true) => {
+			const make = () =>
+				buildHair({ key: '', look: { style, way: 'locks', shape, neck: options } });
+			return keep ? kept(hairs, JSON.stringify([shape, options, style]), make) : make();
+		},
+		brows: (shape: Partial<Shape>) =>
+			kept(hairs, JSON.stringify(shape), () => buildHair({ key: '', brows: 70, shape })),
 		head: (shape: Partial<Shape>, h = FULL) =>
 			kept(heads, JSON.stringify([shape, h]), () =>
 				buildHead({ id: 0, form: `ears-inside|${JSON.stringify(shape)}`, h })
@@ -159,7 +189,7 @@ export function createFigures(workers: number) {
 			shape: Partial<Shape>,
 			options: Neck,
 			view: View,
-			look: { strong: boolean; marks: boolean; close: boolean }
+			look: { strong: boolean; marks: boolean; close: boolean; style?: Style }
 		) {
 			const ratio = Math.min(devicePixelRatio, 2);
 			const [w, h] = [canvas.clientWidth * ratio, canvas.clientHeight * ratio];
@@ -167,8 +197,8 @@ export function createFigures(workers: number) {
 			canvas.width = w;
 			canvas.height = h;
 			renderer.setSize(w, h, false);
-			const tall = look.close ? 1.25 : 2.5;
-			const middle = look.close ? -1.45 : -1.4;
+			const tall = look.close ? 1.25 : look.style ? 2.05 : 2.5;
+			const middle = look.close ? -1.45 : look.style ? -0.8 : -1.4;
 			Object.assign(camera, {
 				top: middle + tall,
 				bottom: middle - tall,
@@ -183,8 +213,38 @@ export function createFigures(workers: number) {
 			neck.geometry = parts.neck;
 			torso.visible = !!parts.torso;
 			if (parts.torso) torso.geometry = parts.torso;
+			hair.visible = !!parts.hair;
+			brows.visible = !!parts.brows;
+			for (const one of [head, neck, torso]) one.material = material;
+			if (look.style) {
+				const key = JSON.stringify(shape);
+				if (!finishes.has(key)) finishes.set(key, finishOf(headOf(shape)));
+				const { uniforms, skin, strands } = finishes.get(key)!;
+				uniforms.uSkin.value.set(SKINS.Light);
+				const { r, g, b } = uniforms.uSkin.value;
+				uniforms.uLip.value.setRGB(r * 0.875, g * 0.61, b * 0.65);
+				uniforms.uHair.value.set(HAIRS.Brown);
+				uniforms.uCap.value = look.style === 'None' ? 0 : 1;
+				uniforms.uShine.value = look.style === 'Curls' ? 0.3 : 1;
+				plain.color.set(SKINS.Light);
+				head.material = skin;
+				neck.material = torso.material = plain;
+				hair.material = brows.material = strands;
+				if (parts.hair) hair.geometry = parts.hair;
+				if (parts.brows) brows.geometry = parts.brows;
+				// from the pose it was grown in to the pose of the head now
+				const lie = ({ turn, lean }: Lie) =>
+					new Matrix4()
+						.makeTranslation(...PIVOT)
+						.multiply(new Matrix4().makeRotationZ(rad(lean)))
+						.multiply(new Matrix4().makeRotationY(rad(turn)))
+						.multiply(new Matrix4().makeTranslation(-PIVOT[0], -PIVOT[1], -PIVOT[2]));
+				hairGroup.matrixAutoUpdate = false;
+				hairGroup.matrix.copy(lie(options)).multiply(lie(parts.grown ?? options).invert());
+			}
 			headGroup.position.set(...PIVOT);
 			head.position.set(-PIVOT[0], -PIVOT[1], -PIVOT[2]);
+			brows.position.copy(head.position);
 			headMarks.position.copy(head.position);
 			headGroup.rotation.set(0, rad(options.turn), rad(options.lean), 'ZXY');
 			figure.rotation.set(-rad(view.up), rad(view.yaw), 0, 'ZXY');
