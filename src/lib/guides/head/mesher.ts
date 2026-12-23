@@ -16,7 +16,7 @@ const EDGES = [1, 2, 4].flatMap((bit) =>
 const BLOCK = 4;
 
 // shortcut: the field must be the same on both sides of x = 0, because only one half is sampled; sample both halves when a form differs from side to side
-export function mesh(field: Field, h: number, from: Vec3, hi: Vec3): Mesh {
+export function mesh(field: Field, h: number, from: Vec3, hi: Vec3, whole = false): Mesh {
 	const half = Math.ceil(hi[0] / h);
 	const lo: Vec3 = [-half * h, from[1], from[2]];
 	const nx = 2 * half + 1;
@@ -28,17 +28,21 @@ export function mesh(field: Field, h: number, from: Vec3, hi: Vec3): Mesh {
 	const v = new Float32Array(nx * ny * nz);
 	const sample = (i: number, j: number, k: number) =>
 		field([lo[0] + i * h, lo[1] + j * h, lo[2] + k * h]);
+	const most = whole ? nx - 1 : half;
 	const middle = (BLOCK - 1) / 2;
 	const reach = (middle * Math.sqrt(3) + 1) * h;
 	for (let bk = 0; bk < nz; bk += BLOCK)
 		for (let bj = 0; bj < ny; bj += BLOCK)
-			for (let bi = 0; bi <= half; bi += BLOCK) {
+			for (let bi = 0; bi <= most; bi += BLOCK) {
 				const mid = sample(bi + middle, bj + middle, bk + middle);
 				const far = Math.abs(mid) > reach;
 				for (let k = bk; k < Math.min(bk + BLOCK, nz); k++)
 					for (let j = bj; j < Math.min(bj + BLOCK, ny); j++)
-						for (let i = bi; i <= Math.min(bi + BLOCK - 1, half); i++)
-							v[at(i, j, k)] = v[at(nx - 1 - i, j, k)] = far ? mid : sample(i, j, k);
+						for (let i = bi; i <= Math.min(bi + BLOCK - 1, most); i++) {
+							const got = far ? mid : sample(i, j, k);
+							v[at(i, j, k)] = got;
+							if (!whole) v[at(nx - 1 - i, j, k)] = got;
+						}
 			}
 	const value = (n: number) => v[n]!;
 
@@ -92,7 +96,7 @@ export function mesh(field: Field, h: number, from: Vec3, hi: Vec3): Mesh {
 		for (let j = 0; j < ny - 1; j++)
 			for (let i = 0; i < nx - 1; i++) {
 				const n = cellAt(at(i, j, k));
-				if (n >= 0) twin[n] = cellAt(at(nx - 2 - i, j, k));
+				if (n >= 0 && !whole) twin[n] = cellAt(at(nx - 2 - i, j, k));
 			}
 	return smooth(field, h, positions, quads, twin);
 }

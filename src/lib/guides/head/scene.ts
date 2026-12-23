@@ -35,6 +35,8 @@ import {
 } from '#lib/guides/lesson.ts';
 import { fieldOf, normal, SLICE_OUT } from './field.ts';
 import { grow, slid } from './grow.ts';
+import { createFinish } from './prototype/finish.ts';
+import type { Look } from './prototype/looks.ts';
 import type { Mesh as Built } from './mesher.ts';
 import {
 	carryBars,
@@ -198,6 +200,9 @@ export function createStage(
 		})
 	);
 	head.add(form, lines, near, beside);
+	const plain = form.material;
+	let look: Look | undefined;
+	const finish = createFinish(head, () => render());
 	const homeOf = (line?: Pick<LineBase, 'facing' | 'beside'>) =>
 		line?.facing ? near : line?.beside ? beside : lines;
 
@@ -299,7 +304,7 @@ export function createStage(
 	}
 
 	function fade(t: number) {
-		const material = form.material;
+		const material = plain;
 		if (material.transparent !== t < 1) material.needsUpdate = true;
 		material.transparent = t < 1;
 		material.opacity = t;
@@ -421,6 +426,12 @@ export function createStage(
 		});
 		const made = new LineSegments2(new LineSegmentsGeometry().setPositions(positions), material);
 		made.renderOrder = RENDER_ORDER[pass];
+		if (look?.on && look.halo && pass !== 'hidden') {
+			const edge = new LineMaterial({ color: '#ffffff', side: DoubleSide, transparent: true, opacity: 0.75 * OPACITY[show], linewidth: WIDTH[show] + 2.5, depthWrite: false, depthTest: pass !== 'top' });
+			const under = new LineSegments2(made.geometry, edge);
+			under.renderOrder = made.renderOrder - 0.5;
+			made.add(under);
+		}
 		addWeigh(id, (weight) => {
 			const as = weight === 'lit' ? 'bold' : weight === 'dim' ? 'faint' : show;
 			const opacity = weight === 'dim' ? DIM : OPACITY[as];
@@ -1129,13 +1140,22 @@ export function createStage(
 		return new Promise<Blob | null>((done) => sheet.toBlob(done));
 	}
 
+	function setLook(next: Look) {
+		look = next;
+		finish.set(next);
+		form.material = next.on ? (finish.skin as typeof plain) : plain;
+	}
+
 	return {
 		draw,
+		setLook,
+		finish,
 		play,
 		png,
 		resize(width: number, height: number) {
 			size = { width: Math.max(1, width), height: Math.max(1, height) };
 			renderer.setSize(size.width, size.height, false);
+			finish.resize(size.width, size.height);
 			flat.right = size.width;
 			flat.bottom = -size.height;
 			flat.updateProjectionMatrix();
@@ -1144,6 +1164,7 @@ export function createStage(
 		dispose() {
 			cancelAnimationFrame(frame);
 			worker.terminate();
+			finish.dispose();
 			clearLines();
 			for (const geometry of cache.values()) geometry.dispose();
 			form.material.dispose();

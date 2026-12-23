@@ -12,6 +12,7 @@
 	import LessonStarts from '#lib/components/LessonStarts.svelte';
 	import LongLessonNote from '#lib/components/LongLessonNote.svelte';
 	import ProportionNote from '#lib/components/ProportionNote.svelte';
+	import LookBar from '#lib/guides/head/prototype/LookBar.svelte';
 	import Stage from '#lib/components/Stage.svelte';
 	import { highlightOf } from '#lib/guides/highlight.ts';
 	import { groupOf } from '#lib/guides/index.ts';
@@ -148,6 +149,8 @@
 		{/if}
 	</div>
 </main>
+
+<LookBar />
 
 <style>
 	main {
