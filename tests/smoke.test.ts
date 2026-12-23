@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { COVERED_LABELS, exceptedAt } from '#lib/guides/head/exceptions.ts';
+import { resolveHead } from '#lib/guides/head/model.ts';
 import { paperLines, placed, project } from '#lib/guides/head/projection.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
+import { stepAt } from '#lib/guides/route.ts';
 
 const pages = readdirSync('.svelte-kit/output/prerendered/pages', {
 	recursive: true,
@@ -96,6 +99,55 @@ async function stageInk(page: Page) {
 	}, png);
 }
 
+// the blank part of a line box, above and below its letters
+const LABEL_TOLERANCE = 3;
+type Box = Record<'left' | 'top' | 'right' | 'bottom', number>;
+const overlaps = (a: Box, b: Box, tolerance = 0) =>
+	Math.min(a.right, b.right) > Math.max(a.left, b.left) &&
+	Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > tolerance;
+
+async function coveredLabels(page: Page, isBold: (id: string) => boolean) {
+	const { stage, covers, labels } = await page.evaluate(async () => {
+		await document.fonts.ready;
+		const boxed = (el: Element, name: string | null | undefined) => {
+			const { left, top, right, bottom } = el.getBoundingClientRect();
+			return { name: name ?? '', left, top, right, bottom };
+		};
+		const frame = document.querySelector('[aria-label="Stage"]')!;
+		return {
+			stage: boxed(frame.querySelector('canvas')!, 'Stage'),
+			covers: [...frame.parentElement!.querySelectorAll('aside, [role="toolbar"]')].map((el) =>
+				boxed(el, el.getAttribute('aria-label'))
+			),
+			labels: [...frame.querySelectorAll<HTMLElement>('[data-mark]')]
+				.filter((el) => !el.hidden)
+				.map((el) => boxed(el, el.dataset.mark))
+		};
+	});
+	return labels
+		.flatMap((label, i) => {
+			if (!isBold(label.name)) return [];
+			const off =
+				label.left < stage.left ||
+				label.top < stage.top ||
+				label.right > stage.right ||
+				label.bottom > stage.bottom;
+			return [
+				...(off ? [`${label.name} leaves the Stage`] : []),
+				...covers
+					.filter((cover) => overlaps(label, cover))
+					.map((cover) => `${label.name} lies under ${cover.name}`),
+				...labels
+					.filter((other, j) => i !== j && !(isBold(other.name) && j < i))
+					.filter((other) => overlaps(label, other, LABEL_TOLERANCE))
+					.map((other) => `${label.name} overlaps ${other.name}`)
+			];
+		})
+		.sort();
+}
+
+const LESSONS = resolveHead().lessons;
+
 const storedPose = (page: Page) => page.evaluate((key) => localStorage.getItem(key), HEAD_SETTINGS);
 
 test('the build prerenders Home, the head Free view and every head Step', () => {
@@ -123,9 +175,27 @@ for (const path of pages) {
 		if (path.startsWith('/head/'))
 			expect(await stageInk(page)).toBeGreaterThan(onlyCircle ? 0.002 : 0.05);
 		await page.screenshot({ path: testInfo.outputPath('page.png'), fullPage: true });
+		const address = path.slice('/head/'.length, -1);
+		const step = stepAt(LESSONS, address)?.step;
+		// shortcut: labels are checked at 1280x800 only, check the narrow size too when the mobile layout is decided
+		if (step && testInfo.project.name === 'wide')
+			expect(await coveredLabels(page, (id) => step.show[id] === 'bold')).toEqual(
+				exceptedAt(COVERED_LABELS, address)
+			);
 		expect(errors).toEqual([]);
 	});
 }
+
+test('the label check finds a label at the edge', async ({ page }, testInfo) => {
+	test.skip(testInfo.project.name !== 'wide');
+	await page.goto('/head/simple/face-point/');
+	await stageInk(page);
+	const label = page.locator('[data-mark="face-point"]');
+	await label.evaluate((el) => (el.style.left = '-12px'));
+	expect(await coveredLabels(page, (id) => id === 'face-point')).toEqual([
+		'face-point leaves the Stage'
+	]);
+});
 
 test('headless Chromium can create a WebGL2 context', async ({ page }) => {
 	await page.goto('/');

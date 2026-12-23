@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolveHead } from '#lib/guides/head/model.ts';
-import { pick } from '#lib/guides/head/pick.ts';
+import { COVERED_LABELS, exceptedAt, HIDDEN_LINES } from '#lib/guides/head/exceptions.ts';
+import { hiddenLines, pick } from '#lib/guides/head/pick.ts';
 import {
 	facingSide,
 	paperLines,
@@ -9,6 +10,7 @@ import {
 	type Camera
 } from '#lib/guides/head/projection.ts';
 import { view, type Line, type Vec3 } from '#lib/guides/lesson.ts';
+import { addressesOf } from '#lib/guides/route.ts';
 
 const size = { width: 800, height: 600 };
 const pose = { yaw: 35, up: -12, roll: 0 };
@@ -155,4 +157,29 @@ it('finds an end dot over the circle and the curve that cross there', () => {
 it('prefers the new line where two Paper lines lie on each other', () => {
 	const [cx, cy] = [size.width / 2, size.height / 2];
 	expect(pick([cx - 150, cy], step('brow-line'), pose, flat, size, 1)).toBe('brow-major');
+});
+
+describe('hidden lines', () => {
+	const { lessons } = resolveHead();
+	const steps = lessons.flatMap(({ id, steps }) =>
+		steps.map((step) => ({ address: `${id}/${step.slug}`, step }))
+	);
+
+	it.each(steps)('$address hides no bold line but its exceptions', ({ address, step }) => {
+		expect(hiddenLines(step, pose, flat, size, 1).sort()).toEqual(
+			exceptedAt(HIDDEN_LINES, address)
+		);
+	});
+
+	it('names only real Steps in the exceptions', () => {
+		const named = [...HIDDEN_LINES, ...COVERED_LABELS].flatMap(({ at }) => Object.keys(at));
+		expect(addressesOf(lessons)).toEqual(expect.arrayContaining(named));
+	});
+
+	it('finds a bold line behind the form and not a normal one', () => {
+		const lines = [curve('behind', across(0, -1)), curve('front', across(0.01, 1))];
+		const bold = { ...seen(lines), show: { behind: 'bold', front: 'bold' } as const };
+		expect(hiddenLines(bold, { yaw: 0, up: 0, roll: 0 }, flat, size, 1)).toEqual(['behind']);
+		expect(hiddenLines(seen(lines), { yaw: 0, up: 0, roll: 0 }, flat, size, 1)).toEqual([]);
+	});
 });

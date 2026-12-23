@@ -1,0 +1,99 @@
+import { BALL_RADIUS, fieldOf, surfaceDistance } from '#lib/guides/head/field.ts';
+import {
+	formatNumber,
+	type Line,
+	type Point,
+	type Show,
+	type ShowMap,
+	type Vec3
+} from '#lib/guides/lesson.ts';
+
+export type Sign = 1 | -1;
+
+export const R = BALL_RADIUS;
+
+export const CENTRE: Vec3 = [0, 0, 0];
+
+export const inR = (value: number) => formatNumber({ value, unit: 'R' });
+
+// keeps a rule clear of the meshed form under it
+export const LIFT = 0.004;
+
+// shortcut: the mesher rounds the crease where the nose meets the face and the lids meet the eyeball and would bury a line in it, so the line is lifted; drop the lift when the mesher keeps sharp edges.
+export const CREASE_LIFT = 0.015;
+
+export const FORWARD: Vec3 = [0, 0, 1];
+
+export const sweep = (from: number, to: number, pieces: number, at: (turn: number) => Vec3) =>
+	Array.from({ length: pieces + 1 }, (_, i) => at(from + ((to - from) * i) / pieces));
+
+export const between = (a: Vec3, b: Vec3, t: number): Vec3 => [
+	a[0] + t * (b[0] - a[0]),
+	a[1] + t * (b[1] - a[1]),
+	a[2] + t * (b[2] - a[2])
+];
+
+// from inside the form out to its surface
+export const onForm = (form: string, from: Vec3, towards: Vec3): Vec3 => {
+	const size = Math.hypot(...towards);
+	const way: Vec3 = [towards[0] / size, towards[1] / size, towards[2] / size];
+	const reach = surfaceDistance(fieldOf(form), from, way) + LIFT;
+	return [from[0] + reach * way[0], from[1] + reach * way[1], from[2] + reach * way[2]];
+};
+
+// the same line or point on both sides of the middle plane
+export const mirrored = ([x, y, z]: Vec3, side: Sign): Vec3 => [side * x, y, z];
+
+export const onBothSides = (line: Line & { points: readonly Vec3[] }): Line[] => [
+	line,
+	{
+		...line,
+		id: `far-${line.id}`,
+		label: `${line.label}, on the side of E′`,
+		points: line.points.map((p) => mirrored(p, -1)),
+		...(line.band && { band: line.band.map((p) => mirrored(p, -1)) }),
+		...(line.slide && {
+			slide: line.slide.map(({ points, band }) => ({
+				points: points.map((p) => mirrored(p, -1)),
+				...(band && { band: band.map((p) => mirrored(p, -1)) })
+			}))
+		})
+	}
+];
+
+// straight ahead from inside the form to its surface
+export const ahead = (form: string, [x, y, z]: Vec3): Vec3 => [
+	x,
+	y,
+	z + surfaceDistance(fieldOf(form), [x, y, z], [0, 0, 1]) + LIFT
+];
+
+type FeaturePoint = Pick<
+	Point,
+	'id' | 'label' | 'name' | 'at' | 'why' | 'labelAt' | 'unwritten'
+> & {
+	lines: readonly string[];
+	// each side has its own copy of these lines
+	sideLines?: readonly string[];
+};
+
+export const featurePoints = (points: readonly FeaturePoint[]): Point[] =>
+	points.flatMap(({ sideLines = [], ...point }) =>
+		([1, -1] as const).map((side): Point => {
+			const far = side === 1 ? '' : 'far-';
+			return {
+				...point,
+				id: `${far}${point.id}`,
+				name: `${point.name}, on the side of ${side === 1 ? 'E' : 'E′'}`,
+				at: mirrored(point.at, side),
+				faces: FORWARD,
+				labelNear: true,
+				lines: [...point.lines, ...sideLines.map((line) => `${far}${line}`)]
+			};
+		})
+	);
+
+export const shownAs = (show: Show, ids: readonly string[]): ShowMap =>
+	Object.fromEntries(ids.map((id) => [id, show]));
+
+export const bothSides = (id: string) => [id, `far-${id}`];

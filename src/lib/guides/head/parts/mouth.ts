@@ -1,0 +1,212 @@
+import {
+	fieldOf,
+	LEVELS,
+	lipEdges,
+	MOUTH,
+	MOUTH_LEVEL,
+	NOSE,
+	surfaceDistance
+} from '#lib/guides/head/field.ts';
+import type { Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
+import { CHIN_POINT } from './jaw.ts';
+import {
+	inR,
+	mirrored,
+	onBothSides,
+	ahead,
+	CREASE_LIFT,
+	FORWARD,
+	featurePoints,
+	sweep,
+	bothSides
+} from './marks.ts';
+
+export const MOUTH_POINTS = featurePoints([
+	{
+		id: 'mouth-end',
+		label: 'Corner',
+		name: 'Corner of the mouth, on the face',
+		at: MOUTH.corner,
+		labelAt: 'below',
+		why: 'The mouth mark of the mouth rule, on the face.',
+		lines: ['mouth-rule', 'mouth-chord', 'mouth-line', 'upper-lip-edge', 'lower-lip-edge']
+	}
+]);
+
+export const MOUTH_FRONT: Point = {
+	id: 'mouth-front',
+	label: 'Front',
+	name: 'Front of the mouth',
+	at: MOUTH.front,
+	why: 'Half as far forward as the tip of the nose, at the height of the mouth.',
+	faces: FORWARD,
+	lines: ['mouth-drop', 'mouth-bend']
+};
+
+const LIP_CURVE = 48;
+
+export function mouthLines(): Line[] {
+	const edge = (height: (x: number) => number, lift = 0) =>
+		sweep(-MOUTH.half, MOUTH.half, LIP_CURVE, (x) => {
+			const [ax, ay, az] = ahead('mouth', [x, MOUTH_LEVEL + height(x), 0]);
+			return [ax, ay, az + lift * (1 - (x / MOUTH.half) ** 2)];
+		});
+	const curve = { colour: '--line-ink', kind: 'curve' } as const;
+	const middle: Vec3 = [0, MOUTH_LEVEL, MOUTH.corner[2]];
+	return [
+		{
+			id: 'mouth-chord',
+			label: 'Corner to corner of the mouth',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'left-right',
+			parts: 2,
+			points: [mirrored(MOUTH.corner, -1), MOUTH.corner],
+			why: 'A straight line through the head from one corner of the mouth to the other. The middle plane cuts it at the mark into two equal halves.'
+		},
+		...onBothSides({
+			id: 'mouth-bar',
+			label: 'Half of the mouth',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'left-right',
+			tag: inR(MOUTH.half),
+			points: [middle, MOUTH.corner],
+			why: `From the middle plane to the corner of the mouth: ${inR(MOUTH.half)} on this head. The other half is as long.`
+		}).map((bar): Line =>
+			// one label is enough: both bars are as long
+			bar.id === 'far-mouth-bar' ? { ...bar, tagLeft: true } : { ...bar, tag: undefined }
+		),
+		{
+			id: 'nose-out-half',
+			label: 'How far the nose sticks out, in two',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'front-back',
+			parts: 2,
+			points: [NOSE.base, NOSE.tip],
+			why: 'From the nose base to the tip. The mouth comes forward as far as its middle.'
+		},
+		{
+			id: 'mouth-drop',
+			label: 'Down to the front of the mouth',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'up-down',
+			helper: true,
+			points: [[0, LEVELS.nose, MOUTH.front[2]], MOUTH.front],
+			why: 'From the middle of the nose length straight down to the height of the mouth.'
+		},
+		{
+			...curve,
+			id: 'mouth-bend',
+			label: 'Bend of the mouth',
+			points: sweep(-Math.PI / 2, Math.PI / 2, LIP_CURVE, (turn) => {
+				const x = MOUTH.half * Math.sin(turn);
+				return ahead('mouth-bend', [x, MOUTH_LEVEL, 0]);
+			}),
+			why: 'From corner to corner through the front mark: the teeth stand in this curve, and the lips lie over them.'
+		},
+		{
+			id: 'lip-heights',
+			label: 'Nose base to chin, in six',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'up-down',
+			parts: 6,
+			// in front of the lips, so that the first marks can be counted
+			facing: true,
+			markSize: 1.5,
+			helper: true,
+			points: [
+				[0, LEVELS.nose, MOUTH.front[2]],
+				[0, LEVELS.chin, MOUTH.front[2]]
+			],
+			why: 'The three parts from the nose base to the chin, each halved, carried forward to the front of the mouth. The upper lip reaches up to the first mark, the mouth is at the second, the lower lip reaches down to the third.'
+		},
+		{
+			id: 'lip-carry',
+			label: 'Forward from the chin',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'front-back',
+			helper: true,
+			points: [CHIN_POINT, [0, LEVELS.chin, MOUTH.front[2]]],
+			why: 'Carries the height of the chin forward, as far as the front of the mouth stands out.'
+		},
+		...(
+			[
+				['upper-lip-level', 'first', 'upper lip', MOUTH.lip, '1'],
+				['lower-lip-level', 'third', 'lower lip', -MOUTH.lip, '3']
+			] as const
+		).map(([id, mark, lip, height, tag]): Line => ({
+			...curve,
+			id,
+			label: `Round the mouth at the ${mark} mark`,
+			tag,
+			colour: '--line-skull',
+			helper: true,
+			points: edge(() => height),
+			why: `It stays at the height of the ${mark} mark all the way round the mouth. The ${lip} touches it at any angle of the head.`
+		})),
+		{
+			...curve,
+			id: 'mouth-line',
+			label: 'Line of the mouth',
+			points: edge(() => 0, CREASE_LIFT),
+			why: 'Where the lips meet, from corner to corner round the front of the face.'
+		},
+		{
+			...curve,
+			id: 'upper-lip-edge',
+			label: 'Edge of the upper lip',
+			points: edge((x) => lipEdges(x).upper),
+			why: 'Up from each corner to a peak as high as the first mark, with a small dip between the two peaks.'
+		},
+		{
+			...curve,
+			id: 'lower-lip-edge',
+			label: 'Edge of the lower lip',
+			points: edge((x) => -lipEdges(x).lower),
+			why: 'One curve from corner to corner. Its lowest place is the third mark, halfway from the nose base to the chin.'
+		}
+	];
+}
+
+export const MOUTH_NUMBER: NumberRecord = {
+	id: 'mouth-half',
+	value: MOUTH.half,
+	unit: 'R',
+	ref: 'far-mouth-bar',
+	source: 'measured',
+	measure: () =>
+		(MOUTH.percent / 100) * surfaceDistance(fieldOf('mouth'), [0, MOUTH_LEVEL, 0], [1, 0, 0])
+};
+
+export const MOUTH_WIDTH_STEPS = [
+	'mouth-half',
+	'mouth-corner-forward',
+	bothSides('mouth-corner'),
+	'mouth-chord',
+	bothSides('mouth-bar')
+];
+
+export const MOUTH_DEPTH_STEPS = [
+	bothSides('mouth-end'),
+	'nose-out-half',
+	'mouth-drop',
+	'mouth-front',
+	'mouth-bend'
+];
+
+export const LIP_STEPS = [
+	bothSides('mouth-end'),
+	'lip-carry',
+	'lip-heights',
+	['upper-lip-level', 'lower-lip-level'],
+	'mouth-line',
+	'upper-lip-edge',
+	'lower-lip-edge'
+];
+
+export const LIPS = ['mouth-line', 'upper-lip-edge', 'lower-lip-edge'];

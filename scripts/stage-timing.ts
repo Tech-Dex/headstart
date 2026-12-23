@@ -4,7 +4,13 @@ import { chromium } from '@playwright/test';
 const base = process.argv[2] ?? 'http://localhost:4173';
 const CPU_SLOWDOWN = 4;
 
-const browser = await chromium.launch({ headless: false, args: ['--ignore-gpu-blocklist'] });
+// Without these, Chromium on Linux under Xvfb renders in software.
+const LINUX_GPU = platform() === 'linux' ? ['--use-gl=angle', '--use-angle=gl-egl'] : [];
+
+const browser = await chromium.launch({
+	headless: false,
+	args: ['--ignore-gpu-blocklist', ...LINUX_GPU]
+});
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const cdp = await page.context().newCDPSession(page);
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN });

@@ -19,6 +19,7 @@
 		"test:unit": "vitest",
 		"test": "pnpm run test:unit --run",
 		"check:all": "pnpm lint && pnpm check --fail-on-warnings && pnpm test && pnpm build && node scripts/size-report.ts && playwright test",
+		"shots": "node scripts/shots.ts",
 		"timing": "node scripts/stage-timing.ts"
 	},
 	"devDependencies": {
