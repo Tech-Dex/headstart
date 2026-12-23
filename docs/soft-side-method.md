@@ -1,0 +1,80 @@
+# Soft side, cheekbone and cheek line
+
+Used by the head Lesson, Step 17 (`soft-side`), Step 18 (`cheekbone`) and Step 19 (`cheek-line`), after the [jaw and chin](jaw-method.md) and before the face rules.
+
+## Soft side: method
+
+Work in the flat view, at the top of the side slice nearer to you. There the edge is seen almost from the side in a three-quarter view, and no other marks are in the way.
+
+1. Split the line from the slice centre up to the top edge of the flat side into four equal parts. The first part down from the edge gives the mark on the flat side.
+2. Swing the same length over the edge onto the ball, straight towards the top of the head. That is the second mark.
+3. Join the marks with a straight line: the cut.
+4. Bend the cut out into a soft curve.
+5. Draw a full circle through the lower mark, round the slice centre. In the flat view it is the same ellipse as the slice, three quarters as big: its major axis lies on the major axis of the slice and its minor axis on the ear-to-ear axis (`projection.spec.ts`).
+6. From the upper mark follow the old edge to the front and to the back. Low down, a quarter of R above the nose base, the soft edge starts to get narrower, and at the height of the nose base it is gone. Copy it across.
+
+A first version put the marks at the front, on the brow line, and drew only the front of both curves. The user found it hard to read there, so the marks moved to the top and the inner circle is drawn in full.
+
+The Step comes this late because the levels, the jaw line and the jaw corner are measured from the hard edge of the side slice.
+
+## Why the two lengths are equal
+
+A quarter of the half line is 0.165 R. The second length is measured over the ball, along a circle of radius R, so it is an angle of 0.165 radians. The straight way between its ends is 0.0002 R shorter, so a swing round the edge arrives at the mark.
+
+## Soft side: the form
+
+`softSideField` in `field.ts` replaces the hard corner between the flat side and the face with a smooth blend 0.112 R wide. It takes 0.028 R off the edge and runs from mark to mark: at both marks the form is as it was, within 0.0003 R. The blend is full down to 0.25 R above the nose base, narrows from there and is nothing at the nose base, so the jaw and the chin do not change. It goes all the way round the flat side, except at the bottom.
+
+The two rings are square to the ear-to-ear axis, one through each mark. The inner one is a full circle on the flat side. The outer one runs from the front over the top to the back and ends where the blend starts to narrow. Above the brow line it is a circle on the ball; below it, at the front, the jaw stands out from the ball, so the ring follows the jaw.
+
+`FACE_FORM` and `faceField` name the form that the features are built on and the lines of the face are laid on. A Step that changes the bare head changes these two. The lines through S stay straight on the old flat side, because the levels and the ear are measured from them. At the edge they stand 0.028 R off the form, and from Step 18 on the ridge of the cheekbone covers part of the lower one. Step 17 still shows the old outline of the side slice. From Step 18 on a faint copy laid on the skin (`side-slice-on-skin`) takes its place.
+
+## Cheekbone: method
+
+Work on the side nearer to you, in the flat view.
+
+1. Halve the line from the slice centre down to the bottom of the side slice. It runs from the height of the brow line to the nose base, so its middle, the **back mark**, is halfway between them.
+2. Go forward round the face at the same height to the outer line of the soft side: **K**, the cheek point.
+3. From K follow the face down to the height of the nose base, no further out to the side: the **lower mark**. The face goes back a little on the way, so this line is a curve and has no family.
+4. Join the lower mark to the back mark with a soft curve.
+5. Between these lines model one smooth hill. Copy it across.
+
+## Cheekbone: the form
+
+`cheekboneField` pushes the skin of the soft side form out by at most 0.05 R, at K. The push is nothing at the lower mark and at the nose, and a low ridge of 0.02 R is left at the back mark. Towards the ear the hill gets narrower, so the end of the eye rule does not move. A bone built from bars was tried in the prototype and looked like a pipe.
+
+K, the marks and the lines lie on the skin after it has grown. The mouth corner does not move, and the wing of the nose and the tail of the brow move less than 0.002 R (`model.spec.ts`).
+
+## Cheek line: method
+
+One curve through three marks. It shows where the front of the face turns to the side; the form does not change.
+
+1. The first mark is on the brow line, where the outer line of the soft side crosses it.
+2. The second is K.
+3. The third is the mark on the straight jaw line where the cut across the corner of the chin ended, a quarter of the way from the end of the chin to the jaw corner. The chin is round now, so go in from that mark (about 0.09 R along the drawn line; the mark is 0.06 R off the nearest skin) to the round jaw line and end there.
+
+The curve has no family and is drawn lightly, because the face rolls over it. The caption says how it helps with shading: with the light in front, the side behind the line gets darker. There is no light control.
+
+## The far cheek in the outline
+
+Step 35 says that when the head is turned a little less than halfway to the side and not tipped much, the far side of the face stands out a little at the cheekbone and then goes in towards the chin. `model.spec.ts` checks this on paper, in the flat view, at yaw 25, 30, 35 and 40 with the head tipped by -20, 0 and 20. Near the front view (yaw 5) the ear is what stands out there, and at yaw 15 with the head tipped by 45 or more the sentence is not true. Turned halfway (yaw 45) the outline at K is 1.024 R from the up-down axis, but it is about as far out at the brow. Turned further, the brow stands out more than the cheekbone and the nose starts to cross the outline, so the sentence does not hold there.
+
+## Where the numbers come from
+
+Loomis, [Drawing the Head and Hands](https://archive.org/details/andrew-loomis-drawing-the-head-hands), plates and text viewed:
+
+- Plate 1 slices the sides off the ball and leaves the edge hard.
+- Plate 9 (basic and secondary planes) puts narrow planes between the front and the side of the head, drawn with straight lines. It gives no width.
+- Plate 14 (creating any desired type) draws the line of the cheek on the square and the wide head: from beside the brow out over the cheekbone, then in towards the mouth and the chin. That is the path of the cheek line; the places of its marks are this Guide's choice.
+- Page 31: "squaring the planes, softening them only enough to relieve their broken-stone effect". That is the order here: a straight cut first, then the soft curve.
+
+No source found gives marks for this edge. The quarter, the width of the blend and the height where it ends are this Guide's choice.
+
+No source found gives an exact height for the cheekbone or how far it stands out either. The user chose 0.05 R from three sizes side by side (branch `prototype/cheekbone`). Also read as text for the cheekbone: Bridgman, Life Drawing Academy, a student's recap under Proko's Planes and Forms, canmom.art, finearttutorials.com and gridmakerpro.com.
+
+The captions give no length in R, and no number is recorded as `loomis`.
+
+## Where it holds
+
+- On the 3D form: the two lengths are equal at any lens.
+- On paper: the four parts of Step 17 and the two halves of Step 18 are equal in the flat view only. The two lengths marked ¼ usually look different, because they run in different directions, so the learner judges the second one by eye.

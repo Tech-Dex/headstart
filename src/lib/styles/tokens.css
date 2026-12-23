@@ -19,6 +19,7 @@
 	--done: #1b6a4a;
 	--danger: #a3262a;
 	--canvas-paper: #ffffff;
+	--canvas-form: #e4e7ee;
 	--line-centre: #e0314b;
 	--line-brow: #1c7ed6;
 	--line-jaw: #8855cc;
@@ -59,6 +60,7 @@
 	--done: #58c79a;
 	--danger: #ff8a88;
 	--canvas-paper: #ffffff;
+	--canvas-form: #e4e7ee;
 	--line-centre: #e0314b;
 	--line-brow: #1c7ed6;
 	--line-jaw: #8855cc;
@@ -94,9 +96,11 @@
 	--radius-round: 50%;
 	--size-rail: 304px;
 	--size-header: 52px;
+	--size-lesson-bar: 256px;
 	--size-control: 32px;
 	--size-hit: 40px;
 	--size-measure: 62ch;
+	--size-page: 1100px;
 	--size-dial: 104px;
 	--size-swatch: 14px;
 	--size-card-min: 240px;

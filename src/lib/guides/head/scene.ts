@@ -1,0 +1,1149 @@
+import {
+	AmbientLight,
+	BufferAttribute,
+	BufferGeometry,
+	CircleGeometry,
+	DirectionalLight,
+	DoubleSide,
+	Group,
+	GreaterDepth,
+	Mesh,
+	MeshBasicMaterial,
+	MeshLambertMaterial,
+	type Object3D,
+	OrthographicCamera,
+	PerspectiveCamera,
+	Scene,
+	SphereGeometry,
+	Vector3,
+	WebGLRenderer
+} from 'three';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import type { Highlight } from '#lib/guides/highlight.ts';
+import {
+	carrierOf,
+	drawnPoints,
+	pointAt,
+	type Line,
+	type LineBase,
+	type Show,
+	type Vec3,
+	type View
+} from '#lib/guides/lesson.ts';
+import { fieldOf, normal, SLICE_OUT } from './field.ts';
+import { grow, slid } from './grow.ts';
+import type { Mesh as Built } from './mesher.ts';
+import {
+	carryBars,
+	contour,
+	ELLIPSE_AXES,
+	END_DOTS,
+	ellipseAxes,
+	endDots,
+	BALLS,
+	ballOutline,
+	extension,
+	eyeDistance,
+	facingSide,
+	flatScale,
+	onNearSide,
+	paperLines,
+	paperPath,
+	placed,
+	ROOM,
+	type Camera,
+	type PaperLines,
+	type Pose,
+	type Readout,
+	type ScreenPoint,
+	type Seen
+} from './projection.ts';
+
+const WIDTH: Record<Show, number> = { bold: 3.5, normal: 2, faint: 1.25 };
+const OPACITY: Record<Show, number> = { bold: 1, normal: 1, faint: 0.45 };
+const PLANE_OPACITY: Record<Show, number> = { bold: 0.25, normal: 0.18, faint: 0.1 };
+// one weight down, so an ellipse still shows where its helper lines cover it
+const HELPER: Record<Show, Show> = { bold: 'normal', normal: 'faint', faint: 'faint' };
+const HIDDEN = { width: 0.7, opacity: 0.45 };
+// with a highlight on: hidden parts of its lines stay stronger than everything else
+const LIT_HIDDEN = 0.75;
+const DIM = 0.2;
+const DASH = { width: 1.5, on: 8, off: 6 };
+const DOT: Record<Show, number> = { bold: 5, normal: 4, faint: 3 };
+const ARROW = { size: 0.07, onMember: 0.96, onReference: 0.4 };
+const TICK = { half: 0.07, gap: 0.035 };
+// from just inside the proportion line to just past the bars
+const LEVEL_TICK = [-0.04, 0.09];
+const PAPER_TICK = 0.08;
+const DRAW_MS = 400;
+// a carried length is shown on its source, then travels, then is laid down
+const CARRY = { slots: 4, leave: 0.3, land: 0.7, cap: 5, arrow: 8, tag: 20 };
+const BAND = { opacity: 0.55, tone: 0.35, offset: -3 };
+const TAGGED_BARS: Record<string, number> = { 'carry-h': 4, 'carry-ball': 1 };
+const SLIDE_SLOTS = 4;
+const FADE_MS = 800;
+
+const TAG_AT: Readonly<Record<string, number | 'top'>> = {
+	'brow-major': 0.55,
+	'brow-minor': 'top',
+	'centre-major': 0.38,
+	'centre-minor': 0.5,
+	'slice-major': 0.85,
+	'slice-minor': 1,
+	'soft-major': 0.9,
+	'soft-minor': 0,
+	'hairline-major': 0.2,
+	'hairline-minor': 'top',
+	'nose-major': 0.2,
+	'nose-minor': 'top',
+	'chin-major': 0.2,
+	'chin-minor': 'top'
+};
+const LEFT_ABOVE = 'calc(-100% - var(--space-2)) -100%';
+const CENTRED_BELOW = '-50% var(--space-1)';
+const RIGHT_ABOVE = 'var(--space-2) -100%';
+const AXIS_TAG = {
+	major: { text: 'major (long)', translate: RIGHT_ABOVE },
+	minor: { text: 'minor (short)', translate: LEFT_ABOVE }
+};
+const isCarry = (id: string) => id.startsWith('carry-');
+const MIN_TAGGED_PX = 8;
+
+type Weight = 'lit' | 'dim' | undefined;
+type Place = (paper: PaperLines, seen: Seen) => void;
+
+const UNIT_RING = Array.from({ length: 96 }, (_, i) => {
+	const [a, b] = [(i / 96) * 2 * Math.PI, ((i + 1) / 96) * 2 * Math.PI];
+	return [Math.cos(a), Math.sin(a), 0, Math.cos(b), Math.sin(b), 0];
+}).flat();
+const UNIT_SEGMENT = [-1, 0, 0, 1, 0, 0];
+const CORNER = 0.1;
+const UNIT_SQUARE = [
+	...UNIT_SEGMENT,
+	...[CORNER, 0, 0, CORNER, CORNER, 0],
+	...[CORNER, CORNER, 0, 0, CORNER, 0]
+];
+
+// h is short, and the dot at the ear point covers a smaller corner
+const H_CORNER = 0.32;
+const UNIT_CORNER_AT_START = [
+	...[H_CORNER - 1, 0, 0, H_CORNER - 1, H_CORNER, 0],
+	...[H_CORNER - 1, H_CORNER, 0, -1, H_CORNER, 0]
+];
+
+const unitParts = (parts: number) => [
+	...UNIT_SEGMENT,
+	...Array.from({ length: parts - 1 }, (_, i) => {
+		const x = (2 * (i + 1)) / parts - 1;
+		return [x, -PAPER_TICK, 0, x, PAPER_TICK, 0];
+	}).flat()
+];
+
+function onSegment(object: Object3D, [a, b]: readonly [ScreenPoint, ScreenPoint]) {
+	object.position.set((a[0] + b[0]) / 2, -(a[1] + b[1]) / 2, 0);
+	object.rotation.z = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
+	object.scale.setScalar(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2);
+}
+
+// turns the corner mark of a line to the side of this point
+function facePoint(object: Object3D, [a, b]: readonly [ScreenPoint, ScreenPoint], to: ScreenPoint) {
+	const side = (b[0] - a[0]) * (to[1] - a[1]) - (b[1] - a[1]) * (to[0] - a[0]);
+	if (side > 0) object.scale.y *= -1;
+}
+
+const pairsOf = (points: readonly Vec3[]) =>
+	points.slice(1).flatMap((p, i) => [...points[i]!, ...p]);
+
+const rad = (degrees: number) => (degrees * Math.PI) / 180;
+
+export type Stage3D = ReturnType<typeof createStage>;
+
+export function createStage(
+	canvas: HTMLCanvasElement,
+	labels: HTMLElement,
+	onReady: () => void,
+	onDrawing: (drawing: boolean) => void
+) {
+	const token = (name: string) => getComputedStyle(canvas).getPropertyValue(name).trim();
+	const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+	renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+	const scene = new Scene();
+	const head = new Group();
+	const lines = new Group();
+	const near = new Group();
+	const beside = new Group();
+	const paper = new Scene();
+	const flat = new OrthographicCamera(0, 1, 0, -1, -1, 1);
+	renderer.autoClear = false;
+	const light = new DirectionalLight(undefined, 2.2);
+	light.position.set(-1, 2, 3);
+	scene.add(new AmbientLight(undefined, 1.4), light, head);
+
+	const form = new Mesh(
+		new BufferGeometry(),
+		new MeshLambertMaterial({
+			color: token('--canvas-form'),
+			polygonOffset: true,
+			polygonOffsetFactor: 1,
+			polygonOffsetUnits: 1
+		})
+	);
+	head.add(form, lines, near, beside);
+	const homeOf = (line?: Pick<LineBase, 'facing' | 'beside'>) =>
+		line?.facing ? near : line?.beside ? beside : lines;
+
+	const cache = new Map<string, BufferGeometry>();
+	const asked = new Set<string>();
+	const worker = new Worker(new URL('./mesh.worker.ts', import.meta.url), { type: 'module' });
+	worker.onerror = (event) => console.error(`mesher: ${event.message}`);
+	worker.onmessage = ({ data }: MessageEvent<Built & { form: string }>) => {
+		performance.measure(`mesh ${data.form}`, `mesh ${data.form} start`);
+		const geometry = new BufferGeometry();
+		geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
+		geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
+		geometry.setIndex(new BufferAttribute(data.index, 1));
+		cache.set(data.form, geometry);
+		if (data.form === wanted) showForm(data.form);
+	};
+
+	let wanted = '';
+	let shown = '';
+	let ready = false;
+	let size = { width: 1, height: 1 };
+	let last: Parameters<typeof draw> | undefined;
+	let drawn: View | undefined;
+	const marks: {
+		el: HTMLElement;
+		revealed: boolean;
+		home: Object3D;
+		inside: boolean;
+		at: Vector3;
+		normal: Vector3;
+		// the label sits on the side the face points to
+		ahead?: boolean;
+		nearOnly?: boolean;
+	}[] = [];
+	let places: Place[] = [];
+	let outline:
+		| { made: LineSegments2; revealed: number; placedFor?: string; form?: BufferGeometry }
+		| undefined;
+	const sided: { object: Object3D; at: Vec3 }[] = [];
+	const tags: HTMLElement[] = [];
+	const weighs: { id: string; weigh: (weight: Weight) => void }[] = [];
+	let highlight: Highlight | undefined;
+	const dashes = new LineSegments2(
+		new LineSegmentsGeometry(),
+		new LineMaterial({
+			color: token('--line-perspective'),
+			linewidth: DASH.width,
+			dashed: true,
+			dashSize: DASH.on,
+			gapSize: DASH.off,
+			depthTest: false
+		})
+	);
+	const vanishing = new Mesh(
+		new CircleGeometry(DOT.normal, 16),
+		new MeshBasicMaterial({ color: token('--line-perspective'), depthTest: false })
+	);
+	const overlay = new Scene().add(dashes, vanishing);
+	const vanishingTag = document.createElement('span');
+	vanishingTag.textContent = 'vanishing point';
+	vanishingTag.className = 'small';
+	vanishingTag.hidden = true;
+	labels.append(vanishingTag);
+	const reveals = new Map<string, ((t: number) => void)[]>();
+	let playing:
+		| {
+				items: { reveals: ((t: number) => void)[]; from: number; slots: number }[];
+				slots: number;
+				fade: boolean;
+				start?: number;
+		  }
+		| undefined;
+	let frame = 0;
+
+	function addReveal(id: string, reveal: (t: number) => void) {
+		let done = 1;
+		const list = reveals.get(id) ?? [];
+		reveals.set(id, list);
+		list.push((t) => {
+			if (t === done) return;
+			done = t;
+			reveal(t);
+		});
+	}
+
+	const weightOf = (id: string): Weight =>
+		highlight && (highlight.lit.includes(id) ? 'lit' : 'dim');
+
+	function addWeigh(id: string, weigh: (weight: Weight) => void) {
+		weighs.push({ id, weigh });
+		weigh(weightOf(id));
+	}
+
+	function setSeeThrough(material: MeshBasicMaterial, opacity: number, always: boolean) {
+		const transparent = always || opacity < 1;
+		if (material.transparent !== transparent) material.needsUpdate = true;
+		material.transparent = transparent;
+		material.opacity = opacity;
+	}
+
+	function fade(t: number) {
+		const material = form.material;
+		if (material.transparent !== t < 1) material.needsUpdate = true;
+		material.transparent = t < 1;
+		material.opacity = t;
+	}
+
+	function stop() {
+		cancelAnimationFrame(frame);
+		if (!playing) return;
+		playing = undefined;
+		fade(1);
+		onDrawing(false);
+	}
+
+	const slides = (id: string) => !!drawn?.lines.find((line) => line.id === id)?.slide;
+
+	function play() {
+		stop();
+		if (!drawn) return;
+		let total = 0;
+		const items = drawn.drawIn.map((item) => {
+			const ids = [item].flat();
+			const slots = ids.some(isCarry) ? CARRY.slots : ids.some(slides) ? SLIDE_SLOTS : 1;
+			total += slots;
+			return { reveals: ids.flatMap((id) => reveals.get(id) ?? []), from: total - slots, slots };
+		});
+		for (const reveal of items.flatMap((item) => item.reveals)) reveal(0);
+		if (drawn.fadeIn) fade(0);
+		playing = { items, slots: total, fade: drawn.fadeIn };
+		onDrawing(true);
+		frame = requestAnimationFrame(tick);
+	}
+
+	function tick(now: number) {
+		if (!playing) return;
+		if (shown === wanted) {
+			playing.start ??= now;
+			const elapsed = now - playing.start;
+			const clamp = (t: number) => Math.min(1, Math.max(0, t));
+			for (const item of playing.items)
+				for (const reveal of item.reveals)
+					reveal(clamp((elapsed / DRAW_MS - item.from) / item.slots));
+			if (playing.fade) fade(clamp(elapsed / FADE_MS));
+			if (elapsed >= Math.max(playing.slots * DRAW_MS, playing.fade ? FADE_MS : 0)) {
+				render();
+				return stop();
+			}
+		}
+		render();
+		frame = requestAnimationFrame(tick);
+	}
+
+	function markReady() {
+		if (ready) return;
+		ready = true;
+		performance.measure('stage first frame');
+		onReady();
+	}
+
+	function showForm(name: string) {
+		form.geometry = cache.get(name)!;
+		form.visible = true;
+		shown = name;
+		render();
+		markReady();
+	}
+
+	function setForm(name: string) {
+		if (name === wanted) return;
+		wanted = name;
+		if (name === 'none') {
+			form.visible = false;
+			shown = name;
+			render();
+			return markReady();
+		}
+		if (cache.has(name)) return showForm(name);
+		if (asked.has(name)) return;
+		asked.add(name);
+		performance.mark(`mesh ${name} start`);
+		worker.postMessage(name);
+	}
+
+	function clearLines() {
+		stop();
+		reveals.clear();
+		weighs.length = 0;
+		for (const child of [lines, near, beside, paper].flatMap((home) => home.children)) {
+			child.removeFromParent();
+			child.traverse((part) => {
+				const mesh = part as Mesh;
+				mesh.geometry?.dispose();
+				(mesh.material as MeshBasicMaterial | undefined)?.dispose();
+			});
+		}
+		for (const { el } of marks.splice(0)) el.remove();
+		for (const tag of tags.splice(0)) tag.remove();
+		places = [];
+		outline = undefined;
+		sided.length = 0;
+	}
+
+	type Pass = 'top' | 'hidden' | 'visible';
+	const RENDER_ORDER: Record<Pass, number> = { hidden: 2, visible: 3, top: 4 };
+	const segments = (
+		id: string,
+		positions: number[],
+		color: string,
+		show: Show,
+		pass: Pass = 'top',
+		places?: readonly number[][]
+	) => {
+		const hidden = pass === 'hidden';
+		const material = new LineMaterial({
+			color,
+			side: DoubleSide,
+			transparent: true,
+			...(hidden && { depthFunc: GreaterDepth, depthWrite: false }),
+			...(pass === 'top' && { depthTest: false, depthWrite: false })
+		});
+		const made = new LineSegments2(new LineSegmentsGeometry().setPositions(positions), material);
+		made.renderOrder = RENDER_ORDER[pass];
+		addWeigh(id, (weight) => {
+			const as = weight === 'lit' ? 'bold' : weight === 'dim' ? 'faint' : show;
+			const opacity = weight === 'dim' ? DIM : OPACITY[as];
+			const behind = weight === 'lit' ? LIT_HIDDEN : HIDDEN.opacity;
+			material.linewidth = WIDTH[as] * (hidden ? HIDDEN.width : 1);
+			material.opacity = opacity * (hidden ? behind : 1);
+		});
+		addReveal(id, (t) => {
+			made.visible = t > 0;
+			if (t > 0) {
+				const partly = places ? slid(places, t) : grow(positions, t);
+				made.geometry.setPositions(t < 1 ? partly : positions);
+			}
+		});
+		return made;
+	};
+
+	function addTag(id: string, text: string, translate: string) {
+		const tag = document.createElement('span');
+		tag.textContent = text;
+		tag.className = 'small';
+		tag.style.translate = translate;
+		labels.append(tag);
+		tags.push(tag);
+		addWeigh(id, (weight) => (tag.style.opacity = weight === 'dim' ? `${DIM}` : ''));
+		let revealed = true;
+		addReveal(id, (t) => (revealed = t === 1));
+		return (at: ScreenPoint | undefined, side = translate) => {
+			tag.hidden = !revealed || !at;
+			if (!at) return;
+			tag.style.translate = side;
+			tag.style.left = `${at[0]}px`;
+			tag.style.top = `${at[1]}px`;
+		};
+	}
+
+	function addCarry(line: Line, color: string, show: Show) {
+		const bars = segments(line.id, UNIT_SEGMENT, color, show);
+		const path = segments(line.id, UNIT_SEGMENT, color, HELPER[show]);
+		Object.assign(path.material, { dashed: true, dashSize: DASH.on, gapSize: DASH.off });
+		const holder = new Group().add(path, bars);
+		// over the axes they are laid on
+		bars.renderOrder = RENDER_ORDER.top + 1;
+		paper.add(holder);
+		const placeTags = Array.from({ length: TAGGED_BARS[line.id] ?? 2 }, () =>
+			addTag(line.id, line.tag ?? '', '-50% -50%')
+		);
+		let done = 1;
+		addReveal(line.id, (t) => (done = t));
+		const part = (from: number, to: number) =>
+			Math.min(1, Math.max(0, (done - from) / (to - from)));
+		const set = (made: LineSegments2, positions: number[]) => {
+			made.visible = positions.length > 0;
+			if (!made.visible) return;
+			made.geometry.dispose();
+			made.geometry.setPositions(positions);
+		};
+		places.push((sheet) => {
+			const way = paperPath(line.id, sheet);
+			const marked = carryBars(line.id, sheet);
+			holder.visible = !!way && !!marked;
+			placeTags.forEach((place, i) => {
+				const [a, b] = marked?.[i] ?? [];
+				if (!a || !b) return place(undefined);
+				const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+				// clear of the lines on the other side: a source is tagged on its outer side
+				const away =
+					line.id === 'carry-ball'
+						? sheet.ball!.rule[0]
+						: line.id === 'carry-h' && i === 0
+							? sheet.circle.centre
+							: sheet.h![0];
+				const [nx, ny] = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
+				const side = (away[0] - a[0]) * nx + (away[1] - a[1]) * ny > 0 ? -1 : 1;
+				const off = i >= 2 ? CARRY.tag * Math.sign(ny || 1) : CARRY.tag * side;
+				place([(a[0] + b[0]) / 2 + off * nx, (a[1] + b[1]) / 2 + off * ny]);
+			});
+			if (!way || !marked) return;
+			const strokes = marked.flatMap(([a, b], i) => {
+				const t = i === 0 ? part(0, CARRY.leave) : part(CARRY.land, 1);
+				if (t === 0) return [];
+				const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+				const [cx, cy] = [
+					(-(b[1] - a[1]) / length) * CARRY.cap,
+					((b[0] - a[0]) / length) * CARRY.cap
+				];
+				const end = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])] as const;
+				return [a, end].reduce(
+					(all, [x, y]) => [...all, x - cx, -(y - cy), 0, x + cx, -(y + cy), 0],
+					[a[0], -a[1], 0, end[0], -end[1], 0]
+				);
+			});
+			set(bars, strokes);
+			const travel = (points: readonly ScreenPoint[], t: number) =>
+				grow(
+					points.slice(1).flatMap(([x, y], i) => {
+						const [fromX, fromY] = points[i]!;
+						return [fromX, -fromY, 0, x, -y, 0];
+					}),
+					t
+				);
+			const back = line.id === 'carry-h' ? (sheet.carryBack ?? []) : [];
+			const gone = [
+				travel(way, part(CARRY.leave, CARRY.land)),
+				travel(back, part((CARRY.leave + CARRY.land) / 2, CARRY.land))
+			].filter((pairs) => pairs.length > 0);
+			set(path, gone.flat());
+			if (gone.length === 0) return;
+			path.computeLineDistances();
+			const wings = gone.flatMap((pairs) => {
+				const [x0, y0, , x1, y1] = pairs.slice(-6) as [number, number, number, number, number];
+				const heading = Math.atan2(y1 - y0, x1 - x0);
+				return [2.6, -2.6].flatMap((turn) => [
+					...[x1, y1, 0],
+					x1 + CARRY.arrow * Math.cos(heading + turn),
+					y1 + CARRY.arrow * Math.sin(heading + turn),
+					0
+				]);
+			});
+			set(bars, [...strokes, ...wings]);
+		});
+	}
+
+	function addOutline({ id, colour }: Line, show: Show) {
+		const material = new LineMaterial({ color: token(colour), transparent: true });
+		const made = new LineSegments2(new LineSegmentsGeometry(), material);
+		made.renderOrder = RENDER_ORDER.visible;
+		lines.add(made);
+		const own: NonNullable<typeof outline> = { made, revealed: 1 };
+		outline = own;
+		let strength = 1;
+		const paint = () => (material.opacity = strength * own.revealed);
+		addReveal(id, (t) => {
+			own.revealed = t;
+			paint();
+		});
+		addWeigh(id, (weight) => {
+			material.linewidth = WIDTH[weight === 'lit' ? 'bold' : weight === 'dim' ? 'faint' : show];
+			strength = weight === 'dim' ? DIM : OPACITY[show];
+			paint();
+		});
+	}
+
+	function placeOutline(...[pose, camera, size]: Seen) {
+		if (!outline) return;
+		const { position, normal } = form.geometry.attributes;
+		const { made, revealed } = outline;
+		made.visible = shown === wanted && !!position && revealed > 0;
+		const placedFor = JSON.stringify([pose, camera, size]);
+		if (!made.visible || (outline.placedFor === placedFor && outline.form === form.geometry))
+			return;
+		Object.assign(outline, { placedFor, form: form.geometry });
+		made.geometry.dispose();
+		made.geometry = new LineSegmentsGeometry().setPositions(
+			contour(
+				{
+					positions: position!.array as Float32Array,
+					normals: normal!.array as Float32Array,
+					index: form.geometry.index!.array as Uint32Array
+				},
+				pose,
+				camera,
+				size
+			)
+		);
+	}
+
+	function addPaper(line: Line, show: Show) {
+		const color = token(line.colour);
+		const axis = END_DOTS[line.id];
+		if (axis) {
+			const dots = [0, 1].map(() => {
+				const dot = new Mesh(
+					new CircleGeometry(DOT[show], 16),
+					new MeshBasicMaterial({ color, transparent: true, depthTest: false })
+				);
+				dot.renderOrder = RENDER_ORDER.top + 1;
+				paper.add(dot);
+				addWeigh(line.id, (weight) => (dot.material.opacity = weight === 'dim' ? DIM : 1));
+				return dot;
+			});
+			addReveal(line.id, (t) => dots.forEach((dot) => dot.scale.setScalar(t)));
+			places.push((_, seen) => {
+				const ends = endDots(axis, ...seen);
+				dots.forEach((dot, i) => {
+					dot.visible = !!ends;
+					if (ends) dot.position.set(ends[i]![0], -ends[i]![1], 0);
+				});
+			});
+			return;
+		}
+		if (line.id === 'square-line') {
+			const made = segments(line.id, UNIT_SQUARE, color, HELPER[show]);
+			const holder = new Group().add(made);
+			paper.add(holder);
+			places.push(({ squareLine }, [pose]) => {
+				holder.visible = !!squareLine;
+				if (!squareLine) return;
+				onSegment(made, squareLine);
+				made.scale.y *= facingSide(pose);
+			});
+			return;
+		}
+		const ellipse = ELLIPSE_AXES[line.id];
+		if (ellipse) {
+			const { text, translate } = AXIS_TAG[ellipse.which];
+			const tagAt = TAG_AT[line.id]!;
+			const square = line.id === 'slice-major';
+			const made = segments(line.id, square ? UNIT_SQUARE : UNIT_SEGMENT, color, HELPER[show]);
+			const holder = new Group().add(made);
+			paper.add(holder);
+			// a faint axis is only there for another line to lie on
+			const placeTag = show === 'faint' ? () => {} : addTag(line.id, text, translate);
+			places.push(({ circle }, seen) => {
+				const ends = ellipseAxes(ellipse.axis, ...seen, ellipse.cut)?.[ellipse.which];
+				holder.visible = !!ends;
+				if (!ends) return placeTag(undefined);
+				onSegment(made, ends);
+				if (square) facePoint(made, ends, circle.centre);
+				const [a, b] = ends;
+				const along = tagAt === 'top' ? Number(b[1] < a[1]) : tagAt;
+				const short = Math.hypot(b[0] - a[0], b[1] - a[1]) < MIN_TAGGED_PX;
+				placeTag(
+					short ? undefined : [a[0] + along * (b[0] - a[0]), a[1] + along * (b[1] - a[1])],
+					// a tag at the end of its axis points away from it
+					(tagAt === 1 && b[0] > a[0]) || (tagAt === 0 && a[0] > b[0]) ? RIGHT_ABOVE : translate
+				);
+			});
+			return;
+		}
+		if (line.parts) {
+			const strokes = [...unitParts(line.parts), ...(line.id === 'h' ? UNIT_CORNER_AT_START : [])];
+			const made = segments(line.id, strokes, color, HELPER[show]);
+			const holder = new Group().add(made);
+			paper.add(holder);
+			const placeTag = addTag(line.id, line.tag ?? '', LEFT_ABOVE);
+			places.push((sheet) => {
+				const [from, to] = paperPath(line.id, sheet) ?? [];
+				holder.visible = !!from;
+				placeTag(to);
+				if (!from || !to) return;
+				onSegment(made, [from, to]);
+				facePoint(made, [from, to], sheet.circle.centre);
+			});
+			return;
+		}
+		if (isCarry(line.id)) return addCarry(line, color, show);
+		const ball = BALLS[line.id];
+		if (ball) {
+			const made = segments(line.id, UNIT_RING, color, line.helper ? HELPER[show] : show);
+			paper.add(made);
+			places.push((_, seen) => {
+				const { centre, radial, across, angle } = ballOutline(ball, ...seen);
+				made.position.set(centre[0], -centre[1], 0);
+				made.rotation.z = -angle;
+				made.scale.set(radial, across, 1);
+			});
+			return;
+		}
+		const ring = line.id === 'circle';
+		const made = segments(line.id, ring ? UNIT_RING : UNIT_SEGMENT, color, show);
+		paper.add(made);
+		places.push(({ circle, upright, level }) => {
+			if (!ring) return onSegment(made, line.id === 'cross-upright' ? upright : level);
+			made.position.set(circle.centre[0], -circle.centre[1], 0);
+			made.scale.setScalar(circle.radius);
+		});
+	}
+
+	const midpoint = ([a, b]: readonly Vec3[]) =>
+		new Vector3(...a!).lerp(new Vector3(...b!), 0.5).toArray();
+
+	function halfTicks([a, b]: readonly Vec3[], outward: Vec3, middle = outward): number[] {
+		const along = new Vector3(...b!).sub(new Vector3(...a!));
+		const across = along
+			.clone()
+			.cross(new Vector3(...outward))
+			.normalize();
+		if (across.lengthSq() === 0) across.set(0, 1, 0);
+		across.multiplyScalar(TICK.half);
+		const unit = along.clone().normalize();
+		return [-1, 1].flatMap((half) =>
+			[-1, 1].flatMap((k) => {
+				const at = new Vector3(...middle)
+					.addScaledVector(along, half / 4)
+					.addScaledVector(unit, k * TICK.gap);
+				return [...at.clone().sub(across).toArray(), ...at.clone().add(across).toArray()];
+			})
+		);
+	}
+
+	function partTicks({ points, parts = 1, markSize = 1 }: Line): number[] {
+		const [a, b] = points!;
+		const tick = TICK.half * markSize;
+		const upright = a![0] === b![0] && a![2] === b![2];
+		return Array.from({ length: parts - 1 }, (_, i) => {
+			const [x, y, z] = new Vector3(...a!).lerp(new Vector3(...b!), (i + 1) / parts).toArray();
+			return upright
+				? // along the flat side, across the face in front of it
+					Math.abs(a![0]) < SLICE_OUT
+					? [x - tick, y, z, x + tick, y, z]
+					: [x, y, z - tick, x, y, z + tick]
+				: [x, y - tick, z, x, y + tick, z];
+		}).flat();
+	}
+
+	function addMark(
+		id: string,
+		text: string,
+		className: string,
+		place: Pick<
+			(typeof marks)[number],
+			'home' | 'inside' | 'at' | 'normal' | 'ahead' | 'nearOnly'
+		> & {
+			translate?: string;
+		}
+	) {
+		const el = document.createElement('span');
+		el.textContent = text;
+		el.className = className;
+		labels.append(el);
+		el.style.translate = place.translate ?? '';
+		const mark = { el, revealed: true, ...place };
+		marks.push(mark);
+		addReveal(id, (t) => (mark.revealed = t === 1));
+		addWeigh(id, (weight) => (el.style.opacity = weight === 'dim' ? `${DIM}` : ''));
+	}
+
+	function addParallelMarks(member: Line, view: View) {
+		const family = view.families.find(({ id }) => id === member.family);
+		const reference = view.lines.find(({ id }) => id === family?.reference);
+		if (!member.points || !reference?.points) return;
+		const ends = ({ points }: { points: readonly Vec3[] }) =>
+			[new Vector3(...points[0]!), new Vector3(...points.at(-1)!)] as const;
+		const [from, to] = ends({ points: member.points });
+		const [start, end] = ends({ points: reference.points });
+		const unit = end.clone().sub(start).normalize();
+		const across = from.clone().sub(start).cross(unit).setLength(ARROW.size);
+		const arrows = [
+			{ at: from.lerp(to, ARROW.onMember), home: homeOf(member) },
+			{ at: start.lerp(end, ARROW.onReference), home: homeOf(reference) }
+		];
+		for (const { at, home } of arrows) {
+			const tail = at.clone().addScaledVector(unit, -ARROW.size);
+			const sides = [tail.clone().add(across), tail.clone().sub(across)];
+			const strokes = sides.flatMap((side) => [...side.toArray(), ...at.toArray()]);
+			home.add(segments(member.id, strokes, token(member.colour), view.show[member.id]!));
+			addMark(member.id, 'parallel', 'small', {
+				home,
+				inside: true,
+				at,
+				normal: unit,
+				ahead: true
+			});
+		}
+	}
+
+	function addBand(line: Line, home: Object3D) {
+		const { points, band } = line;
+		if (!points || !band) return;
+		const quadsOf = (points: readonly Vec3[], band: readonly Vec3[]) =>
+			points.slice(1).flatMap((b, i) => {
+				const [a, c, d] = [points[i]!, band[i]!, band[i + 1]!];
+				return [...a, ...b, ...d, ...a, ...d, ...c];
+			});
+		const quads = quadsOf(points, band);
+		const places = line.slide?.map((place) => quadsOf(place.points, place.band!));
+		const geometry = new BufferGeometry();
+		const corners = new BufferAttribute(new Float32Array(quads), 3);
+		geometry.setAttribute('position', corners);
+		const strip = new Mesh(
+			geometry,
+			new MeshBasicMaterial({
+				color: token(line.colour),
+				side: DoubleSide,
+				transparent: true,
+				depthWrite: false,
+				// over the rounded edge that the mesher leaves here
+				polygonOffset: true,
+				polygonOffsetFactor: BAND.offset,
+				polygonOffsetUnits: BAND.offset
+			})
+		);
+		strip.renderOrder = 1;
+		home.add(strip);
+		let drawnPart = 1;
+		let strength = 1;
+		const paint = () =>
+			(strip.material.opacity = (line.tone ? BAND.tone : BAND.opacity) * drawnPart * strength);
+		addReveal(line.id, (t) => {
+			drawnPart = places && t > 0 ? 1 : t;
+			if (places) {
+				corners.copyArray(t < 1 ? slid(places, t) : quads);
+				corners.needsUpdate = true;
+			}
+			paint();
+		});
+		addWeigh(line.id, (weight) => {
+			strength = weight === 'dim' ? DIM : 1;
+			paint();
+		});
+		paint();
+	}
+
+	function addSpaceLine(points: readonly Vec3[], line: Line, show: Show) {
+		const { id, colour } = line;
+		const places = line.slide?.map((place) => pairsOf(place.points));
+		const holder = new Group();
+		for (const pass of ['hidden', 'visible'] as const)
+			holder.add(segments(id, pairsOf(points), token(colour), show, pass, places));
+		homeOf(line).add(holder);
+		return holder;
+	}
+
+	function addLineTag(line: Line) {
+		if (!line.tag || !line.points) return;
+		addMark(line.id, line.tag, 'small', {
+			home: homeOf(line),
+			inside: true,
+			at: new Vector3(...midpoint([line.points[0]!, line.points.at(-1)!])),
+			normal: new Vector3(),
+			// a level bar has the names of points at its ends
+			translate: line.tagLeft
+				? LEFT_ABOVE
+				: line.facing && line.family === 'left-right'
+					? CENTRED_BELOW
+					: ''
+		});
+	}
+
+	function setLines(view: View) {
+		clearLines();
+		for (const line of view.lines) {
+			const show = view.show[line.id]!;
+			if (line.id === 'outline') {
+				addOutline(line, show);
+				continue;
+			}
+			if (line.kind === 'paper') {
+				addPaper(line, show);
+				continue;
+			}
+			if (line.markParallel && show !== 'faint') addParallelMarks(line, view);
+			const color = token(line.colour);
+			const weight = line.helper || (line.facing && line.parts) ? HELPER[show] : show;
+			if (line.facing) {
+				near.add(segments(line.id, pairsOf(line.points), color, weight));
+				if (line.parts) near.add(segments(line.id, partTicks(line), color, weight));
+				if (line.halves && show === 'bold')
+					near.add(
+						segments(line.id, halfTicks(line.points, [0, 0, 1], midpoint(line.points)), color, show)
+					);
+				addLineTag(line);
+				continue;
+			}
+			if (line.kind === 'plane') {
+				const fan = line.points.flatMap((p, i) => {
+					const q = line.points[(i + 1) % line.points.length]!;
+					return [0, 0, 0, ...p, ...q];
+				});
+				const geometry = new BufferGeometry();
+				geometry.setAttribute('position', new BufferAttribute(new Float32Array(fan), 3));
+				const plane = new Mesh(
+					geometry,
+					new MeshBasicMaterial({
+						color,
+						side: DoubleSide,
+						transparent: true,
+						depthTest: false,
+						depthWrite: false
+					})
+				);
+				plane.renderOrder = 1;
+				lines.add(plane);
+				let drawnPart = 1;
+				let strength = 1;
+				const paint = () => (plane.material.opacity = PLANE_OPACITY[show] * drawnPart * strength);
+				addReveal(line.id, (t) => {
+					drawnPart = t;
+					paint();
+				});
+				addWeigh(line.id, (weight) => {
+					strength = weight === 'dim' ? DIM : 1;
+					paint();
+				});
+				continue;
+			}
+			const holder = addSpaceLine(drawnPoints(line, view.chords), line, weight);
+			addBand(line, holder);
+			if (line.parts) holder.add(segments(line.id, partTicks(line), color, HELPER[show]));
+			if (line.halves && show === 'bold')
+				holder.add(
+					segments(line.id, halfTicks(line.points, [0, 0, 1], midpoint(line.points)), color, show)
+				);
+			if (view.nearOnly.includes(line.id)) sided.push({ object: holder, at: line.points[0]! });
+			addLineTag(line);
+		}
+		for (const line of view.hiddenReferences) {
+			if (line.kind === 'paper') continue;
+			const holder = addSpaceLine(line.points, line, 'normal');
+			addWeigh(line.id, (weight) => (holder.visible = weight === 'lit'));
+		}
+		const field = fieldOf(view.form);
+		for (const point of view.points) {
+			const show = view.show[point.id]!;
+			const carrier = view.lines.find((line) => line.id === carrierOf(point));
+			const home = homeOf(carrier);
+			if (point.tickOn) {
+				const [x, y, z] = point.at;
+				const stroke = [point.tickFrom ?? x + LEVEL_TICK[0]!, y, z, x + LEVEL_TICK[1]!, y, z];
+				home.add(segments(point.id, stroke, token('--line-ink'), show));
+				addMark(point.id, point.label, show === 'bold' ? 'ui-strong' : 'ui', {
+					home,
+					inside: true,
+					at: new Vector3(x + LEVEL_TICK[1]!, y, z),
+					normal: new Vector3()
+				});
+				continue;
+			}
+			const at = pointAt(point, view.chords);
+			const nearOnly = view.nearOnly.includes(point.id);
+			const inside = field(at) < -0.01;
+			const radius = show === 'bold' ? 0.035 : 0.025;
+			const dot = new Mesh(
+				new SphereGeometry(radius, 12, 8),
+				new MeshBasicMaterial({
+					color: token('--line-ink'),
+					depthTest: !inside,
+					transparent: inside
+				})
+			);
+			dot.position.set(...at);
+			dot.renderOrder = inside ? 6 : 3;
+			addReveal(point.id, (t) => dot.scale.setScalar(t));
+			addWeigh(point.id, (weight) =>
+				setSeeThrough(dot.material, weight === 'dim' ? DIM : 1, inside)
+			);
+			home.add(dot);
+			if (inside) {
+				const halo = new Mesh(
+					new SphereGeometry(radius * 1.8, 12, 8),
+					new MeshBasicMaterial({
+						color: token('--canvas-paper'),
+						depthTest: false,
+						transparent: true
+					})
+				);
+				halo.renderOrder = 5;
+				dot.add(halo);
+				addWeigh(point.id, (weight) => (halo.visible = weight !== 'dim'));
+			} else {
+				const behind = new Mesh(
+					dot.geometry,
+					new MeshBasicMaterial({
+						color: token('--line-ink'),
+						transparent: true,
+						opacity: HIDDEN.opacity,
+						depthFunc: GreaterDepth,
+						depthWrite: false
+					})
+				);
+				behind.renderOrder = 2;
+				dot.add(behind);
+				addWeigh(
+					point.id,
+					(weight) => (behind.material.opacity = HIDDEN.opacity * (weight === 'dim' ? DIM : 1))
+				);
+			}
+			if (carrier && carrier.kind !== 'paper')
+				home.add(
+					segments(point.id, halfTicks(carrier.points, point.at), token(carrier.colour), show)
+				);
+			if (show !== 'faint' && !point.unwritten)
+				addMark(point.id, point.label, show === 'bold' ? 'ui-strong' : 'ui', {
+					home,
+					inside,
+					at: new Vector3(...at),
+					normal: new Vector3(...(point.faces ?? normal(field, at))),
+					nearOnly: nearOnly || point.labelNear,
+					translate: point.labelBelow ? CENTRED_BELOW : ''
+				});
+			if (nearOnly) sided.push({ object: dot, at });
+		}
+	}
+
+	function makeCamera(camera: Camera, zoom: number) {
+		const aspect = size.width / size.height;
+		if (camera.kind === 'orthographic') {
+			const scale = flatScale(size, zoom);
+			const [x, y] = [size.width / 2 / scale, size.height / 2 / scale];
+			const flat = new OrthographicCamera(-x, x, y, -y, 0.1, 20);
+			flat.position.set(0, 0, 10);
+			return flat;
+		}
+		const distance = eyeDistance(camera.fov, size);
+		const lens = new PerspectiveCamera(
+			camera.fov,
+			aspect,
+			Math.max(0.01, distance - 3),
+			distance + 3
+		);
+		lens.position.set(0, 0, distance);
+		lens.zoom = zoom * ROOM;
+		lens.updateProjectionMatrix();
+		return lens;
+	}
+
+	function placeExtensions(seen: Seen, readout: Readout | undefined) {
+		const at = readout?.kind === 'vanishing' ? readout.at : undefined;
+		overlay.visible = !!at;
+		vanishingTag.hidden = !at;
+		if (!at) return;
+		const pairs = (highlight?.members ?? []).flatMap((line) => {
+			const drawnAt = line.points.map((p) => placed(p, line, seen[0]));
+			const [from, to] = extension(drawnAt, at, ...seen);
+			return [from[0], -from[1], 0, to[0], -to[1], 0];
+		});
+		dashes.geometry.dispose();
+		dashes.geometry = new LineSegmentsGeometry().setPositions(pairs);
+		dashes.computeLineDistances();
+		vanishing.position.set(at[0], -at[1], 0);
+		vanishingTag.style.left = `${at[0]}px`;
+		vanishingTag.style.top = `${at[1]}px`;
+	}
+
+	function setHighlight(next: Highlight | undefined) {
+		highlight = next;
+		for (const { id, weigh } of weighs) weigh(weightOf(id));
+	}
+
+	function render() {
+		if (!last) return;
+		const [, pose, camera, zoom, , readout] = last;
+		head.rotation.set(-rad(pose.up), rad(pose.yaw), rad(pose.roll), 'ZXY');
+		near.scale.x = facingSide(pose);
+		beside.rotation.y = -rad(pose.yaw);
+		for (const { object, at } of sided) object.visible = onNearSide(at, pose);
+		head.updateMatrixWorld();
+		const seen: Seen = [pose, camera, size, zoom];
+		placeOutline(...seen);
+		const eye = makeCamera(camera, zoom);
+		renderer.clear();
+		renderer.render(scene, eye);
+		const sheet = paperLines(...seen);
+		for (const place of places) place(sheet, seen);
+		renderer.render(paper, flat);
+		placeExtensions(seen, readout);
+		if (overlay.visible) renderer.render(overlay, flat);
+		for (const { el, revealed, home, inside, at, normal, ahead, nearOnly } of marks) {
+			const p = at.clone().applyMatrix4(home.matrixWorld);
+			const n = normal.clone().transformDirection(home.matrixWorld);
+			const toEye =
+				eye instanceof OrthographicCamera ? new Vector3(0, 0, 1) : eye.position.clone().sub(p);
+			el.hidden =
+				!revealed ||
+				(!inside && n.dot(toEye) <= 0) ||
+				(!!nearOnly && !onNearSide(at.toArray(), pose));
+			if (ahead) el.style.translate = facingSide(pose) === 1 ? LEFT_ABOVE : '';
+			p.project(eye);
+			el.style.left = `${((p.x + 1) / 2) * size.width}px`;
+			el.style.top = `${((1 - p.y) / 2) * size.height}px`;
+		}
+	}
+
+	function draw(
+		view: View,
+		pose: Pose,
+		camera: Camera,
+		zoom: number,
+		next?: Highlight,
+		readout?: Readout
+	) {
+		last = [view, pose, camera, zoom, next, readout];
+		if (next !== highlight) setHighlight(next);
+		if (view !== drawn) {
+			drawn = view;
+			setLines(view);
+			setForm(view.form);
+		}
+		render();
+	}
+
+	function png() {
+		render();
+		const sheet = document.createElement('canvas');
+		sheet.width = canvas.width;
+		sheet.height = canvas.height;
+		const ink = sheet.getContext('2d')!;
+		ink.fillStyle = token('--canvas-paper');
+		ink.fillRect(0, 0, sheet.width, sheet.height);
+		ink.drawImage(canvas, 0, 0);
+		ink.scale(sheet.width / size.width, sheet.height / size.height);
+		ink.textBaseline = 'middle';
+		const origin = canvas.getBoundingClientRect();
+		for (const el of [...marks.map((mark) => mark.el), ...tags, vanishingTag]) {
+			if (el.hidden) continue;
+			const box = el.getBoundingClientRect();
+			const style = getComputedStyle(el);
+			ink.font = style.font;
+			ink.fillStyle = style.color;
+			ink.globalAlpha = Number(style.opacity);
+			ink.fillText(el.textContent, box.left - origin.left, box.top - origin.top + box.height / 2);
+		}
+		return new Promise<Blob | null>((done) => sheet.toBlob(done));
+	}
+
+	return {
+		draw,
+		play,
+		png,
+		resize(width: number, height: number) {
+			size = { width: Math.max(1, width), height: Math.max(1, height) };
+			renderer.setSize(size.width, size.height, false);
+			flat.right = size.width;
+			flat.bottom = -size.height;
+			flat.updateProjectionMatrix();
+			render();
+		},
+		dispose() {
+			cancelAnimationFrame(frame);
+			worker.terminate();
+			clearLines();
+			for (const geometry of cache.values()) geometry.dispose();
+			form.material.dispose();
+			for (const part of [dashes, vanishing]) {
+				part.geometry.dispose();
+				part.material.dispose();
+			}
+			vanishingTag.remove();
+			renderer.dispose();
+		}
+	};
+}

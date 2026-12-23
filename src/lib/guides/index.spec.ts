@@ -8,6 +8,7 @@ import {
 	readyGuides,
 	type Guide
 } from '#lib/guides/index.ts';
+import { HEAD_MODEL } from '#lib/guides/head/model.ts';
 
 describe('Guide list', () => {
 	it('has the five groups in order', () => {
@@ -53,11 +54,13 @@ describe('Guide list', () => {
 	});
 });
 
+const ready = { status: 'ready', sources: [], model: () => Promise.resolve(HEAD_MODEL) } as const;
+
 const fixture: Guide[] = [
-	{ id: 'a', group: 'forms', title: 'A', blurb: '', status: 'ready' },
+	{ id: 'a', group: 'forms', title: 'A', blurb: '', ...ready },
 	{ id: 'b', group: 'forms', title: 'B', blurb: '', status: 'soon' },
-	{ id: 'c', group: 'face', title: 'C', blurb: '', status: 'ready' },
-	{ id: 'd', group: 'body', title: 'D', blurb: '', status: 'ready' }
+	{ id: 'c', group: 'face', title: 'C', blurb: '', ...ready },
+	{ id: 'd', group: 'body', title: 'D', blurb: '', ...ready }
 ];
 
 describe('readyGuides', () => {
@@ -65,8 +68,27 @@ describe('readyGuides', () => {
 		expect(readyGuides(fixture).map((guide) => guide.id)).toEqual(['a', 'c', 'd']);
 	});
 
-	it('finds none in the real list while every Guide is soon', () => {
-		expect(readyGuides()).toEqual([]);
+	it('finds only head in the real list', () => {
+		expect(readyGuides().map((guide) => guide.id)).toEqual(['head']);
+	});
+
+	it('gives head its sources, Loomis first, then Proko', () => {
+		expect(readyGuides()[0]?.sources.map((source) => source.author)).toEqual([
+			'Andrew Loomis',
+			'Proko',
+			'Fine Art Tutorials',
+			'Proko',
+			'Proko',
+			'Proko',
+			'Tuts+',
+			'RapidFireArt',
+			'Wacom',
+			'Wacom'
+		]);
+	});
+
+	it('loads the head model on demand', async () => {
+		expect(await readyGuides()[0]?.model()).toBe(HEAD_MODEL);
 	});
 });
 
@@ -102,13 +124,13 @@ describe('neighbours', () => {
 		expect(neighbours('b', fixture)).toEqual({ previous: undefined, next: undefined });
 	});
 
-	it('finds none in the real list while every Guide is soon', () => {
+	it('finds none in the real list while head is the only ready Guide', () => {
 		expect(neighbours('head')).toEqual({ previous: undefined, next: undefined });
 	});
 
 	it('links ready Guides of the real list across groups', () => {
 		const list = GUIDES.map((guide) =>
-			['hair', 'head', 'eyes'].includes(guide.id) ? { ...guide, status: 'ready' as const } : guide
+			['hair', 'eyes'].includes(guide.id) ? { ...guide, ...ready } : guide
 		);
 		const { previous, next } = neighbours('head', list);
 		expect(previous?.title).toBe('Hair');

@@ -8,9 +8,28 @@ Interactive drawing guides that a learner can rotate and follow step by step.
 The area of a guide where the learner rotates and views the form being drawn.
 _Avoid_: canvas, viewer, scene
 
+**Lens note**:
+The note on the Stage that says what the lens does to the Claim of the current Step, with buttons that set the learner's lens.
+
+**Proportion note**:
+The note on the Stage, always open on Steps that set a proportion of the head, that says real heads differ.
+
+**Long lesson note**:
+The note on the Stage at Step 1 of a Full Lesson that says what the Lesson shows and links to the Simplified Lesson.
+
+**Lens drawer**:
+The drawer at the right edge of the Stage that shows from the side where the eye is for the learner's lens. Compare lenses opens Flat, Mild and Strong side by side.
+
 **Rail**:
 The fixed-width column beside the Stage that holds a guide's controls in tabs.
 _Avoid_: sidebar, panel
+
+**Rail card**:
+The card in the Rail that explains the line or point the learner hovers or has clicked: its reason, what it is parallel to and its angle to the Reference line.
+
+**Box**:
+The box round the form that the learner can switch on from Step 7. It is as wide, tall and deep as the form, and each of its 12 edges belongs to one Parallel family.
+_Avoid_: bounding box, cube
 
 **Guide group**:
 One of the fixed families of guides (forms, colour, face, body, beyond); each owns one pastel.
@@ -22,6 +41,12 @@ _Avoid_: page, tutorial
 **Lesson**:
 An ordered run of Steps inside a Guide that builds one drawing.
 _Avoid_: tutorial, tour, play
+
+**Full Lesson**:
+The Lesson of a Guide that shows how to find every mark and includes the small details. On the head: "Full construction".
+
+**Simplified Lesson**:
+A shorter Lesson that builds the same form as the Full Lesson, with fewer Steps and most marks placed by eye. On the head: "Simple head".
 
 **Step**:
 One stage of a Lesson, with its own caption and its own address.
@@ -36,7 +61,7 @@ The single beginner order of all Guides. Previous and next guide follow it.
 _Avoid_: curriculum, roadmap
 
 **Claim**:
-A statement in a lesson that a drawn line is parallel to another line, or a number given in a caption. Every Claim must be true in the 3D form and drawn on the Stage. Only straight lines can be parallel. A curve (the brow ellipse, the centre line) is never called parallel; on the head the true parallels are the symmetry pairs (brow, eye, nose base, mouth, jaw corners, ear axis), each perpendicular to the middle plane.
+A statement in a lesson that a drawn line is parallel to another line, or a number given in a caption. Every Claim must be true in the 3D form and drawn on the Stage. Only straight lines can be parallel. A curve (the brow ellipse, the centre line) is never called parallel; on the head the true parallels are the symmetry pairs (brow, eye, nose base, mouth, jaw corners, ear-to-ear axis), each perpendicular to the middle plane.
 _Avoid_: assertion, note
 
 **Done report**:
@@ -56,12 +81,36 @@ The ellipse around the ball through the face point, square to the middle plane. 
 _Avoid_: middle line, equator
 
 **Face point**:
-The one point on the ball where the learner decides the face looks. The centre line and the brow line cross there.
+The one point on the ball where the learner decides the face looks. The centre line and the brow line cross there. It sits at the front of the ball in head space; the learner's pose (yaw, up, roll) turns it. It is not a setting.
 _Avoid_: aim point
 
 **Head axes**:
-The three straight lines through the ball centre: the ear axis (left-right), the up-down axis and the front-back axis. Each is the Reference line of one Parallel family.
-_Avoid_: ear line, vertical axis
+The three straight lines through the ball centre: the ear-to-ear axis (left-right), the up-down axis and the front-back axis. Each is the Reference line of one Parallel family.
+_Avoid_: ear axis, ear line, vertical axis
+
+**Radius to F**:
+The straight line from the middle of the ball to the Face point. It is the front-back axis; its length is R, the unit for every length in a Lesson.
+_Avoid_: rod, face axis
+
+**Centre cross**:
+An upright line and a level line through the middle of the paper circle. They face the learner and tilt with the head's roll.
+_Avoid_: crosshair
+
+**Paper line**:
+A line or mark drawn flat on the paper, facing the learner, not on the 3D form: the circle, the Centre cross, the Square line, the major and minor axis of an ellipse, the lines R and h that give the size of a Side slice, the dots where the Brow line and the Centre line meet the circle, the outline of the eyeball, and the outline of the head. A Paper line belongs to no Parallel family.
+_Avoid_: screen line, 2D line
+
+**Square line**:
+The Paper line through the middle of the circle, at a right angle on paper to the drawn ear-to-ear axis. In the flat view its ends are the ends of the Centre line. See [docs/centre-line-method.md](docs/centre-line-method.md).
+_Avoid_: perpendicular, ruler line
+
+**Chord method**:
+Finding the ear-to-ear axis with a ruler: a chord inside the Brow line parallel to the Radius to F, its middle M, then the line from the middle of the ball through M. Exact on the 3D form; on paper exact in the flat view and close with a mild lens. See [docs/chord-method.md](docs/chord-method.md).
+_Avoid_: parallel-chord trick
+
+**M**:
+The middle of the chord in the Chord method.
+_Avoid_: midpoint
 
 **Parallel family**:
 A set of straight lines that are parallel in 3D. In perspective they converge to one vanishing point.
@@ -70,3 +119,39 @@ _Avoid_: group, set
 **Reference line**:
 The one line of a Parallel family drawn through the form, against which every member is called parallel.
 _Avoid_: guide line, master line
+
+**Side slice**:
+The flat side left when the ball is cut square to the ear-to-ear axis, three quarters of the way to the ear point.
+
+**Slice centre**:
+The middle of a side slice: S on the side of E, S′ on the side of E′.
+
+**Soft side**:
+The rounded edge between the flat side and the ball, made by cutting the edge of the Side slice between two marks and softening the cut.
+
+**Level**:
+A height on the head (hairline, brow, nose base, chin), drawn as a ring square to the up-down axis.
+
+**Proportion line**:
+The line beside the head, parallel to the up-down axis, with a tick at each level.
+
+**Chin point**:
+C, the middle of the chin, straight down from F and as far forward as F.
+
+**Jaw corner**:
+The point where the jaw turns towards the chin: J on the side of S, J′ on the side of S′.
+
+**Cheek point**:
+K, where the cheekbone stands out most: on the front edge of the Soft side, halfway in height between the Brow line and the nose base.
+
+**Cheek line**:
+The curve where the front of the face turns to the side, from the Brow line through the Cheek point to the jaw line.
+
+**Face rule**:
+A straight line from one side of the head to the other at the height of the brows' ends, the eyes, the nose base or the mouth. By default the Stage draws it wrapped round the face.
+
+**Corner line**:
+The straight line through all four eye corners, parallel to the ear-to-ear axis, ¾ R in front of the up-down axis.
+
+**Eye heights line**:
+The straight line that touches the front of the eyeball, parallel to the up-down axis, from the height of the Brow line to as far below the eyes, in eight equal parts.

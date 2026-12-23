@@ -45,13 +45,8 @@ Named as in the [refactoring.guru catalogue](https://refactoring.guru/design-pat
 | Facade (structural) | `Theme` hides `persisted`, `MediaQuery` and the `data-theme` write behind `current`, `next` and `toggle()`. `persisted()` hides key versioning, JSON parsing and cross-tab sync behind one `.value`. | When callers would otherwise have to know several browser APIs or an ordering rule. This is the deep-module rule in pattern terms. |
 | Strategy (behavioural) | `persisted()` takes a `Backend` (storage plus event target). The default is `localStorage` and `window`; tests pass an in-memory one. | When a module touches a browser API that tests cannot use, or when two real implementations exist. Not for a variation nobody needs yet. |
 | Composite (structural) | Components nest through `children` snippets (`Button.svelte`, the root layout), so a parent treats one child and a tree of children the same way. | Every component that wraps content. Pass content as a snippet, not as a string prop with markup in it. |
-
-### Decided, not built yet
-
-| Pattern | Where it will be | Why |
-|---|---|---|
-| Proxy, virtual (structural) | The Stage shows an empty frame and loads `three` with `await import('three')` in `onMount`; the real 3D view replaces it when the chunk arrives. | Keeps `three` out of the first-load bundle (Stage budget: 3D chunk at most 250 kB gzip, first frame within 2 s). |
-| Flyweight-style cache (structural) | Built meshes are cached per form state, so Back reuses the same geometry instead of meshing again. | Stage budget: Back is instant. |
+| Proxy, virtual (structural) | `Stage.svelte` shows an empty frame and loads `#lib/guides/head/scene.ts` (which imports `three`) with `import()` in `onMount`; the 3D view fills the frame when the chunk arrives. | Anything heavy the first frame does not need. Keeps `three` out of the first-load bundle (Stage budget: 3D chunk at most 250 kB gzip, first frame within 2 s). |
+| Flyweight-style cache (structural) | `scene.ts` caches built meshes per form state, so Back reuses the same geometry instead of meshing again. | Any result that is costly to build and is asked for again with the same key. Stage budget: Back is instant. |
 
 ### Avoided
 
@@ -72,20 +67,22 @@ The patterns this codebase uses. Reach for one of these before inventing a new o
 | Data constants plus pure queries | `GUIDES` and `GROUPS` are `readonly` arrays in `src/lib/guides/index.ts`; queries (`readyGuides`, `guidesInGroup`, `neighbours`) are pure functions whose list argument defaults to `GUIDES`, so tests pass their own list. | Content that changes by editing data, not code: Guides now, Lessons and Steps later. |
 | Routes built from data | `[guide]/[...rest]/+page.ts` lists prerender `entries` from `readyGuides()` and its `load` throws `error(404)` for anything else. | Every route that depends on content. Never a hand-written page list. |
 | Thin components | Props with `$props()`, content through `children` snippets, extra attributes passed on with `...rest` (`Button.svelte`). Logic lives in `.ts` modules, not in the component. | Every component. When a component grows logic, move it to a `.ts` module with tests. |
-| Lazy 3D | `three` imported with `await import('three')` inside `onMount`. Decided, not built yet. | Any code that needs WebGL or is part of the 3D chunk. |
-| Worker for heavy work | The mesher runs in a Web Worker; the Stage keeps the old form until the new one arrives, and caches built forms per form state. Decided, not built yet. | Any work that can take longer than one frame (16 ms). |
+| Lazy Guide model | A `ready` Guide in `GUIDES` carries `model: () => import(...)`; only the guide route and the Claim test call it, so Home and Learn never load lesson data. Hovering a Guide link preloads it (SvelteKit `preload-data`), which is wanted. | Any Guide content (model, lessons, lines). Never import a Guide model statically from `#lib/guides/index.ts`. |
+| Lazy 3D | `Stage.svelte` imports `scene.ts`, the only module that imports `three`, with `import()` inside `onMount`. | Any code that needs WebGL or is part of the 3D chunk. |
+| Worker for heavy work | `mesh.worker.ts` runs the pure mesher (`mesher.ts`) off the main thread; `scene.ts` keeps the old form until the new one arrives, and caches built forms per form state. | Any work that can take longer than one frame (16 ms). |
 | `shortcut:` comment | `// shortcut: <the limit>, <when to upgrade>`, as in `src/routes/+layout.svelte` for the latin-only fonts. | Every known limit that ships. |
 
 ## Stage budget
 
-Decided in the wayfinder ticket "Stage performance budget" (private tracker), 2026-12-20.
+Decided in the wayfinder ticket "Stage performance budget" (private tracker), 2026-12-20. The mesh numbers were changed on 2026-12-22, when the head had eyes, brows and a nose: one number of 500 ms became the two below.
 
 | What | Budget |
 |---|---|
 | Target device | Mid-range laptop with integrated graphics, Chromium at 1280x800, device pixel ratio capped at 2 |
 | Rotate | Drag-to-rotate holds 60 fps |
 | Mesher | Always in a worker, never on the main thread |
-| Step change | The old form stays on screen until the new one is ready (never a blank Stage); the new form shows within 500 ms |
+| Step change | The old form stays on screen until the new one is ready (never a blank Stage); the new form shows within 400 ms |
+| First mesh of a page | Within 600 ms. The worker starts cold, so the first form of a page takes about twice as long as the same work later |
 | Back | Built forms are cached per form state, so Back is instant |
 | First frame | First Stage frame within 2 s of navigation (cold cache, fast connection) |
 | 3D chunk | `three` plus Stage code at most 250 kB gzip |
@@ -94,6 +91,6 @@ Decided in the wayfinder ticket "Stage performance budget" (private tracker), 20
 How each number is measured:
 
 - **Size**: `pnpm check:all` runs `scripts/size-report.ts`, which prints the 3D chunk gzip size against 250 kB and marks it "over".
-- **Timings**: the Stage code sets `performance.mark`/`measure` for first frame and each mesh build. A local Playwright script runs real-GPU Chromium with CDP CPU throttling at 4x on the user's PC, prints those timings and the fps over a scripted drag, and names the machine. It is not part of `check:all` or CI, because CI WebGL is software. fps is a rough guide: the GPU cannot be throttled.
+- **Timings**: the Stage code sets `performance.mark`/`measure` for first frame and each mesh build. A local Playwright script, `pnpm timing` (`scripts/stage-timing.ts`, against a running `pnpm preview`), runs real-GPU Chromium with CDP CPU throttling at 4x on the user's PC, prints those timings and the fps over a scripted drag, and names the machine. Run it without a time limit: a limit closes the browser in the middle and looks like "Page crashed". It is not part of `check:all` or CI, because CI WebGL is software. fps is a rough guide: the GPU cannot be throttled.
 
-A break never fails a check. It goes in the Done report's Budget line: which number, by how much, why, and what would fix it. The user accepts or rejects.
+A break never fails a check. It goes in the Done report's Budget line: which number, by how much, why, and what would fix it. The user accepts or rejects. Only the user raises a number, and only after the slow part is measured and made faster where it can be.

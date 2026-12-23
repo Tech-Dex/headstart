@@ -1,5 +1,7 @@
-import { readdirSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { readdirSync, readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { paperLines, placed, project } from '#lib/guides/head/projection.ts';
+import type { Vec3 } from '#lib/guides/lesson.ts';
 
 const pages = readdirSync('.svelte-kit/output/prerendered/pages', {
 	recursive: true,
@@ -15,8 +17,96 @@ const pages = readdirSync('.svelte-kit/output/prerendered/pages', {
 				.replace(/\.html$/, '')
 	);
 
-test('the build prerenders at least one page', () => {
-	expect(pages).toContain('/');
+const STEPS = [
+	'circle',
+	'centre-cross',
+	'face-point',
+	'radius-to-f',
+	'brow-line',
+	'ear-to-ear-axis',
+	'centre-line',
+	'slice-centre',
+	'side-slices',
+	'levels',
+	'jaw-near-side',
+	'jaw-far-side',
+	'jaw-side',
+	'jaw-turn',
+	'chin-shape',
+	'chin-under',
+	'soft-side',
+	'cheekbone',
+	'cheek-line',
+	'face-rules',
+	'corner-line',
+	'eyeballs',
+	'eye-heights',
+	'eye-hollows',
+	'eyelids',
+	'lid-thickness',
+	'brows',
+	'nose',
+	'nose-shape',
+	'mouth-width',
+	'mouth-depth',
+	'mouth',
+	'ears',
+	'ear-inside',
+	'outline'
+];
+const SIMPLE_STEPS = [
+	...STEPS.slice(0, 7),
+	'flat-sides',
+	'heights',
+	'jaw',
+	'jaw-side',
+	'round-sides',
+	'face-rules',
+	'eyes',
+	'brows',
+	'nose',
+	'mouth',
+	'ears',
+	'outline'
+];
+const HEAD_SETTINGS = 'headstart:v2:head';
+// CI draws the Stage without a GPU, so a test that walks every Step needs time for each of them
+const WALK_MS = 10_000 + STEPS.length * 3_000;
+
+async function stageInk(page: Page) {
+	const stage = page.getByRole('region', { name: 'Stage' });
+	await expect(stage).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 });
+	const canvas = stage.locator('canvas');
+	expect(
+		await canvas.evaluate((el: HTMLCanvasElement) => el.getContext('2d') === null),
+		'a canvas that already holds a WebGL context refuses a 2d one'
+	).toBe(true);
+	const png = (await canvas.screenshot()).toString('base64');
+	return page.evaluate(async (data) => {
+		const image = new Image();
+		image.src = `data:image/png;base64,${data}`;
+		await image.decode();
+		const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+		context.drawImage(image, 0, 0);
+		const pixels = context.getImageData(0, 0, image.width, image.height).data;
+		let inked = 0;
+		for (let i = 0; i < pixels.length; i += 4)
+			if (pixels[i]! < 235 || pixels[i + 2]! < 235) inked++;
+		return inked / (pixels.length / 4);
+	}, png);
+}
+
+const storedPose = (page: Page) => page.evaluate((key) => localStorage.getItem(key), HEAD_SETTINGS);
+
+test('the build prerenders Home, the head Free view and every head Step', () => {
+	expect(pages).toEqual(
+		expect.arrayContaining([
+			'/',
+			'/head/',
+			...STEPS.map((slug) => `/head/construction/${slug}/`),
+			...SIMPLE_STEPS.map((slug) => `/head/simple/${slug}/`)
+		])
+	);
 });
 
 for (const path of pages) {
@@ -29,6 +119,9 @@ for (const path of pages) {
 
 		const response = await page.goto(path, { waitUntil: 'networkidle' });
 		expect(response?.ok()).toBe(true);
+		const onlyCircle = path.endsWith(`/${STEPS[0]}/`);
+		if (path.startsWith('/head/'))
+			expect(await stageInk(page)).toBeGreaterThan(onlyCircle ? 0.002 : 0.05);
 		await page.screenshot({ path: testInfo.outputPath('page.png'), fullPage: true });
 		expect(errors).toEqual([]);
 	});
@@ -42,7 +135,13 @@ test('headless Chromium can create a WebGL2 context', async ({ page }) => {
 	expect(hasWebGL2).toBe(true);
 });
 
-for (const path of ['/head-guide.html', '/no-such-page/', '/head/', '/resources/']) {
+for (const path of [
+	'/head-guide.html',
+	'/no-such-page/',
+	'/head/construction/no-such-step/',
+	'/head/no-such-lesson/ball/',
+	'/head/construction/ball/extra/'
+]) {
 	test(`unknown URL ${path} ends on Home`, async ({ page }) => {
 		await page.goto(path);
 		await expect(page).toHaveURL('/');
@@ -57,7 +156,7 @@ test('/design is not served by the production build', async ({ page }) => {
 
 test('the theme toggle switches the theme and keeps it after a reload', async ({ page }) => {
 	await page.emulateMedia({ colorScheme: 'light' });
-	await page.goto('/');
+	await page.goto('/', { waitUntil: 'networkidle' });
 	const html = page.locator('html');
 	await expect(html).toHaveAttribute('data-theme', 'light');
 
@@ -77,7 +176,8 @@ test('with no stored choice the theme follows a dark system preference', async (
 
 for (const [path, name] of [
 	['/', 'Home'],
-	['/learn/', 'Learn']
+	['/learn/', 'Learn'],
+	['/resources/', 'Resources']
 ] as const) {
 	test(`the breadcrumb on ${path} shows the page name`, async ({ page }) => {
 		await page.goto(path);
@@ -96,8 +196,38 @@ test('the header links to Learn and Resources and has no Jump or prev/next', asy
 	await expect(header.getByText(/Jump|◀|▶/)).toHaveCount(0);
 });
 
-test('Guides opens a menu of every Guide by group; Soon Guides are not links', async ({ page }) => {
-	await page.goto('/');
+test('the breadcrumb on the head shows its group, the Guide and the Lesson', async ({ page }) => {
+	await page.goto('/head/');
+	const crumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+	await expect(crumb).toHaveText(/^\s*Face\s*\/\s*Head\s*$/);
+	await expect(crumb.getByRole('link')).toHaveCount(0);
+
+	await page.goto(`/head/construction/${STEPS[4]}/`, { waitUntil: 'networkidle' });
+	await expect(crumb).toHaveText(/^\s*Face\s*\/\s*Head\s*\/\s*Full construction\s*$/);
+	await crumb.getByRole('link', { name: 'Head' }).click();
+	await expect(page).toHaveURL('/head/');
+	await expect(crumb).toHaveText(/^\s*Face\s*\/\s*Head\s*$/);
+});
+
+test('the header of the only ready Guide has no Jump or prev/next', async ({ page }) => {
+	await page.goto('/head/');
+	await expect(page.getByRole('banner').getByText(/Jump|◀|▶/)).toHaveCount(0);
+});
+
+test('the head Free view lists its sources, Loomis first, then Proko', async ({ page }) => {
+	await page.goto('/head/');
+	const sources = page.getByRole('list', { name: 'Sources' }).getByRole('listitem');
+	await expect(sources).toHaveCount(10);
+	await expect(sources.nth(0)).toHaveText('Andrew Loomis, Drawing the Head and Hands');
+	await expect(sources.nth(1)).toHaveText('Proko, How to Draw the Head from Any Angle');
+	await expect(sources.nth(0).getByRole('link')).toHaveAttribute(
+		'href',
+		'https://archive.org/details/andrew-loomis-drawing-the-head-hands'
+	);
+});
+
+test('Guides opens a menu of every Guide by group; only Head is a link', async ({ page }) => {
+	await page.goto('/', { waitUntil: 'networkidle' });
 	await page.getByRole('button', { name: 'Guides' }).click();
 	const menu = page.getByRole('navigation', { name: 'Guides' });
 	await expect(menu.getByRole('heading')).toHaveText([
@@ -108,19 +238,28 @@ test('Guides opens a menu of every Guide by group; Soon Guides are not links', a
 		'Beyond'
 	]);
 	await expect(menu.getByRole('listitem')).toHaveCount(18);
-	await expect(menu.getByText('Soon')).toHaveCount(18);
-	await expect(menu.getByRole('link')).toHaveCount(0);
+	await expect(menu.getByText('Soon')).toHaveCount(17);
+	await menu.getByRole('link', { name: /^Head/ }).click();
+	await expect(page).toHaveURL('/head/');
+	await expect(menu).toBeHidden();
+});
 
+test('Escape closes the Guides menu', async ({ page }) => {
+	await page.goto('/', { waitUntil: 'networkidle' });
+	await page.getByRole('button', { name: 'Guides' }).click();
+	const menu = page.getByRole('navigation', { name: 'Guides' });
+	await expect(menu).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(menu).toBeHidden();
 });
 
-test('Home shows every Guide by group as Soon, with no Guide links', async ({ page }) => {
+test('Home shows every Guide by group; only the Head card is a link', async ({ page }) => {
 	await page.goto('/');
 	await expect(page).toHaveTitle('headstart');
 	const main = page.getByRole('main');
 	await expect(main.getByRole('heading', { level: 2 })).toHaveText([
 		'Made by a beginner',
+		'How to use these lessons',
 		'Forms',
 		'Light and colour',
 		'Face',
@@ -128,9 +267,16 @@ test('Home shows every Guide by group as Soon, with no Guide links', async ({ pa
 		'Beyond'
 	]);
 	await expect(main.getByRole('heading', { level: 3 })).toHaveCount(18);
-	await expect(main.getByText('Soon', { exact: true })).toHaveCount(18);
-	await expect(main.getByRole('list').getByRole('link')).toHaveCount(0);
-	await expect(main.getByRole('note')).toContainText('beginner in drawing, with a lot of AI help');
+	await expect(main.getByText('Soon', { exact: true })).toHaveCount(17);
+	await expect(main.getByRole('list').getByRole('link')).toHaveCount(1);
+	await expect(main.getByRole('note', { name: 'Made by a beginner' })).toContainText(
+		'beginner in drawing, with a lot of AI help'
+	);
+	await expect(main.getByRole('note', { name: 'How to use these lessons' })).toContainText(
+		'develop your own way'
+	);
+	await main.getByRole('link', { name: /^Head/ }).click();
+	await expect(page).toHaveURL('/head/');
 });
 
 test('Learn lists every Guide in path order with a heading where the group changes', async ({
@@ -150,18 +296,612 @@ test('Learn lists every Guide in path order with a heading where the group chang
 			.getByRole('listitem')
 			.filter({ has: page.getByRole('heading', { level: 2 }) })
 			.getByRole('heading', { level: 3 })
-	).toHaveText([
-		'Perspective Soon',
-		'Light and shadow Soon',
-		'Head Soon',
-		'Torso Soon',
-		'Animals Soon'
-	]);
+	).toHaveText(['Perspective Soon', 'Light and shadow Soon', 'Head', 'Torso Soon', 'Animals Soon']);
 	const items = path.getByRole('heading', { level: 3 });
 	await expect(items).toHaveCount(18);
 	await expect(items.first()).toHaveText('Perspective Soon');
-	await expect(items.nth(7)).toHaveText('Head Soon');
+	await expect(items.nth(7)).toHaveText('Head');
 	await expect(items.last()).toHaveText('Items Soon');
-	await expect(path.getByText('Soon', { exact: true })).toHaveCount(18);
-	await expect(path.getByRole('link')).toHaveCount(0);
+	await expect(path.getByText('Soon', { exact: true })).toHaveCount(17);
+	await expect(path.getByRole('link')).toHaveCount(1);
+	await path.getByRole('link', { name: 'Head' }).click();
+	await expect(page).toHaveURL('/head/');
+});
+
+test('Resources offers every template file, shows the how-to images and says what PhotoCraft is', async ({
+	page
+}) => {
+	await page.goto('/resources/', { waitUntil: 'networkidle' });
+	await expect(page).toHaveURL('/resources/');
+	const main = page.getByRole('main');
+	await expect(main.getByRole('heading', { level: 1 })).toHaveText('Resources');
+	await expect(main.getByRole('note', { name: 'What PhotoCraft is' })).toContainText(
+		'free, open-source image editor'
+	);
+
+	for (const file of [
+		'DrawingTemplate-landscape.pcraft',
+		'DrawingTemplate.pcraft',
+		'DrawingBrushes.json',
+		'WarmupSheet.png',
+		'ConeOfVision-howto.png'
+	]) {
+		const link = main.getByRole('link', { name: file });
+		await expect(link).toHaveAttribute('download');
+		const response = await page.request.get((await link.getAttribute('href'))!);
+		expect(response.ok(), file).toBe(true);
+		expect(await response.body(), file).toEqual(readFileSync(`static/templates/${file}`));
+	}
+
+	const images = main.getByRole('img');
+	await expect(images).toHaveCount(2);
+	for (const image of await images.all())
+		expect(await image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+});
+
+test('the head Free view offers both Lessons, the simplified one first', async ({ page }) => {
+	await page.goto('/head/');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Head');
+	await expect(page.getByRole('region', { name: 'Stage' })).toBeVisible();
+	const starts = page.getByRole('button', { name: /^Start/ });
+	await expect(starts).toHaveText(['Start simplified lesson', 'Start lesson']);
+	await expect(starts.nth(0)).toHaveAccessibleDescription(/^19 Steps\. The whole head/);
+	await expect(starts.nth(1)).toHaveAccessibleDescription(/^35 Steps\. The same head/);
+	await expect(page.getByRole('note', { name: 'How to use these lessons' })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^(Back|Next|Close)$/ })).toHaveCount(0);
+});
+
+for (const [button, id, steps] of [
+	['Start simplified lesson', 'simple', SIMPLE_STEPS],
+	['Start lesson', 'construction', STEPS]
+] as const) {
+	test(`${button} opens Step 1 of its Lesson with the pose kept, and Close returns`, async ({
+		page
+	}) => {
+		await page.goto('/head/');
+		await stageInk(page);
+		await rail(page).getByRole('slider', { name: 'Yaw' }).fill('-50');
+		const pose = await storedPose(page);
+		await page.getByRole('button', { name: button }).click();
+		await expect(page).toHaveURL(`/head/${id}/${steps[0]}/`);
+		const bar = page.getByRole('region', { name: 'Lesson' });
+		await expect(bar).toContainText(`Step 1 of ${steps.length}`);
+		await expect(bar.getByRole('heading')).toHaveText('Circle');
+		await expect(bar).toContainText('On paper');
+		expect(await storedPose(page)).toBe(pose);
+		await page.getByRole('button', { name: 'Close' }).click();
+		await expect(page).toHaveURL('/head/');
+	});
+}
+
+test('the simplified Lesson walks its own Steps, with the Proportion note from Step 8 on', async ({
+	page
+}) => {
+	test.setTimeout(WALK_MS);
+	await page.goto(`/head/simple/${SIMPLE_STEPS[0]}/`);
+	await stageInk(page);
+	const proportions = page.getByRole('complementary', { name: 'Proportion note' });
+	for (const [index, slug] of SIMPLE_STEPS.entries()) {
+		if (index > 0) await page.getByRole('button', { name: 'Next' }).click();
+		await expect(page).toHaveURL(`/head/simple/${slug}/`);
+		await expect(proportions, slug).toHaveCount(index >= 7 ? 1 : 0);
+	}
+	await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+});
+
+test('Step 1 of the Full Lesson says that it is long and links to the simplified one', async ({
+	page
+}) => {
+	const note = page.getByRole('complementary', { name: 'Long lesson note' });
+	await page.goto(`/head/construction/${STEPS[1]}/`);
+	await stageInk(page);
+	await expect(note).toHaveCount(0);
+	await page.getByRole('button', { name: 'Back', exact: true }).click();
+	await expect(note.getByRole('listitem')).toHaveCount(6);
+	await note.getByRole('link', { name: 'the simplified lesson' }).click();
+	await expect(page).toHaveURL(`/head/simple/${SIMPLE_STEPS[0]}/`);
+	await expect(note).toHaveCount(0);
+});
+
+test('Next and Back walk every Step slug in order', async ({ page }) => {
+	test.setTimeout(WALK_MS);
+	await page.goto(`/head/construction/${STEPS[0]}/`);
+	await stageInk(page);
+	await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeDisabled();
+	for (const slug of STEPS.slice(1)) {
+		await page.getByRole('button', { name: 'Next' }).click();
+		await expect(page).toHaveURL(`/head/construction/${slug}/`);
+	}
+	await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+	for (const slug of STEPS.slice(0, -1).reverse()) {
+		await page.getByRole('button', { name: 'Back', exact: true }).click();
+		await expect(page).toHaveURL(`/head/construction/${slug}/`);
+	}
+});
+
+test('Close returns to the head Free view', async ({ page }) => {
+	await page.goto(`/head/construction/${STEPS[2]}/`);
+	await stageInk(page);
+	await page.getByRole('button', { name: 'Close' }).click();
+	await expect(page).toHaveURL('/head/');
+	await expect(page.getByRole('button', { name: 'Start lesson' })).toBeVisible();
+});
+
+test('dragging the Stage turns the head; Start lesson, every Step, Close and a reload keep the pose', async ({
+	page
+}) => {
+	test.setTimeout(WALK_MS);
+	await page.goto('/head/');
+	await stageInk(page);
+	const box = (await page.getByRole('region', { name: 'Stage' }).boundingBox())!;
+	const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + 60, y + 20, { steps: 5 });
+	await page.mouse.up();
+	const pose = await storedPose(page);
+	expect(pose).not.toBeNull();
+
+	await page.getByRole('button', { name: 'Start lesson' }).click();
+	await expect(page).toHaveURL(`/head/construction/${STEPS[0]}/`);
+	for (const slug of STEPS.slice(1)) {
+		await page.getByRole('button', { name: 'Next' }).click();
+		await expect(page).toHaveURL(`/head/construction/${slug}/`);
+	}
+	expect(await storedPose(page)).toBe(pose);
+	await page.getByRole('button', { name: 'Close' }).click();
+	await expect(page).toHaveURL('/head/');
+	await page.reload();
+	await stageInk(page);
+	expect(await storedPose(page)).toBe(pose);
+});
+
+test('the arrow keys turn the head on a focused Stage', async ({ page }) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	await page.getByRole('region', { name: 'Stage' }).locator('canvas').focus();
+	await page.keyboard.press('ArrowRight');
+	expect(await storedPose(page)).not.toBeNull();
+});
+
+async function watchDrawIn(page: Page) {
+	await page.getByRole('region', { name: 'Stage' }).evaluate((stage) => {
+		const seen = window as unknown as { drewIn: boolean };
+		seen.drewIn = false;
+		new MutationObserver(() => {
+			if (stage.getAttribute('aria-busy') === 'true') seen.drewIn = true;
+		}).observe(stage, { attributes: true, attributeFilter: ['aria-busy'] });
+	});
+	return async () => {
+		await expect(page.getByRole('region', { name: 'Stage' })).toHaveAttribute('aria-busy', 'false');
+		return page.evaluate(() => (window as unknown as { drewIn: boolean }).drewIn);
+	};
+}
+
+test('Next and Replay draw the new lines in; Back shows the Step at once', async ({ page }) => {
+	await page.goto(`/head/construction/${STEPS[2]}/`);
+	await stageInk(page);
+
+	let drewIn = await watchDrawIn(page);
+	await page.getByRole('button', { name: 'Back', exact: true }).click();
+	await expect(page).toHaveURL(`/head/construction/${STEPS[1]}/`);
+	expect(await drewIn()).toBe(false);
+
+	drewIn = await watchDrawIn(page);
+	await page.getByRole('button', { name: 'Next' }).click();
+	await expect(page).toHaveURL(`/head/construction/${STEPS[2]}/`);
+	expect(await drewIn()).toBe(true);
+
+	drewIn = await watchDrawIn(page);
+	await page
+		.getByRole('toolbar', { name: 'Stage tools' })
+		.getByRole('button', { name: 'Replay' })
+		.click();
+	expect(await drewIn()).toBe(true);
+});
+
+const rail = (page: Page) => page.getByRole('complementary', { name: 'Controls' });
+
+test('the Rail settings survive a reload and no Step changes them', async ({ page }) => {
+	test.setTimeout(WALK_MS);
+	await page.goto('/head/');
+	await stageInk(page);
+	const controls = rail(page);
+	await expect(controls.getByRole('tab')).toHaveText(['Pose', 'Layers']);
+	await controls.getByRole('slider', { name: 'Yaw' }).fill('-50');
+	await controls.getByRole('slider', { name: 'Roll' }).fill('15');
+	await controls.getByRole('slider', { name: 'Zoom' }).fill('1.5');
+	await controls.getByRole('button', { name: 'Store view' }).click();
+	await controls.getByRole('button', { name: 'Strong' }).click();
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	await controls.getByRole('checkbox', { name: 'Brow line', exact: true }).uncheck();
+	await controls.getByRole('checkbox', { name: 'Show the box' }).check();
+	const saved = await storedPose(page);
+
+	await page.getByRole('button', { name: 'Start lesson' }).click();
+	for (const slug of STEPS.slice(1)) {
+		await page.getByRole('button', { name: 'Next' }).click();
+		await expect(page).toHaveURL(`/head/construction/${slug}/`);
+	}
+	expect(await storedPose(page)).toBe(saved);
+
+	await page.reload();
+	await stageInk(page);
+	expect(await storedPose(page)).toBe(saved);
+	await expect(controls.getByRole('slider', { name: 'Yaw' })).toHaveValue('-50');
+	await expect(controls.getByRole('slider', { name: 'Roll' })).toHaveValue('15');
+	await expect(controls.getByRole('slider', { name: 'Zoom' })).toHaveValue('1.5');
+	await expect(controls.getByRole('slider', { name: 'Lens' })).toHaveAttribute(
+		'aria-valuetext',
+		'50°'
+	);
+
+	await controls.getByRole('button', { name: 'Reset view' }).click();
+	await expect(controls.getByRole('slider', { name: 'Yaw' })).toHaveValue('35');
+	await controls.getByRole('button', { name: 'Back to stored view' }).click();
+	await expect(controls.getByRole('slider', { name: 'Yaw' })).toHaveValue('-50');
+	await expect(controls.getByRole('slider', { name: 'Lens' })).toHaveValue('0');
+});
+
+test('the Layers tab puts the lines of this Step first and hides or shows a line', async ({
+	page
+}) => {
+	await page.goto(`/head/construction/${STEPS[0]}/`);
+	const inked = await stageInk(page);
+	const controls = rail(page);
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	const show = controls.getByRole('group', { name: 'Show' });
+	await expect(show.getByRole('checkbox')).toHaveCount(1);
+	const circle = show.getByRole('checkbox', { name: 'Circle' });
+	await expect(circle).toBeChecked();
+	await circle.uncheck();
+	expect(await stageInk(page)).toBeLessThan(inked - 0.002);
+	await show.getByRole('button', { name: 'Reset Show' }).click();
+	expect(await stageInk(page)).toBeCloseTo(inked, 4);
+
+	await show.getByText('All layers').click();
+	await show.getByRole('checkbox', { name: 'Middle plane' }).check();
+	expect(await stageInk(page)).toBeGreaterThan(inked);
+});
+
+test('Save PNG downloads the drawing', async ({ page }) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const waiting = page.waitForEvent('download');
+	await rail(page).getByRole('button', { name: 'Save PNG' }).click();
+	const download = await waiting;
+	expect(download.suggestedFilename()).toBe('head.png');
+	const png = readFileSync(await download.path()).toString('base64');
+	const [corner, inked] = await page.evaluate(async (data) => {
+		const image = new Image();
+		image.src = `data:image/png;base64,${data}`;
+		await image.decode();
+		const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+		context.drawImage(image, 0, 0);
+		const pixels = context.getImageData(0, 0, image.width, image.height).data;
+		let dark = 0;
+		for (let i = 0; i < pixels.length; i += 4) if (pixels[i]! < 235) dark++;
+		return [[...pixels.slice(0, 4)], dark / (pixels.length / 4)] as const;
+	}, png);
+	expect(corner).toEqual([255, 255, 255, 255]);
+	expect(inked).toBeGreaterThan(0.05);
+});
+
+test('the Stage keeps one size in the Free view and in every Step', async ({ page }) => {
+	test.setTimeout(WALK_MS);
+	await page.goto('/head/');
+	await stageInk(page);
+	const size = async () => {
+		const box = (await page.getByRole('region', { name: 'Stage' }).boundingBox())!;
+		return [box.width, box.height];
+	};
+	const free = await size();
+	await page.getByRole('button', { name: 'Start lesson' }).click();
+	for (const slug of STEPS) {
+		if (slug !== STEPS[0]) await page.getByRole('button', { name: 'Next' }).click();
+		await expect(page).toHaveURL(`/head/construction/${slug}/`);
+		expect(await size(), slug).toEqual(free);
+	}
+});
+
+test("the notes show on their Steps only and the lens note's buttons change the lens in the Pose tab", async ({
+	page
+}) => {
+	test.setTimeout(WALK_MS);
+	const note = page.getByRole('complementary', { name: 'Lens note' });
+	const proportions = page.getByRole('complementary', { name: 'Proportion note' });
+	const lens = rail(page).getByRole('slider', { name: 'Lens' });
+	const pressed = rail(page).getByRole('button', { pressed: true });
+
+	await page.goto('/head/');
+	await stageInk(page);
+	await expect(note).toHaveCount(0);
+	await expect(proportions).toHaveCount(0);
+	await page.getByRole('button', { name: 'Start lesson' }).click();
+	for (const slug of STEPS) {
+		if (slug !== STEPS[0]) await page.getByRole('button', { name: 'Next' }).click();
+		await expect(page).toHaveURL(`/head/construction/${slug}/`);
+		const has = ['brow-line', 'ear-to-ear-axis', 'centre-line'].includes(slug);
+		await expect(note, slug).toHaveCount(has ? 1 : 0);
+		const sets = ['slice-centre', ...STEPS.slice(STEPS.indexOf('levels'))];
+		await expect(proportions, slug).toHaveCount(sets.includes(slug) ? 1 : 0);
+	}
+
+	await expect(proportions).toContainText('not hard rules');
+
+	for (const slug of STEPS.slice(STEPS.indexOf('ear-to-ear-axis'), -1).reverse()) {
+		await page.getByRole('button', { name: 'Back', exact: true }).click();
+		await expect(page).toHaveURL(`/head/construction/${slug}/`);
+	}
+	await expect(note).toContainText('the middle you measure on paper is exactly M');
+	await expect(note).not.toContainText('Careful');
+	await note.getByRole('button', { name: 'Strong' }).click();
+	await expect(lens).toHaveValue('50');
+	await expect(pressed).toHaveText('Strong');
+	await expect(note).toContainText('Careful: the lens tricks your eye');
+	await note.getByRole('button', { name: 'Mild' }).click();
+	await expect(lens).toHaveValue('28');
+	await note.getByRole('button', { name: 'Switch to flat view' }).click();
+	await expect(lens).toHaveValue('0');
+	await expect(note.getByRole('button', { name: 'Flat' })).toBeFocused();
+	await expect(note).not.toContainText('Careful');
+});
+
+const drawer = (page: Page) => page.getByRole('complementary', { name: 'Where the eye is' });
+
+test('the lens drawer moves the eye with the lens and keeps one size', async ({ page }) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const lens = rail(page).getByRole('slider', { name: 'Lens' });
+	await expect(drawer(page)).toContainText('Flat: side view');
+	await expect(drawer(page)).toContainText('eye endlessly far away');
+	const height = (await drawer(page).boundingBox())!.height;
+
+	for (const [fov, title, distance] of [
+		['28', 'Mild: side view', '5.6 R'],
+		['50', 'Strong: side view', '3.2 R'],
+		['60', 'Lens 60°: side view', '2.7 R'],
+		['35', 'Lens 35°: side view', '4.5 R'],
+		['5', 'Lens 5°: side view', '30.9 R']
+	] as const) {
+		await lens.fill(fov);
+		await expect(drawer(page)).toContainText(title);
+		await expect(drawer(page).getByRole('img')).toHaveAccessibleName(
+			`Side view: the eye is ${distance} from the middle of the ball`
+		);
+		expect((await drawer(page).boundingBox())!.height, title).toBe(height);
+	}
+	await page.reload();
+	await expect(drawer(page).getByRole('img')).toHaveAccessibleName(/30\.9 R/);
+});
+
+test('the lens drawer hides, stays hidden while the head turns and reopens on a lens change', async ({
+	page
+}) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const compare = page.getByRole('button', { name: 'Compare lenses' });
+	const hide = page.getByRole('button', { name: 'Hide the lens drawing' });
+	const show = page.getByRole('button', { name: 'Show the lens drawing' });
+
+	const place = await hide.boundingBox();
+	await hide.click();
+	await expect(compare).toBeHidden();
+	expect((await show.boundingBox())!.x).toBe(place!.x);
+	expect((await show.boundingBox())!.width).toBe(place!.width);
+	await rail(page).getByRole('slider', { name: 'Yaw' }).fill('-50');
+	await page.getByRole('button', { name: 'Start lesson' }).click();
+	await expect(page).toHaveURL(`/head/construction/${STEPS[0]}/`);
+	await expect(compare).toBeHidden();
+
+	await rail(page).getByRole('button', { name: 'Strong' }).click();
+	await expect(compare).toBeVisible();
+	await hide.click();
+	await show.click();
+	await expect(compare).toBeVisible();
+});
+
+test('Compare lenses shows the three lenses, sets the one pressed and gives the focus back', async ({
+	page
+}) => {
+	await page.goto('/head/construction/ear-to-ear-axis/');
+	await stageInk(page);
+	const compare = page.getByRole('button', { name: 'Compare lenses' });
+	const panel = page.getByRole('dialog', { name: 'Compare lenses' });
+
+	await compare.click();
+	await expect(panel).toBeFocused();
+	await expect(panel.getByRole('img')).toHaveCount(3);
+	await expect(panel.getByRole('button', { pressed: true })).toHaveText('Flat');
+	await page.keyboard.press('Escape');
+	await expect(panel).toHaveCount(0);
+	await expect(compare).toBeFocused();
+
+	await compare.click();
+	await rail(page).getByRole('slider', { name: 'Yaw' }).focus();
+	await page.keyboard.press('Escape');
+	await expect(panel).toHaveCount(0);
+
+	await compare.click();
+	await panel.getByRole('button', { name: 'Strong' }).click();
+	await expect(panel).toHaveCount(0);
+	await expect(compare).toBeFocused();
+	await expect(rail(page).getByRole('slider', { name: 'Lens' })).toHaveValue('50');
+	await expect(drawer(page)).toContainText('Strong: side view');
+});
+
+const DEFAULT_POSE = { yaw: 35, up: -12, roll: 0 };
+
+async function onStage(page: Page, point: Vec3, fov = 0) {
+	const box = (await page.getByRole('region', { name: 'Stage' }).locator('canvas').boundingBox())!;
+	const [x, y] = project(
+		point,
+		DEFAULT_POSE,
+		fov ? { kind: 'perspective', fov } : { kind: 'orthographic' },
+		box,
+		1
+	);
+	return [box.x + x, box.y + y] as const;
+}
+
+const hoverSwitch = (page: Page) =>
+	rail(page).getByRole('checkbox', { name: 'Light a line when I point at it' });
+
+test('hover lights nothing until the learner switches it on; a click always does', async ({
+	page
+}) => {
+	await page.goto('/head/construction/ear-to-ear-axis/');
+	await stageInk(page);
+	const card = rail(page).getByRole('region', { name: 'Highlighted line' });
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	const chord = [-0.6, 0, 0.5] as const;
+	await expect(hoverSwitch(page)).not.toBeChecked();
+	await expect(hoverSwitch(page)).toHaveAccessibleDescription(/Switch it on/);
+
+	await page.mouse.move(...(await onStage(page, chord)));
+	await expect(canvas).toHaveCSS('cursor', 'grab');
+	await expect(card).toHaveCount(0);
+	await page.mouse.click(...(await onStage(page, chord)));
+	await expect(card.getByRole('heading')).toHaveText('Chord');
+	await page.mouse.click(...(await onStage(page, [0, -1.25, 0])));
+	await expect(card).toHaveCount(0);
+
+	await hoverSwitch(page).check();
+	await page.reload();
+	await stageInk(page);
+	await expect(hoverSwitch(page)).toBeChecked();
+	await canvas.scrollIntoViewIfNeeded();
+	await page.mouse.move(...(await onStage(page, chord)));
+	await expect(card.getByRole('heading')).toHaveText('Chord');
+	await expect(canvas).toHaveCSS('cursor', 'pointer');
+});
+
+test('a click on R names its parallels on the paper', async ({ page }) => {
+	await page.goto('/head/construction/slice-centre/');
+	await stageInk(page);
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	await canvas.scrollIntoViewIfNeeded();
+	const box = (await canvas.boundingBox())!;
+	const [from, to] = paperLines(DEFAULT_POSE, { kind: 'orthographic' }, box, 1).thirds!;
+	await page.mouse.click(
+		box.x + from[0] + 0.8 * (to[0] - from[0]),
+		box.y + from[1] + 0.8 * (to[1] - from[1])
+	);
+	const card = rail(page).getByRole('region', { name: 'Highlighted line' });
+	await expect(card.getByRole('heading')).toHaveText('R in three parts');
+	await expect(card).toContainText('Parallel on the paper to Square line, Side slice major axis');
+	await expect(card).toContainText('At a right angle on the paper to Ear-to-ear axis');
+});
+
+test('hovering a line shows the rail card, a click keeps it and empty paper clears it', async ({
+	page
+}) => {
+	await page.goto('/head/construction/ear-to-ear-axis/');
+	await stageInk(page);
+	await hoverSwitch(page).check();
+	const card = rail(page).getByRole('region', { name: 'Highlighted line' });
+	const stage = page.getByRole('region', { name: 'Stage' });
+	await stage.scrollIntoViewIfNeeded();
+	const chord = await onStage(page, [-0.6, 0, 0.5]);
+	const paper = await onStage(page, [0, -1.25, 0]);
+	const yaw = rail(page).getByRole('slider', { name: 'Yaw' });
+
+	await expect(card).toHaveCount(0);
+	await page.mouse.move(...chord);
+	await expect(card.getByRole('heading')).toHaveText('Chord');
+	await expect(card).toContainText('Parallel to Radius to F');
+	await expect(card).toContainText('0° to Radius to F');
+	await expect(stage).toContainText('Front-back lines: parallel on screen');
+	await page.mouse.move(...paper);
+	await expect(card).toHaveCount(0);
+
+	await page.mouse.click(...chord);
+	await page.mouse.move(...paper);
+	await expect(card.getByRole('heading')).toHaveText('Chord');
+	await page.mouse.click(...paper, { button: 'right' });
+	await expect(card.getByRole('heading')).toHaveText('Chord');
+	await rail(page).getByRole('button', { name: 'Strong' }).click();
+	await expect(stage).toContainText('Front-back lines: they meet at a vanishing point');
+	await rail(page).getByRole('slider', { name: 'Yaw' }).fill('90');
+	await expect(stage).toContainText('Front-back lines: almost parallel on screen');
+	await rail(page).getByRole('button', { name: 'Flat' }).click();
+	await expect(stage).toContainText('Front-back lines: parallel on screen');
+	await rail(page).getByRole('slider', { name: 'Yaw' }).fill('0');
+	await rail(page).getByRole('slider', { name: 'Up' }).fill('0');
+	await expect(stage).not.toContainText('Front-back lines');
+	await rail(page).getByRole('button', { name: 'Reset view' }).click();
+	await stage.scrollIntoViewIfNeeded();
+	await page.mouse.click(...(await onStage(page, [0, -1.25, 0])));
+	await expect(card).toHaveCount(0);
+	await expect(yaw).toHaveValue('35');
+});
+
+test('the Free view lights a point and a curve; Start lesson clears a kept highlight', async ({
+	page
+}) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	await hoverSwitch(page).check();
+	await page.getByRole('region', { name: 'Stage' }).scrollIntoViewIfNeeded();
+	await page.mouse.move(...(await onStage(page, [0, 0, 1])));
+	const point = rail(page).getByRole('region', { name: 'Highlighted point' });
+	await expect(point.getByRole('heading')).toHaveText('F, face point');
+	await expect(point).toContainText('Brow line, Centre line');
+
+	await page.mouse.click(...(await onStage(page, [Math.SQRT1_2, 0, Math.SQRT1_2])));
+	const line = rail(page).getByRole('region', { name: 'Highlighted line' });
+	await expect(line).toContainText('A curve: follow it round the form.');
+	await expect(line).not.toContainText(/parallel/i);
+	await page.getByRole('button', { name: 'Start lesson' }).click();
+	await expect(page).toHaveURL(`/head/construction/${STEPS[0]}/`);
+	await expect(line).toHaveCount(0);
+});
+
+test('the box waits for Step 7; its edges light their family', async ({ page }) => {
+	await page.goto('/head/construction/ear-to-ear-axis/');
+	await stageInk(page);
+	const controls = rail(page);
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	const toggle = controls.getByRole('checkbox', { name: 'Show the box' });
+	await expect(toggle).toBeDisabled();
+	await expect(toggle).toHaveAccessibleDescription(/needs all three head axes/);
+
+	await page.getByRole('button', { name: 'Next' }).click();
+	await expect(page).toHaveURL('/head/construction/centre-line/');
+	const without = await stageInk(page);
+	await expect(toggle).toBeEnabled();
+	await expect(toggle).toHaveAccessibleDescription('');
+	await toggle.check();
+	expect(await stageInk(page)).toBeGreaterThan(without);
+	await expect(controls.getByRole('checkbox', { name: /box edge/ })).toHaveCount(0);
+
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const card = controls.getByRole('region', { name: 'Highlighted line' });
+	await stage.scrollIntoViewIfNeeded();
+	const [x, y] = await onStage(page, [0.5, 1, 1]);
+	await page.mouse.click(x, y);
+	await page.mouse.move(1, 1);
+	await expect(card.getByRole('heading')).toHaveText('Front top box edge');
+	await expect(card).toContainText('0° to Ear-to-ear axis');
+	await expect(stage).toContainText('Left-right lines: parallel on screen');
+
+	await page.reload();
+	expect(await stageInk(page)).toBeGreaterThan(without);
+	await page.getByRole('button', { name: 'Back', exact: true }).click();
+	await stageInk(page);
+	await stage.scrollIntoViewIfNeeded();
+	await page.mouse.move(...(await onStage(page, [0.5, 1, 1])));
+	await expect(card).toHaveCount(0);
+});
+
+test('pointing at a tick lights its level and the gap above it', async ({ page }) => {
+	await page.goto('/head/construction/levels/');
+	await stageInk(page);
+	await hoverSwitch(page).check();
+	await page.getByRole('region', { name: 'Stage' }).scrollIntoViewIfNeeded();
+	const beside = placed([1.2, -Math.sqrt(7) / 4, 0], { beside: true }, DEFAULT_POSE);
+	await page.mouse.move(...(await onStage(page, beside)));
+	const card = rail(page).getByRole('region', { name: 'Highlighted point' });
+	await expect(card.getByRole('heading')).toHaveText('Nose base, bottoms of the side slices');
+	await expect(card).toContainText('Nose base level, Gap from brow to nose base');
 });

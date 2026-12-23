@@ -1,3 +1,5 @@
+import type { GuideModel } from '#lib/guides/lesson.ts';
+
 export type GroupId = 'forms' | 'colour' | 'face' | 'body' | 'beyond';
 
 export interface Group {
@@ -6,13 +8,26 @@ export interface Group {
 	pastel: `--tint-${GroupId}`;
 }
 
-export interface Guide {
+export interface Source {
+	author: string;
+	title: string;
+	url: string;
+}
+
+interface GuideBase {
 	id: string;
 	group: GroupId;
 	title: string;
 	blurb: string;
-	status: 'ready' | 'soon';
 }
+
+export type ReadyGuide = GuideBase & {
+	status: 'ready';
+	sources: readonly Source[];
+	model: () => Promise<GuideModel>;
+};
+
+export type Guide = (GuideBase & { status: 'soon' }) | ReadyGuide;
 
 export const GROUPS: readonly Group[] = [
 	{ id: 'forms', title: 'Forms', pastel: '--tint-forms' },
@@ -77,7 +92,60 @@ export const GUIDES: readonly Guide[] = [
 		group: 'face',
 		title: 'Head',
 		blurb: 'Construct the head step by step',
-		status: 'soon'
+		status: 'ready',
+		sources: [
+			{
+				author: 'Andrew Loomis',
+				title: 'Drawing the Head and Hands',
+				url: 'https://archive.org/details/andrew-loomis-drawing-the-head-hands'
+			},
+			{
+				author: 'Proko',
+				title: 'How to Draw the Head from Any Angle',
+				url: 'https://proko.com/course-lesson/how-to-draw-the-head-from-any-angle'
+			},
+			{
+				author: 'Fine Art Tutorials',
+				title: 'Loomis Method',
+				url: 'https://finearttutorials.com/guide/loomis-method/'
+			},
+			{
+				author: 'Proko',
+				title: 'How to Draw a Nose: Anatomy and Structure',
+				url: 'https://www.proko.com/course-lesson/how-to-draw-a-nose-anatomy-and-structure/notes'
+			},
+			{
+				author: 'Proko',
+				title: 'How to Draw Lips: Anatomy and Structure',
+				url: 'https://www.proko.com/course-lesson/how-to-draw-lips-anatomy-and-structure/notes'
+			},
+			{
+				author: 'Proko',
+				title: 'How to Draw Ears: Anatomy and Structure',
+				url: 'https://www.proko.com/course-lesson/how-to-draw-ears-anatomy-and-structure/notes'
+			},
+			{
+				author: 'Tuts+',
+				title: 'Human Anatomy Fundamentals: Basics of the Face',
+				url: 'https://design.tutsplus.com/tutorials/human-anatomy-fundamentals-basics-of-the-face--cms-20417'
+			},
+			{
+				author: 'RapidFireArt',
+				title: 'How to Draw a Pair of Realistic Eyes',
+				url: 'https://rapidfireart.com/2017/09/08/'
+			},
+			{
+				author: 'Wacom',
+				title: 'How to draw a nose step by step',
+				url: 'https://wacom.com/en-kr/discover/draw/how-to-draw-a-nose'
+			},
+			{
+				author: 'Wacom',
+				title: 'How to draw a mouth step by step',
+				url: 'https://wacom.com/en-br/discover/draw/how-to-draw-a-mouth'
+			}
+		],
+		model: async () => (await import('#lib/guides/head/model.ts')).HEAD_MODEL
 	},
 	{
 		id: 'eyes',
@@ -140,7 +208,7 @@ export const GUIDES: readonly Guide[] = [
 ];
 
 export const readyGuides = (list: readonly Guide[] = GUIDES) =>
-	list.filter((guide) => guide.status === 'ready');
+	list.filter((guide): guide is ReadyGuide => guide.status === 'ready');
 
 export const guidesInGroup = (group: GroupId, list: readonly Guide[] = GUIDES) =>
 	list.filter((guide) => guide.group === group);

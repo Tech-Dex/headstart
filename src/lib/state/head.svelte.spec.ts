@@ -1,0 +1,196 @@
+import { describe, expect, it } from 'vitest';
+import { flushSync } from 'svelte';
+import { HeadSettings } from './head.svelte.ts';
+
+function memoryBackend() {
+	const items = new Map<string, string>();
+	const storage = {
+		getItem: (key: string) => items.get(key) ?? null,
+		setItem: (key: string, value: string) => void items.set(key, value)
+	};
+	return { storage, target: new EventTarget(), items };
+}
+
+describe('HeadSettings defaults', () => {
+	it('give a three-quarter view with no lens', () => {
+		const settings = new HeadSettings(memoryBackend());
+		expect(Math.abs(settings.pose.yaw)).toBeGreaterThanOrEqual(25);
+		expect(Math.abs(settings.pose.yaw)).toBeLessThanOrEqual(50);
+		expect(settings.pose.roll).toBe(0);
+		expect(settings.camera).toEqual({ kind: 'orthographic' });
+		expect(settings.view.zoom).toBe(1);
+	});
+});
+
+describe('HeadSettings rotate', () => {
+	it('turns the head by the drag and keeps the pose for the next visit', () => {
+		const backend = memoryBackend();
+		const settings = new HeadSettings(backend);
+		const { yaw, up } = settings.pose;
+		settings.rotate(20, -5);
+		expect(settings.pose).toEqual({ yaw: yaw + 20, up: up - 5, roll: 0 });
+		expect(new HeadSettings(backend).pose).toEqual({ yaw: yaw + 20, up: up - 5, roll: 0 });
+	});
+
+	it('stops at straight up and straight down', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.rotate(0, 500);
+		expect(settings.pose.up).toBe(90);
+		settings.rotate(0, -500);
+		expect(settings.pose.up).toBe(-90);
+	});
+
+	it('keeps yaw within one turn', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.rotate(-settings.pose.yaw + 170, 0);
+		settings.rotate(20, 0);
+		expect(settings.pose.yaw).toBe(-170);
+	});
+});
+
+describe('HeadSettings view', () => {
+	it('sets one value, keeps the others, and saves them', () => {
+		const backend = memoryBackend();
+		const settings = new HeadSettings(backend);
+		settings.adjust({ roll: 15 });
+		settings.adjust({ zoom: 2 });
+		expect(new HeadSettings(backend).view).toEqual({
+			...new HeadSettings(memoryBackend()).view,
+			roll: 15,
+			zoom: 2
+		});
+	});
+
+	it('switches to an orthographic camera at the flat end of the lens', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.adjust({ lens: 0 });
+		expect(settings.camera).toEqual({ kind: 'orthographic' });
+		settings.adjust({ lens: 1 });
+		expect(settings.camera).toEqual({ kind: 'perspective', fov: 1 });
+	});
+
+	it('tells which values differ from their default and resets one or all', () => {
+		const settings = new HeadSettings(memoryBackend());
+		const start = settings.view;
+		expect(settings.viewChanged).toBe(false);
+		settings.adjust({ yaw: -90, lens: 50 });
+		expect(settings.changed('yaw')).toBe(true);
+		expect(settings.changed('zoom')).toBe(false);
+		expect(settings.viewChanged).toBe(true);
+		settings.reset('yaw');
+		expect(settings.view).toEqual({ ...start, lens: 50 });
+		settings.resetView();
+		expect(settings.view).toEqual(start);
+	});
+
+	it('goes back to the stored view, also after a reload and a reset', () => {
+		const backend = memoryBackend();
+		const settings = new HeadSettings(backend);
+		expect(settings.stored).toBeNull();
+		settings.adjust({ yaw: -60, lens: 28, zoom: 1.5 });
+		settings.storeView();
+		const liked = settings.view;
+		settings.rotate(33, 10);
+		settings.resetView();
+
+		const later = new HeadSettings(backend);
+		later.restoreView();
+		expect(later.view).toEqual(liked);
+		later.rotate(5, 0);
+		later.restoreView();
+		expect(later.view).toEqual(liked);
+	});
+
+	it('stays as it is when no view is stored', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.adjust({ yaw: 10 });
+		settings.restoreView();
+		expect(settings.view.yaw).toBe(10);
+	});
+});
+
+describe('HeadSettings hover', () => {
+	it('is off until the learner switches it on, then stays on for the next visit', () => {
+		const backend = memoryBackend();
+		const settings = new HeadSettings(backend);
+		expect(settings.hover).toBe(false);
+		settings.hover = true;
+		settings.resetView();
+		expect(new HeadSettings(backend).hover).toBe(true);
+	});
+
+	it('is off, with the saved view kept, for settings saved before the switch existed', () => {
+		const backend = memoryBackend();
+		new HeadSettings(backend).adjust({ yaw: 10 });
+		const [[key, saved]] = [...backend.items] as [[string, string]];
+		const old = JSON.parse(saved) as Record<string, unknown>;
+		delete old.hover;
+		backend.items.set(key, JSON.stringify(old));
+		const settings = new HeadSettings(backend);
+		expect(settings.hover).toBe(false);
+		expect(settings.view.yaw).toBe(10);
+	});
+});
+
+describe('HeadSettings layers', () => {
+	it('keeps layer overrides, chord display and the box for the next visit', () => {
+		const backend = memoryBackend();
+		const settings = new HeadSettings(backend);
+		expect(settings.layers).toEqual({});
+		expect(settings.chords).toBe('wrap');
+		expect(settings.box).toBe(false);
+		settings.setLayer('chord', false, true);
+		settings.setLayer('middle-plane', true, false);
+		settings.chords = 'straight';
+		settings.box = true;
+
+		const later = new HeadSettings(backend);
+		expect(later.layers).toEqual({ chord: false, 'middle-plane': true });
+		expect(later.chords).toBe('straight');
+		expect(later.box).toBe(true);
+	});
+
+	it('drops an override that says what the Step already does', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.setLayer('chord', false, true);
+		expect(settings.layersChanged).toBe(true);
+		settings.setLayer('chord', true, true);
+		expect(settings.layers).toEqual({});
+		expect(settings.layersChanged).toBe(false);
+	});
+
+	it('resets every override; Reset view leaves them alone', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.setLayer('chord', false, true);
+		settings.resetView();
+		expect(settings.layers).toEqual({ chord: false });
+		settings.resetLayers();
+		expect(settings.layers).toEqual({});
+	});
+
+	it('does not announce a layer, chord or box change when the head turns', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.setLayer('chord', false, true);
+		let runs = 0;
+		const stop = $effect.root(() => {
+			$effect(() => {
+				void [settings.layers, settings.chords, settings.box];
+				runs++;
+			});
+		});
+		flushSync();
+		settings.rotate(10, 0);
+		flushSync();
+		expect(runs).toBe(1);
+		settings.setLayer('brow-line', false, true);
+		flushSync();
+		expect(runs).toBe(2);
+		settings.chords = 'straight';
+		flushSync();
+		expect(runs).toBe(3);
+		settings.box = true;
+		flushSync();
+		expect(runs).toBe(4);
+		stop();
+	});
+});

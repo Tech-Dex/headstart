@@ -27,16 +27,24 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 - Commit and push (code and `.work`) after each finished step of a ticket, and keep the ticket's `## Comments` current, so a session can stop at any point and resume with `/clear` and the same command.
 - Build tickets run one at a time with `/implement`. Propose `/implement-spec` only when tickets can run in parallel; the user decides.
 - Write `mattpocock-skills:code-review` in full: bare `/code-review` starts the built-in reviewer.
-- Merge a finished phase branch into `revamp` with `git merge --squash`, as one Conventional Commit for the phase. The phase branch keeps the step-by-step history.
+- Merge a finished phase branch into `revamp` with `git merge --squash`, as one Conventional Commit for the phase. The phase branch keeps the step-by-step history. CI runs only on `revamp`, not on phase branches: after the merge, wait for the CI run and fix it if it is red. The phase is finished when that run is green.
 
 ## Drawing rules
 
-- Every Lesson that builds a form teaches the **Middle plane and Centre line first** and keeps them visible. Check each new or changed Lesson's Step list.
+- Steps follow how a beginner draws on paper: start flat (a circle and its centre cross), then build the 3D form. Name lines in words a beginner can draw ("the radius to F"), never terms like "rod".
+- Every Lesson that builds a form sets up its construction before any feature: for the head, the circle, centre cross, F, radius to F, brow line and ear-to-ear axis, then the **Middle plane and Centre line**. From their Step on, the Middle plane and Centre line stay visible. Check each new or changed Lesson's Step list.
+- Only that opening construction may show before the Middle plane. The Lesson lists it in `allowedBefore`; the Claim test fails on anything else.
 - **Make a Claim (parallel, converging, vanishing point) only when it is true in the 3D form.** Say what each drawn line is parallel to.
 - Only straight lines can be parallel. Never call a curve (the Brow line, the Centre line) parallel.
 - The Claim test checks parallels and caption numbers in the lesson data. No test reads caption text: check it against the drawing by hand, in the Done report's caption table.
+- When a Step draws an ellipse, the Stage draws and labels its major axis (the long one) and minor axis (the short one) before the ellipse itself, and the caption names the drawn line each one lies on. Say when this holds (for example, only in the flat view), and check it with a projection test.
+- The rule about the major and minor axis does not apply to an oval drawn through marks, such as the edge of the eye hollow.
+- One idea per Step: a caption has at most 150 words and an On paper text at most 35, and the Stage labels only the marks that Step uses.
 - Give every number in a caption a drawn reference (bar, bracket, labelled line).
+- When a length is taken from another line, the Stage marks the same length on both lines and draws how it is carried across; the caption says which earlier line it comes from.
+- A Simplified Lesson may leave out the lines that only carry a length across; its marks are placed by eye, and the Full Lesson shows how each length is carried.
 - A Step never sets the angle, lens, size or any learner setting. It draws on the form the learner set up, including settings added later, and its caption numbers come from that form.
+- Explain a rounded form with marks and straight cuts the learner can draw, then soften them. Never only say "draw a ball and round it".
 - Read real tutorials (Drawabox, Proko and others) before building a Guide for a new topic. Each Guide lists its sources.
 
 ## Revamp
@@ -68,7 +76,7 @@ Legacy code is on `master`; read it in the `.legacy/` worktree (`git worktree ad
 
 - Implementer: `/implement` (calls `tdd`, then `mattpocock-skills:code-review`). Researcher: the `research` skill as a subagent. Planning: the user with `wayfinder`, `/to-spec`, `/to-tickets`.
 - `drawing-reviewer` (`.claude/agents/`, read-only): checks every Claim and caption number of a changed Lesson against the drawing and drafts the Done report's caption table. It never fixes.
-- Code rules live in `docs/code-design.md`, visual rules in `docs/design.md`. The Standards review reads both. All three files are written in the scaffold phase.
+- Code rules live in `docs/code-design.md`, visual rules in `docs/design.md`. The Standards review reads both.
 - Plugins: `.claude/settings.json` enables mattpocock skills and turns off superpowers and planning-with-files.
 
 ## Agent skills

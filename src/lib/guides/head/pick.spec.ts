@@ -1,0 +1,158 @@
+import { describe, expect, it } from 'vitest';
+import { resolveHead } from '#lib/guides/head/model.ts';
+import { pick } from '#lib/guides/head/pick.ts';
+import {
+	facingSide,
+	paperLines,
+	placed,
+	project,
+	type Camera
+} from '#lib/guides/head/projection.ts';
+import { view, type Line, type Vec3 } from '#lib/guides/lesson.ts';
+
+const size = { width: 800, height: 600 };
+const pose = { yaw: 35, up: -12, roll: 0 };
+const flat: Camera = { kind: 'orthographic' };
+const strong: Camera = { kind: 'perspective', fov: 50 };
+const step = (slug: string) =>
+	resolveHead()
+		.lessons.find(({ id }) => id === 'construction')!
+		.steps.find((s) => s.slug === slug)!;
+
+const curve = (id: string, points: Vec3[]): Line => ({
+	id,
+	label: id,
+	colour: '--line-ink',
+	kind: 'curve',
+	why: '',
+	points
+});
+const across = (y: number, side: 1 | -1): Vec3[] =>
+	Array.from({ length: 21 }, (_, i) => {
+		const x = -0.5 + i / 20;
+		return [x, y, side * Math.sqrt(1 - x ** 2 - y ** 2)];
+	});
+const seen = (lines: Line[]) =>
+	view(Object.fromEntries(lines.map(({ id }) => [id, 'normal'])), 'ball', {
+		lines,
+		points: [],
+		families: [],
+		numbers: []
+	});
+
+it.each([
+	['flat', flat],
+	['strong', strong]
+])('finds the outline of the ball at its edge only, %s', (_, camera) => {
+	const { lines, families } = resolveHead().records;
+	const sheet = view({ outline: 'bold', circle: 'faint' }, 'ball', {
+		lines,
+		points: [],
+		families,
+		numbers: []
+	});
+	const { centre, radius } = paperLines(pose, camera, size, 1).circle;
+	for (const [out, found] of [
+		[radius - 4, 'outline'],
+		[radius + 4, 'outline'],
+		[radius - 14, undefined],
+		[radius + 14, undefined]
+	] as const)
+		expect(pick([centre[0] + out, centre[1]], sheet, pose, camera, size, 1)).toBe(found);
+});
+
+describe.each([
+	['flat', flat],
+	['strong', strong]
+])('pick, %s', (_, camera) => {
+	const at = (point: Vec3, turned = pose) => project(point, turned, camera, size, 1);
+	const front = { yaw: 0, up: 0, roll: 0 };
+
+	it('takes the line in front of the form over a nearer line behind it', () => {
+		const lines = [curve('behind', across(0, -1)), curve('front', across(0.01, 1))];
+		const [x, y] = at([0, 0, -1], front);
+		expect(pick([x, y], seen(lines), front, camera, size, 1)).toBe('front');
+		expect(pick([x, y], seen(lines.slice(0, 1)), front, camera, size, 1)).toBe('behind');
+	});
+
+	it('takes a Paper line over a line behind the form', () => {
+		const level = resolveHead().records.lines.find(({ id }) => id === 'cross-level')!;
+		const lines = [curve('behind', across(0, -1)), level];
+		const [x, y] = at([0.3, 0, -0.9], front);
+		expect(pick([x, y], seen(lines), front, camera, size, 1)).toBe('cross-level');
+	});
+
+	it('finds a line inside the form under a Paper line that covers it', () => {
+		const point = at([0.5, 0, 0]);
+		expect(pick(point, step('centre-line'), pose, camera, size, 1)).toBe('ear-to-ear-axis');
+	});
+
+	it.each([35, -35])('finds the chord on the side it is drawn at yaw %i', (yaw) => {
+		const turned = { ...pose, yaw };
+		const on = at([0.6 * facingSide(turned), 0, 0.5], turned);
+		expect(pick(on, step('ear-to-ear-axis'), turned, camera, size, 1)).toBe('chord');
+		const middle = at([0.6 * facingSide(turned), 0, 0], turned);
+		expect(pick(middle, step('ear-to-ear-axis'), turned, camera, size, 1)).toBe('chord-middle');
+	});
+
+	it('takes a point over the lines that cross there', () => {
+		const point = at([0, 0, 1]);
+		expect(pick(point, step('centre-line'), pose, camera, size, 1)).toBe('face-point');
+	});
+
+	it('finds the circle and the cross on the paper', () => {
+		const { circle, upright } = paperLines(pose, camera, size, 1);
+		const [cx, cy] = circle.centre;
+		const slant = circle.radius * Math.SQRT1_2;
+		const found = (x: number, y: number, slug: string) =>
+			pick([x, y], step(slug), pose, camera, size, 1);
+		expect(found(cx + slant, cy + slant, 'centre-cross')).toBe('circle');
+		expect(found(upright[1][0], cy - 0.5 * circle.radius, 'centre-cross')).toBe('cross-upright');
+	});
+
+	it.each([35, -60, 150])('finds a tick and a gap beside the head at yaw %i', (yaw) => {
+		const turned = { ...pose, yaw };
+		const beside = (y: number, x: number) =>
+			at(placed([x, y, 0], { beside: true }, turned), turned);
+		const found = (p: readonly [number, number]) =>
+			pick(p, step('levels'), turned, camera, size, 1);
+		expect(found(beside(-0.661, 1.2))).toBe('tick-nose');
+		expect(found(beside(-0.33, 1.26))).toBe('gap-nose');
+	});
+
+	it('sees a line on the flat side and not the ball that was cut away', () => {
+		const near = facingSide(pose);
+		expect(pick(at([near * 0.75, 0.4, 0]), step('side-slices'), pose, camera, size, 1)).toBe(
+			near === 1 ? 'slice-up-down' : 'far-slice-up-down'
+		);
+	});
+
+	it('finds nothing on empty paper, on the bare form or on a plane', () => {
+		const empty = (x: number, y: number, slug: string) =>
+			pick([x, y], step(slug), pose, camera, size, 1);
+		expect(empty(5, 5, 'centre-line')).toBeUndefined();
+		const [x, y] = at([-0.1, 0.6, Math.sqrt(0.63)]);
+		expect(empty(x, y, 'ear-to-ear-axis')).toBeUndefined();
+	});
+});
+
+it('finds h and the radius in three parts on the paper', () => {
+	const { h, thirds } = paperLines(pose, flat, size, 1);
+	const along = ([a, b]: NonNullable<typeof h>, t: number) =>
+		[a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])] as const;
+	expect(pick(along(h!, 0.5), step('side-slices'), pose, flat, size, 1)).toBe('h');
+	expect(pick(along(thirds!, 0.8), step('slice-centre'), pose, flat, size, 1)).toBe(
+		'radius-thirds'
+	);
+});
+
+it('finds an end dot over the circle and the curve that cross there', () => {
+	const [cx, cy] = [size.width / 2, size.height / 2];
+	const { radius } = paperLines(pose, flat, size, 1).circle;
+	expect(pick([cx - radius, cy], step('brow-line'), pose, flat, size, 1)).toBe('brow-ends');
+});
+
+it('prefers the new line where two Paper lines lie on each other', () => {
+	const [cx, cy] = [size.width / 2, size.height / 2];
+	expect(pick([cx - 150, cy], step('brow-line'), pose, flat, size, 1)).toBe('brow-major');
+});

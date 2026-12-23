@@ -1,0 +1,211 @@
+import { describe, expect, it } from 'vitest';
+import {
+	drawnPoints,
+	learnerView,
+	resolveLesson,
+	settingCases,
+	view,
+	type Line,
+	type Records
+} from '#lib/guides/lesson.ts';
+
+describe('setting cases', () => {
+	it('are the defaults, then each setting at its minimum and maximum', () => {
+		const settings = [
+			{ id: 'a', min: 0, max: 2, default: 1 },
+			{ id: 'b', min: -1, max: 1, default: 0 }
+		];
+		expect(settingCases(settings)).toEqual([
+			{ a: 1, b: 0 },
+			{ a: 0, b: 0 },
+			{ a: 2, b: 0 },
+			{ a: 1, b: -1 },
+			{ a: 1, b: 1 }
+		]);
+	});
+});
+
+const named = { id: 'l', title: '', start: { label: '', text: '' } };
+
+describe('resolveLesson', () => {
+	it('fades the form in only on the Step where it first appears from none', () => {
+		const step = (form: string) => ({
+			slug: form,
+			title: '',
+			caption: '',
+			onPaper: '',
+			show: {},
+			drawIn: [],
+			form
+		});
+		const records = { lines: [], points: [], families: [], numbers: [] };
+		const steps = ['none', 'ball', 'ball', 'sliced'].map((form, i) => ({
+			...step(form),
+			slug: `s${i}`
+		}));
+		const lesson = resolveLesson({ ...named, steps }, records);
+		expect(lesson.steps.map((s) => s.fadeIn)).toEqual([false, true, false, false]);
+		const opensWithForm = resolveLesson({ ...named, steps: [step('ball')] }, records);
+		expect(opensWithForm.steps[0]!.fadeIn).toBe(true);
+	});
+
+	it('refuses a caption with a bare number', () => {
+		const step = {
+			slug: 's',
+			title: '',
+			caption: 'Split R in 3.',
+			onPaper: '',
+			show: {},
+			drawIn: [],
+			form: 'f'
+		};
+		const records = { lines: [], points: [], families: [], numbers: [] };
+		expect(() => resolveLesson({ ...named, steps: [step] }, records)).toThrow(
+			'Step s: caption has a bare number; refer to a number by id'
+		);
+	});
+});
+
+const straight = (id: string, more: Partial<Line> = {}) =>
+	({
+		id,
+		label: id,
+		colour: '--line-ink',
+		kind: 'straight',
+		why: '',
+		points: [
+			[-1, 0, 0],
+			[1, 0, 0]
+		],
+		...more
+	}) as Exclude<Line, { kind: 'paper' }>;
+
+describe('learnerView', () => {
+	const records: Records = {
+		lines: [straight('brow'), straight('chord'), straight('jaw')],
+		points: [
+			{ id: 'm', label: 'M', name: '', why: '', at: [0, 0, 0], lines: ['chord'], middleOf: 'chord' }
+		],
+		families: [],
+		numbers: []
+	};
+	const step = {
+		...view({ brow: 'normal', chord: 'bold', m: 'bold' }, 'ball', records),
+		drawIn: ['chord', 'm'],
+		fadeIn: true
+	};
+
+	it('is the Step as written when the learner overrides nothing', () => {
+		expect(learnerView(step, records, { layers: {}, chords: 'wrap', box: false })).toEqual(step);
+	});
+
+	it('adds a line the learner shows and drops a line the learner hides', () => {
+		const seen = learnerView(step, records, {
+			layers: { jaw: true, brow: false },
+			chords: 'wrap',
+			box: false
+		});
+		expect(seen.show).toEqual({ chord: 'bold', m: 'bold', jaw: 'normal' });
+		expect(seen.lines.map((line) => line.id)).toEqual(['chord', 'jaw']);
+		expect(seen.drawIn).toEqual(['chord', 'm']);
+	});
+
+	it('leaves a hidden line out of a draw-in group and drops an empty group', () => {
+		const grouped = { ...step, drawIn: [['chord', 'brow'], ['chord'], 'brow'] };
+		const seen = learnerView(grouped, records, {
+			layers: { chord: false },
+			chords: 'wrap',
+			box: false
+		});
+		expect(seen.drawIn).toEqual([['brow'], 'brow']);
+	});
+
+	it('hides a tick with the line it marks', () => {
+		const ticked = {
+			...records,
+			points: [
+				{ id: 't', label: '', name: '', why: '', at: [0, 0, 0], lines: [], tickOn: 'jaw' } as const
+			]
+		};
+		const base = view({ jaw: 'normal', t: 'normal' }, 'ball', ticked);
+		const plain = { chords: 'wrap', box: false } as const;
+		expect(learnerView(base, ticked, { ...plain, layers: {} }).points).toHaveLength(1);
+		expect(learnerView(base, ticked, { ...plain, layers: { jaw: false } }).points).toEqual([]);
+	});
+
+	it('keeps the weight the Step gives a line the learner also shows', () => {
+		expect(
+			learnerView(step, records, { layers: { chord: true }, chords: 'wrap', box: false }).show.chord
+		).toBe('bold');
+	});
+
+	it('hides the middle point with its line and leaves both out of the draw-in', () => {
+		const seen = learnerView(step, records, {
+			layers: { chord: false },
+			chords: 'wrap',
+			box: false
+		});
+		expect(seen.show).toEqual({ brow: 'normal' });
+		expect(seen.points).toEqual([]);
+		expect(seen.drawIn).toEqual([]);
+		expect(seen.fadeIn).toBe(true);
+	});
+
+	it('adds the box as a guide only where every Reference line is in the Step', () => {
+		const family = { id: 'x', label: '', why: '', reference: 'jaw' };
+		const boxed = {
+			...records,
+			lines: [
+				...records.lines,
+				straight('edge', { box: 'ball' }),
+				straight('other', { box: 'sliced' })
+			],
+			families: [family]
+		};
+		const early = view({ brow: 'normal' }, 'ball', boxed);
+		expect(
+			learnerView(early, boxed, { layers: { jaw: true }, chords: 'wrap', box: true }).show
+		).not.toHaveProperty('edge');
+		const late = view({ jaw: 'normal' }, 'ball', boxed);
+		expect(learnerView(late, boxed, { layers: {}, chords: 'wrap', box: false }).show).toEqual({
+			jaw: 'normal'
+		});
+		expect(
+			learnerView(late, boxed, { layers: { jaw: false }, chords: 'wrap', box: true }).show
+		).toEqual({ edge: 'normal' });
+		const sliced = view({ jaw: 'normal' }, 'sliced', boxed);
+		expect(learnerView(sliced, boxed, { layers: {}, chords: 'wrap', box: true }).show).toEqual({
+			jaw: 'normal',
+			other: 'normal'
+		});
+	});
+
+	it('never changes the Step itself', () => {
+		learnerView(step, records, {
+			layers: { chord: false, jaw: true },
+			chords: 'straight',
+			box: false
+		});
+		expect(step.show).toEqual({ brow: 'normal', chord: 'bold', m: 'bold' });
+	});
+});
+
+describe('chord display', () => {
+	const wrap = [
+		[-1, 0, 0],
+		[0, 0, 1],
+		[1, 0, 0]
+	] as const;
+
+	it('draws a face chord as its wrap curve, or straight', () => {
+		const chord = straight('mouth', { wrap });
+		expect(drawnPoints(chord, 'wrap')).toEqual(wrap);
+		expect(drawnPoints(chord, 'straight')).toEqual([wrap[0], wrap[2]]);
+	});
+
+	it('draws a line with no wrap curve straight in both modes', () => {
+		const jaw = straight('jaw-corners');
+		expect(drawnPoints(jaw, 'wrap')).toEqual([wrap[0], wrap[2]]);
+		expect(drawnPoints(jaw, 'straight')).toEqual([wrap[0], wrap[2]]);
+	});
+});

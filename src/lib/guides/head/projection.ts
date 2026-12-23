@@ -1,0 +1,471 @@
+import {
+	BALL_RADIUS as R,
+	EYE,
+	LEVEL_RADIUS,
+	LEVELS,
+	LID,
+	NOSE_BALLS,
+	SLICE_OUT,
+	SLICE_RADIUS,
+	SOFT_SIDE
+} from '#lib/guides/head/field.ts';
+import type { Mesh } from '#lib/guides/head/mesher.ts';
+import type { LineBase, Vec3 } from '#lib/guides/lesson.ts';
+
+export type Pose = { yaw: number; up: number; roll: number };
+export type Camera = { kind: 'orthographic' } | { kind: 'perspective'; fov: number };
+export type StageSize = { width: number; height: number };
+export type Seen = readonly [pose: Pose, camera: Camera, size: StageSize, zoom: number];
+export type Readout =
+	| { kind: 'parallel-on-screen' | 'almost-parallel-on-screen' | 'end-on' }
+	| { kind: 'vanishing'; at: readonly [number, number] };
+export type ScreenPoint = readonly [number, number];
+export type PaperLines = {
+	circle: { centre: ScreenPoint; radius: number };
+	upright: readonly [ScreenPoint, ScreenPoint];
+	level: readonly [ScreenPoint, ScreenPoint];
+	squareLine?: readonly [ScreenPoint, ScreenPoint];
+	// the radius of the circle, along the square line
+	thirds?: readonly [ScreenPoint, ScreenPoint];
+	// from the nearer ear point to the circle, along the square line
+	h?: readonly [ScreenPoint, ScreenPoint];
+	// two thirds of R and of h brought to the ends of the slice's axes, in the flat view only
+	carryR?: readonly ScreenPoint[];
+	carryH?: readonly ScreenPoint[];
+	// the same swing the other way, to the end away from the middle of the ball
+	carryBack?: readonly ScreenPoint[];
+	slice?: ScreenPoint;
+	// R split in four, three of those parts split in four again, and one of the last carried to the eyeball, in the flat view only
+	ball?: Record<'rule' | 'parts' | 'source' | 'copy' | 'lids', readonly [ScreenPoint, ScreenPoint]>;
+};
+
+export type EllipseAxes = Record<'major' | 'minor', readonly [ScreenPoint, ScreenPoint]>;
+
+// each pair of dots marks where the circle square to this axis meets the outline
+export const END_DOTS: Readonly<Record<string, Vec3>> = {
+	'brow-ends': [0, 1, 0],
+	'centre-ends': [1, 0, 0]
+};
+
+// where a flat cut square to an axis leaves a smaller circle than the ball's own
+export type Cut = { out: number; radius: number; nearer?: true };
+const WHOLE: Cut = { out: 0, radius: R };
+const SLICE: Cut = { out: SLICE_OUT, radius: SLICE_RADIUS, nearer: true };
+const SOFT: Cut = { out: SLICE_OUT, radius: SOFT_SIDE.flat[1], nearer: true };
+const level = (out: number): Cut => ({ out, radius: LEVEL_RADIUS });
+
+type EllipseAxis = { axis: Vec3; which: keyof EllipseAxes; cut?: Cut };
+export const ELLIPSE_AXES: Readonly<Record<string, EllipseAxis>> = {
+	'brow-major': { axis: [0, 1, 0], which: 'major' },
+	'brow-minor': { axis: [0, 1, 0], which: 'minor' },
+	'centre-major': { axis: [1, 0, 0], which: 'major' },
+	'centre-minor': { axis: [1, 0, 0], which: 'minor' },
+	'slice-major': { axis: [1, 0, 0], which: 'major', cut: SLICE },
+	'slice-minor': { axis: [1, 0, 0], which: 'minor', cut: SLICE },
+	'soft-major': { axis: [1, 0, 0], which: 'major', cut: SOFT },
+	'soft-minor': { axis: [1, 0, 0], which: 'minor', cut: SOFT },
+	'hairline-major': { axis: [0, 1, 0], which: 'major', cut: level(LEVELS.hairline) },
+	'hairline-minor': { axis: [0, 1, 0], which: 'minor', cut: level(LEVELS.hairline) },
+	'nose-major': { axis: [0, 1, 0], which: 'major', cut: level(LEVELS.nose) },
+	'nose-minor': { axis: [0, 1, 0], which: 'minor', cut: level(LEVELS.nose) },
+	'chin-major': { axis: [0, 1, 0], which: 'major', cut: level(LEVELS.chin) },
+	'chin-minor': { axis: [0, 1, 0], which: 'minor', cut: level(LEVELS.chin) }
+};
+
+const [WING_X, WING_Y, WING_Z] = NOSE_BALLS.wing.centre;
+type Ball = { centre: Vec3; radius: number; facing?: true };
+// the balls whose outline the Stage draws; a facing one sits on the side facing the learner
+export const BALLS: Readonly<Record<string, Ball>> = {
+	eyeball: { centre: EYE.centre, radius: EYE.radius, facing: true },
+	'lid-ball': { centre: EYE.centre, radius: EYE.radius + LID.thick, facing: true },
+	'tip-ball': NOSE_BALLS.tip,
+	'wing-ball': NOSE_BALLS.wing,
+	'far-wing-ball': { ...NOSE_BALLS.wing, centre: [-WING_X, WING_Y, WING_Z] }
+};
+
+const FIT = 1.35;
+
+// the drawing is this much smaller than FIT, for the chin and the proportion line; the eye stays where it was
+export const ROOM = 0.8;
+
+const FAR = 2.5;
+
+const MIN_ACROSS = 1e-9;
+
+// under about 2 degrees from the line of sight a line looks like a dot
+const END_ON = 0.03;
+
+const rad = (degrees: number) => (degrees * Math.PI) / 180;
+
+function turn([x, y, z]: Vec3, { yaw, up, roll }: Pose): Vec3 {
+	const [a, b, c] = [rad(yaw), rad(up), rad(roll)];
+	[x, z] = [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
+	[y, z] = [y * Math.cos(b) + z * Math.sin(b), -y * Math.sin(b) + z * Math.cos(b)];
+	[x, y] = [x * Math.cos(c) - y * Math.sin(c), x * Math.sin(c) + y * Math.cos(c)];
+	return [x, y, z];
+}
+
+const fitAngle = (fov: number, { width, height }: StageSize) =>
+	width >= height ? rad(fov) : 2 * Math.atan((Math.tan(rad(fov) / 2) * width) / height);
+
+export const eyeDistance = (fov: number, size: StageSize) =>
+	FIT / Math.sin(fitAngle(fov, size) / 2);
+
+export const flatScale = (size: StageSize, zoom: number) =>
+	(Math.min(size.width, size.height) / 2 / FIT) * ROOM * zoom;
+
+const focal = (fov: number, size: StageSize, zoom: number) =>
+	(size.height / 2 / Math.tan(rad(fov) / 2)) * ROOM * zoom;
+
+function screen([x, y, z]: Vec3, camera: Camera, size: StageSize, zoom: number): ScreenPoint {
+	const scale =
+		camera.kind === 'orthographic'
+			? flatScale(size, zoom)
+			: focal(camera.fov, size, zoom) / (eyeDistance(camera.fov, size) - z);
+	return [size.width / 2 + scale * x, size.height / 2 - scale * y];
+}
+
+export const project = (point: Vec3, pose: Pose, camera: Camera, size: StageSize, zoom: number) =>
+	screen(turn(point, pose), camera, size, zoom);
+
+// the eye sees a point of the ball only when it lies in front of the plane where the sight lines touch
+export const facesEye = (point: Vec3, pose: Pose, camera: Camera, size: StageSize) =>
+	turn(point, pose)[2] >=
+	(camera.kind === 'orthographic' ? 0 : R ** 2 / eyeDistance(camera.fov, size));
+
+const ARC_PIECES = 16;
+
+function carry(centre: ScreenPoint, ear: ScreenPoint, topOfR: ScreenPoint, topOfH: ScreenPoint) {
+	const between = (a: ScreenPoint, b: ScreenPoint, t: number): ScreenPoint => [
+		a[0] + t * (b[0] - a[0]),
+		a[1] + t * (b[1] - a[1])
+	];
+	const slice = between(centre, ear, SLICE_OUT);
+	const over = (from: ScreenPoint, to: ScreenPoint): ScreenPoint => [
+		slice[0] + (2 / 3) * (to[0] - from[0]),
+		slice[1] + (2 / 3) * (to[1] - from[1])
+	];
+	const corner = over(ear, topOfH);
+	const up = [corner[0] - slice[0], corner[1] - slice[1]] as const;
+	const out = Math.hypot(centre[0] - ear[0], centre[1] - ear[1]);
+	const along = [
+		((centre[0] - ear[0]) / out) * Math.hypot(...up),
+		((centre[1] - ear[1]) / out) * Math.hypot(...up)
+	] as const;
+	const swing = (way: 1 | -1) =>
+		Array.from({ length: ARC_PIECES + 1 }, (_, i): ScreenPoint => {
+			const t = (i / ARC_PIECES) * (Math.PI / 2);
+			return [
+				slice[0] + Math.cos(t) * up[0] + way * Math.sin(t) * along[0],
+				slice[1] + Math.cos(t) * up[1] + way * Math.sin(t) * along[1]
+			];
+		});
+	return {
+		slice,
+		carryR: [between(centre, topOfR, 2 / 3), over(centre, topOfR)],
+		carryH: [between(ear, topOfH, 2 / 3), ...swing(1)],
+		carryBack: swing(-1)
+	};
+}
+
+// the second ruler lies beside the first, this far out in R
+const RULER_GAP = 0.09;
+// both run up through the back of the skull, clear of the face
+const RULER_WAY = [-Math.cos(Math.PI / 3), Math.sin(Math.PI / 3)] as const;
+
+function ballRulers(centre: ScreenPoint, radius: number, ...seen: Seen): PaperLines['ball'] {
+	const [pose] = seen;
+	const back = turn([0, 0, 1], pose)[0] >= 0 ? 1 : -1;
+	const [ux, uy] = [back * RULER_WAY[0], -RULER_WAY[1]];
+	const from = (start: ScreenPoint, length: number) =>
+		[start, [start[0] + length * radius * ux, start[1] + length * radius * uy]] as const;
+	const beside: ScreenPoint = [
+		centre[0] + back * RULER_GAP * radius * uy,
+		centre[1] - back * RULER_GAP * radius * ux
+	];
+	const [ex, ey, ez] = EYE.centre;
+	const eye = project([facingSide(pose) * ex, ey, ez], ...seen);
+	return {
+		rule: from(centre, 1),
+		parts: from(beside, 3 / 4),
+		source: from(beside, 3 / 16),
+		copy: from(eye, 3 / 16),
+		lids: from(eye, BALLS['lid-ball']!.radius / R)
+	};
+}
+
+export function paperLines(pose: Pose, camera: Camera, size: StageSize, zoom: number): PaperLines {
+	const centre = [size.width / 2, size.height / 2] as const;
+	const radius =
+		camera.kind === 'orthographic'
+			? flatScale(size, zoom) * R
+			: (focal(camera.fov, size, zoom) * R) /
+				Math.sqrt(eyeDistance(camera.fov, size) ** 2 - R ** 2);
+	const [c, s] = [Math.cos(rad(pose.roll)), Math.sin(rad(pose.roll))];
+	const [ex, ey] = turn([1, 0, 0], pose);
+	const across = Math.hypot(ex, ey);
+	const at = (dx: number, dy: number) =>
+		[centre[0] + radius * dx, centre[1] - radius * dy] as const;
+	const flat = {
+		circle: { centre, radius },
+		upright: [at(s, -c), at(-s, c)],
+		level: [at(-c, -s), at(c, s)],
+		...(camera.kind === 'orthographic' && {
+			ball: ballRulers(centre, radius, pose, camera, size, zoom)
+		})
+	} as const;
+	if (across < MIN_ACROSS) return flat;
+	const [ux, uy] = [-ey / across, ex / across];
+	const up = uy < 0 ? -1 : 1;
+	const ear = project([facingSide(pose) * R, 0, 0], pose, camera, size, zoom);
+	const out = Math.hypot(ear[0] - centre[0], ear[1] - centre[1]);
+	const reach = Math.sqrt(radius ** 2 - out ** 2);
+	const h =
+		reach >= 0 ? ([ear, [ear[0] + up * reach * ux, ear[1] - up * reach * uy]] as const) : undefined;
+	const carried =
+		camera.kind === 'orthographic' && h && carry(centre, ear, at(up * ux, up * uy), h[1]);
+	return {
+		...flat,
+		...carried,
+		squareLine: [at(ux, uy), at(-ux, -uy)],
+		thirds: [centre, at(up * ux, up * uy)],
+		// NaN when a lens shows the ear point outside the circle
+		h
+	};
+}
+
+export const paperPath = (id: string, sheet: PaperLines): readonly ScreenPoint[] | undefined =>
+	({
+		'cross-upright': sheet.upright,
+		'cross-level': sheet.level,
+		'square-line': sheet.squareLine,
+		'radius-thirds': sheet.thirds,
+		h: sheet.h,
+		'carry-r': sheet.carryR,
+		'carry-h': sheet.carryH,
+		'ball-rule': sheet.ball?.rule,
+		'ball-parts': sheet.ball?.parts,
+		'lid-rule': sheet.ball?.lids,
+		'carry-ball': sheet.ball && [sheet.ball.source[1], sheet.ball.copy[1]]
+	})[id];
+
+// the carried length, marked on its source and on each line it is brought to
+export function carryBars(
+	id: string,
+	{ thirds, h, slice, carryR, carryH, carryBack, ball }: PaperLines
+): (readonly [ScreenPoint, ScreenPoint])[] | undefined {
+	if (id === 'carry-ball') return ball && [ball.source, ball.copy];
+	if (!thirds || !h || !slice || !carryR || !carryH || !carryBack) return undefined;
+	return id === 'carry-r'
+		? [
+				[thirds[0], carryR[0]!],
+				[slice, carryR[1]!]
+			]
+		: [
+				[h[0], carryH[0]!],
+				[slice, carryH[1]!],
+				[slice, carryH.at(-1)!],
+				[slice, carryBack.at(-1)!]
+			];
+}
+
+export function endDots(
+	axis: Vec3,
+	pose: Pose,
+	camera: Camera,
+	size: StageSize,
+	zoom: number
+): readonly [ScreenPoint, ScreenPoint] | undefined {
+	const [nx, ny, nz] = turn(axis, pose);
+	const depth = camera.kind === 'orthographic' ? 0 : R ** 2 / eyeDistance(camera.fov, size);
+	const across = Math.hypot(nx, ny);
+	if (across < MIN_ACROSS) return undefined;
+	const reach = Math.sqrt(R ** 2 - depth ** 2);
+	const offset = (-nz * depth) / across;
+	const half = Math.sqrt(reach ** 2 - offset ** 2);
+	// NaN also when the curve lies wholly inside the outline: no crossing
+	if (!(half >= 0)) return undefined;
+	const [ux, uy] = [nx / across, ny / across];
+	const end = (side: number): Vec3 => [
+		offset * ux + side * half * uy,
+		offset * uy - side * half * ux,
+		depth
+	];
+	return [screen(end(-1), camera, size, zoom), screen(end(1), camera, size, zoom)];
+}
+
+export function ellipseAxes(
+	axis: Vec3,
+	pose: Pose,
+	camera: Camera,
+	size: StageSize,
+	zoom: number,
+	{ out, radius, nearer }: Cut = WHOLE
+): EllipseAxes | undefined {
+	const [nx, ny, nz] = turn(axis, pose);
+	const across = Math.hypot(nx, ny);
+	if (across < MIN_ACROSS) return undefined;
+	const [ux, uy] = [nx / across, ny / across];
+	const k = nearer ? out * facingSide(pose) : out;
+	const at = (c: number, s: number) =>
+		screen(
+			[
+				k * nx + radius * (c * uy - s * nz * ux),
+				k * ny + radius * (-c * ux - s * nz * uy),
+				k * nz + radius * s * across
+			],
+			camera,
+			size,
+			zoom
+		);
+	// a lens shows the ellipse widest a little nearer than its middle
+	const s =
+		camera.kind === 'orthographic'
+			? 0
+			: (across * radius) / (eyeDistance(camera.fov, size) - k * nz);
+	const c = Math.sqrt(1 - s ** 2);
+	return { major: [at(-c, s), at(c, s)], minor: [at(0, 1), at(0, -1)] };
+}
+
+// the ellipse that a ball fills on the screen; a circle in the flat view
+export function ballOutline(
+	{ centre, radius: ball, facing }: Ball,
+	...[pose, camera, size, zoom]: Seen
+) {
+	const [bx, by, bz] = centre;
+	const [x, y, z] = turn([facing ? facingSide(pose) * bx : bx, by, bz], pose);
+	const angle = Math.atan2(-y, x);
+	const at = (out: number): ScreenPoint => [
+		size.width / 2 + out * Math.cos(angle),
+		size.height / 2 + out * Math.sin(angle)
+	];
+	const off = Math.hypot(x, y);
+	if (camera.kind === 'orthographic') {
+		const scale = flatScale(size, zoom);
+		const radius = scale * ball;
+		return { centre: at(scale * off), radial: radius, across: radius, angle };
+	}
+	const f = focal(camera.fov, size, zoom);
+	const deep = eyeDistance(camera.fov, size) - z;
+	const middle = Math.atan2(off, deep);
+	const half = Math.asin(ball / Math.hypot(off, deep));
+	const [near, far] = [f * Math.tan(middle - half), f * Math.tan(middle + half)];
+	return {
+		centre: at((near + far) / 2),
+		radial: (far - near) / 2,
+		across: (f * Math.sin(half)) / Math.sqrt(Math.cos(middle) ** 2 - Math.sin(half) ** 2),
+		angle
+	};
+}
+
+export function readout(
+	direction: Vec3,
+	pose: Pose,
+	camera: Camera,
+	size: StageSize,
+	zoom: number
+): Readout {
+	const [dx, dy, dz] = turn(direction, pose);
+	if (camera.kind === 'orthographic')
+		return Math.hypot(dx, dy) < END_ON * Math.hypot(dx, dy, dz)
+			? { kind: 'end-on' }
+			: { kind: 'parallel-on-screen' };
+	const f = focal(camera.fov, size, zoom);
+	const [ox, oy] = [(-f * dx) / dz, (f * dy) / dz];
+	// dz = 0 gives NaN or Infinity; both must read as almost parallel
+	if (!(Math.hypot(ox, oy) <= FAR * size.width * zoom))
+		return { kind: 'almost-parallel-on-screen' };
+	return { kind: 'vanishing', at: [size.width / 2 + ox, size.height / 2 + oy] };
+}
+
+export const facingSide = (pose: Pose): 1 | -1 => (turn([1, 0, 0], pose)[2] >= 0 ? 1 : -1);
+
+export const onNearSide = ([x]: Vec3, pose: Pose) => x * facingSide(pose) > 0;
+
+export function placed(
+	point: Vec3,
+	{ facing, beside }: Pick<LineBase, 'facing' | 'beside'>,
+	pose: Pose
+): Vec3 {
+	const [x, y, z] = point;
+	if (facing) return [x * facingSide(pose), y, z];
+	if (!beside) return point;
+	const [c, s] = [Math.cos(rad(pose.yaw)), Math.sin(rad(pose.yaw))];
+	return [x * c - z * s, y, x * s + z * c];
+}
+
+export function extension(
+	points: readonly Vec3[],
+	at: ScreenPoint,
+	pose: Pose,
+	camera: Camera,
+	size: StageSize,
+	zoom: number
+): readonly [ScreenPoint, ScreenPoint] {
+	const [a, b] = [points[0]!, points.at(-1)!].map((p) => project(p, pose, camera, size, zoom));
+	const away = ([x, y]: ScreenPoint) => Math.hypot(x - at[0], y - at[1]);
+	return [away(a!) < away(b!) ? a! : b!, at];
+}
+
+const sightOf = (pose: Pose): Vec3 => [
+	turn([1, 0, 0], pose)[2],
+	turn([0, 1, 0], pose)[2],
+	turn([0, 0, 1], pose)[2]
+];
+
+// where the surface turns away from the eye: pairs of points in head space, one pair for each triangle it crosses
+export function contour(
+	{ positions, normals, index }: Mesh,
+	pose: Pose,
+	camera: Camera,
+	size: StageSize
+): Float32Array {
+	const [sx, sy, sz] = sightOf(pose);
+	const flat = camera.kind === 'orthographic';
+	const far = flat ? 1 : eyeDistance(camera.fov, size);
+	const facing = new Float32Array(positions.length / 3);
+	for (let i = 0, n = 0; i < facing.length; i++, n += 3) {
+		const [x, y, z] = [normals[n]!, normals[n + 1]!, normals[n + 2]!];
+		facing[i] = far * (x * sx + y * sy + z * sz);
+		if (!flat) facing[i]! -= x * positions[n]! + y * positions[n + 1]! + z * positions[n + 2]!;
+	}
+	const pairs: number[] = [];
+	const cross = (a: number, b: number) => {
+		const t = facing[a]! / (facing[a]! - facing[b]!);
+		for (let k = 0; k < 3; k++) {
+			const from = positions[3 * a + k]!;
+			pairs.push(from + t * (positions[3 * b + k]! - from));
+		}
+	};
+	for (let i = 0; i < index.length; i += 3) {
+		const [a, b, c] = [index[i]!, index[i + 1]!, index[i + 2]!];
+		const [fa, fb, fc] = [facing[a]! < 0, facing[b]! < 0, facing[c]! < 0];
+		if (fa !== fb) cross(a, b);
+		if (fb !== fc) cross(b, c);
+		if (fc !== fa) cross(c, a);
+	}
+	return new Float32Array(pairs);
+}
+
+// the point under this place on the screen, on the plane through the middle of the ball that faces the learner
+export function underPointer([x, y]: ScreenPoint, ...[pose, camera, size, zoom]: Seen): Vec3 {
+	const scale =
+		camera.kind === 'orthographic'
+			? flatScale(size, zoom)
+			: focal(camera.fov, size, zoom) / eyeDistance(camera.fov, size);
+	const [dx, dy] = [(x - size.width / 2) / scale, (size.height / 2 - y) / scale];
+	const along = (axis: Vec3) => {
+		const [right, up] = turn(axis, pose);
+		return dx * right + dy * up;
+	};
+	return [along([1, 0, 0]), along([0, 1, 0]), along([0, 0, 1])];
+}
+
+export function towardEye(point: Vec3, pose: Pose, camera: Camera, size: StageSize): Vec3 {
+	const sight = sightOf(pose);
+	if (camera.kind === 'orthographic') return sight;
+	const distance = eyeDistance(camera.fov, size);
+	const to = sight.map((s, i) => s * distance - point[i]!);
+	const length = Math.hypot(...to);
+	return [to[0]! / length, to[1]! / length, to[2]! / length];
+}

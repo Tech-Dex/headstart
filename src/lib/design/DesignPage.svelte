@@ -2,13 +2,33 @@
 	import type { Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import Button from '#lib/components/Button.svelte';
+	import ControlPanel from '#lib/components/ControlPanel.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
+	import Field from '#lib/components/Field.svelte';
 	import GuideCard from '#lib/components/GuideCard.svelte';
 	import GuideList from '#lib/components/GuideList.svelte';
 	import Header from '#lib/components/Header.svelte';
+	import LayerList from '#lib/components/LayerList.svelte';
+	import LensCompare from '#lib/components/LensCompare.svelte';
+	import LensDrawer from '#lib/components/LensDrawer.svelte';
+	import LensNote from '#lib/components/LensNote.svelte';
+	import LessonBar from '#lib/components/LessonBar.svelte';
+	import BeginnerNotice from '#lib/components/BeginnerNotice.svelte';
+	import HowToUseNotice from '#lib/components/HowToUseNotice.svelte';
+	import LessonStarts from '#lib/components/LessonStarts.svelte';
+	import LongLessonNote from '#lib/components/LongLessonNote.svelte';
 	import Notice from '#lib/components/Notice.svelte';
+	import ProportionNote from '#lib/components/ProportionNote.svelte';
 	import PathItem from '#lib/components/PathItem.svelte';
-	import { GUIDES } from '#lib/guides/index.ts';
+	import RailCard from '#lib/components/RailCard.svelte';
+	import RangeField from '#lib/components/RangeField.svelte';
+	import Stage from '#lib/components/Stage.svelte';
+	import StageToolbar from '#lib/components/StageToolbar.svelte';
+	import { resolveHead } from '#lib/guides/head/model.ts';
+	import { highlightOf } from '#lib/guides/highlight.ts';
+	import { learnerView } from '#lib/guides/lesson.ts';
+	import { HeadSettings, setHeadSettings, VIEW_RANGES } from '#lib/state/head.svelte.ts';
+	import { GUIDES, readyGuides } from '#lib/guides/index.ts';
 	import css from '#lib/styles/tokens.css?raw';
 	import { groupTokens } from './tokens.ts';
 
@@ -35,14 +55,87 @@
 		radius: (token) => `border-radius: var(--${token}); border: 2px solid var(--ink)`
 	};
 
-	const withReady = GUIDES.map((guide) =>
-		guide.id === 'head' ? { ...guide, status: 'ready' as const } : guide
+	setHeadSettings(new HeadSettings());
+	const { free, lessons, records } = resolveHead();
+	const full = lessons.find(({ id }) => id === 'construction')!;
+	const steps = full.steps;
+	const step = steps[4]!;
+
+	const demoSettings = () =>
+		new HeadSettings({
+			storage: { getItem: () => null, setItem: () => {} },
+			target: new EventTarget()
+		});
+	const asFound = demoSettings();
+	const changed = demoSettings();
+	changed.adjust({ yaw: -50, lens: 50 });
+	changed.storeView();
+	changed.setLayer('brow-line', false, true);
+	const boxed = demoSettings();
+	boxed.box = true;
+	const hovering = demoSettings();
+	hovering.hover = true;
+	const between = demoSettings();
+	between.adjust({ lens: 14 });
+	const demoStage = { width: 4, height: 3 };
+	const withFaceChord = {
+		...records,
+		lines: records.lines.map((line) =>
+			line.id === 'ear-to-ear-axis' ? { ...line, wrap: line.points } : line
+		)
+	};
+	const panels: {
+		label: string;
+		settings: HeadSettings;
+		tab: 'pose' | 'layers';
+		forced?: 'hover' | 'focus';
+		from?: typeof records;
+		loading?: boolean;
+		lit?: string;
+	}[] = [
+		{ label: 'Pose, defaults, no stored view', settings: asFound, tab: 'pose' },
+		{ label: 'Pose, changed, with a stored view', settings: changed, tab: 'pose' },
+		{ label: 'Layers, defaults, in a Lesson', settings: asFound, tab: 'layers' },
+		{ label: 'Layers, a line hidden', settings: changed, tab: 'layers' },
+		{
+			label: 'Layers, with a line across the face',
+			settings: asFound,
+			tab: 'layers',
+			from: withFaceChord
+		},
+		{ label: 'Hover on', settings: hovering, tab: 'pose' },
+		{ label: 'Layers, box on', settings: boxed, tab: 'layers', loading: true },
+		{ label: 'Layers, box on, before Step 7', settings: boxed, tab: 'layers' },
+		{ label: 'Pose, with a line lit', settings: asFound, tab: 'pose', lit: 'radius-to-f' },
+		{ label: 'Tabs hover', settings: asFound, tab: 'pose', forced: 'hover' },
+		{ label: 'Tabs focus', settings: asFound, tab: 'pose', forced: 'focus' },
+		{ label: 'Free view, Stage still loading', settings: asFound, tab: 'layers', loading: true }
+	];
+
+	let highlighted = $state<string>();
+	const cardOf = (view: typeof free, id: string) => highlightOf(view, id)!;
+	const withBox = learnerView(free, records, boxed);
+	const cards = [
+		{ label: 'A line and its family', highlight: cardOf(steps[5]!, 'chord') },
+		{ label: 'The Reference line', highlight: cardOf(steps[5]!, 'radius-to-f') },
+		{ label: 'Nothing parallel drawn', highlight: cardOf(steps[3]!, 'radius-to-f') },
+		{ label: 'A box edge', highlight: cardOf(withBox, `${free.form}-box-front-top`) },
+		{ label: 'A curve', highlight: cardOf(free, 'brow-line') },
+		{ label: 'A Paper line', highlight: cardOf(free, 'circle') },
+		{ label: 'A point', highlight: cardOf(free, 'ear-point') },
+		{ label: 'A point, its lines not drawn yet', highlight: cardOf(steps[2]!, 'face-point') }
+	];
+
+	const soonGuide = GUIDES.find((guide) => guide.status === 'soon')!;
+	const readyGuide = readyGuides().find((guide) => guide.id === 'head')!;
+	const threeReady = GUIDES.map((guide) =>
+		guide.id === 'hair' || guide.id === 'eyes'
+			? { ...readyGuide, id: guide.id, title: guide.title }
+			: guide
 	);
-	const soonGuide = GUIDES.find((guide) => guide.id === 'head')!;
-	const readyGuide = withReady.find((guide) => guide.id === 'head')!;
 	const cardStates = [
 		{ label: 'Soon', guide: soonGuide },
-		{ label: 'Ready (sample)', guide: readyGuide },
+		{ label: 'Ready', guide: readyGuide },
 		{ label: 'Ready hover', guide: readyGuide, forced: 'hover' },
 		{ label: 'Ready focus', guide: readyGuide, forced: 'focus' }
 	] as const;
@@ -91,6 +184,97 @@
 	{/each}
 {/snippet}
 
+{#snippet stageStates()}
+	<div class="states">
+		<p class="small muted">Empty frame while the 3D loads</p>
+		<div class="stage-sample"></div>
+		<p class="small muted">Ready: the Free view; drag to turn the head, click a line to light it</p>
+		<div class="stage-sample">
+			<Stage view={free} highlight={highlightOf(free, highlighted)} bind:highlighted />
+		</div>
+		{#each [{ label: 'A family lit, flat view', settings: asFound }, { label: 'A family lit, with a lens', settings: changed }] as const as { label, settings } (label)}
+			<p class="small muted">{label}</p>
+			<div class="stage-sample">
+				<Stage view={steps[5]!} highlight={cardOf(steps[5]!, 'chord')} {settings} />
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet toolbarStates()}
+	<div class="states">
+		{#each [['Default'], ['Replay hover', 'is-hover'], ['Replay focus', 'is-focus']] as [label, forced] (label)}
+			<p class="small muted">{label}</p>
+			<div class="toolbar-sample">
+				<StageToolbar>
+					<Button variant="quiet" class={forced}>Replay</Button>
+				</StageToolbar>
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet lensNoteStates()}
+	<div class="cards">
+		{#each [{ label: 'Flat view', settings: asFound }, { label: 'Lens on', settings: changed }, { label: 'Buttons hover', settings: changed, forced: 'hover' }, { label: 'Buttons focus', settings: changed, forced: 'focus' }] as const as { label, ...rest } (label)}
+			<div class="states">
+				<p class="small muted">{label}</p>
+				<LensNote note={steps[5]!.lensNote!} {...rest} />
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet proportionNoteStates()}
+	<div class="cards"><ProportionNote /></div>
+{/snippet}
+
+{#snippet longLessonNoteStates()}
+	<div class="cards">
+		{#each [{ label: 'Default' }, { label: 'Link hover', forced: 'hover' }, { label: 'Link focus', forced: 'focus' }] as const as { label, ...rest } (label)}
+			<div class="states">
+				<p class="small muted">{label}</p>
+				<LongLessonNote shows={full.shorter!.shows} href="#long-lesson-note" {...rest} />
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet lessonStartsStates()}
+	<div class="cards">
+		{#each [{ label: 'Default' }, { label: 'Buttons hover', forced: 'hover' }, { label: 'Buttons focus', forced: 'focus' }] as const as { label, ...rest } (label)}
+			<div class="states">
+				<p class="small muted">{label}</p>
+				<LessonStarts {lessons} onstart={() => {}} {...rest} />
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet lensDrawerStates()}
+	<div class="cards">
+		{#each [{ label: 'Open, flat view', settings: asFound }, { label: 'Open, Strong', settings: changed }, { label: 'Open, the eye beyond the drawing', settings: between }, { label: 'Hidden', settings: asFound, open: false }, { label: 'Hidden, hover', settings: asFound, open: false, forced: 'hover' }, { label: 'Hidden, focus', settings: asFound, open: false, forced: 'focus' }, { label: 'Buttons hover', settings: asFound, forced: 'hover' }, { label: 'Buttons focus', settings: asFound, forced: 'focus' }] as const as { label, ...rest } (label)}
+			<div class="states">
+				<p class="small muted">{label}</p>
+				<div class="drawer-sample">
+					<LensDrawer stage={demoStage} oncompare={() => {}} {...rest} />
+				</div>
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet lensCompareStates()}
+	<div class="states">
+		{#each [{ label: 'Flat view', settings: asFound }, { label: 'Strong', settings: changed }, { label: 'Buttons hover', settings: asFound, forced: 'hover' }, { label: 'Buttons focus', settings: asFound, forced: 'focus' }] as const as { label, ...rest } (label)}
+			<p class="small muted">{label}</p>
+			<div class="compare-sample">
+				<LensCompare stage={demoStage} onclose={() => {}} {...rest} />
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
 {#snippet buttonStates()}
 	<div class="states">
 		<p class="small muted">Default</p>
@@ -126,16 +310,127 @@
 	</div>
 {/snippet}
 
+{#snippet fieldStates()}
+	<div class="states narrow">
+		{#each [{ label: 'Default' }, { label: 'Changed: dot and reset arrow', value: -50, changed: true }, { label: 'Hover', class: 'is-hover' }, { label: 'Focus', class: 'is-focus' }, { label: 'Disabled', disabled: true }] as { label, value = 35, ...rest } (label)}
+			<p class="small muted">{label}</p>
+			<RangeField
+				label="Yaw"
+				readout="{value}°"
+				range={VIEW_RANGES.yaw}
+				{value}
+				onvalue={() => {}}
+				onreset={() => {}}
+				{...rest}
+			/>
+		{/each}
+		<p class="small muted">With a hint</p>
+		<Field label="Box" role="group" hint="One line that says why the control is off.">
+			<Button disabled>Show the box</Button>
+		</Field>
+	</div>
+{/snippet}
+
+{#snippet panelStates()}
+	<div class="cards">
+		{#each panels as { label, settings, tab, forced, from = records, loading, lit } (label)}
+			{@const base = loading ? free : from === records ? step : steps[5]!}
+			<div class="states">
+				<p class="small muted">{label}</p>
+				<div class="panel-sample">
+					<ControlPanel
+						records={from}
+						{base}
+						view={learnerView(base, from, settings)}
+						inLesson={!loading}
+						highlight={highlightOf(base, lit)}
+						{forced}
+						{settings}
+						{tab}
+						onsave={loading ? undefined : () => {}}
+					>
+						{#snippet top()}
+							{#if loading}
+								<LessonStarts {lessons} onstart={() => {}} />
+							{:else}
+								<div class="row">
+									<Button>Back</Button>
+									<Button variant="primary">Next</Button>
+									<Button variant="quiet">Close</Button>
+								</div>
+							{/if}
+						{/snippet}
+					</ControlPanel>
+				</div>
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet railCardStates()}
+	<div class="cards">
+		{#each cards as { label, highlight } (label)}
+			<div class="states">
+				<p class="small muted">{label}</p>
+				<div class="card-sample"><RailCard {highlight} /></div>
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet layerListStates()}
+	<div class="states narrow">
+		{#each [{ label: 'In a Lesson', step: step.show, show: step.show }, { label: 'Free view', show: free.show }, { label: 'Row hover', step: step.show, show: step.show, forced: 'hover' }, { label: 'Row focus', step: step.show, show: step.show, forced: 'focus' }] as const as { label, ...rest } (label)}
+			<p class="small muted">{label}</p>
+			<LayerList lines={records.lines} ontoggle={() => {}} {...rest} />
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet lessonBarStates()}
+	<div class="states">
+		{#each [['First Step', 0], ['Middle Step', 4], ['Last Step', steps.length - 1]] as const as [label, index] (label)}
+			<p class="small muted">{label}</p>
+			<LessonBar
+				number={index + 1}
+				count={steps.length}
+				title={steps[index]!.title}
+				caption={steps[index]!.caption}
+				onPaper={steps[index]!.onPaper}
+				pastel="--tint-face"
+			/>
+		{/each}
+	</div>
+{/snippet}
+
 {#snippet headerStates()}
 	<div class="states">
 		<p class="small muted">On Home</p>
 		<Header route="/" />
 		<p class="small muted">On Learn</p>
 		<Header route="/learn" />
+		<p class="small muted">On Resources</p>
+		<Header route="/resources" />
+		<p class="small muted">In the Free view, no ready neighbour</p>
+		<Header route="/[guide]/[...rest]" guide={readyGuide} />
+		<p class="small muted">In a Lesson, with ready neighbours</p>
+		<Header route="/[guide]/[...rest]" guide={readyGuide} lesson={full.title} guides={threeReady} />
 		<p class="small muted">Links hover</p>
-		<Header route="/" forced="hover" />
+		<Header
+			route="/[guide]/[...rest]"
+			guide={readyGuide}
+			lesson={full.title}
+			guides={threeReady}
+			forced="hover"
+		/>
 		<p class="small muted">Links focus</p>
-		<Header route="/" forced="focus" />
+		<Header
+			route="/[guide]/[...rest]"
+			guide={readyGuide}
+			lesson={full.title}
+			guides={threeReady}
+			forced="focus"
+		/>
 	</div>
 {/snippet}
 
@@ -146,14 +441,12 @@
 			<Button variant="quiet" aria-expanded="false">Guides ▾</Button>
 			<Button variant="quiet" aria-expanded="true">Guides ▾</Button>
 		</div>
-		<p class="small muted">Open: every Guide soon</p>
+		<p class="small muted">Open: Head ready, the rest soon</p>
 		<GuideList />
-		<p class="small muted">Open: Head ready (sample)</p>
-		<GuideList guides={withReady} />
 		<p class="small muted">Ready row hover</p>
-		<GuideList guides={withReady} forced="hover" />
+		<GuideList forced="hover" />
 		<p class="small muted">Ready row focus</p>
-		<GuideList guides={withReady} forced="focus" />
+		<GuideList forced="focus" />
 	</div>
 {/snippet}
 
@@ -180,11 +473,15 @@
 {#snippet noticeStates()}
 	<div class="states">
 		<p class="small muted">Default</p>
-		<Notice />
+		<BeginnerNotice />
 		<p class="small muted">Links hover</p>
-		<Notice forced="hover" />
+		<BeginnerNotice forced="hover" />
 		<p class="small muted">Links focus</p>
-		<Notice forced="focus" />
+		<BeginnerNotice forced="focus" />
+		<p class="small muted">How to use the lessons</p>
+		<HowToUseNotice />
+		<p class="small muted">Any other title and text</p>
+		<Notice title="What PhotoCraft is">PhotoCraft is a free, open-source image editor.</Notice>
 	</div>
 {/snippet}
 
@@ -219,17 +516,58 @@
 			</span>
 		</p>
 		{@render themes(buttonStates)}
+		<h3 class="heading">Field</h3>
+		<p class="body muted">
+			A label, the live value with its unit, and the control. The tick on the track is the default.
+			A changed value shows a dot and a reset arrow.
+			<span class="readout">
+				ink ink-muted rule-strong radius-round size-control space-2 space-3 space-5 type-ui
+				type-small type-readout
+			</span>
+		</p>
+		{@render themes(fieldStates)}
+		<h3 class="heading">ControlPanel</h3>
+		<p class="body muted">
+			The Rail. Lesson buttons on top, one tab open at a time, Reset view and Save PNG at the foot.
+			Only the tab body scrolls. A tab shows a dot when a setting in it is changed.
+			<span class="readout">
+				panel rule rule-strong ink on-ink sunk size-hit space-1 space-2 space-3 space-4 type-ui
+				type-ui-strong
+			</span>
+		</p>
+		{@render themes(panelStates)}
+		<h3 class="heading">LayerList</h3>
+		<p class="body muted">
+			The lines of this Step first and bold, the rest folded under All layers. The swatch carries
+			the line colour, the words stay ink.
+			<span class="readout">
+				line-* sunk ink size-swatch radius-sm space-1 space-2 space-4 type-label type-ui
+			</span>
+		</p>
+		{@render themes(layerListStates)}
+		<h3 class="heading">RailCard</h3>
+		<p class="body muted">
+			In the Rail above its foot, while a line or a point is lit. A straight line names what it is
+			parallel to and its angle to the Reference line. A curve is followed, a Paper line gives its
+			reason only, a point names the lines that make it.
+			<span class="readout">
+				panel rule ink space-1 space-2 space-3 space-4 type-ui-strong type-ui type-label
+				type-readout
+			</span>
+		</p>
+		{@render themes(railCardStates)}
 	</section>
 
 	<section>
 		<h2 class="title">Navigation</h2>
 		<h3 class="heading">Header</h3>
 		<p class="body muted">
-			Wordmark, page name, Guides, Learn, Resources, theme toggle far right. The link to the current
-			page is underlined. No Jump, no prev/next on Home and Learn.
+			Wordmark, breadcrumb, Guides, Learn, Resources, theme toggle far right. The breadcrumb is the
+			page name, or the group chip, the Guide and the Lesson. Prev and next show only for a ready
+			neighbour in Learn path order. The link to the current page is underlined. No Jump.
 			<span class="readout">
-				ground rule ink sunk size-header size-control space-3 space-4 radius-sm type-wordmark
-				type-ui-strong
+				ground rule ink ink-muted sunk tint-* size-header size-control space-2 space-3 space-4
+				space-5 radius-sm radius-pill type-wordmark type-ui-strong type-ui type-label
 			</span>
 		</p>
 		{@render themes(headerStates)}
@@ -243,6 +581,98 @@
 			</span>
 		</p>
 		{@render themes(guideMenuStates)}
+	</section>
+
+	<section>
+		<h2 class="title">Stage</h2>
+		<h3 class="heading">Stage</h3>
+		<p class="body muted">
+			The 3D head on white paper. New lines bold, kept lines normal, guide lines faint, hidden parts
+			fainter. A point label hides when its point faces away. A lit line goes bold with its family
+			and the rest dims; dashes run to the vanishing point. White in both themes.
+			<span class="readout">
+				canvas-paper canvas-form line-* raised rule radius-sm radius-md space-1 space-2 space-3
+				type-ui type-ui-strong type-small
+			</span>
+		</p>
+		{@render themes(stageStates)}
+		<h3 class="heading">StageToolbar</h3>
+		<p class="body muted">
+			Floats at the top right of the Stage on a lesson Step. Replay draws the Step's new lines in
+			again.
+			<span class="readout">raised rule shadow-float radius-md space-1 space-3</span>
+		</p>
+		{@render themes(toolbarStates)}
+		<h3 class="heading">LensNote</h3>
+		<p class="body muted">
+			On the Stage, on Steps whose Claim depends on the lens. Calm in the flat view. With a lens on
+			it is an alert: an ink border, a title, and Switch to flat view as the primary button. The
+			buttons set the lens of the Pose tab.
+			<span class="readout">
+				raised rule ink on-ink shadow-float radius-md space-2 space-3 size-card-min type-heading
+				type-ui
+			</span>
+		</p>
+		{@render themes(lensNoteStates)}
+		<h3 class="heading">ProportionNote</h3>
+		<p class="body muted">
+			On the Stage, in the place of the LensNote, on Steps that set a proportion of the head. Always
+			open, in the alert look of the LensNote.
+			<span class="readout">
+				raised ink shadow-float radius-md space-3 size-card-min type-heading type-ui
+			</span>
+		</p>
+		{@render themes(proportionNoteStates)}
+		<h3 class="heading" id="long-lesson-note">LongLessonNote</h3>
+		<p class="body muted">
+			On the Stage, in the place of the LensNote, on Step 1 of a Full Lesson: what it adds, and a
+			link to the Simplified Lesson.
+			<span class="readout">
+				raised rule ink shadow-float radius-md space-3 space-4 size-card-min type-heading type-ui
+			</span>
+		</p>
+		{@render themes(longLessonNoteStates)}
+		<h3 class="heading">LensDrawer</h3>
+		<p class="body muted">
+			At the right edge of the Stage: a side view of the ball, the eye and its lines of sight. The
+			eye moves with the lens. It hides behind its button and comes back when the lens changes.
+			<span class="readout">
+				raised sunk rule rule-strong ink ink-muted shadow-float radius-sm radius-md space-2 space-3
+				space-4 space-5 size-card-min size-control size-hit type-label type-small type-ui-strong
+			</span>
+		</p>
+		{@render themes(lensDrawerStates)}
+		<h3 class="heading">LensCompare</h3>
+		<p class="body muted">
+			Opens over the Stage from Compare lenses. Flat, Mild and Strong side by side: the ball as the
+			eye sees it, the side view and words for choosing. Pressing a lens sets it and closes the
+			panel.
+			<span class="readout">
+				raised sunk rule ink ink-muted canvas-paper line-ink line-brow line-centre rule-strong
+				radius-sm radius-md space-3 space-4 space-5 size-control type-heading type-small type-ui
+				type-ui-strong
+			</span>
+		</p>
+		{@render themes(lensCompareStates)}
+		<h3 class="heading">LessonStarts</h3>
+		<p class="body muted">
+			At the top of the Rail in the Free view: one button for each Lesson, the first one primary,
+			with its Step count and what it is for.
+			<span class="readout">
+				ink on-ink ink-muted raised space-2 space-3 type-ui-strong type-small
+			</span>
+		</p>
+		{@render themes(lessonStartsStates)}
+		<h3 class="heading">LessonBar</h3>
+		<p class="body muted">
+			Docked under the Stage: one tick per Step (done in ink, the current one in the group's
+			pastel), the title, the caption and the On paper sentence.
+			<span class="readout">
+				rule sunk ink ink-muted tint-* size-measure space-2 space-4 type-readout type-heading
+				type-body
+			</span>
+		</p>
+		{@render themes(lessonBarStates)}
 	</section>
 
 	<section>
@@ -268,7 +698,9 @@
 		{@render themes(pathItemStates)}
 		<h3 class="heading">Notice</h3>
 		<p class="body muted">
-			The honest beginner notice on Home. A pencil underline in ink sits under its heading.
+			A titled aside: the honest beginner notice on Home (BeginnerNotice), how to use the lessons on
+			Home and in every Free view (HowToUseNotice) and what PhotoCraft is on Resources. A pencil
+			underline in ink sits under its heading.
 			<span class="readout">
 				sunk rule-strong ink radius-md space-3 space-4 size-measure type-label type-ui
 			</span>
@@ -388,5 +820,50 @@
 		flex-wrap: wrap;
 		gap: var(--space-2);
 		margin-bottom: var(--space-2);
+	}
+
+	.narrow {
+		max-width: var(--size-rail);
+	}
+
+	.panel-sample {
+		width: var(--size-rail);
+		max-width: 100%;
+		height: calc(2 * var(--size-rail));
+		border: 1px solid var(--rule);
+	}
+
+	.card-sample {
+		background: var(--panel);
+		border: 1px solid var(--rule);
+	}
+
+	.stage-sample {
+		aspect-ratio: 4 / 3;
+		background: var(--canvas-paper);
+		border: 1px solid var(--rule);
+		border-radius: var(--radius-md);
+		overflow: hidden;
+	}
+
+	.drawer-sample,
+	.compare-sample {
+		position: relative;
+		height: calc(1.25 * var(--size-card-min));
+		background: var(--canvas-paper);
+		border: 1px solid var(--rule);
+		border-radius: var(--radius-md);
+	}
+
+	.compare-sample {
+		height: calc(2 * var(--size-card-min));
+	}
+
+	.toolbar-sample {
+		position: relative;
+		height: 64px;
+		background: var(--canvas-paper);
+		border: 1px solid var(--rule);
+		border-radius: var(--radius-md);
 	}
 </style>

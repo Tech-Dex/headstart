@@ -16,7 +16,7 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 - IBM Plex Mono only for numbers that change (`readout`: `-35°`, `Step 7 of 25`). Never for labels.
 - `body` for captions, `ui` for controls, `small` for hints (12px is the floor). Group labels use `label`: sentence case and bold, never uppercase, never tracked.
 - `lead` for the intro paragraph under a page title. `ui-strong` for control text, row titles and the EmptyState title.
-- Sentence case everywhere: `Store this view`, not `Store This View`.
+- Sentence case everywhere: `Store this view`, not `Store This View`. The one exception is `◀ prev` and `next ▶` in the header.
 
 ## Colour
 
@@ -26,12 +26,13 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 - Each Guide group owns one pastel (`tint-forms`, `tint-colour`, `tint-face`, `tint-body`, `tint-beyond`). It marks which group you are in, in four places only: the group chip in the header crumb, the group chip on a card, the current Guide in the menu, the active tick of a Lesson. `tint-colour` also marks the new term in a caption. Never a page background, a button or a decoration. Text on a pastel is `ink`.
 - `tint-alert` is for a failed state and always comes with a word.
 - `done` and `danger` have no use yet; the first component that uses one adds its rule here. `canvas-paper` is the Stage background, white in both themes.
+- A control never gets a colour to draw attention to it. Its place and its words do that.
 - The 18 `line-*` colours are for drawn lines only: on the Stage, and as swatches next to the layer they name. Never an accent, a button, a link, text or a decoration. A `line-*` colour never changes meaning.
 
 ## Shape and depth
 
 - `radius-sm` on controls, `radius-md` on cards, menus and the Stage, `radius-pill` on chips and tags only, `radius-round` on the dial, swatches and dots.
-- Borders, not shadows: panels and cards are a 1px rule. Only things that float over the Stage (menus, the Stage toolbar) use `shadow-float`.
+- Borders, not shadows: panels and cards are a 1px rule. Only things that float over the Stage (menus, the Stage toolbar, the Lens note, the Proportion note, the Long lesson note, the Lens drawer) use `shadow-float`.
 - A card only where the whole card is a link. Everything else is a row, a divider or a plain panel.
 
 ## States
@@ -39,7 +40,8 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 - Focus: a solid 2px `focus` ring with a 2px offset on every interactive element.
 - Hover is `sunk`. Disabled is 45% opacity and has no hover.
 - A setting that differs from its default shows an `ink` dot and a reset arrow, and so does its tab.
-- No decorative motion. Menus and tabs switch instantly. Respect `prefers-reduced-motion`.
+- A highlight draws its lines bold and dims everything else to 0.2 opacity; dashes to a vanishing point use `line-perspective`.
+- No decorative motion. Menus and tabs switch instantly. The lens drawer slides to and from the edge of the Stage, and its compare panel fades in, so the learner sees where they went. The Stage draws a Step's new lines in, one after another, on load, `Next` and a forward jump, whatever the system motion setting; `Back` and a backward jump show the Step at once. Everything else respects `prefers-reduced-motion`.
 
 ## Icons
 
@@ -61,6 +63,7 @@ Every Guide page uses the same frame. The head phase builds it.
 - The Rail on the left, `size-rail` wide; it never grows.
 - The Stage takes the rest of the width and gets every pixel the header and Rail do not need.
 - The lesson bar is docked under the Stage.
+- The Stage keeps one size in the Free view and every Step. The lesson bar has a fixed height (`size-lesson-bar`) and scrolls inside itself when a caption is longer.
 - At 1080px tall the page does not scroll; the tab body and the Stage do.
 - The Rail has the same five tabs on every page: Pose, Shape, Layers, Light, Reference. One tab open at a time, one feature at a time. A tab shows at most six settings before it scrolls inside itself.
 - The mobile layout is not decided yet.

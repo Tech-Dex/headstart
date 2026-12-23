@@ -2,7 +2,13 @@ name: CI
 
 on:
   push:
+    branches: [revamp]
   pull_request:
+    branches: [revamp]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

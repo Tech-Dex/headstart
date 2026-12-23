@@ -1,0 +1,298 @@
+export type Vec3 = readonly [number, number, number];
+
+export type Show = 'bold' | 'normal' | 'faint';
+export type ShowMap = Readonly<Record<string, Show>>;
+export type ChordDisplay = 'wrap' | 'straight';
+export type Layers = Readonly<Record<string, boolean>>;
+
+export interface LineBase {
+	id: string;
+	label: string;
+	colour: `--line-${string}`;
+	why: string;
+	// the curve round the face with the same two ends, for a face chord only
+	wrap?: readonly Vec3[];
+	// the Stage shades the strip from this curve to these points, one for each of its own
+	band?: readonly Vec3[];
+	// that strip is a light pencil tone, so the form shows through
+	tone?: true;
+	// drawn in, it slides through these places to its own instead of growing from one end
+	slide?: readonly { points: readonly Vec3[]; band?: readonly Vec3[] }[];
+	// the Stage mirrors it to the side of the ball facing the learner
+	facing?: true;
+	// the Stage keeps it beside the head: it turns with every tilt but not with the yaw
+	beside?: true;
+	// the Stage marks this many equal parts on it
+	parts?: number;
+	// how long those marks are, 1 unless given
+	markSize?: number;
+	// the Stage marks its two halves as equal
+	halves?: true;
+	// its text sits on the left of it
+	tagLeft?: true;
+	// a construction line that only carries a length or a direction: the Stage draws it one weight down
+	helper?: true;
+	// a short text the Stage writes at its middle, or at the end of a Paper line
+	tag?: string;
+	// the Stage marks it and the Reference line of its family as parallel
+	markParallel?: true;
+	// an edge of the box round this form; the learner switches the box on as a whole
+	box?: string;
+}
+
+type SpaceLine = LineBase & { points: readonly Vec3[] };
+
+export type Line =
+	| (SpaceLine & { kind: 'straight'; family?: string })
+	| (SpaceLine & { kind: 'curve' | 'plane'; family?: never })
+	| (LineBase & {
+			kind: 'paper';
+			points?: never;
+			family?: never;
+			// on the paper it is at a right angle to this straight line at any lens
+			squareTo?: string;
+			// a carried length: its bars off this straight line are at a right angle to it, its dashed line starts parallel to it
+			carriedAlong?: string;
+			// a highlight lights these lines too, because they explain it
+			litWith?: readonly string[];
+	  });
+
+export interface Point {
+	id: string;
+	label: string;
+	name: string;
+	why: string;
+	at: Vec3;
+	// its place on the wrap of its line, straight ahead of the place on the chord
+	wrap?: Vec3;
+	// the way it looks, where the form has a corner and so no one direction
+	faces?: Vec3;
+	// labelled only while it is on the side of the head facing the learner
+	labelNear?: true;
+	// its label sits under it, clear of its neighbours
+	labelBelow?: true;
+	// the Stage draws only its dot; the label is for the Points key and the Rail card
+	unwritten?: true;
+	lines: readonly string[];
+	// the Stage marks equal halves on this line; the point follows the line's side
+	middleOf?: string;
+	// the Stage draws the point as a tick across this line, which it follows
+	tickOn?: string;
+	// left end of the tick, when it also crosses a bar beside that line
+	tickFrom?: number;
+}
+
+export interface Family {
+	id: string;
+	label: string;
+	why: string;
+	reference: string;
+}
+
+export type NumberRecord = {
+	id: string;
+	value: number;
+	unit: 'R' | '%';
+	ref: string;
+} & ({ source: 'loomis' } | { source: 'measured'; measure: () => number });
+
+export interface LensNote {
+	flat: string;
+	lens: string;
+}
+
+// the lines of a group draw in together
+export type DrawIn = readonly (string | readonly string[])[];
+
+export interface StepData {
+	slug: string;
+	title: string;
+	caption: string;
+	onPaper: string;
+	show: ShowMap;
+	drawIn: DrawIn;
+	lensNote?: LensNote;
+	// the Step sets a proportion of the head, and real heads differ
+	proportionNote?: true;
+	// shown only while they are on the side of the head facing the learner
+	nearOnly?: readonly string[];
+	form: string;
+}
+
+export interface View {
+	show: ShowMap;
+	form: string;
+	lines: Line[];
+	points: Point[];
+	families: Family[];
+	// not drawn, but a drawn line belongs to its family: a highlight shows it
+	hiddenReferences: Line[];
+	drawIn: DrawIn;
+	fadeIn: boolean;
+	chords: ChordDisplay;
+	nearOnly: readonly string[];
+}
+
+export interface ResolvedStep extends Omit<StepData, 'nearOnly'>, View {
+	numbers: NumberRecord[];
+}
+
+export interface MiddleRule {
+	plane: string;
+	centre: string;
+	allowedBefore: readonly string[];
+}
+
+export interface LessonData {
+	id: string;
+	title: string;
+	// the button in the Free view that starts it, and the words under that button
+	start: { label: string; text: string };
+	// a shorter Lesson on the same form, and what this one shows more closely
+	shorter?: { id: string; shows: readonly string[] };
+	middle?: MiddleRule;
+	steps: readonly StepData[];
+}
+
+export interface Records {
+	lines: readonly Line[];
+	points: readonly Point[];
+	families: readonly Family[];
+	numbers: readonly NumberRecord[];
+}
+
+export interface ResolvedLesson extends Records, Omit<LessonData, 'steps'> {
+	steps: ResolvedStep[];
+}
+
+export interface ResolvedGuide {
+	lessons: ResolvedLesson[];
+	free: View;
+	records: Records;
+}
+
+export interface Setting {
+	id: string;
+	min: number;
+	max: number;
+	default: number;
+}
+
+export interface GuideModel {
+	settings: readonly Setting[];
+	resolve: (values: Record<string, number>) => ResolvedGuide;
+}
+
+export const formatNumber = (n: Pick<NumberRecord, 'value' | 'unit'>) =>
+	`${Number(n.value.toFixed(2))}${n.unit === '%' ? '' : ' '}${n.unit}`;
+
+export const carrierOf = ({ middleOf, tickOn }: Point) => middleOf ?? tickOn;
+
+export function view(show: ShowMap, form: string, records: Records): View {
+	const lines = records.lines.filter((line) => line.id in show);
+	const points = records.points.filter((point) => point.id in show);
+	const families = records.families.filter(
+		(family) =>
+			family.reference in show ||
+			lines.some((line) => line.kind === 'straight' && line.family === family.id)
+	);
+	const hiddenReferences = records.lines.filter(
+		(line) => !(line.id in show) && families.some((family) => family.reference === line.id)
+	);
+	return {
+		show,
+		form,
+		lines,
+		points,
+		families,
+		hiddenReferences,
+		drawIn: [],
+		fadeIn: false,
+		chords: 'wrap',
+		nearOnly: []
+	};
+}
+
+export interface LearnerLines {
+	readonly layers: Layers;
+	readonly chords: ChordDisplay;
+	readonly box: boolean;
+}
+
+export const boxReady = ({ show }: Pick<View, 'show'>, { families }: Records) =>
+	families.every(({ reference }) => reference in show);
+
+export function learnerView(
+	base: View,
+	records: Records,
+	{ layers, chords, box }: LearnerLines
+): View {
+	const show: Record<string, Show> = { ...base.show };
+	const withBox = box && boxReady(base, records);
+	for (const { id, box: boxedForm } of records.lines) {
+		if (boxedForm) {
+			if (withBox && boxedForm === base.form) show[id] = 'normal';
+		} else if (layers[id] === false) delete show[id];
+		else if (layers[id]) show[id] ??= 'normal';
+	}
+	for (const point of records.points) {
+		const carrier = carrierOf(point);
+		if (carrier && !(carrier in show)) delete show[point.id];
+	}
+	return {
+		...view(show, base.form, records),
+		drawIn: base.drawIn.flatMap((item): DrawIn => {
+			if (typeof item === 'string') return item in show ? [item] : [];
+			const drawn = item.filter((id) => id in show);
+			return drawn.length > 0 ? [drawn] : [];
+		}),
+		fadeIn: base.fadeIn,
+		chords,
+		nearOnly: base.nearOnly
+	};
+}
+
+export const drawnPoints = (line: Exclude<Line, { kind: 'paper' }>, chords: ChordDisplay) =>
+	chords === 'wrap' && line.wrap ? line.wrap : line.points;
+
+export const pointAt = (point: Point, chords: ChordDisplay) =>
+	chords === 'wrap' && point.wrap ? point.wrap : point.at;
+
+export function resolveLesson(data: LessonData, records: Records): ResolvedLesson {
+	const steps = data.steps.map((step, index) => {
+		if (/\d/.test(step.caption.replace(/\{[\w-]+\}/g, '')))
+			throw new Error(`Step ${step.slug}: caption has a bare number; refer to a number by id`);
+		const numbers: NumberRecord[] = [];
+		const caption = step.caption.replace(/\{([\w-]+)\}/g, (_, id: string) => {
+			const number = records.numbers.find((n) => n.id === id);
+			if (!number) throw new Error(`Step ${step.slug}: no number ${id}`);
+			numbers.push(number);
+			return formatNumber(number);
+		});
+		const before = data.steps[index - 1]?.form ?? 'none';
+		return {
+			...step,
+			...view(step.show, step.form, records),
+			drawIn: step.drawIn,
+			nearOnly: step.nearOnly ?? [],
+			fadeIn: before === 'none' && step.form !== 'none',
+			caption,
+			numbers
+		};
+	});
+	return { ...data, ...records, steps };
+}
+
+export const defaultValues = (settings: readonly Setting[]): Record<string, number> =>
+	Object.fromEntries(settings.map((s) => [s.id, s.default]));
+
+export function settingCases(settings: readonly Setting[]) {
+	const defaults = defaultValues(settings);
+	return [
+		defaults,
+		...settings.flatMap((s) => [
+			{ ...defaults, [s.id]: s.min },
+			{ ...defaults, [s.id]: s.max }
+		])
+	];
+}

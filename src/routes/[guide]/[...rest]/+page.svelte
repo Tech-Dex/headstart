@@ -1,7 +1,264 @@
 <script lang="ts">
+	import type { Attachment } from 'svelte/attachments';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import Button from '#lib/components/Button.svelte';
+	import ControlPanel from '#lib/components/ControlPanel.svelte';
+	import HowToUseNotice from '#lib/components/HowToUseNotice.svelte';
+	import LensCompare from '#lib/components/LensCompare.svelte';
+	import LensDrawer from '#lib/components/LensDrawer.svelte';
+	import LensNote from '#lib/components/LensNote.svelte';
+	import LessonBar from '#lib/components/LessonBar.svelte';
+	import LessonStarts from '#lib/components/LessonStarts.svelte';
+	import LongLessonNote from '#lib/components/LongLessonNote.svelte';
+	import ProportionNote from '#lib/components/ProportionNote.svelte';
+	import Stage from '#lib/components/Stage.svelte';
+	import { highlightOf } from '#lib/guides/highlight.ts';
+	import { groupOf } from '#lib/guides/index.ts';
+	import { learnerView, type ResolvedLesson } from '#lib/guides/lesson.ts';
+	import { firstStep } from '#lib/guides/route.ts';
+	import { HeadSettings, setHeadSettings } from '#lib/state/head.svelte.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	const settings = setHeadSettings(new HeadSettings());
+	let stage = $state<{ savePng: (name: string) => Promise<void> }>();
+	let ready = $state(false);
+	let drawing = $state(false);
+	let highlighted = $state<string>();
+	let comparing = $state(false);
+	let [width, height] = $state([1, 1]);
+
+	const base = $derived(data.step ?? data.free);
+	const view = $derived(learnerView(base, data.records, settings));
+
+	const highlight = $derived(highlightOf(view, highlighted));
+
+	// the panel covers the Stage: the focus goes in with it and back to the button that opened it
+	const holdFocus: Attachment<HTMLElement> = (panel) => {
+		const opener = document.activeElement;
+		panel.focus();
+		return () => opener instanceof HTMLElement && opener.focus();
+	};
+
+	const urlOf = (rest: string) => resolve('/[guide]/[...rest]', { guide: data.guide.id, rest });
+	const go = (rest: string | undefined) => () => rest !== undefined && goto(urlOf(rest));
+	const start = (lesson: ResolvedLesson) => go(firstStep(lesson))();
 </script>
 
-<h1>{data.guide.title}</h1>
+{#snippet top()}
+	<h1 class="title">{data.guide.title}</h1>
+	{#if data.step}
+		<p class="ui muted">{data.lesson}</p>
+		<div class="walk">
+			<Button disabled={!data.back} onclick={go(data.back)}>Back</Button>
+			<Button variant="primary" disabled={!data.next} onclick={go(data.next)}>Next</Button>
+			<Button variant="quiet" onclick={go('')}>Close</Button>
+		</div>
+	{:else}
+		<LessonStarts lessons={data.lessons} onstart={start} />
+	{/if}
+{/snippet}
+
+<main>
+	<div class="rail">
+		<ControlPanel
+			records={data.records}
+			{base}
+			{view}
+			inLesson={!!data.step}
+			{highlight}
+			{top}
+			onsave={ready ? () => stage?.savePng(`${data.guide.id}.png`) : undefined}
+		/>
+	</div>
+
+	<div class="view">
+		<div class="under" inert={comparing}>
+			<section
+				class="stage"
+				aria-label="Stage"
+				aria-busy={!ready || drawing}
+				bind:clientWidth={width}
+				bind:clientHeight={height}
+			>
+				<Stage
+					bind:this={stage}
+					{view}
+					at={data.number}
+					{highlight}
+					bind:highlighted
+					bind:ready
+					bind:drawing
+				/>
+			</section>
+			{#if data.step?.lensNote}
+				<div class="note"><LensNote note={data.step.lensNote} /></div>
+			{:else if data.step?.proportionNote}
+				<div class="note"><ProportionNote /></div>
+			{:else if data.longNote}
+				<div class="note">
+					<LongLessonNote shows={data.longNote.shows} href={urlOf(data.longNote.start)} />
+				</div>
+			{/if}
+			<LensDrawer stage={{ width, height }} oncompare={() => (comparing = true)} />
+		</div>
+		{#if comparing}
+			<LensCompare
+				stage={{ width, height }}
+				onclose={() => (comparing = false)}
+				{@attach holdFocus}
+			/>
+		{/if}
+	</div>
+
+	<div class="bar">
+		{#if data.step}
+			{#key data.step.slug}
+				<LessonBar
+					number={data.number}
+					count={data.count}
+					title={data.step.title}
+					caption={data.step.caption}
+					onPaper={data.step.onPaper}
+					pastel={groupOf(data.guide).pastel}
+				/>
+			{/key}
+		{:else}
+			<section class="free" aria-label="Free view">
+				<div>
+					<h2 class="heading">Free view</h2>
+					<p class="body">
+						Drag the head to turn it. Click a line to light it and see why it is there; switch on
+						Hover in the controls to do it by pointing. Start a lesson to build the head step by
+						step.
+					</p>
+				</div>
+				<HowToUseNotice />
+				<div>
+					<h2 class="heading" id="sources">Sources</h2>
+					<ul class="ui" aria-labelledby="sources">
+						{#each data.guide.sources as { author, title, url } (url)}
+							<li>{author}, <a href={url} rel="external"><cite>{title}</cite></a></li>
+						{/each}
+					</ul>
+				</div>
+			</section>
+		{/if}
+	</div>
+</main>
+
+<style>
+	main {
+		display: grid;
+		grid-template-columns: var(--size-rail) 1fr;
+		grid-template-rows: minmax(0, 1fr) var(--size-lesson-bar);
+		height: calc(100dvh - var(--size-header));
+	}
+
+	.rail {
+		grid-row: 1 / -1;
+		min-height: 0;
+		border-right: 1px solid var(--rule);
+	}
+
+	.bar {
+		overflow: auto;
+		border-top: 1px solid var(--rule);
+	}
+
+	.free {
+		display: grid;
+		grid-template-columns: 1fr 1fr 1fr;
+		align-items: start;
+		gap: var(--space-5);
+		padding: var(--space-4);
+	}
+
+	.free > div {
+		display: grid;
+		align-content: start;
+		gap: var(--space-2);
+	}
+
+	ul {
+		padding: 0;
+		list-style: none;
+	}
+
+	cite {
+		font-style: normal;
+	}
+
+	.walk {
+		display: flex;
+		gap: var(--space-2);
+	}
+
+	.view {
+		position: relative;
+		min-height: 0;
+		padding: var(--space-4);
+	}
+
+	.under {
+		height: 100%;
+	}
+
+	/* shortcut: covers part of the ball on windows under about 1200px wide; move it when the mobile layout is decided. */
+	.note {
+		position: absolute;
+		top: calc(var(--space-4) + var(--space-3));
+		left: calc(var(--space-4) + var(--space-3));
+		width: var(--size-card-min);
+	}
+
+	.stage {
+		height: 100%;
+		background: var(--canvas-paper);
+		border: 1px solid var(--rule);
+		border-radius: var(--radius-md);
+		overflow: hidden;
+	}
+
+	.muted {
+		color: var(--ink-muted);
+	}
+
+	/* shortcut: a stacked fallback until the mobile layout is decided; replace it then. */
+	@media (width < 720px) {
+		main {
+			grid-template-columns: 1fr;
+			grid-template-rows: auto;
+			height: auto;
+			min-height: calc(100dvh - var(--size-header));
+		}
+
+		.rail {
+			grid-row: auto;
+			border-right: 0;
+			border-top: 1px solid var(--rule);
+		}
+
+		.free {
+			grid-template-columns: 1fr;
+		}
+
+		.stage {
+			height: auto;
+			aspect-ratio: 1;
+		}
+
+		.note {
+			position: static;
+			width: auto;
+			margin-top: var(--space-3);
+		}
+
+		.view,
+		.bar {
+			order: -1;
+		}
+	}
+</style>
