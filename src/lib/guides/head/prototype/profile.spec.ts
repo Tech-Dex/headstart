@@ -16,7 +16,7 @@ it('measures the side view and the distance round the neck', () => {
 		const neck = neckOf(STARTS[name], { width, vein: 0, throat: name === 'Man' ? 0.8 : 0 });
 		const head = headOf(STARTS[name]).fieldOf('ears-inside');
 		out[name] = [];
-		for (let y = 0.98; y > -3.4; y -= 0.03) {
+		for (let y = 0.98; y > -3.62; y -= 0.03) {
 			let [front, back] = [-9, 9];
 			for (let x = 0; x < 0.7; x += 0.06)
 				for (let z = -2; z < 1.4; z += 0.01)

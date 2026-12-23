@@ -1,5 +1,6 @@
 // PROTOTYPE, never merged: neck and small torso on the real head. Ticket "Neck on the real form".
 import type { Vec3 } from '#lib/guides/lesson.ts';
+import { torsoAt } from './torso.ts';
 import { headOf, type Field, type Shape } from '../field.ts';
 
 export const NECK = {
@@ -160,37 +161,29 @@ export function neckOf(shape: Partial<Shape>, options: Partial<Neck>) {
 		return far >= least ? p : mix(at, p, least / Math.max(far, 1e-6));
 	};
 
-	// the body: an egg, two shoulders and short arms, cut at the nipple line
-	const egg = { at: [0, pitY - 1.32, shift - 0.3] as Vec3, wide: 1.5, tall: 1.5, deep: 1.12 };
-	const oval =
-		(egg: { at: Vec3; wide: number; tall: number; deep: number }): Field =>
-		([x, y, z]) => {
-			const [a, b, c] = [x - egg.at[0], y - egg.at[1], z - egg.at[2]];
-			const k = size(a / egg.wide, b / egg.tall, c / egg.deep);
-			const l = size(a / egg.wide ** 2, b / egg.tall ** 2, c / egg.deep ** 2);
-			return l === 0 ? -egg.deep : (k * (k - 1)) / l;
-		};
-	const eggField = oval(egg);
-	const back = shift - 0.32;
-	// the upper back stands out below the nape
-	const hump = { at: [0, pitY - 0.65, shift - 0.75] as Vec3, wide: 1.3, tall: 1.2, deep: 0.68 };
-	const humpField = oval(hump);
-	const shoulder: Vec3 = [1.95, pitY - 0.42, back + 0.05];
-	const arms = group(
-		[
-			[[0.5, pitY - 0.3, back - 0.05], shoulder, 0.42, 0.42],
-			[shoulder, [2.05, pitY - 1.9, back], 0.42, 0.36]
-		],
-		0.5
-	);
+	// the body: a real torso, cut at the nipple line and, for our own neck, along the tilted base
 	const floor = pitY - 1.55;
-	const collar: Vec3[] = [
-		[0.2, pitY - 0.02, o.pit - 0.07],
-		[0.6, pitY + 0.01, o.pit - 0.06],
-		[1.05, pitY + 0.05, o.pit - 0.2],
-		[1.5, pitY + 0.06, o.pit - 0.42],
-		[1.95, pitY - 0.03, o.pit - 0.52]
-	];
+	const back = shift - 0.32;
+	const skinOfTorso: Field = (q) => torsoAt(q[0], q[1] - pitY - 2.097, q[2] - shift);
+	const bare: Field = (q) => {
+		const above = 0.858 * (q[1] - pitY - 0.12) + 0.515 * (q[2] - o.pit);
+		return -soft(-skinOfTorso(q), -above, 0.12);
+	};
+	const topOf = (x: number, z: number) => {
+		let y = pitY - 0.6;
+		while (y < pitY + 0.6 && bare([x, y, z]) < 0) y += 0.01;
+		return y;
+	};
+	const frontOf = (x: number, y: number) => {
+		let z = back;
+		while (z < 1 && bare([x, y, z]) < 0) z += 0.01;
+		return z;
+	};
+	// on the front of the torso, sunk a little
+	const collar = [0.2, 0.6, 1.05, 1.5, 1.85].map((x, i): Vec3 => {
+		const y = Math.min(pitY + [-0.03, 0.01, 0.05, 0.08, 0.05][i]!, topOf(x, back) - 0.08);
+		return [x, y, frontOf(x, y) - [0.055, 0.055, 0.055, 0.065, 0.13][i]!];
+	});
 	const bone = 0.05 + 0.035 * o.bones;
 	const collars = group(
 		curve(collar, [bone, bone * 0.85, bone * 0.75, bone * 0.75, bone * 0.7], 2),
@@ -198,8 +191,8 @@ export function neckOf(shape: Partial<Shape>, options: Partial<Neck>) {
 	);
 	const torso: Field = (q) => {
 		const near: Vec3 = [Math.abs(q[0]), q[1], q[2]];
-		let d = soft(soft(eggField(q), humpField(q), 0.3), arms(near), 0.35);
-		if (o.bones > 0) d = soft(d, collars(near), 0.13);
+		let d = bare(q);
+		if (o.bones > 0) d = soft(d, collars(near), 0.1);
 		return -soft(-d, q[1] - floor, 0.08);
 	};
 
@@ -208,14 +201,14 @@ export function neckOf(shape: Partial<Shape>, options: Partial<Neck>) {
 		const pull = clamp((-side * o.turn) / 60, -1, 1);
 		const out = o.muscles * (pull > 0 ? 1 + 0.8 * pull : 1 + 0.6 * pull);
 		const skull = follow([side * 0.66, -0.6, -0.24], 1);
-		const breast: Vec3 = [side * 0.1, pitY + 0.02, o.pit - 0.03];
+		const breast: Vec3 = [side * 0.1, pitY - 0.02, frontOf(0.1, pitY - 0.02) - 0.05];
 		const thick = [0.1, 0.12, 0.13, 0.115, 0.09, 0.055].map((r) => r * slim);
 		const at = (t: number, end: Vec3, r: number) =>
 			wrapped(mix(skull, end, t), radius - r + 0.045 * slim * out);
 		const cord = thick.map((r, i) => at(i / 5, breast, r));
 		cord[5] = breast;
 		const middle = cord[2]!;
-		const outer: Vec3 = [side * 0.55, pitY + 0.05, o.pit - 0.08];
+		const outer: Vec3 = [side * 0.5, pitY, frontOf(0.5, pitY) - 0.12];
 		const flat = [0, 1 / 3, 2 / 3, 1].map((t) =>
 			wrapped(mix(middle, outer, t), radius - 0.08 + 0.02 * out)
 		);
@@ -224,7 +217,7 @@ export function neckOf(shape: Partial<Shape>, options: Partial<Neck>) {
 			follow([side * 0.17, -0.6, -0.58], 1),
 			follow([side * 0.27 * slim, -1.15, -0.48], 0.55),
 			[side * 0.55, pitY + 0.4, shift - 0.6] as Vec3,
-			[side * 1.5, pitY - 0.04, shift - 0.32] as Vec3
+			[side * 1.3, topOf(1.3, back - 0.1) - 0.16, back - 0.1] as Vec3
 		];
 		return {
 			cord,
@@ -240,7 +233,7 @@ export function neckOf(shape: Partial<Shape>, options: Partial<Neck>) {
 	const pipe = group(chain([bump(0.24, 0.65, 0.09), bump(0.34, 0.55, 0.08)], [0.09, 0.08]), 0.2);
 
 	const withoutVein: Field = (q) => {
-		let d = soft(tube(q), torso(q), 0.42);
+		let d = soft(tube(q), torso(q), 0.3);
 		if (o.muscles > 0) {
 			for (const { table } of sides) d = soft(d, table(q), 0.25);
 			for (const { muscle } of sides) d = soft(d, muscle(q), 0.09);
