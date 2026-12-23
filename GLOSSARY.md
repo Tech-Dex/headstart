@@ -61,7 +61,7 @@ The single beginner order of all Guides. Previous and next guide follow it.
 _Avoid_: curriculum, roadmap
 
 **Claim**:
-A statement in a lesson that a drawn line is parallel to another line, or a number given in a caption. Every Claim must be true in the 3D form and drawn on the Stage. Only straight lines can be parallel. A curve (the brow ellipse, the centre line) is never called parallel; on the head the true parallels are the symmetry pairs (brow, eye, nose base, mouth, jaw corners, ear-to-ear axis), each perpendicular to the middle plane.
+A statement in a lesson that a drawn line is parallel to another line, or a number given in a caption. Every Claim must be true in the 3D form and drawn on the Stage. Only straight lines can be parallel. A curve (the brow ellipse, the centre line) is never called parallel; on the head the true parallels are the symmetry pairs (brow, eye, nose base, mouth, jaw corners, ear-to-ear axis), each perpendicular to the middle plane. A Claim may hold only in some poses: the shoulder line is parallel to the ear-to-ear axis while the body is not turned or leaned against the head. Its caption then says when it holds.
 _Avoid_: assertion, note
 
 **Done report**:
@@ -69,8 +69,12 @@ The evidence an agent posts on a ticket before asking the user to accept it: che
 _Avoid_: proof of work, summary
 
 **Middle plane**:
-The plane that cuts the head into its left and right halves.
+The plane that cuts the head into its left and right halves. It moves with the head.
 _Avoid_: midline plane, sagittal plane
+
+**Body plane**:
+The plane that cuts the torso into its left and right halves. The pit of the neck lies on it. It lies on the Middle plane while the body is not turned or leaned against the head.
+_Avoid_: torso middle plane, second middle plane
 
 **Centre line**:
 The curve where the middle plane meets the surface of the head. It runs down the middle of the face.
