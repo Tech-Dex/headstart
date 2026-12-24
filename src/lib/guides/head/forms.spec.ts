@@ -71,6 +71,31 @@ describe('the queue of forms', () => {
 		expect(queue.built('ears')).toBeUndefined();
 	});
 
+	it('still keeps the full form on the Stage when the slider goes back before a new form is there', () => {
+		const { queue, sent } = bench();
+		queue.want(order(0));
+		queue.built('ears');
+		queue.want(order(0.1, true));
+		queue.want(order(0, true));
+		expect(queue.keeps('ears')).toBe(true);
+		queue.built('rough');
+		queue.want(order(0, false, 'nose'));
+		queue.built('nose');
+		expect(queue.want(order(0))).toBe('ears');
+		expect(sent).toHaveLength(3);
+	});
+
+	it('goes on with the waiting form when a build fails, and tries the failed one again', () => {
+		const { queue, sent } = bench();
+		queue.want(order(0, false, 'nose'));
+		queue.want(order(0));
+		queue.failed();
+		expect(sent.at(-1)).toEqual(order(0));
+		expect(queue.built('ears')).toEqual(order(0));
+		queue.want(order(0, false, 'nose'));
+		expect(sent.at(-1)).toEqual(order(0, false, 'nose'));
+	});
+
 	it('forgets a waiting form that is no longer wanted', () => {
 		const { queue, sent } = bench();
 		queue.want(order(0));

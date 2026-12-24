@@ -689,6 +689,35 @@ test('a longer ear stays through the Lesson and a reload, with the Shape tab ope
 	await expect.poll(() => changedPixels(page, longer), settled).toBeLessThan(SAME);
 });
 
+test('Next still draws the new lines in while a new shape is being built', async ({ page }) => {
+	await page.goto('/head/simple/nose/');
+	await stageInk(page);
+	await rail(page).getByRole('tab', { name: 'Shape' }).click();
+	await page.getByRole('region', { name: 'Stage' }).evaluate((stage) => {
+		const seen = window as unknown as { shownAt: number };
+		new MutationObserver(() => {
+			if (stage.getAttribute('aria-busy') === 'false') seen.shownAt = performance.now();
+		}).observe(stage, { attributes: true, attributeFilter: ['aria-busy'] });
+	});
+	const url = page.url();
+	const next = await page.getByRole('button', { name: 'Next' }).elementHandle();
+	await rail(page)
+		.getByRole('slider', { name: 'Ear length' })
+		.evaluate((slider: HTMLInputElement, button) => {
+			slider.value = slider.max;
+			slider.dispatchEvent(new Event('input', { bubbles: true }));
+			(button as HTMLElement).click();
+		}, next);
+	await expect(page).not.toHaveURL(url);
+	const drawnFor = () =>
+		page.evaluate(() => {
+			const [shape] = performance.getEntriesByName('shape on the Stage').slice(-1);
+			const { shownAt } = window as unknown as { shownAt: number };
+			return shape ? shownAt - (shape.startTime + shape.duration) : 0;
+		});
+	await expect.poll(drawnFor, { timeout: 15_000 }).toBeGreaterThan(200);
+});
+
 test('the Layers tab puts the lines of this Step first and hides or shows a line', async ({
 	page
 }) => {

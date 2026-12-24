@@ -7,7 +7,8 @@ import { persisted, type Backend } from './persisted.svelte.ts';
 
 export type HeadView = Pose & { lens: number; zoom: number };
 
-export type Tab = 'pose' | 'shape' | 'layers';
+const TABS = ['pose', 'shape', 'layers'] as const;
+export type Tab = (typeof TABS)[number];
 
 type Values = HeadView & {
 	stored: HeadView | null;
@@ -46,11 +47,11 @@ const DEFAULTS: Values = {
 };
 
 // saved values can be older than a range, or not from this page at all
-const inRange = (saved: Partial<Record<string, unknown>> = {}): Shape => ({
+const inRange = (saved: Partial<Record<string, unknown>> | null | undefined): Shape => ({
 	...NEUTRAL,
 	...Object.fromEntries(
 		SHAPE_SETTINGS.map(({ id, min, max, default: neutral }) => {
-			const value = saved[id];
+			const value = saved?.[id];
 			return [id, typeof value === 'number' ? Math.min(max, Math.max(min, value)) : neutral];
 		})
 	)
@@ -151,7 +152,7 @@ export class HeadSettings {
 	}
 
 	get tab() {
-		return this.#saved.value.tab ?? 'pose';
+		return TABS.find((tab) => tab === this.#saved.value.tab) ?? 'pose';
 	}
 
 	set tab(tab: Tab) {

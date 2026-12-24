@@ -25,7 +25,6 @@ export const NEUTRAL = {
 };
 export type Shape = Readonly<typeof NEUTRAL>;
 
-// the settings of the Shape tab, in its order
 export const SHAPE_SETTINGS: readonly (Setting & { id: keyof Shape })[] = [
 	{ id: 'earLength', label: 'Ear length', min: -0.15, max: 0.15, step: 0.01, default: 0 }
 ];

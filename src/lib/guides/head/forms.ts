@@ -3,7 +3,7 @@ import { shapeKey, type Shape } from './shape.ts';
 export type Order = { form: string; shape: Shape; rough: boolean };
 
 // a full form also does where a rough one is asked for
-const does = (made: Order | undefined, wanted: Order | undefined) =>
+const goodFor = (made: Order | undefined, wanted: Order | undefined) =>
 	!!made &&
 	!!wanted &&
 	made.form === wanted.form &&
@@ -22,10 +22,21 @@ export function formQueue<Geometry>(
 	let running: Order | undefined;
 	let waiting: Order | undefined;
 	let shown: Order | undefined;
+	let onStage: Geometry | undefined;
 
 	function run(order: Order) {
 		running = order;
 		build(order);
+	}
+
+	function show(order: Order, geometry: Geometry) {
+		shown = order;
+		onStage = geometry;
+	}
+
+	function runWaiting() {
+		if (waiting) run(waiting);
+		waiting = undefined;
 	}
 
 	return {
@@ -38,14 +49,15 @@ export function formQueue<Geometry>(
 				const old = [...full.values()];
 				full.clear();
 				fullOf = key;
+				if (shown && !shown.rough && shapeKey(shown.shape) === key) full.set(shown.form, onStage!);
 				old.forEach(drop);
 			}
 			const made = full.get(order.form);
 			if (made) {
-				shown = { ...order, rough: false };
+				show({ ...order, rough: false }, made);
 				return made;
 			}
-			if (does(shown, order) || does(running, order)) return undefined;
+			if (goodFor(shown, order) || goodFor(running, order)) return undefined;
 			if (running) waiting = order;
 			else run(order);
 			return undefined;
@@ -55,15 +67,17 @@ export function formQueue<Geometry>(
 			const order = running!;
 			running = undefined;
 			if (!order.rough && shapeKey(order.shape) === fullOf) full.set(order.form, geometry);
-			const news = order.form === wanted?.form && (!!waiting || does(order, wanted));
-			if (news) shown = order;
-			if (waiting) run(waiting);
-			waiting = undefined;
+			const news = order.form === wanted?.form && (!!waiting || goodFor(order, wanted));
+			if (news) show(order, geometry);
+			runWaiting();
 			return news ? order : undefined;
 		},
-		// nothing is on the Stage that needs a form
 		forget() {
-			wanted = waiting = shown = undefined;
+			wanted = waiting = shown = onStage = undefined;
+		},
+		failed() {
+			running = undefined;
+			runWaiting();
 		},
 		clear() {
 			for (const geometry of full.values()) drop(geometry);

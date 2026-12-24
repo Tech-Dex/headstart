@@ -206,7 +206,6 @@ export function createStage(
 		line?.facing ? near : line?.beside ? beside : lines;
 
 	const worker = new Worker(new URL('./mesh.worker.ts', import.meta.url), { type: 'module' });
-	worker.onerror = (event) => console.error(`mesher: ${event.message}`);
 	let buildStart = 0;
 	const queue = formQueue<BufferGeometry>(
 		(order) => {
@@ -215,6 +214,10 @@ export function createStage(
 		},
 		(geometry) => geometry !== form.geometry && geometry.dispose()
 	);
+	worker.onerror = (event) => {
+		console.error(`mesher: ${event.message}`);
+		queue.failed();
+	};
 	worker.onmessage = ({ data }: MessageEvent<Built>) => {
 		// the queue may start the next build right away
 		const start = buildStart;
@@ -233,7 +236,6 @@ export function createStage(
 	type Made = { form: string; shape: Shape; geometry: BufferGeometry };
 	// the learner's shape, once the Rail has set one
 	let wished: { shape: Shape; rough: boolean } | undefined;
-	// a form that waits for the lines of its shape
 	let next: Made | undefined;
 	let shown = '';
 	// when this build and the lines for it began, until both are on the Stage
@@ -384,7 +386,6 @@ export function createStage(
 	// the lines are those of the form on the Stage
 	const inStep = () => !!drawn && shown === keyOf(drawn.form, drawnShape());
 
-	// puts the waiting form on the Stage when the lines are those of its shape
 	function placeForm() {
 		if (!next || !drawn || keyOf(next.form, next.shape) !== keyOf(drawn.form, drawnShape())) return;
 		const old = form.geometry;
@@ -1151,9 +1152,15 @@ export function createStage(
 		last = [view, pose, camera, zoom, next, readout];
 		if (next !== highlight) setHighlight(next);
 		if (view !== drawn) {
+			// a new shape can arrive before the draw-in of this Step has begun
+			const again =
+				!!playing &&
+				playing.start === undefined &&
+				shapeKey(view.values as Shape) !== shapeKey(drawnShape());
 			drawn = view;
 			setLines(view);
 			placeForm();
+			if (again) play();
 			askForm();
 		}
 		render();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { flushSync } from 'svelte';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
-import { HeadSettings } from './head.svelte.ts';
+import { HeadSettings, type Tab } from './head.svelte.ts';
 
 function memoryBackend() {
 	const items = new Map<string, string>();
@@ -244,6 +244,10 @@ describe('HeadSettings shape', () => {
 		expect(shapeOf({ shape: { earLength } }).shape).toEqual({ ...NEUTRAL, earLength: expected });
 	});
 
+	it('is Neutral when the saved shape is empty', () => {
+		expect(shapeOf({ shape: null }).shape).toEqual(NEUTRAL);
+	});
+
 	it('does not announce a change of shape when the head turns', () => {
 		const settings = new HeadSettings(memoryBackend());
 		settings.reshape({ earLength: 0.07 });
@@ -262,5 +266,11 @@ describe('HeadSettings tab', () => {
 		settings.tab = 'shape';
 		settings.resetView();
 		expect(new HeadSettings(backend).tab).toBe('shape');
+	});
+
+	it('is Pose when the saved tab is unknown', () => {
+		const backend = memoryBackend();
+		new HeadSettings(backend).tab = 'gone' as Tab;
+		expect(new HeadSettings(backend).tab).toBe('pose');
 	});
 });

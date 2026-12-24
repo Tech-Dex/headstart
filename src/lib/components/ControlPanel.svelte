@@ -164,7 +164,7 @@
 									changed={settings.shape[setting.id] !== setting.default}
 									onvalue={(value: number) => settings.reshape({ [setting.id]: value })}
 									onreset={() => settings.resetShape(setting.id)}
-									onpointerdown={() => (settings.shaping = true)}
+									onpointerdown={({ button }: PointerEvent) => (settings.shaping = button === 0)}
 								/>
 							{/each}
 						</div>
