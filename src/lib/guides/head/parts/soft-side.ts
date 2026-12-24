@@ -258,7 +258,7 @@ function cheekLines(head: Head): Line[] {
 					back
 				];
 			},
-			why: 'From the lower mark back up to the back mark. The cheekbone runs out here.'
+			why: 'From the lower mark back up to the back mark. A cheekbone runs out here.'
 		}),
 		...onBothSides({
 			id: 'cheek-jaw-in',
@@ -336,7 +336,7 @@ function cheekPoints(head: Head): Point[] {
 			label: 'K',
 			name: 'Cheek point',
 			at: k,
-			why: 'Where the cheekbone stands out most: on the outer edge of the soft side, halfway in height between the brow line and the nose base.',
+			why: 'Where a cheekbone stands out most: on the outer edge of the soft side, halfway in height between the brow line and the nose base.',
 			lines: [],
 			sideLines: ['cheek-edge', 'cheek-level', 'cheek-down', 'cheek-line']
 		},

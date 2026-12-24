@@ -33,7 +33,7 @@ The setting Chin width moves both ends by up to 0.05 R, so a quarter of R is onl
 
 Where the dark part starts differs a lot from face to face; the caption says that this is one example.
 
-The skin turns slowly here, so none of the lines is an edge. On `jawField` it has turned 46° from straight ahead along the first line, 68° along the second, 84° along the moved one, and 85° on the flat part above the jaw line. `parts/jaw.spec.ts` checks these numbers. The settings Chin length, Chin width and Jaw width change the last two to between 80° and 85° at most, and the first two by 1°; `shape.spec.ts` checks every tested shape.
+The skin turns slowly here, so none of the lines is an edge. On `jawField` it has turned 46° from straight ahead along the first line, 68° along the second, 84° along the moved one, and 85° on the flat part above the jaw line. `parts/jaw.spec.ts` checks these numbers. The settings Chin length, Chin width and Jaw width change the last two to between 80° and 85°, and the first two by 1°. `shape.spec.ts` checks the three lines on every tested shape, with 2° to spare.
 
 All lines lie on the form. The flat side runs up to 0.064 R past the edge of the slice there (0.04 to 0.09 R on the shapes a learner can set), so the second line and the moved one start just past the edge; from the edge itself a straight line would sink into the form.
 

@@ -357,51 +357,65 @@ describe('a slider', () => {
 describe('what the jaw Steps say', () => {
 	const turned = (field: Field, p: Vec3) => (Math.acos(normal(field, p)[2]) * 180) / Math.PI;
 
-	it.each(LEARNER_SHAPES)('is true on %s', (_, values) => {
+	const read = (values: Partial<Shape>) => {
 		const shape = { ...NEUTRAL, ...values };
-		const { fieldOf } = headOf(shape);
 		const { records } = resolveHead(shape);
-		const ends = (id: string) => {
-			const points = records.lines.find((line) => line.id === id)!.points!;
-			return [points[0]!, points.at(-1)!] as const;
+		const line = (id: string) => records.lines.find((each) => each.id === id)!;
+		return {
+			fieldOf: headOf(shape).fieldOf,
+			line,
+			ends: (id: string) => [line(id).points![0]!, line(id).points!.at(-1)!] as const,
+			at: (id: string) => records.points.find((point) => point.id === id)!.at
 		};
-		const at = (id: string) => records.points.find((point) => point.id === id)!.at;
-		const [block, round] = [fieldOf('jaw'), fieldOf('jaw-shape')];
+	};
 
-		// halfway from the front to the side, halfway again, and almost to the side
-		for (const [id, least, most] of [
-			['jaw-side-line', 44, 48],
-			['jaw-turn-line', 66, 70],
-			['jaw-low-line', 79, 87]
-		] as const)
-			for (const t of [0.1, 0.5, 0.9]) {
-				const p = mix(...ends(id), t);
-				expect(Math.abs(block(p)), id).toBeLessThan(0.006);
-				expect(turned(block, p), id).toBeGreaterThan(least);
-				expect(turned(block, p), id).toBeLessThan(most);
-			}
+	it.each(LEARNER_SHAPES)(
+		'turns halfway to the side, halfway again and almost to the side: %s',
+		(_, values) => {
+			const { fieldOf, ends } = read(values);
+			const block = fieldOf('jaw');
+			for (const [id, least, most] of [
+				['jaw-side-line', 44, 48],
+				['jaw-turn-line', 66, 70],
+				['jaw-low-line', 78, 87]
+			] as const)
+				for (const t of [0.1, 0.5, 0.9]) {
+					const p = mix(...ends(id), t);
+					expect(Math.abs(block(p)), id).toBeLessThan(0.006);
+					expect(turned(block, p), id).toBeGreaterThan(least);
+					expect(turned(block, p), id).toBeLessThan(most);
+				}
+		}
+	);
 
-		// the round line runs just inside the cut, so the cheek line goes in to it from its mark
+	it.each(LEARNER_SHAPES)('runs the round jaw line just inside the cut: %s', (_, values) => {
+		const { fieldOf, ends } = read(values);
 		for (const t of [0.25, 0.5, 0.75]) {
-			const outside = round(mix(...ends('chin-cut'), t));
+			const outside = fieldOf('jaw-shape')(mix(...ends('chin-cut'), t));
 			expect(outside).toBeGreaterThan(0.005);
 			expect(outside).toBeLessThan(0.06);
 		}
 		expect(Math.hypot(...sub(...ends('cheek-jaw-in')))).toBeLessThan(0.11);
+	});
 
-		// a tone that went back over itself would show as a dark streak
+	it.each(LEARNER_SHAPES)('shades without going back over itself: %s', (_, values) => {
+		const { line } = read(values);
 		for (const id of ['jaw-side-tone', 'jaw-turn-tone']) {
-			const { points, band } = records.lines.find((line) => line.id === id)!;
+			const { points, band } = line(id);
+			// from here on the strip runs to the end of the chin
 			const from = points!.findIndex(
 				(p, i) => i > 0 && close(p, points!.at(-1)!) && close(points![i - 1]!, p)
 			);
+			expect(from, id).toBeGreaterThan(0);
 			const edge = band!.slice(from).map(([, y]) => y);
 			edge.slice(1).forEach((y, i) => expect(y, id).toBeLessThan(edge[i]! + 1e-9));
 		}
+	});
 
-		// the soft edge closes above the jaw corner
-		const ring = records.lines.find(({ id }) => id === 'soft-ball-ring')!.points!;
-		expect(Math.min(...ring.map(([, y]) => y))).toBeGreaterThan(at('jaw-corner')[1] + 0.01);
+	it.each(LEARNER_SHAPES)('closes the soft edge above the jaw corner: %s', (_, values) => {
+		const { line, at } = read(values);
+		const lowest = Math.min(...line('soft-ball-ring').points!.map(([, y]) => y));
+		expect(lowest).toBeGreaterThan(at('jaw-corner')[1] + 0.01);
 	});
 });
 

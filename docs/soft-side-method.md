@@ -43,7 +43,7 @@ Work on the side nearer to you, in the flat view.
 
 ## Cheekbone: the form
 
-`cheekboneField` pushes the skin of the soft side form out by at most 0.05 R, at K. The push is nothing at the lower mark and at the nose, and a low ridge of 0.02 R is left at the back mark. Towards the ear the hill gets narrower, so the end of the eye rule does not move. The setting Cheekbones changes how far the hill stands out, from nothing to 0.1 R. Its marks keep their height and how far out to the side they are, so it breaks no rule and gets no Shape note; with no hill the captions still hold, because they say that it hardly shows on some heads. A bone built from bars was tried in the prototype and looked like a pipe.
+`cheekboneField` pushes the skin of the soft side form out by at most 0.05 R, at K. The push is nothing at the lower mark and at the nose, and a low ridge of 0.02 R is left at the back mark. Towards the ear the hill gets narrower, so the end of the eye rule does not move. The setting Cheekbones changes how far the hill stands out, from nothing to 0.1 R. Its marks keep their height and how far out to the side they are, so it breaks no rule and gets no Shape note; with no hill the captions still hold, because they say that some heads show none. A bone built from bars was tried in the prototype and looked like a pipe.
 
 K, the marks and the lines lie on the skin after it has grown. On Neutral the mouth corner does not move, and the wing of the nose and the tail of the brow move less than 0.002 R (`parts/soft-side.spec.ts`).
 

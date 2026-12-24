@@ -233,7 +233,7 @@ export const SIMPLE: LessonData = {
 			slug: 'round-sides',
 			title: 'Round the sides',
 			caption:
-				'The flat side has a hard edge and the chin has hard corners. Cut them off with short straight lines, then round the cuts. Halve the line from the nearer slice centre down to the bottom of the flat side. From its middle go forward round the face, at that height, to the front of the rounded edge: the cheek point, K. The cheekbone stands out most there: a low, smooth hill, faint on some heads. Copy it across.',
+				'The flat side has a hard edge and the chin has hard corners. Cut them off with short straight lines, then round the cuts. Halve the line from the nearer slice centre down to the bottom of the flat side. From its middle go forward round the face, at that height, to the front of the rounded edge: the cheek point, K. The cheekbone stands out most there: a low, smooth hill; some heads show none. Copy it across.',
 			onPaper:
 				'Soften the edge of the flat side and the corners of the chin. Mark K at the front of the soft edge, halfway between brow line and nose base. Copy it across.',
 			show: {
