@@ -27,12 +27,17 @@ const ROWS: readonly [address: string, name: string, movedBy: readonly (keyof Sh
 	['construction/eye-hollows', 'Bottom', ['hollowSize']],
 	['construction/eyelids', 'Upper lid', ['eyeOpening']],
 	['construction/eyelids', 'Lower lid', ['eyeOpening']],
-	['construction/brows', 'Tail', ['eyeSpacing']],
+	['construction/brows', 'Start', ['browHeight']],
+	['construction/brows', 'Peak', ['browHeight', 'browArch']],
+	['construction/brows', 'Tail', ['browHeight', 'eyeSpacing']],
 	['simple/heights', 'Chin', ['chinLength']],
 	['simple/jaw', 'End of the chin', ['chinWidth']],
 	['simple/jaw', 'Jaw corner', ['jawWidth']],
 	['simple/face-rules', 'Eyes', ['chinLength']],
 	['simple/eyes', 'Eyes', ['eyeSpacing']],
+	['simple/brows', 'Start', ['browHeight']],
+	['simple/brows', 'Peak', ['browHeight', 'browArch']],
+	['simple/brows', 'Tail', ['browHeight']],
 	['simple/nose', 'Wing of the nose', ['eyeSpacing']],
 	['construction/ears', 'Back corner', ['earsOut']],
 	['construction/ears', 'Lobe', ['earLength']],
@@ -149,6 +154,34 @@ describe('the Shape note', () => {
 		expect(notes('construction/eyelids', { eyeOpening: -0.25 })).toEqual([
 			'Upper lid: 0.02 R lower than the standard place.',
 			'Lower lid: 0.01 R higher than the standard place.'
+		]);
+	});
+
+	it('says how far a higher, lower or more bent brow is from its marks', () => {
+		for (const address of ['construction/brows', 'simple/brows']) {
+			expect(notes(address, { browHeight: 0.5 })).toEqual([
+				'Start: 0.04 R higher than the standard place.',
+				'Peak: 0.04 R higher than the standard place.',
+				'Tail: 0.04 R higher than the standard place.'
+			]);
+			expect(notes(address, { browHeight: -0.5, browArch: -1 })).toEqual([
+				'Start: 0.04 R lower than the standard place.',
+				'Peak: 0.08 R lower than the standard place.',
+				'Tail: 0.04 R lower than the standard place.'
+			]);
+			expect(notes(address, { browArch: 1 })).toEqual([
+				'Peak: 0.04 R higher than the standard place.'
+			]);
+			expect(notes(address, { browThickness: 0.5 })).toEqual([]);
+		}
+	});
+
+	it('gives the height of a lid that a low brow holds down', () => {
+		expect(
+			notes('construction/eyelids', { eyeOpening: 0.25, browHeight: -0.5, browArch: -1 })
+		).toEqual([
+			'Upper lid: 0.02 R lower than the standard place.',
+			'Lower lid: 0.01 R lower than the standard place.'
 		]);
 	});
 
@@ -329,7 +362,16 @@ describe('the Standard marks of the eyes', () => {
 			expect(standard('hollow-bottom')[1]).toBeCloseTo(bottom![1], 9);
 			expect(close(standard('upper-lid-height'), eighths(2), 1e-9)).toBe(true);
 			expect(close(standard('lower-lid-height'), eighths(5), 1e-9)).toBe(true);
-			expect(close(standard('brow-tail'), ends('brow-reach')[1]!, 1e-9)).toBe(true);
+			for (const [mark, rule] of [
+				['brow-start', 'brow-start-forward'],
+				['brow-peak', 'brow-peak-forward'],
+				['brow-tail', 'brow-reach']
+			] as const)
+				expect(close(standard(mark), ends(rule)[1]!, 1e-9), mark).toBe(true);
+			for (const mark of ['brow-start', 'brow-tail', 'simple-brow-tail'])
+				expect(standard(mark)[1]).toBeCloseTo(eighths(1)[1], 9);
+			expect(ends('brow-rule')[0]![1]).toBeCloseTo(eighths(1)[1], 9);
+			expect(standard('brow-peak')[1]).toBeCloseTo(0, 9);
 			expect(standard('wing')[0]).toBeCloseTo(at('inner-corner')[0], 9);
 		}
 	});
@@ -364,7 +406,20 @@ describe('the Standard marks of the eyes', () => {
 				{ eyeOpening: 0.25 },
 				['upper-lid-height', 'upper-lid', 'lower-lid']
 			],
-			['construction/brows', { eyeSpacing: 0.1 }, ['brow-reach', 'brow-tail', 'brow']],
+			[
+				'construction/brows',
+				{ browHeight: 0.5 },
+				[
+					'brow-start-forward',
+					'brow-start',
+					'brow-peak-forward',
+					'brow-peak',
+					'brow-reach',
+					'brow-tail',
+					'brow'
+				]
+			],
+			['simple/brows', { browHeight: 0.5 }, ['brow-start', 'brow-peak', 'brow-tail', 'brow']],
 			['simple/eyes', { eyeSpacing: 0.1 }, ['eye-thirds', 'middle-mark-back', 'eyeball']],
 			['simple/nose', { eyeSpacing: 0.1 }, ['wing', 'nose-side']]
 		] as const) {

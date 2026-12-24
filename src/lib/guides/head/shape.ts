@@ -41,6 +41,9 @@ export const SHAPE_SETTINGS: readonly (Setting & { id: keyof Shape; part: ShapeP
 	{ id: 'eyeOpening', part: 'eyes', label: 'Eye opening', min: -0.25, max: 0.25, ...share },
 	{ id: 'hollowSize', part: 'eyes', label: 'Hollow size', min: -0.1, max: 0.1, ...share },
 	{ id: 'eyeSpacing', part: 'eyes', label: 'Eye spacing', min: -0.1, max: 0.1, ...share },
+	{ id: 'browHeight', part: 'eyes', label: 'Brow height', min: -0.5, max: 0.5, ...share },
+	{ id: 'browArch', part: 'eyes', label: 'Brow arch', min: -1, max: 1, ...share },
+	{ id: 'browThickness', part: 'eyes', label: 'Brow thickness', min: -0.5, max: 0.5, ...share },
 	{ id: 'earLength', part: 'ears', label: 'Ear length', min: -0.15, max: 0.15, ...share },
 	{ id: 'earsOut', part: 'ears', label: 'Ears stand out', min: -0.5, max: 0.5, ...share }
 ];

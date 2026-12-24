@@ -123,7 +123,7 @@ function movedPlace({ labelAt, at, labelClear }: Point) {
 	const onLeft = at[0] < 0;
 	if (labelAt === 'below')
 		return `${onLeft ? TO_LEFT : 'var(--space-2)'} var(--space-${labelClear ? 5 : 1})`;
-	return `${TO_LEFT} calc(${labelClear ? -200 : -100}% - ${onLeft ? '0px' : 'var(--space-5)'})`;
+	return `${TO_LEFT} calc(${-100 * (1 + (labelClear ?? 0))}% - ${onLeft ? '0px' : 'var(--space-5)'})`;
 }
 const AXIS_TAG = {
 	major: { text: 'major (long)', translate: RIGHT_ABOVE },

@@ -83,7 +83,7 @@ export const openingLines = (): Line[] => [
 		colour: '--line-brow',
 		kind: 'curve',
 		points: browCircle(),
-		why: 'The ellipse round the ball through F, square to the middle plane. The brow sits on it.'
+		why: 'The ellipse round the ball through F, square to the middle plane. On a standard head the peak of each brow is as high as this.'
 	},
 	{
 		id: 'brow-plane',

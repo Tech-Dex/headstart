@@ -1,5 +1,5 @@
 import { FACE_FORM } from '#lib/guides/head/field.ts';
-import { BROW_STEPS } from '#lib/guides/head/parts/brows.ts';
+import { BROW_PLACES, BROW_STEPS } from '#lib/guides/head/parts/brows.ts';
 import { EAR_STEPS, EAR_PARTS, EAR_INSIDE_STEPS, EAR_PLACES } from '#lib/guides/head/parts/ears.ts';
 import {
 	EYE_HEIGHTS,
@@ -403,7 +403,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'eye-heights',
 			title: 'Eye heights line',
 			caption:
-				'This line measures the hollow, the lids and the brows. It touches the front of the ball, parallel to the up-down axis. Find its top first. From the third mark on the radius to F go across, parallel to the ear-to-ear axis, until you are straight above the middle of the ball. Then go forward, parallel to the radius to F, until you are straight above the pupil. Rule the line down through the pupil and as far again below it. Now halve it three times. First the long mark, at the pupil. Then the middle of each half: two medium marks. Then the middle of each quarter: four short marks. That makes eight equal parts. Zoom in to see them.',
+				'This line gives the standard heights of the hollow, the lids and the brows. It touches the front of the ball, parallel to the up-down axis. Find its top first. From the third mark on the radius to F go across, parallel to the ear-to-ear axis, until you are straight above the middle of the ball. Then go forward, parallel to the radius to F, until you are straight above the pupil. Rule the line down through the pupil and as far again below it. Now halve it three times. First the long mark, at the pupil. Then the middle of each half: two medium marks. Then the middle of each quarter: four short marks. That makes eight equal parts. Zoom in to see them.',
 			onPaper:
 				'In the flat view, rule the line from the height of the brow line down through the pupil, and as far again. Halve it, halve the halves, then halve the quarters.',
 			show: {
@@ -484,9 +484,9 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'brows',
 			title: 'Brows',
 			caption:
-				'Rule the brow rule at the first mark on the eye heights line. As a straight line it is parallel to the ear-to-ear axis; the Stage bends it round the face, unless you set Face chords to Straight in the Layers tab. The start: from the inner corner go straight up to the height of the brow rule, then forward to the face. The peak: halve the way from behind the pupil to the outer corner. From there go up to the height of the brow line, then forward. The lines up are parallel to the up-down axis, the lines forward to the radius to F. The tail: rule a line from the wing of the nose past the outer corner mark of the eye rule, until it is as high as the brow rule: the standard tail. This line is parallel to nothing. Join your marks with one arch.',
+				'Rule the brow rule at the first mark on the eye heights line. As a straight line it is parallel to the ear-to-ear axis; the Stage bends it round the face, unless you set Face chords to Straight in the Layers tab. The standard start: from the inner corner go straight up to the height of the brow rule, then forward. The standard peak: halve the way from behind the pupil to the outer corner, go up to the height of the brow line, then forward. The lines up are parallel to the up-down axis, the lines forward to the radius to F. The standard tail: rule a line from the wing of the nose past the outer corner mark of the eye rule, until it is as high as the brow rule. This line is parallel to nothing. Join your marks with one soft line.',
 			onPaper:
-				'In the flat view, mark the start over the inner corner, the peak at the brow line and the standard tail on the line from the wing. Join your marks with one arch.',
+				'In the flat view, mark the standard start over the inner corner, the standard peak at the brow line, the standard tail on the line from the wing. Join your marks with one soft line.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', [
@@ -502,7 +502,7 @@ export const CONSTRUCTION: LessonData = {
 				...shownAs('bold', BROW_STEPS.flat())
 			},
 			drawIn: BROW_STEPS,
-			places: ['brow-tail'],
+			places: BROW_PLACES,
 			proportionNote: true,
 			form: 'brows'
 		},

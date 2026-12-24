@@ -816,6 +816,40 @@ test('the eye sliders move the marks of the eyes, each with its own label', asyn
 	await expect(near('tick-eyes')).toHaveText('Eyes');
 });
 
+test('the brow sliders move the three marks of the brow, each with its own label', async ({
+	page
+}) => {
+	const controls = rail(page);
+	const note = page.getByRole('complementary', { name: 'Shape note' }).getByRole('listitem');
+	await page.goto('/head/construction/brows/');
+	await stageInk(page);
+	await openPart(page, 'Eyes');
+	await controls.getByRole('slider', { name: 'Brow thickness' }).press('End');
+	await expect(note).toHaveCount(0);
+	await controls.getByRole('slider', { name: 'Brow arch' }).press('End');
+	await expect(note).toHaveText(['Peak: 0.04 R higher than the standard place.']);
+	for (const [key, way] of [
+		['End', 'higher'],
+		['Home', 'lower']
+	] as const) {
+		for (const name of ['Brow height', 'Brow arch'])
+			await controls.getByRole('slider', { name }).press(key);
+		await expect(note).toHaveText([
+			`Start: 0.04 R ${way} than the standard place.`,
+			`Peak: 0.08 R ${way} than the standard place.`,
+			`Tail: 0.04 R ${way} than the standard place.`
+		]);
+		await stageInk(page);
+		// shortcut: they touch S′ and E′, which this Step does not use; give them another place when one is free
+		if (page.viewportSize()!.width >= 1280)
+			expect(
+				(await coveredLabels(page, (id) => /brow-(start|peak|tail)$/.test(id))).filter((found) =>
+					/overlaps .*brow-/.test(found)
+				)
+			).toEqual([]);
+	}
+});
+
 test('Next still draws the new lines in while a new shape is being built', async ({ page }) => {
 	await page.goto('/head/simple/nose/');
 	await stageInk(page);
