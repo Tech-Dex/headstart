@@ -18,7 +18,8 @@ import {
 	FORWARD,
 	featurePoints,
 	sweep,
-	bothSides
+	bothSides,
+	standardMark
 } from './marks.ts';
 import { FACE_POINT } from './opening.ts';
 
@@ -38,15 +39,7 @@ export const wingPoints = ({ NOSE }: Head): Point[] =>
 
 export const noseStandards = (head: Head): StandardMark[] => {
 	const [, y, z] = head.NOSE.wing;
-	return [
-		{
-			id: 'wing',
-			name: 'Wing of the nose',
-			points: bothSides('wing'),
-			at: [eyeMarks(head).inner[0], y, z],
-			level: [1, 0, 0]
-		}
-	];
+	return [standardMark('wing', 'Wing of the nose', [eyeMarks(head).inner[0], y, z])];
 };
 
 function wedgeLines({ LEVELS, NOSE }: Head): Line[] {
@@ -181,7 +174,7 @@ function noseShapeLines({ NOSE_BALLS, noseBodyField, NOSTRIL }: Head): Line[] {
 					return onNose([0, y, 0.9], [0.06 + 0.05 * (1 - t) ** 3 + 0.02 * t, 0, 0.13 + 0.17 * t]);
 				});
 			},
-			why: 'From the inner end of the eye down along the bridge to the ball of the tip, where the front turns into the side. Shade beyond it.'
+			why: 'From beside the root of the nose down along the bridge to the ball of the tip, where the front turns into the side. Shade beyond it.'
 		}),
 		...onBothSides({
 			...curve,

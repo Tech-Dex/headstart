@@ -15,7 +15,7 @@ import {
 	type Vec3
 } from '#lib/guides/lesson.ts';
 import { chinPoint, halfWidth } from './jaw.ts';
-import { R, type Sign, LIFT, FORWARD, bothSides } from './marks.ts';
+import { R, type Sign, LIFT, FORWARD, bothSides, standardMark } from './marks.ts';
 import { RULE_X } from './slices.ts';
 
 const HALF_X = 1.12 * R;
@@ -325,13 +325,7 @@ export function faceStandards(head: Head): StandardMark[] {
 	const onRule = (id: string, name?: string): StandardMark => {
 		const dot = DOTS.find((each) => each.id === id)!;
 		const y = ruleLevel(head, dot.rule);
-		return {
-			id,
-			name: name ?? dot.name,
-			points: bothSides(id),
-			at: [(dot.percent / 100) * halfWidth(head, y), y, 0],
-			level: [1, 0, 0]
-		};
+		return standardMark(id, name ?? dot.name, [(dot.percent / 100) * halfWidth(head, y), y, 0]);
 	};
 	return [
 		{

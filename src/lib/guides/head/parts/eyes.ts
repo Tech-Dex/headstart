@@ -16,7 +16,8 @@ import {
 	ahead,
 	CREASE_LIFT,
 	featurePoints,
-	bothSides
+	bothSides,
+	standardMark
 } from './marks.ts';
 import { FACE_POINT } from './opening.ts';
 
@@ -351,7 +352,7 @@ export function eyeLines(head: Head): Line[] {
 	];
 }
 
-// the four marks of the hollow and the lids that a setting can move
+// the marks of the hollow and the lids that a setting can move
 function movable(head: Head) {
 	const { HOLLOW, LID } = head;
 	const [x, , front] = eyeMarks(head).pupil;
@@ -366,30 +367,16 @@ function movable(head: Head) {
 
 export const HOLLOW_PLACES = ['hollow-in-mark', 'hollow-out-mark', 'hollow-bottom'];
 export const LID_PLACES = ['upper-lid-height', 'lower-lid-height'];
-// the middle of the ball, on the corner line of the simple Lesson
-export const SIMPLE_EYE_PLACE = 'eyes-on-line';
 
 export function eyeStandards(head: Head): StandardMark[] {
 	const { inner, outer } = eyeMarks(head);
 	const real = movable(head);
 	const mark = (id: keyof typeof real, name: string, moved: { x?: number; y?: number }) => {
 		const [x, y, z] = real[id];
-		return {
-			id,
-			name,
-			points: bothSides(id),
-			at: [moved.x ?? x, moved.y ?? y, z],
-			level: [1, 0, 0]
-		} as const satisfies StandardMark;
+		return standardMark(id, name, [moved.x ?? x, moved.y ?? y, z]);
 	};
 	return [
-		{
-			id: SIMPLE_EYE_PLACE,
-			name: 'Eyes',
-			points: bothSides('middle-mark-back'),
-			at: [STANDARD.pupil, EYE_LEVEL, head.EYE.centre[2]],
-			level: [1, 0, 0]
-		},
+		standardMark('middle-mark-back', 'Eyes', [STANDARD.pupil, EYE_LEVEL, head.EYE.centre[2]]),
 		// halfway to the corners that are already drawn
 		mark('hollow-in-mark', 'Inner side', { x: inner[0] / 2 }),
 		mark('hollow-out-mark', 'Outer side', { x: (outer[0] + halfWidth(head, EYE_LEVEL)) / 2 }),
@@ -428,9 +415,9 @@ export function eyePoints(head: Head): Point[] {
 			label,
 			name: `${label} corner of the eye`,
 			at,
-			why: 'At the mark on the corner line, where the two lids meet.',
+			why: 'At the end of the eyeball, level with its middle. The two lids meet here.',
 			labelAt: 'below' as const,
-			lines: ['eye-chord'],
+			lines: ['eye-chord', 'eye-thirds'],
 			sideLines: ['upper-lid', 'lower-lid']
 		})),
 		{

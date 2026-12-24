@@ -487,6 +487,14 @@ describe('the eyes of every shape a learner can set', () => {
 		}
 	});
 
+	it.each(LEARNER_SHAPES)('keep the lids under the middle of the brow: %s', (_, values) => {
+		const { records } = resolveHead({ ...NEUTRAL, ...values });
+		const { browHeight, BROW } = head(values);
+		const lid = records.lines.find(({ id }) => id === 'upper-lid-front')!.points!;
+		for (const [x, y] of lid.filter(([x]) => x > BROW.start[0] && x < BROW.tail[0]))
+			expect(y).toBeLessThan(browHeight(x) - 0.015);
+	});
+
 	it.each(LEARNER_SHAPES)('have hollows apart and inside the flat sides: %s', (_, values) => {
 		const { hollowEdge, fieldOf } = head(values);
 		const across = Array.from({ length: 73 }, (_, i) => hollowEdge((i / 36) * Math.PI)[0]);

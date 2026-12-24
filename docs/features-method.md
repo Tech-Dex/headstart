@@ -25,7 +25,7 @@ The edge is an oval on the front of the face, given by four marks.
 
 The eye heights line touches the front of the ball, parallel to the up-down axis, from the height of the brow line to as far below the eyes, halved three times, so in eight equal parts. Its top is found from the third mark on the radius to F: across to straight above the 50% mark, then forward to straight above the front of the ball.
 
-The cut goes straight back from the oval, parallel to the radius to F, as far as the corner line. At the outer mark the face is already that far back, so the cut runs out.
+The cut goes straight back from the oval, parallel to the radius to F, as far as the corner line. At the outer mark the face bends back, so the cut gets shallow: it runs out on a standard head, and up to 0.06 R of depth is left with small, close hollows.
 
 The setting Hollow size moves both sides and the bottom by up to 0.03 R and leaves the top, so these three marks are only standard places. Eye spacing moves the sides too: they go 0.04 R with the ball, but the middle between the axis or the end of the rule and the learner's own corner mark goes only half as far. At their largest the hollows stay 0.04 R apart and 0.02 R inside the flat sides. `eyeStandards` in `parts/eyes.ts` holds the places of the rules.
 
@@ -37,7 +37,7 @@ The setting Hollow size moves both sides and the bottom by up to 0.03 R and leav
 
 The Stage shades the strip, because the mesh grid (0.03 R) is nearly as coarse as the lid.
 
-The setting Eye opening moves the upper lid by up to 0.02 R and the lower by up to 0.01 R, so the second and the fifth mark are only their standard heights.
+The setting Eye opening moves the upper lid by up to 0.02 R and the lower by up to 0.01 R, so the second and the fifth mark are only their standard heights. At its most open the front edge of the upper lid touches the lower side of the brow, up to 0.01 R deep.
 
 ## Brows
 

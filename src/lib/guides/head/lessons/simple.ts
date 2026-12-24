@@ -1,6 +1,6 @@
 import { FACE_FORM } from '#lib/guides/head/field.ts';
 import { EAR_PARTS, EAR_PLACES } from '#lib/guides/head/parts/ears.ts';
-import { LID_EDGES, LIDS, SIMPLE_EYE_PLACE } from '#lib/guides/head/parts/eyes.ts';
+import { LID_EDGES, LIDS } from '#lib/guides/head/parts/eyes.ts';
 import { MOUTH_HEIGHT_STEPS } from '#lib/guides/head/parts/face-rules.ts';
 import { JAW_PLACES, JAW_SIDES, JAW_BLOCK, JAW_SIDE_STEPS } from '#lib/guides/head/parts/jaw.ts';
 import { shownAs, drawnBold, bothSides } from '#lib/guides/head/parts/marks.ts';
@@ -267,7 +267,7 @@ export const SIMPLE: LessonData = {
 			slug: 'eyes',
 			title: 'Eyes',
 			caption:
-				'Rule a straight line inside the head, level with the eyes and parallel to the ear-to-ear axis, a little behind the front of the face. On each side it ends as far out as the third mark from the middle on the straight half of the eye rule. Its three equal parts are the standard eye, gap and eye. Draw your eyes: balls one part wide, each in a soft hollow. Bend two lids round it, with double edges.',
+				'Rule a straight line inside the head, level with the eyes and parallel to the ear-to-ear axis, a little behind the front of the face. On each side it ends as far out as the third mark from the middle on the straight half of the eye rule. Its three equal parts are the standard eye, gap and eye. Draw your eyes: balls one part wide, each in a soft hollow. Bend two lids round each ball, with double edges.',
 			onPaper:
 				'Rule the line inside the head and divide it into three. The outer parts are the standard eyes. Draw your two balls, a hollow round each, the lids, then the pupils at the front.',
 			show: {
@@ -277,7 +277,7 @@ export const SIMPLE: LessonData = {
 				...drawnBold(SIMPLE_EYE_STEPS, ['middle-mark-back'])
 			},
 			drawIn: SIMPLE_EYE_STEPS,
-			places: [SIMPLE_EYE_PLACE],
+			places: ['middle-mark-back'],
 			proportionNote: true,
 			form: 'lids'
 		},

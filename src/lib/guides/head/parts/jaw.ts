@@ -24,7 +24,8 @@ import {
 	onForm,
 	onBothSides,
 	sweep,
-	bothSides
+	bothSides,
+	standardMark
 } from './marks.ts';
 import { FACE_POINT } from './opening.ts';
 import { SLICE_CENTRE } from './slices.ts';
@@ -469,20 +470,8 @@ export const jawPoints = (head: Head): Point[] => [
 ];
 
 export const jawStandards = ({ JAW, LEVELS }: Head): StandardMark[] => [
-	{
-		id: 'chin-end',
-		name: 'End of the chin',
-		points: bothSides('chin-end'),
-		at: [QUARTER, LEVELS.chin, R],
-		level: [1, 0, 0]
-	},
-	{
-		id: 'jaw-corner',
-		name: 'Jaw corner',
-		points: bothSides('jaw-corner'),
-		at: [0.75 * SLICE_OUT, JAW.corner[1], 0],
-		level: [1, 0, 0]
-	}
+	standardMark('chin-end', 'End of the chin', [QUARTER, LEVELS.chin, R]),
+	standardMark('jaw-corner', 'Jaw corner', [0.75 * SLICE_OUT, JAW.corner[1], 0])
 ];
 
 export const JAW_PLACES = ['chin-end', 'jaw-corner'];

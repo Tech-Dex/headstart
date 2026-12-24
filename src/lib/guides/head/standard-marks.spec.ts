@@ -321,7 +321,7 @@ describe('the Standard marks of the eyes', () => {
 			expect(close(standard('eye-pupil'), middle('eye-half'), 1e-9)).toBe(true);
 			// the middle of the outer one of three equal parts
 			const [far, near] = ends('eye-thirds');
-			expect(close(standard('eyes-on-line'), mix(far!, near!, 5 / 6), 1e-9)).toBe(true);
+			expect(close(standard('middle-mark-back'), mix(far!, near!, 5 / 6), 1e-9)).toBe(true);
 			for (const side of ['in', 'out'])
 				expect(standard(`hollow-${side}-mark`)[0]).toBeCloseTo(middle(`hollow-${side}`)[0], 9);
 			const [top, bottom] = ends('eye-heights');

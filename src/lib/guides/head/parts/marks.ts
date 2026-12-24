@@ -7,6 +7,7 @@ import {
 	type Point,
 	type Show,
 	type ShowMap,
+	type StandardMark,
 	type Vec3
 } from '#lib/guides/lesson.ts';
 
@@ -116,3 +117,12 @@ export const drawnBold = (steps: DrawIn, onlyMoved: readonly string[]) =>
 	);
 
 export const bothSides = (id: string) => [id, `far-${id}`];
+
+// a mark on both sides of the face, with level ticks
+export const standardMark = (id: string, name: string, at: Vec3): StandardMark => ({
+	id,
+	name,
+	points: bothSides(id),
+	at,
+	level: [1, 0, 0]
+});

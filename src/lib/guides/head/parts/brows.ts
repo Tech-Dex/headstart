@@ -2,7 +2,7 @@ import { EYE_LEVEL, FACE_FORM, type Head } from '#lib/guides/head/field.ts';
 import type { Line, Point, StandardMark, Vec3 } from '#lib/guides/lesson.ts';
 import { eyeMarks } from './eyes.ts';
 import { dotPercent, faceRule } from './face-rules.ts';
-import { onBothSides, ahead, featurePoints, bothSides } from './marks.ts';
+import { onBothSides, ahead, featurePoints, bothSides, standardMark } from './marks.ts';
 
 const browPoint = (head: Head, [x, y]: readonly [number, number]) =>
 	ahead(head, 'brows', [x, y, 0]);
@@ -18,15 +18,8 @@ export function browStandards(head: Head): StandardMark[] {
 	const [wingX, wingY] = head.NOSE.wing;
 	const [cornerX, cornerY] = eyeMarks(head).outer;
 	const [, y, z] = browMarks(head).tail;
-	return [
-		{
-			id: 'brow-tail',
-			name: 'Tail',
-			points: bothSides('brow-tail'),
-			at: [wingX + ((cornerX - wingX) * (y - wingY)) / (cornerY - wingY), y, z],
-			level: [1, 0, 0]
-		}
-	];
+	const x = wingX + ((cornerX - wingX) * (y - wingY)) / (cornerY - wingY);
+	return [standardMark('brow-tail', 'Tail', [x, y, z])];
 }
 
 export function browPoints(head: Head): Point[] {

@@ -420,7 +420,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'eye-hollows',
 			title: 'Eye hollows',
 			caption:
-				'Cut a hollow round each ball. Its edge is an oval through four marks. The top is the first short mark on the eye heights line, the standard bottom is the end of that line. For the sides use the straight half of the eye rule. The standard inner side is halfway between the up-down axis and the dot of your inner corner. The standard outer side is halfway between the dot of your outer corner and the end. Carry your two marks forward, parallel to the radius to F, to the face. Join the four marks with an oval. Then cut straight back, parallel to the radius to F, as far as the corner line. The green line that runs back from the inner side shows how deep; turn the head to see it. Towards the outer side the face bends back, so the cut runs out.',
+				'Cut a hollow round each ball. Its edge is an oval through four marks. The top is the first short mark on the eye heights line, the standard bottom is the end of that line. For the sides use the straight half of the eye rule. The standard inner side is halfway between the up-down axis and the dot of your inner corner. The standard outer side is halfway between the dot of your outer corner and the end. Carry your two marks forward, parallel to the radius to F, to the face. Join the four marks with an oval. Then cut straight back, parallel to the radius to F, as far as the corner line. The green line that runs back from the inner side shows how deep; turn the head to see it. Towards the outer side the face bends back, so the cut gets shallow there.',
 			onPaper:
 				'In the flat view, mark the top, the bottom and the two sides, then join them with an oval. At the inner side go straight back to the corner line.',
 			show: {
@@ -444,7 +444,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'eyelids',
 			title: 'Eyelids',
 			caption:
-				'First draw where the lids touch the ball. The corners are the two ends of the ball on the corner line. The standard heights are on the eye heights line. The upper lid is highest at the upper medium mark. The lower lid is lowest at the short mark just under the pupil. Join corner, your height and corner with one curve above the pupil and one below. Bend both round the ball. The curves lie on the ball, so in a turned view they pass a little behind the marks.',
+				'First draw where the lids touch the ball. The corners are the two ends of the ball on the corner line. On a standard head the heights are marks of the eye heights line: the upper lid is highest at the upper medium mark and the lower lid lowest at the short mark just under the pupil. Join corner, your height and corner with one curve above the pupil and one below. Bend both round the ball. The curves lie on the ball, so in a turned view they pass a little behind the marks.',
 			onPaper:
 				'In the flat view, join the two corners with one curve over the pupil and one under it. Bend both round the ball.',
 			show: {
