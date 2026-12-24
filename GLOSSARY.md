@@ -81,7 +81,7 @@ The curve where the middle plane meets the surface of the head. It runs down the
 _Avoid_: middle line, midline
 
 **Brow line**:
-The ellipse around the ball through the face point, square to the middle plane. The brow sits on it.
+The ellipse around the ball through the face point, square to the middle plane. On a standard head the peak of each brow is as high as this.
 _Avoid_: middle line, equator
 
 **Face point**:
@@ -152,7 +152,7 @@ K, where the cheekbone stands out most: on the front edge of the Soft side, half
 The curve where the front of the face turns to the side, from the Brow line through the Cheek point to the jaw line.
 
 **Face rule**:
-A straight line from one side of the head to the other at the height of the brows' ends, the eyes, the nose base or the mouth. By default the Stage draws it wrapped round the face.
+A straight line from one side of the head to the other at the standard height of the brows' ends, the eyes, the nose base or the mouth. By default the Stage draws it wrapped round the face.
 
 **Corner line**:
 The straight line through all four eye corners, parallel to the ear-to-ear axis, ¾ R in front of the up-down axis.
