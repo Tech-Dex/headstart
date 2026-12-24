@@ -147,7 +147,7 @@ export class HeadSettings {
 	}
 
 	get shapeChanged() {
-		return SHAPE_SETTINGS.some(({ id }) => this.#shape[id] !== NEUTRAL[id]);
+		return SHAPE_PARTS.some(({ id }) => this.partChanged(id));
 	}
 
 	partChanged(part: ShapePart) {

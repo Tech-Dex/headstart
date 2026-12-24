@@ -25,7 +25,6 @@ export const NEUTRAL = {
 };
 export type Shape = Readonly<typeof NEUTRAL>;
 
-// the Shape tab shows the sliders of one part at a time
 export const SHAPE_PARTS = [
 	{ id: 'face', label: 'Face' },
 	{ id: 'ears', label: 'Ears' }

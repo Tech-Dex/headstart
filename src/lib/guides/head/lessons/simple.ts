@@ -246,7 +246,7 @@ export const SIMPLE: LessonData = {
 			slug: 'face-rules',
 			title: 'Face rules',
 			caption:
-				'Draw three light rules round the face. The standard place of the eyes is halfway from the top of the ball to the chin, where the equal bars marked ½ meet. The nose base has its tick. The mouth sits a third of the way down to the chin, at the first mark. Each rule stands for a straight line through the head, parallel to the ear-to-ear axis. To see them, set Face chords to Straight in the Layers tab.',
+				'Draw three light rules round the face. The standard place of the eyes is halfway from the top of the ball to the chin, where the bars marked ½ meet. The nose base has its tick. The mouth sits a third of the way from there to the chin, at the first mark. Each rule stands for a straight line through the head, parallel to the ear-to-ear axis. To see them, set Face chords to Straight in the Layers tab.',
 			onPaper:
 				'Mark the three heights by eye, then draw a light curve round the face at each: the eyes, the nose base and the mouth.',
 			show: {

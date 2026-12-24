@@ -45,7 +45,7 @@ The user found an earlier version with a ball for the chin hard to follow; a cut
 
 ## Under the chin
 
-The underside lies between the two jaw lines and runs from the chin back to the ball. It meets the ball a little below and behind the line from J to J′, which is inside the head. The jaw line is the edge where the side of the face turns under. At the chin the front rolls into the underside: one curve in the middle plane goes down the face, round the chin and back under it. The underside slopes up towards the back by about 18°, so it shows only when the head is tipped up more than that.
+The underside lies between the two jaw lines and runs from the chin back to the ball. It meets the ball a little below and behind the line from J to J′, which is inside the head. The jaw line is the edge where the side of the face turns under. At the chin the front rolls into the underside: one curve in the middle plane goes down the face, round the chin and back under it. The underside slopes up towards the back by about 18° (15° with the shortest chin, 22° with the longest), so it shows only when the head is tipped up more than that.
 
 ## Face rules
 
@@ -69,7 +69,7 @@ Sources: Andrew Loomis, [Drawing the Head and Hands](https://archive.org/details
 
 ## The form
 
-`jawField` in `field.ts` is the tightest skin round the ball, both jaw corners and the front edge of the chin, cut by the two flat sides. So the line from F to C, the line from J to the chin and the front edge of the chin lie exactly on it. `field.spec.ts` checks this. The skin leaves the ball where the direction from the middle points past the plane that touches the ball and holds a mark of the jaw, so that place follows the jaw. `jawShapeField` rounds that skin below the mouth; from the mouth up it is the same, so the chin does not move the face rules and their marks. Step 17 softens its sides and Step 18 adds the cheekbone, and every later form is built on that one (`faceField`): the wraps of the face rules lie on it, and their straight chords still end on the lines of the block. The nose rule ends on the edge that Step 17 softens, so there its wrap ends 0.019 R inside the chord.
+`jawField` in `field.ts` is the tightest skin round the ball, both jaw corners and the front edge of the chin, cut by the two flat sides. So the line from F to C, the line from J to the chin and the front edge of the chin lie exactly on it. `field.spec.ts` checks this. The skin leaves the ball where the direction from the middle points past the plane that touches the ball and holds a mark of the jaw, so that place follows the jaw. `jawShapeField` rounds that skin below the mouth; from the mouth up it is the same, so that rounding does not move the face rules and their marks. Step 17 softens its sides and Step 18 adds the cheekbone, and every later form is built on that one (`faceField`): the wraps of the face rules lie on it, and their straight chords still end on the lines of the block. The nose rule ends on the edge that Step 17 softens, so there its wrap ends 0.019 R inside the chord.
 
 ## Where it holds
 

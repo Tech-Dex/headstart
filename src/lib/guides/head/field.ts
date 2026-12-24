@@ -234,7 +234,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		const ball = ballField(p);
 		// the skin leaves the ball where a mark of the jaw stands out past the plane that touches the ball there
 		const onBall = Math.max(dot(p, chinEnd), dot(p, corner)) <= BALL_RADIUS * size(...p);
-		// deep inside only the sign counts
+		// shortcut: deeper than 0.2 R only the sign is right, work out the jaw there too when something reads a depth
 		if (onBall || ball < -0.2) return ball;
 		return Math.min(chinFront(p), jawSide(p), jawBack(p));
 	};

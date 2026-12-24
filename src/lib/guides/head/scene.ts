@@ -940,47 +940,60 @@ export function createStage(
 		});
 	}
 
-	function addMoved({ standard, real, bars, tag }: MovedMark, view: View) {
+	type Strokes = readonly (readonly [number[], Show])[];
+	function addStrokes(home: Object3D, id: string, strokes: Strokes, pass?: Pass) {
 		const ink = token('--line-ink');
+		for (const [slot, [positions, show]] of strokes.entries())
+			home.add(segments(id, positions, ink, show, pass, { slot, keepsWeight: show === 'faint' }));
+	}
+
+	const levelTick = ({ at: [x, , z], tickFrom }: Point, y: number, end: number) => [
+		tickFrom ?? x + LEVEL_TICK[0]!,
+		y,
+		z,
+		end,
+		y,
+		z
+	];
+
+	function addMovedTick(point: Point, { standard, real, tag }: MovedMark, view: View) {
+		const [x, y, z] = real;
+		const from = standard.at[1];
+		const home = homeOf(view.lines.find((line) => line.id === point.tickOn));
+		const end = x + MOVED_ON_RULER.end;
+		const bar = x + MOVED_ON_RULER.bar;
+		addStrokes(home, point.id, [
+			[levelTick(point, from, end), 'faint'],
+			[[bar, from, z, bar, y, z], 'normal'],
+			[levelTick(point, y, end), 'bold']
+		]);
+		const below = point.labelAt === 'below';
+		addMark(point.id, tag, 'ui-strong', {
+			home,
+			inside: true,
+			// under both ticks, or beside the bold one
+			at: below ? new Vector3(x + LEVEL_TICK[0]!, Math.min(y, from), z) : new Vector3(end, y, z),
+			normal: new Vector3(),
+			keepIn: below,
+			translate: below ? CENTRED_BELOW : ''
+		});
+	}
+
+	function addMoved(mark: MovedMark, view: View) {
+		const { standard, real, bars, tag } = mark;
 		const tick = (at: Vec3, [from, to]: readonly [Vec3, Vec3]) => {
 			const way = from[1] === to[1] ? [0, 1, 0] : standard.level;
 			return [-MOVED.half, MOVED.half].flatMap((by) => at.map((value, i) => value + by * way[i]!));
 		};
-		type Strokes = readonly (readonly [number[], Show])[];
 		const strokes: Strokes = [
 			[tick(bars[0]![0], bars[0]!), 'faint'],
 			[bars.flat(2), 'normal'],
 			[tick(real, bars.at(-1)!), 'bold']
 		];
-		const addStrokes = (home: Object3D, id: string, strokes: Strokes, pass?: Pass) => {
-			for (const [slot, [positions, show]] of strokes.entries())
-				home.add(segments(id, positions, ink, show, pass, { slot, keepsWeight: show === 'faint' }));
-		};
 		for (const [side, id] of standard.points.entries()) {
 			const point = view.points.find((each) => each.id === id)!;
 			if (point.tickOn) {
-				const [x, y, z] = real;
-				const home = homeOf(view.lines.find((line) => line.id === point.tickOn));
-				const end = x + MOVED_ON_RULER.end;
-				const level = (y: number) => [point.tickFrom ?? x + LEVEL_TICK[0]!, y, z, end, y, z];
-				const bar = x + MOVED_ON_RULER.bar;
-				addStrokes(home, id, [
-					[level(standard.at[1]), 'faint'],
-					[[bar, standard.at[1], z, bar, y, z], 'normal'],
-					[level(y), 'bold']
-				]);
-				const below = point.labelAt === 'below';
-				addMark(id, tag, 'ui-strong', {
-					home,
-					inside: true,
-					// under both ticks, or beside the bold one
-					at: below
-						? new Vector3(x + LEVEL_TICK[0]!, Math.min(y, standard.at[1]), z)
-						: new Vector3(end, y, z),
-					normal: new Vector3(),
-					keepIn: below,
-					translate: below ? CENTRED_BELOW : ''
-				});
+				addMovedTick(point, mark, view);
 				continue;
 			}
 			const at = pointAt(point, view.chords);
@@ -1089,7 +1102,7 @@ export function createStage(
 			const home = homeOf(carrier);
 			if (point.tickOn) {
 				const [x, y, z] = point.at;
-				const stroke = [point.tickFrom ?? x + LEVEL_TICK[0]!, y, z, x + LEVEL_TICK[1]!, y, z];
+				const stroke = levelTick(point, y, x + LEVEL_TICK[1]!);
 				home.add(segments(point.id, stroke, token('--line-ink'), show));
 				addMark(point.id, point.label, show === 'bold' ? 'ui-strong' : 'ui', {
 					home,

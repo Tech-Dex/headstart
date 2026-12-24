@@ -111,14 +111,33 @@ const ringLines = ({ LEVELS }: Head): Line[] =>
 		{ id, label, colour, kind: 'curve', points: levelCircle(LEVELS[name]), why }
 	]);
 
+const EQUAL_GAPS =
+	'The two gaps from the hairline to the nose base are equal, and so is the standard gap from there to the chin.';
+
 function gapLines({ LEVELS }: Head): Line[] {
 	const gaps = [
-		['hairline', 'top of the ball', 'hairline', '--line-hair', R, LEVELS.hairline],
-		['brow', 'hairline', 'brow', '--line-brow', LEVELS.hairline, 0],
-		['nose', 'brow', 'nose base', '--line-nose', 0, LEVELS.nose],
-		['chin', 'nose base', 'chin', '--line-jaw', LEVELS.nose, LEVELS.chin]
+		[
+			'hairline',
+			'top of the ball',
+			'hairline',
+			'--line-hair',
+			R,
+			LEVELS.hairline,
+			'What is left of R above the hairline.'
+		],
+		['brow', 'hairline', 'brow', '--line-brow', LEVELS.hairline, 0, EQUAL_GAPS],
+		['nose', 'brow', 'nose base', '--line-nose', 0, LEVELS.nose, EQUAL_GAPS],
+		[
+			'chin',
+			'nose base',
+			'chin',
+			'--line-jaw',
+			LEVELS.nose,
+			LEVELS.chin,
+			'The standard gap is as long as the two above it.'
+		]
 	] as const;
-	return gaps.map(([name, from, to, colour, high, low]) => ({
+	return gaps.map(([name, from, to, colour, high, low, note]) => ({
 		id: `gap-${name}`,
 		label: `Gap from ${from} to ${to}`,
 		colour,
@@ -130,41 +149,59 @@ function gapLines({ LEVELS }: Head): Line[] {
 			[GAP_X, low, 0],
 			[GAP_X, high, 0]
 		],
-		why:
-			name === 'hairline'
-				? `From the ${from} to the ${to}: ${inR(high - low)}. What is left of R above the hairline.`
-				: `From the ${from} to the ${to}: ${inR(high - low)}. ${name === 'chin' ? 'The standard gap is as long as the two above it' : 'The two gaps from the hairline to the nose base are equal, and so is the standard gap from there to the chin'}.`
+		why: `From the ${from} to the ${to}: ${inR(high - low)}. ${note}`
 	}));
 }
 
+const LEVEL_WHY =
+	'The height of this level on the proportion line. The bar beside it is the gap to the tick above.';
+
 function tickPoints({ LEVELS }: Head): Point[] {
 	const ticks = [
-		['top', 'Top', 'Top of the ball', R, ['proportion-line']],
+		[
+			'top',
+			'Top',
+			'Top of the ball',
+			R,
+			['proportion-line'],
+			'Where the proportion line starts, as high as the top of the ball.'
+		],
 		[
 			'hairline',
 			'Hairline',
 			'Tops of the side slices',
 			LEVELS.hairline,
-			['hairline', 'gap-hairline']
+			['hairline', 'gap-hairline'],
+			LEVEL_WHY
 		],
-		['brow', 'Brow', 'Height of F', 0, ['brow-line', 'gap-brow']],
-		['nose', 'Nose base', 'Bottoms of the side slices', LEVELS.nose, ['nose-level', 'gap-nose']],
-		['chin', 'Chin', 'Lowest place of the chin', LEVELS.chin, ['chin-level', 'gap-chin']]
+		['brow', 'Brow', 'Height of F', 0, ['brow-line', 'gap-brow'], LEVEL_WHY],
+		[
+			'nose',
+			'Nose base',
+			'Bottoms of the side slices',
+			LEVELS.nose,
+			['nose-level', 'gap-nose'],
+			LEVEL_WHY
+		],
+		[
+			'chin',
+			'Chin',
+			'Lowest place of the chin',
+			LEVELS.chin,
+			['chin-level', 'gap-chin'],
+			'The height of the chin on the proportion line. Its standard place is one more gap below the nose base, as long as the gap from the brow line to the nose base.',
+			'below'
+		]
 	] as const;
-	return ticks.map(([name, label, full, y, lines]) => ({
+	return ticks.map(([name, label, full, y, lines, why, labelAt]) => ({
 		id: `tick-${name}`,
 		label,
 		name: full,
-		why:
-			name === 'top'
-				? 'Where the proportion line starts, as high as the top of the ball.'
-				: name === 'chin'
-					? 'The height of the chin on the proportion line. Its standard place is one more gap below the nose base, as long as the gap from the brow line to the nose base.'
-					: 'The height of this level on the proportion line. The bar beside it is the gap to the tick above.',
+		why,
 		at: [RULE_X, y, 0],
 		lines,
 		// under the end of the ruler there is room for how far it moved
-		...(name === 'chin' && { labelAt: 'below' as const }),
+		labelAt,
 		tickOn: 'proportion-line'
 	}));
 }
