@@ -1,13 +1,5 @@
-import {
-	EYE_LEVEL,
-	fieldOf,
-	LEVELS,
-	NOSE,
-	NOSE_BALLS,
-	noseBodyField,
-	NOSTRIL,
-	surfaceDistance
-} from '#lib/guides/head/field.ts';
+import { EYE_LEVEL, headOf, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import type { Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
 import {
 	R,
@@ -22,20 +14,21 @@ import {
 } from './marks.ts';
 import { FACE_POINT } from './opening.ts';
 
-export const WING_POINTS = featurePoints([
-	{
-		id: 'wing',
-		label: 'Wing',
-		name: 'Wing of the nose',
-		at: NOSE.wing,
-		why: 'The wing mark of the nose base rule, on the face.',
-		labelAt: 'out',
-		lines: ['nose-rule', 'wing-chord', 'brow-reach'],
-		sideLines: ['nose-side', 'nose-edge']
-	}
-]);
+export const wingPoints = ({ NOSE }: Head): Point[] =>
+	featurePoints([
+		{
+			id: 'wing',
+			label: 'Wing',
+			name: 'Wing of the nose',
+			at: NOSE.wing,
+			why: 'The wing mark of the nose base rule, on the face.',
+			labelAt: 'out',
+			lines: ['nose-rule', 'wing-chord', 'brow-reach'],
+			sideLines: ['nose-side', 'nose-edge']
+		}
+	]);
 
-function wedgeLines(): Line[] {
+function wedgeLines({ LEVELS, NOSE }: Head): Line[] {
 	const { root, base, tip, wing } = NOSE;
 	const quarterOfR: Pick<Line, 'colour' | 'tag' | 'tagLeft' | 'helper'> & { family: string } = {
 		helper: true,
@@ -72,7 +65,7 @@ function wedgeLines(): Line[] {
 			label: 'How far the nose sticks out',
 			kind: 'straight',
 			facing: true,
-			points: [base, tip],
+			points: [base, [0, base[1], base[2] + R / 4]],
 			why: 'One more quarter of R, straight forward from the nose base to the tip.'
 		},
 		{
@@ -111,15 +104,14 @@ function wedgeLines(): Line[] {
 	];
 }
 
-// from inside the rounded nose to its surface
-const onNose = (from: Vec3, way: Vec3): Vec3 => {
-	const reach = surfaceDistance(noseBodyField, from, way, 1) + LIFT;
-	const length = Math.hypot(...way);
-	return [0, 1, 2].map((i) => from[i]! + (way[i]! * reach) / length) as unknown as Vec3;
-};
-
-function noseShapeLines(): Line[] {
+function noseShapeLines({ NOSE_BALLS, noseBodyField, NOSTRIL }: Head): Line[] {
 	const { tip, wing } = NOSE_BALLS;
+	// from inside the rounded nose to its surface
+	const onNose = (from: Vec3, way: Vec3): Vec3 => {
+		const reach = surfaceDistance(noseBodyField, from, way, 1) + LIFT;
+		const length = Math.hypot(...way);
+		return [0, 1, 2].map((i) => from[i]! + (way[i]! * reach) / length) as unknown as Vec3;
+	};
 	const curve = { colour: '--line-nose', kind: 'curve' } as const;
 	const ball = { colour: '--line-ink', kind: 'paper', helper: true } as const;
 	const [back, front] = [NOSTRIL.back, NOSTRIL.front];
@@ -183,7 +175,7 @@ function noseShapeLines(): Line[] {
 				return onNose(
 					[
 						(back[0] + front[0]) / 2 + (along * wayX - across * wayZ) / long,
-						LEVELS.nose + 0.04,
+						(back[1] + front[1]) / 2 + (along * (front[1] - back[1])) / long + 0.04,
 						(back[2] + front[2]) / 2 + (along * wayZ + across * wayX) / long
 					],
 					[0, -1, 0]
@@ -194,9 +186,9 @@ function noseShapeLines(): Line[] {
 	];
 }
 
-export const noseLines = (): Line[] => [...wedgeLines(), ...noseShapeLines()];
+export const noseLines = (head: Head): Line[] => [...wedgeLines(head), ...noseShapeLines(head)];
 
-export const NOSE_POINTS: readonly Point[] = [
+export const nosePoints = ({ NOSE }: Head): Point[] => [
 	{
 		id: 'nose-root',
 		label: 'Root',
@@ -229,11 +221,15 @@ export const NOSE_POINTS: readonly Point[] = [
 
 export const NOSE_NUMBER: NumberRecord = {
 	id: 'nose-out',
-	value: NOSE.tip[2] - NOSE.base[2],
+	value: R / 4,
 	unit: 'R',
 	ref: 'nose-out',
 	source: 'measured',
-	measure: () => surfaceDistance(fieldOf('nose'), [0, LEVELS.nose + 1e-6, R], [0, 0, 1])
+	// a drawing rule, true on Neutral
+	measure: () => {
+		const { fieldOf, LEVELS } = headOf(NEUTRAL);
+		return surfaceDistance(fieldOf('nose'), [0, LEVELS.nose + 1e-6, R], FORWARD);
+	}
 };
 
 export const NOSE_STEPS = [

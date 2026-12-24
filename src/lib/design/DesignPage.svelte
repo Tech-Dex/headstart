@@ -25,6 +25,7 @@
 	import Stage from '#lib/components/Stage.svelte';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import { resolveHead } from '#lib/guides/head/model.ts';
+	import { NEUTRAL } from '#lib/guides/head/shape.ts';
 	import { highlightOf } from '#lib/guides/highlight.ts';
 	import { learnerView } from '#lib/guides/lesson.ts';
 	import { HeadSettings, setHeadSettings, VIEW_RANGES } from '#lib/state/head.svelte.ts';
@@ -56,7 +57,7 @@
 	};
 
 	setHeadSettings(new HeadSettings());
-	const { free, lessons, records } = resolveHead();
+	const { free, lessons, records } = resolveHead(NEUTRAL);
 	const full = lessons.find(({ id }) => id === 'construction')!;
 	const steps = full.steps;
 	const step = steps[4]!;

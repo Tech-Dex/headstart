@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fieldOf, normal, surfaceDistance } from '#lib/guides/head/field.ts';
-import { degrees } from '#lib/guides/head/spec-helpers.ts';
+import { normal, surfaceDistance } from '#lib/guides/head/field.ts';
+import { fieldOf, degrees } from '#lib/guides/head/spec-helpers.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
 const jaw = fieldOf('jaw');

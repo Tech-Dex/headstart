@@ -1,55 +1,47 @@
-import {
-	EAR,
-	EAR_INSIDE,
-	earEdge,
-	LEVELS,
-	onEar,
-	SLICE_OUT,
-	SLICE_RADIUS,
-	surfaceDistance
-} from '#lib/guides/head/field.ts';
+import { SLICE_OUT, SLICE_RADIUS, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
 import type { Line, Point, Vec3 } from '#lib/guides/lesson.ts';
 import { LIFT, mirrored, onBothSides, sweep, bothSides } from './marks.ts';
 import { EAR_POINT } from './opening.ts';
 import { SLICE_CENTRE } from './slices.ts';
 
-export const EAR_CORNERS = ([1, -1] as const).map((side): Point => ({
-	id: side === 1 ? 'ear-corner' : 'far-ear-corner',
-	label: 'Back',
-	name: `Back corner of the ear, on the side of ${side === 1 ? 'E' : 'E′'}`,
-	at: mirrored(EAR.corner, side),
-	why: 'Where the line back from halfway to the ear point meets the line out from halfway to the back of the slice.',
-	faces: [side, 0, 0],
-	labelAt: 'above',
-	lines: ['ear-carry-back', 'ear-carry-out', 'ear-back']
-}));
+export const earCorners = ({ EAR }: Head) =>
+	([1, -1] as const).map((side): Point => ({
+		id: side === 1 ? 'ear-corner' : 'far-ear-corner',
+		label: 'Back',
+		name: `Back corner of the ear, on the side of ${side === 1 ? 'E' : 'E′'}`,
+		at: mirrored(EAR.corner, side),
+		why: 'Where the line back from halfway to the ear point meets the line out from halfway to the back of the slice.',
+		faces: [side, 0, 0],
+		labelAt: 'above',
+		lines: ['ear-carry-back', 'ear-carry-out', 'ear-back']
+	}));
 
 // shortcut: a hand-kept place well inside the edge of the ear; work it out from EAR when a setting can change the ear
 const EAR_CENTRE: Vec3 = [0.15, 0.3, 0];
 
-const earCurve = (from: number, to: number, inset: number) =>
-	sweep(from * Math.PI, to * Math.PI, 72, (turn) => {
-		const way: Vec3 = [Math.cos(turn), -Math.sin(turn), 0];
-		const reach = surfaceDistance((p) => earEdge(p) + inset, EAR_CENTRE, way, 1);
-		return onEar(EAR_CENTRE[0] + reach * way[0], EAR_CENTRE[1] + reach * way[1], LIFT);
-	});
+export function earLines({ EAR, EAR_INSIDE, EAR_TALL, earEdge, LEVELS, onEar }: Head): Line[] {
+	const earCurve = (from: number, to: number, inset: number) =>
+		sweep(from * Math.PI, to * Math.PI, 72, (turn) => {
+			const way: Vec3 = [Math.cos(turn), -Math.sin(turn), 0];
+			const reach = surfaceDistance((p) => earEdge(p) + inset, EAR_CENTRE, way, 1);
+			return onEar(EAR_CENTRE[0] + reach * way[0], EAR_CENTRE[1] + reach * way[1], LIFT);
+		});
 
-// a bent line on the face of the ear, rounded where it turns
-const onEarFace = (marks: readonly (readonly [number, number])[]) => {
-	const [first, middle] = marks as [readonly [number, number], readonly [number, number]];
-	const last = marks[2];
-	return sweep(0, 1, 24, (t) => {
-		const mix = (axis: 0 | 1) =>
-			last
-				? first[axis] * (1 - t) ** 2 +
-					(4 * middle[axis] - first[axis] - last[axis]) * t * (1 - t) +
-					last[axis] * t ** 2
-				: first[axis] + (middle[axis] - first[axis]) * t;
-		return onEar(mix(0), mix(1), LIFT);
-	});
-};
+	// a bent line on the face of the ear, rounded where it turns
+	const onEarFace = (marks: readonly (readonly [number, number])[]) => {
+		const [first, middle] = marks as [readonly [number, number], readonly [number, number]];
+		const last = marks[2];
+		return sweep(0, 1, 24, (t) => {
+			const mix = (axis: 0 | 1) =>
+				last
+					? first[axis] * (1 - t) ** 2 +
+						(4 * middle[axis] - first[axis] - last[axis]) * t * (1 - t) +
+						last[axis] * t ** 2
+					: first[axis] + (middle[axis] - first[axis]) * t;
+			return onEar(mix(0), mix(1), LIFT);
+		});
+	};
 
-export function earLines(): Line[] {
 	const { corner, rim } = EAR;
 	const [out, , back] = corner;
 	const guide = { colour: '--line-ink', kind: 'straight', facing: true } as const;
@@ -121,7 +113,7 @@ export function earLines(): Line[] {
 			family: 'up-down',
 			parts: 6,
 			helper: true,
-			points: [SLICE_CENTRE, [SLICE_OUT, LEVELS.nose, 0]],
+			points: [SLICE_CENTRE, [SLICE_OUT, -EAR_TALL, 0]],
 			why: 'The front edge of the ear in three equal parts, each halved. The ridge splits at the second mark, the flap starts at the third, the lobe starts at the fourth.'
 		},
 		...onBothSides({

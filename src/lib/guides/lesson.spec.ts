@@ -38,7 +38,7 @@ describe('resolveLesson', () => {
 			drawIn: [],
 			form
 		});
-		const records = { lines: [], points: [], families: [], numbers: [] };
+		const records = { values: {}, lines: [], points: [], families: [], numbers: [] };
 		const steps = ['none', 'ball', 'ball', 'sliced'].map((form, i) => ({
 			...step(form),
 			slug: `s${i}`
@@ -59,7 +59,7 @@ describe('resolveLesson', () => {
 			drawIn: [],
 			form: 'f'
 		};
-		const records = { lines: [], points: [], families: [], numbers: [] };
+		const records = { values: {}, lines: [], points: [], families: [], numbers: [] };
 		expect(() => resolveLesson({ ...named, steps: [step] }, records)).toThrow(
 			'Step s: caption has a bare number; refer to a number by id'
 		);
@@ -82,6 +82,7 @@ const straight = (id: string, more: Partial<Line> = {}) =>
 
 describe('learnerView', () => {
 	const records: Records = {
+		values: {},
 		lines: [straight('brow'), straight('chord'), straight('jaw')],
 		points: [
 			{ id: 'm', label: 'M', name: '', why: '', at: [0, 0, 0], lines: ['chord'], middleOf: 'chord' }

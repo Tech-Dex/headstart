@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { resolveLesson } from '#lib/guides/lesson.ts';
 import { addressesOf, firstStep, stepAt } from '#lib/guides/route.ts';
 
-const records = { lines: [], points: [], families: [], numbers: [] };
+const records = { values: {}, lines: [], points: [], families: [], numbers: [] };
 const lesson = (id: string, slugs: string[]) =>
 	resolveLesson(
 		{

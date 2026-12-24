@@ -1,7 +1,15 @@
+import { headOf } from '#lib/guides/head/field.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
+import { ballsOf, ellipsesOf } from '#lib/guides/head/projection.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import type { Line, Vec3 } from '#lib/guides/lesson.ts';
 
-export const { lessons } = resolveHead();
+export const neutral = headOf(NEUTRAL);
+export const { fieldOf } = neutral;
+export const BALLS = ballsOf(neutral);
+export const ELLIPSE_AXES = ellipsesOf(neutral);
+
+export const { lessons } = resolveHead(NEUTRAL);
 export const lessonOf = (id: string) => lessons.find((l) => l.id === id)!;
 export const lesson = lessonOf('construction');
 export const line = (id: string) => lesson.lines.find((l) => l.id === id)!;

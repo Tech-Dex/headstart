@@ -1,6 +1,6 @@
 import { expect, describe, it } from 'vitest';
-import { fieldOf } from '#lib/guides/head/field.ts';
 import {
+	fieldOf,
 	line,
 	point,
 	step,

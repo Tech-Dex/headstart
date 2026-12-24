@@ -46,7 +46,7 @@ Named as in the [refactoring.guru catalogue](https://refactoring.guru/design-pat
 | Strategy (behavioural) | `persisted()` takes a `Backend` (storage plus event target). The default is `localStorage` and `window`; tests pass an in-memory one. | When a module touches a browser API that tests cannot use, or when two real implementations exist. Not for a variation nobody needs yet. |
 | Composite (structural) | Components nest through `children` snippets (`Button.svelte`, the root layout), so a parent treats one child and a tree of children the same way. | Every component that wraps content. Pass content as a snippet, not as a string prop with markup in it. |
 | Proxy, virtual (structural) | `Stage.svelte` shows an empty frame and loads `#lib/guides/head/scene.ts` (which imports `three`) with `import()` in `onMount`; the 3D view fills the frame when the chunk arrives. | Anything heavy the first frame does not need. Keeps `three` out of the first-load bundle (Stage budget: 3D chunk at most 250 kB gzip, first frame within 2 s). |
-| Flyweight-style cache (structural) | `scene.ts` caches built meshes per form state, so Back reuses the same geometry instead of meshing again. | Any result that is costly to build and is asked for again with the same key. Stage budget: Back is instant. |
+| Flyweight-style cache (structural) | `scene.ts` caches built meshes per form and shape, so Back reuses the same geometry instead of meshing again. `headOf()` keeps the head of each shape value in a `WeakMap`, so the lines, the pointer and the Stage share one. | Any result that is costly to build and is asked for again with the same key. Stage budget: Back is instant. |
 
 ### Avoided
 

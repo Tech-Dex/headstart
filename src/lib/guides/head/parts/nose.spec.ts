@@ -1,9 +1,10 @@
 import { expect, describe, it } from 'vitest';
-import { BALLS } from '#lib/guides/head/projection.ts';
-import { fieldOf } from '#lib/guides/head/field.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import {
+	fieldOf,
+	BALLS,
 	line,
 	point,
 	step,
@@ -116,7 +117,7 @@ describe('nose shape', () => {
 		for (const p of line('wing-curve').points!)
 			expect(Math.hypot(...sub(p, centre))).toBeLessThan(2 * radius);
 		for (const id of ['bridge', 'wing-chord', 'nose-side', 'far-nose-edge'])
-			expect(resolveHead().free.show).not.toHaveProperty(id);
+			expect(resolveHead(NEUTRAL).free.show).not.toHaveProperty(id);
 	});
 
 	it('cuts a nostril inside each drawn oval', () => {

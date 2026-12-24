@@ -1,7 +1,8 @@
 import { expect, describe, it } from 'vitest';
-import { fieldOf } from '#lib/guides/head/field.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import {
+	fieldOf,
 	lesson,
 	line,
 	step,
@@ -85,7 +86,12 @@ describe('face rules', () => {
 	});
 
 	it('keeps the bar of every tick in the Steps after the levels and in the Free view', () => {
-		for (const { show } of [step('jaw-near-side'), step('jaw-far-side'), rules, resolveHead().free])
+		for (const { show } of [
+			step('jaw-near-side'),
+			step('jaw-far-side'),
+			rules,
+			resolveHead(NEUTRAL).free
+		])
 			for (const name of ['hairline', 'brow', 'nose', 'chin']) {
 				expect(show).toHaveProperty(`tick-${name}`);
 				expect(show).toHaveProperty(`gap-${name}`);

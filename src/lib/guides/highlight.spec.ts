@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { highlightOf } from '#lib/guides/highlight.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import { learnerView } from '#lib/guides/lesson.ts';
 
-const { lessons, records } = resolveHead();
+const { lessons, records } = resolveHead(NEUTRAL);
 const step = (slug: string) =>
 	lessons.find(({ id }) => id === 'construction')!.steps.find((each) => each.slug === slug)!;
 

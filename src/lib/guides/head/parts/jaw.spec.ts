@@ -1,7 +1,8 @@
 import { expect, describe, it } from 'vitest';
-import { fieldOf, normal, surfaceDistance } from '#lib/guides/head/field.ts';
+import { normal, surfaceDistance } from '#lib/guides/head/field.ts';
 import { drawnPoints, type Vec3 } from '#lib/guides/lesson.ts';
 import {
+	fieldOf,
 	lesson,
 	line,
 	point,

@@ -1,52 +1,63 @@
 import {
-	fieldOf,
-	JAW,
-	JAW_ROUND,
-	LEVELS,
+	headOf,
 	SLICE_OUT,
 	SLICE_RADIUS,
-	surfaceDistance
+	surfaceDistance,
+	type Head
 } from '#lib/guides/head/field.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import type { Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
-import { R, CENTRE, inR, LIFT, between, onForm, onBothSides, sweep, bothSides } from './marks.ts';
+import {
+	R,
+	CENTRE,
+	inR,
+	LIFT,
+	mirrored,
+	between,
+	onForm,
+	onBothSides,
+	sweep,
+	bothSides
+} from './marks.ts';
 import { FACE_POINT } from './opening.ts';
 import { SLICE_CENTRE } from './slices.ts';
 
-export const CHIN_POINT: Vec3 = [0, LEVELS.chin, R];
+export const chinPoint = ({ LEVELS }: Head): Vec3 => [0, LEVELS.chin, R];
 
-const QUARTER = JAW.chinEnd[0];
+const QUARTER = R / 4;
 
-const jawField = fieldOf('jaw');
+export const halfWidth = ({ fieldOf }: Head, y: number) =>
+	surfaceDistance(fieldOf('jaw'), [0, y, 0], [1, 0, 0]);
 
-export const halfWidth = (y: number) => surfaceDistance(jawField, [0, y, 0], [1, 0, 0]);
-
-function jawBlockLines(): Line[] {
+function jawBlockLines(head: Head): Line[] {
+	const { JAW, LEVELS } = head;
+	const chin = chinPoint(head);
 	const [cornerX, cornerY] = JAW.corner;
 	const profile = Array.from({ length: 13 }, (_, i): Vec3 => {
 		const y = LEVELS.nose + (i / 12) * (cornerY - LEVELS.nose);
-		return [i === 12 ? cornerX : halfWidth(y), y, 0];
+		return [i === 12 ? cornerX : halfWidth(head, y), y, 0];
 	});
 	const foot: Vec3 = [SLICE_OUT, cornerY, 0];
-	const quarters: [string, string, number, number, string][] = [
+	const quarters: [string, string, number, Vec3, string][] = [
 		[
 			'quarter',
 			'A quarter of R, at the middle',
-			0,
-			0,
+			QUARTER,
+			CENTRE,
 			'The first of the four parts of the ear-to-ear axis, from the middle of the ball.'
 		],
 		[
 			'quarter-at-f',
 			'A quarter of R, at F',
-			0,
-			R,
+			QUARTER,
+			FACE_POINT,
 			'The first part of the ear-to-ear axis, carried forward to F.'
 		],
 		[
 			'chin-half',
 			'Half of the chin',
-			LEVELS.chin,
-			R,
+			QUARTER,
+			chin,
 			'From C to the end of the chin: the first part of the ear-to-ear axis, carried forward and then down.'
 		]
 	];
@@ -58,7 +69,7 @@ function jawBlockLines(): Line[] {
 			kind: 'straight',
 			family: 'up-down',
 			parts: 2,
-			points: [FACE_POINT, CHIN_POINT],
+			points: [FACE_POINT, chin],
 			why: 'Straight down from F to the chin, down the middle of the face. The mark halfway is the height of the nose base.'
 		},
 		{
@@ -68,7 +79,7 @@ function jawBlockLines(): Line[] {
 			kind: 'straight',
 			family: 'front-back',
 			helper: true,
-			points: [[0, LEVELS.chin, 0], CHIN_POINT],
+			points: [[0, LEVELS.chin, 0], chin],
 			why: 'From the middle of the chin ring, parallel to the radius to F. It meets the line down from F at C, so the chin is as far forward as F.'
 		},
 		{
@@ -94,7 +105,7 @@ function jawBlockLines(): Line[] {
 			points: [[0, cornerY, 0], foot],
 			why: 'From the up-down axis out to the end of the line down from the slice centre, in four equal parts. The third mark from the axis is the jaw corner.'
 		},
-		...quarters.map(([id, label, y, z, why]): Line => ({
+		...quarters.map(([id, label, out, from, why]): Line => ({
 			id,
 			label,
 			colour: id === 'chin-half' ? '--line-jaw' : '--line-ink',
@@ -102,10 +113,7 @@ function jawBlockLines(): Line[] {
 			family: 'left-right',
 			facing: true,
 			tag: '¼ R',
-			points: [
-				[0, y, z],
-				[QUARTER, y, z]
-			],
+			points: [from, [out, from[1], from[2]]],
 			why
 		})),
 		{
@@ -130,7 +138,10 @@ function jawBlockLines(): Line[] {
 			family: 'up-down',
 			facing: true,
 			helper: true,
-			points: [[QUARTER, 0, R], JAW.chinEnd],
+			points: [
+				[QUARTER, 0, R],
+				[QUARTER, LEVELS.chin, R]
+			],
 			why: 'Runs beside the line down from F and is as long, so the quarter of R stays the same length at C. It ends at the end of the chin.'
 		},
 		{
@@ -151,7 +162,7 @@ function jawBlockLines(): Line[] {
 			kind: 'straight',
 			family: 'left-right',
 			halves: true,
-			points: [[-QUARTER, LEVELS.chin, R], JAW.chinEnd],
+			points: [mirrored(JAW.chinEnd, -1), JAW.chinEnd],
 			why: 'From one end of the chin to the other. C is its middle; the double marks show the equal halves.'
 		},
 		...([1, -1] as const).map((side): Line => ({
@@ -165,15 +176,14 @@ function jawBlockLines(): Line[] {
 	];
 }
 
-const onJaw = (from: Vec3, towards: Vec3) => onForm('jaw-shape', from, towards);
-
 // Straight down, the line fits a level head only and cuts across below the chin when the head is tipped up;
 // further forward, it lies above the bottom of the chin.
 const CHIN_LEAN = Math.PI / 6;
 
 // from the jaw corner along the jaw, round the end of the chin and across its front to the middle
-export function jawEdge(): Vec3[] {
-	const { chin, corner } = JAW_ROUND;
+export function jawEdge(head: Head): Vec3[] {
+	const { chin, corner } = head.JAW_ROUND;
+	const onJaw = (from: Vec3, towards: Vec3) => onForm(head, 'jaw-shape', from, towards);
 	const along: Vec3 = [chin[0] - corner[0], chin[1] - corner[1], chin[2] - corner[2]];
 	const length = Math.hypot(...along);
 	const width = Math.hypot(along[0], along[1]);
@@ -198,9 +208,11 @@ export function jawEdge(): Vec3[] {
 }
 
 // down the front of the face, round the chin and back under it, in the middle plane
-function chinRoll(): Vec3[] {
+function chinRoll(head: Head): Vec3[] {
+	const { JAW_ROUND, LEVELS } = head;
 	const [, y, z] = JAW_ROUND.chin;
-	const surface = (from: Vec3, turn: number) => onJaw(from, [0, -Math.sin(turn), Math.cos(turn)]);
+	const surface = (from: Vec3, turn: number) =>
+		onForm(head, 'jaw-shape', from, [0, -Math.sin(turn), Math.cos(turn)]);
 	const back: Vec3 = [0, JAW_ROUND.corner[1], 0];
 	return [
 		...sweep(LEVELS.nose, y, 12, (at) => surface([0, at, z], 0)),
@@ -216,15 +228,16 @@ const onSliceEdge = (turn: number): Vec3 => [
 	SLICE_RADIUS * Math.cos(turn)
 ];
 
-function jawSideLines(): Line[] {
-	const onBlock = (p: Vec3) => onForm('jaw', CENTRE, p);
+function jawSideLines(head: Head): Line[] {
+	const { JAW } = head;
+	const onBlock = (p: Vec3) => onForm(head, 'jaw', CENTRE, p);
 	const chinEnd = onBlock(JAW.chinEnd);
 	const frontEnd: Vec3 = [SLICE_OUT, 0, SLICE_RADIUS];
 	const middle = Math.PI / 4;
 	const bottom: Vec3 = [SLICE_OUT, -SLICE_RADIUS, 0];
 	// the flat side of the block runs a little past the edge of the slice; the turning skin starts where it ends
 	const flatEdge = (turn: number) =>
-		onForm('jaw', [SLICE_OUT - LIFT, 0, 0], [0, -Math.sin(turn), Math.cos(turn)]);
+		onForm(head, 'jaw', [SLICE_OUT - LIFT, 0, 0], [0, -Math.sin(turn), Math.cos(turn)]);
 	const low = (3 * Math.PI) / 8;
 	const turns = Array.from({ length: 5 }, (_, i) => middle + (i / 4) * (low - middle));
 	const outTo = (turn: number): Vec3 => {
@@ -311,10 +324,13 @@ function jawSideLines(): Line[] {
 	];
 }
 
-function jawShapeLines(): Line[] {
+function jawShapeLines(head: Head): Line[] {
+	const { JAW, LEVELS } = head;
+	const chin = chinPoint(head);
+	const mark = jawMark(head);
 	const cornerY = JAW.corner[1];
 	const side = sweep(LEVELS.nose, cornerY, 12, (y) => [
-		y === cornerY ? JAW.corner[0] : halfWidth(y),
+		y === cornerY ? JAW.corner[0] : halfWidth(head, y),
 		y,
 		0
 	]);
@@ -328,7 +344,7 @@ function jawShapeLines(): Line[] {
 			parts: 2,
 			markSize: 0.6,
 			helper: true,
-			points: [CHIN_POINT, JAW.chinEnd],
+			points: [chin, JAW.chinEnd],
 			why: 'Half of the front edge of the chin. The cut starts at its middle mark.'
 		}),
 		...onBothSides({
@@ -347,7 +363,7 @@ function jawShapeLines(): Line[] {
 			label: 'Cut across the corner of the chin',
 			colour: '--line-nose',
 			kind: 'straight',
-			points: [between(CHIN_POINT, JAW.chinEnd, 1 / 2), JAW_MARK],
+			points: [between(chin, JAW.chinEnd, 1 / 2), mark],
 			why: 'A short straight line from mark to mark. It takes the hard corner off, and the round line runs just inside it.'
 		}),
 		{
@@ -355,7 +371,7 @@ function jawShapeLines(): Line[] {
 			label: 'Roll of the chin',
 			colour: '--line-nose',
 			kind: 'curve',
-			points: chinRoll(),
+			points: chinRoll(head),
 			why: 'Down the middle of the face, round the chin and back under it towards the ball. It shows that the chin rolls under and does not fold.'
 		},
 		...onBothSides({
@@ -363,23 +379,27 @@ function jawShapeLines(): Line[] {
 			label: 'Round jaw line',
 			colour: '--line-jaw',
 			kind: 'curve',
-			points: [...side, ...jawEdge()],
+			points: [...side, ...jawEdge(head)],
 			why: 'From the bottom of the side slice through the jaw corner, along the jaw, just inside the cut and under the middle of the chin.'
 		})
 	];
 }
 
-export const jawLines = (): Line[] => [...jawBlockLines(), ...jawSideLines(), ...jawShapeLines()];
+export const jawLines = (head: Head): Line[] => [
+	...jawBlockLines(head),
+	...jawSideLines(head),
+	...jawShapeLines(head)
+];
 
-export const JAW_MARK = between(JAW.chinEnd, JAW.corner, 1 / 4);
+export const jawMark = ({ JAW }: Head) => between(JAW.chinEnd, JAW.corner, 1 / 4);
 
-export const JAW_POINTS: readonly Point[] = [
+export const jawPoints = (head: Head): Point[] => [
 	{
 		id: 'chin-point',
 		label: 'C',
 		name: 'Chin point',
 		why: 'The middle of the chin. The line straight down from F and the line forward from the middle of the chin ring meet here.',
-		at: CHIN_POINT,
+		at: chinPoint(head),
 		faces: [0, 0, 1],
 		lines: ['face-drop', 'chin-forward']
 	},
@@ -388,7 +408,7 @@ export const JAW_POINTS: readonly Point[] = [
 		label: 'J',
 		name: 'Jaw corner',
 		why: 'Halfway in height from the nose base to the chin, three quarters of the way from the up-down axis to the line down from S.',
-		at: JAW.corner,
+		at: head.JAW.corner,
 		faces: [1, 0, 0.35],
 		lines: ['jaw-line', 'jaw-corners']
 	},
@@ -397,20 +417,20 @@ export const JAW_POINTS: readonly Point[] = [
 		label: 'J′',
 		name: 'Far jaw corner',
 		why: 'The mirror of J: as far from the up-down axis on the side of S′, on a line parallel to the ear-to-ear axis.',
-		at: [-JAW.corner[0], JAW.corner[1], JAW.corner[2]],
+		at: mirrored(head.JAW.corner, -1),
 		faces: [-1, 0, 0.35],
 		lines: ['far-jaw-line', 'jaw-corners']
 	}
 ];
 
-export const JAW_NUMBERS: readonly NumberRecord[] = [
+export const jawNumbers = ({ JAW, fieldOf }: Head): NumberRecord[] => [
 	{
 		id: 'jaw-down',
 		value: -JAW.corner[1],
 		unit: 'R',
 		ref: 'jaw-drop',
 		source: 'measured',
-		measure: () => surfaceDistance(jawField, [JAW.corner[0], 0, 0], [0, -1, 0])
+		measure: () => surfaceDistance(fieldOf('jaw'), [JAW.corner[0], 0, 0], [0, -1, 0])
 	},
 	{
 		id: 'chin-half',
@@ -418,7 +438,11 @@ export const JAW_NUMBERS: readonly NumberRecord[] = [
 		unit: 'R',
 		ref: 'chin-half',
 		source: 'measured',
-		measure: () => surfaceDistance(jawField, [0, LEVELS.chin + 0.001, R - 0.001], [1, 0, 0])
+		// a drawing rule, true on Neutral
+		measure: () => {
+			const { fieldOf, LEVELS } = headOf(NEUTRAL);
+			return surfaceDistance(fieldOf('jaw'), [0, LEVELS.chin + 0.001, R - 0.001], [1, 0, 0]);
+		}
 	}
 ];
 

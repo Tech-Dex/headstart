@@ -1,15 +1,6 @@
-import {
-	EYE,
-	HOLLOW,
-	LID,
-	hollowEdge,
-	EYE_LEVEL,
-	FACE_FORM,
-	fieldOf,
-	surfaceDistance
-} from '#lib/guides/head/field.ts';
-import type { Line, NumberRecord, Vec3 } from '#lib/guides/lesson.ts';
-import { DOTS } from './face-rules.ts';
+import { EYE_LEVEL, FACE_FORM, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
+import type { Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
+import { dotPercent } from './face-rules.ts';
 import { halfWidth } from './jaw.ts';
 import {
 	CENTRE,
@@ -23,17 +14,20 @@ import {
 } from './marks.ts';
 import { FACE_POINT } from './opening.ts';
 
-const PUPIL: Vec3 = [EYE.centre[0], EYE_LEVEL, EYE.centre[2] + EYE.radius];
-
-// on the corner line, at the two ends of the eyeball
-const INNER_CORNER: Vec3 = [EYE.centre[0] - EYE.radius, EYE_LEVEL, EYE.centre[2]];
-
-export const OUTER_CORNER: Vec3 = [EYE.centre[0] + EYE.radius, EYE_LEVEL, EYE.centre[2]];
+// the front of the eyeball, and its two ends on the corner line
+export function eyeMarks({ EYE: { centre, radius } }: Head) {
+	const [x, y, z] = centre;
+	return {
+		pupil: [x, y, z + radius],
+		inner: [x - radius, y, z],
+		outer: [x + radius, y, z]
+	} as const satisfies Record<string, Vec3>;
+}
 
 const LID_PIECES = 32;
 
 // the edge of a lid on the eyeball, moved this far out from the middle of the ball
-function lid(rise: number, out: number): Vec3[] {
+function lid({ EYE }: Head, rise: number, out: number): Vec3[] {
 	const grown = (EYE.radius + out) / EYE.radius;
 	return Array.from({ length: LID_PIECES + 1 }, (_, i): Vec3 => {
 		const u = (2 * i) / LID_PIECES - 1;
@@ -45,22 +39,25 @@ function lid(rise: number, out: number): Vec3[] {
 
 const RIM_PIECES = 48;
 
-function hollowLines(): Line[] {
-	const [x, y, front] = PUPIL;
+function hollowLines(head: Head): Line[] {
+	const { EYE, HOLLOW, hollowEdge } = head;
+	const { pupil, inner, outer } = eyeMarks(head);
+	const [x, y, front] = pupil;
+	const low = 2 * EYE_LEVEL;
 	const sides = (
 		[
 			[
 				'in',
 				'Inner side of the hollow',
 				HOLLOW.inner,
-				[0, INNER_CORNER[0]],
+				[0, inner[0]],
 				'the middle and the 25% mark'
 			],
 			[
 				'out',
 				'Outer side of the hollow',
 				HOLLOW.outer,
-				[OUTER_CORNER[0], halfWidth(y)],
+				[outer[0], halfWidth(head, y)],
 				'the 75% mark and the end'
 			]
 		] as const
@@ -87,7 +84,7 @@ function hollowLines(): Line[] {
 			family: 'front-back',
 			facing: true,
 			helper: true,
-			points: [[at, y, 0], ahead(FACE_FORM, [at, y, 0])],
+			points: [[at, y, 0], ahead(head, FACE_FORM, [at, y, 0])],
 			why: 'From the middle mark straight forward to the front of the face, where the edge of the hollow is.'
 		}
 	]);
@@ -127,7 +124,7 @@ function hollowLines(): Line[] {
 		markSize,
 		points: [
 			[x, 0, front],
-			[x, HOLLOW.bottom, front]
+			[x, low, front]
 		],
 		why
 	}));
@@ -168,7 +165,7 @@ function hollowLines(): Line[] {
 			helper: true,
 			points: [
 				[x, 0, front],
-				[x, HOLLOW.bottom, front]
+				[x, low, front]
 			],
 			why: 'From the height of the brow line down past the front of the eyeball, and as far again, and halved three times. The pupil is at the middle mark.'
 		},
@@ -180,7 +177,7 @@ function hollowLines(): Line[] {
 			colour: '--line-eyes',
 			kind: 'curve',
 			points: Array.from({ length: RIM_PIECES + 1 }, (_, i) =>
-				ahead(FACE_FORM, [...hollowEdge((i / RIM_PIECES) * 2 * Math.PI), 0])
+				ahead(head, FACE_FORM, [...hollowEdge((i / RIM_PIECES) * 2 * Math.PI), 0])
 			),
 			why: 'An oval on the front of the face through the four marks. The hollow is cut straight back from it.'
 		}),
@@ -191,13 +188,15 @@ function hollowLines(): Line[] {
 			kind: 'straight',
 			family: 'front-back',
 			facing: true,
-			points: [ahead(FACE_FORM, [HOLLOW.inner, y, 0]), [HOLLOW.inner, y, HOLLOW.back]],
+			points: [ahead(head, FACE_FORM, [HOLLOW.inner, y, 0]), [HOLLOW.inner, y, HOLLOW.back]],
 			why: 'From the edge of the hollow straight back to the corner line: the hollow is cut as deep as this.'
 		}
 	];
 }
 
-export function eyeLines(): Line[] {
+export function eyeLines(head: Head): Line[] {
+	const { EYE, LID } = head;
+	const { outer } = eyeMarks(head);
 	const [, , depth] = EYE.centre;
 	return [
 		{
@@ -231,7 +230,7 @@ export function eyeLines(): Line[] {
 			kind: 'straight',
 			family: 'left-right',
 			parts: 3,
-			points: [mirrored(OUTER_CORNER, -1), OUTER_CORNER],
+			points: [mirrored(outer, -1), outer],
 			why: 'One straight line through the head and all four corners of the eyes. Its three equal parts are an eye, the gap between the eyes and an eye.'
 		},
 		{
@@ -270,7 +269,7 @@ export function eyeLines(): Line[] {
 			kind: 'paper',
 			why: 'The outline of the ball of the eye. In the flat view it is a circle of the same size from every side; its middle is the 50% mark.'
 		},
-		...hollowLines(),
+		...hollowLines(head),
 		{
 			id: 'lid-ball',
 			label: 'Ball of the lids',
@@ -304,7 +303,7 @@ export function eyeLines(): Line[] {
 				]
 			] as const
 		).flatMap(([id, label, rise, where]) => {
-			const inner = lid(rise, CREASE_LIFT);
+			const inner = lid(head, rise, CREASE_LIFT);
 			return [
 				...onBothSides({
 					id,
@@ -320,7 +319,7 @@ export function eyeLines(): Line[] {
 					colour: '--line-eyes',
 					kind: 'curve',
 					helper: true,
-					points: lid(rise, LID.thick + LIFT),
+					points: lid(head, rise, LID.thick + LIFT),
 					band: inner,
 					why: 'The same curve on the bigger ball, a quarter of the radius further from the middle of the ball. The strip between the two edges is the thickness of the lid.'
 				})
@@ -329,55 +328,58 @@ export function eyeLines(): Line[] {
 	];
 }
 
-export const EYE_POINTS = featurePoints([
-	...(
-		[
-			['inner', 'Inner corner of the eye', INNER_CORNER],
-			['pupil', 'Middle of the eyeball', EYE.centre],
-			['outer', 'Outer corner of the eye', OUTER_CORNER]
-		] as const
-	).map(([name, title, at]) => ({
-		id: `${name === 'pupil' ? 'middle' : name}-mark-back`,
-		label: `${DOTS.find(({ id }) => id === `eye-${name}`)!.percent}%`,
-		name: `${title}, marked on the corner line`,
-		at,
-		why: 'Where the line from the same mark on the straight half of the eye rule crosses the corner line.',
-		labelAt: name === 'pupil' ? ('above' as const) : ('below' as const),
-		lines: ['eye-chord', `eye-${name}-forward`]
-	})),
-	...(
-		[
-			['inner', 'Inner', INNER_CORNER],
-			['outer', 'Outer', OUTER_CORNER]
-		] as const
-	).map(([name, label, at]) => ({
-		id: `${name}-corner`,
-		label,
-		name: `${label} corner of the eye`,
-		at,
-		why: 'At the mark on the corner line, where the two lids meet.',
-		labelAt: 'below' as const,
-		lines: ['eye-chord'],
-		sideLines: ['upper-lid', 'lower-lid']
-	})),
-	{
-		id: 'pupil',
-		label: 'Pupil',
-		name: 'Pupil',
-		at: PUPIL,
-		why: 'The front of the eyeball, halfway between the two corners.',
-		lines: ['eye-heights']
-	}
-]);
+export function eyePoints(head: Head): Point[] {
+	const { pupil, inner, outer } = eyeMarks(head);
+	return featurePoints([
+		...(
+			[
+				['inner', 'Inner corner of the eye', inner],
+				['pupil', 'Middle of the eyeball', head.EYE.centre],
+				['outer', 'Outer corner of the eye', outer]
+			] as const
+		).map(([name, title, at]) => ({
+			id: `${name === 'pupil' ? 'middle' : name}-mark-back`,
+			label: dotPercent(head, `eye-${name}`),
+			name: `${title}, marked on the corner line`,
+			at,
+			why: 'Where the line from the same mark on the straight half of the eye rule crosses the corner line.',
+			labelAt: name === 'pupil' ? ('above' as const) : ('below' as const),
+			lines: ['eye-chord', `eye-${name}-forward`]
+		})),
+		...(
+			[
+				['inner', 'Inner', inner],
+				['outer', 'Outer', outer]
+			] as const
+		).map(([name, label, at]) => ({
+			id: `${name}-corner`,
+			label,
+			name: `${label} corner of the eye`,
+			at,
+			why: 'At the mark on the corner line, where the two lids meet.',
+			labelAt: 'below' as const,
+			lines: ['eye-chord'],
+			sideLines: ['upper-lid', 'lower-lid']
+		})),
+		{
+			id: 'pupil',
+			label: 'Pupil',
+			name: 'Pupil',
+			at: pupil,
+			why: 'The front of the eyeball, halfway between the two corners.',
+			lines: ['eye-heights']
+		}
+	]);
+}
 
-export const EYEBALL_NUMBER: NumberRecord = {
+export const eyeballNumber = ({ EYE, fieldOf }: Head): NumberRecord => ({
 	id: 'eyeball-radius',
 	value: EYE.radius,
 	unit: 'R',
 	ref: 'carry-ball',
 	source: 'measured',
 	measure: () => surfaceDistance(fieldOf('eyes'), EYE.centre, [0, 0, 1])
-};
+});
 
 export const EYE_HEIGHTS = ['eye-heights', 'heights-halves', 'heights-quarters', 'heights-eighths'];
 

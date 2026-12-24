@@ -33,19 +33,19 @@ import {
 	type Vec3,
 	type View
 } from '#lib/guides/lesson.ts';
-import { fieldOf, normal, SLICE_OUT } from './field.ts';
+import { headIn, normal, SLICE_OUT, type Head } from './field.ts';
 import { grow, slid } from './grow.ts';
 import type { Order } from './mesh.worker.ts';
 import type { Mesh as Built } from './mesher.ts';
-import { NEUTRAL } from './shape.ts';
+import type { Shape } from './shape.ts';
 import {
 	carryBars,
 	contour,
-	ELLIPSE_AXES,
 	END_DOTS,
 	ellipseAxes,
+	ellipsesOf,
 	endDots,
-	BALLS,
+	ballsOf,
 	ballOutline,
 	extension,
 	eyeDistance,
@@ -203,18 +203,19 @@ export function createStage(
 	const homeOf = (line?: Pick<LineBase, 'facing' | 'beside'>) =>
 		line?.facing ? near : line?.beside ? beside : lines;
 
+	// shortcut: keeps the forms of every shape asked for, throw away those of an older shape when a slider can change it
 	const cache = new Map<string, BufferGeometry>();
 	const asked = new Set<string>();
 	const worker = new Worker(new URL('./mesh.worker.ts', import.meta.url), { type: 'module' });
 	worker.onerror = (event) => console.error(`mesher: ${event.message}`);
-	worker.onmessage = ({ data }: MessageEvent<Built & { form: string }>) => {
+	worker.onmessage = ({ data }: MessageEvent<Built & { form: string; key: string }>) => {
 		performance.measure(`mesh ${data.form}`, `mesh ${data.form} start`);
 		const geometry = new BufferGeometry();
 		geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
 		geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
 		geometry.setIndex(new BufferAttribute(data.index, 1));
-		cache.set(data.form, geometry);
-		if (data.form === wanted) showForm(data.form);
+		cache.set(data.key, geometry);
+		if (data.key === wanted) showForm(data.key);
 	};
 
 	let wanted = '';
@@ -360,28 +361,29 @@ export function createStage(
 		onReady();
 	}
 
-	function showForm(name: string) {
-		form.geometry = cache.get(name)!;
+	function showForm(key: string) {
+		form.geometry = cache.get(key)!;
 		form.visible = true;
-		shown = name;
+		shown = key;
 		render();
 		markReady();
 	}
 
-	function setForm(name: string) {
-		if (name === wanted) return;
-		wanted = name;
+	function setForm({ form: name, values }: View) {
+		const key = [name, ...Object.values(values)].join(' ');
+		if (key === wanted) return;
+		wanted = key;
 		if (name === 'none') {
 			form.visible = false;
-			shown = name;
+			shown = key;
 			render();
 			return markReady();
 		}
-		if (cache.has(name)) return showForm(name);
-		if (asked.has(name)) return;
-		asked.add(name);
+		if (cache.has(key)) return showForm(key);
+		if (asked.has(key)) return;
+		asked.add(key);
 		performance.mark(`mesh ${name} start`);
-		worker.postMessage({ form: name, shape: NEUTRAL } satisfies Order);
+		worker.postMessage({ form: name, key, shape: values as Shape } satisfies Order);
 	}
 
 	function clearLines() {
@@ -591,7 +593,7 @@ export function createStage(
 		);
 	}
 
-	function addPaper(line: Line, show: Show) {
+	function addPaper(line: Line, show: Show, shaped: Head) {
 		const color = token(line.colour);
 		const axis = END_DOTS[line.id];
 		if (axis) {
@@ -627,7 +629,7 @@ export function createStage(
 			});
 			return;
 		}
-		const ellipse = ELLIPSE_AXES[line.id];
+		const ellipse = ellipsesOf(shaped)[line.id];
 		if (ellipse) {
 			const { text, translate } = AXIS_TAG[ellipse.which];
 			const tagAt = TAG_AT[line.id]!;
@@ -671,7 +673,7 @@ export function createStage(
 			return;
 		}
 		if (isCarry(line.id)) return addCarry(line, color, show);
-		const ball = BALLS[line.id];
+		const ball = ballsOf(shaped)[line.id];
 		if (ball) {
 			const made = segments(line.id, UNIT_RING, color, line.helper ? HELPER[show] : show);
 			paper.add(made);
@@ -857,6 +859,7 @@ export function createStage(
 
 	function setLines(view: View) {
 		clearLines();
+		const shaped = headIn(view);
 		for (const line of view.lines) {
 			const show = view.show[line.id]!;
 			if (line.id === 'outline') {
@@ -864,7 +867,7 @@ export function createStage(
 				continue;
 			}
 			if (line.kind === 'paper') {
-				addPaper(line, show);
+				addPaper(line, show, shaped);
 				continue;
 			}
 			if (line.markParallel && show !== 'faint') addParallelMarks(line, view);
@@ -927,7 +930,7 @@ export function createStage(
 			const holder = addSpaceLine(line.points, line, 'normal');
 			addWeigh(line.id, (weight) => (holder.visible = weight === 'lit'));
 		}
-		const field = fieldOf(view.form);
+		const field = shaped.fieldOf(view.form);
 		for (const point of view.points) {
 			const show = view.show[point.id]!;
 			const carrier = view.lines.find((line) => line.id === carrierOf(point));
@@ -1057,7 +1060,7 @@ export function createStage(
 
 	function render() {
 		if (!last) return;
-		const [, pose, camera, zoom, , readout] = last;
+		const [view, pose, camera, zoom, , readout] = last;
 		head.rotation.set(-rad(pose.up), rad(pose.yaw), rad(pose.roll), 'ZXY');
 		near.scale.x = facingSide(pose);
 		beside.rotation.y = -rad(pose.yaw);
@@ -1068,7 +1071,7 @@ export function createStage(
 		const eye = makeCamera(camera, zoom);
 		renderer.clear();
 		renderer.render(scene, eye);
-		const sheet = paperLines(...seen);
+		const sheet = paperLines(...seen, headIn(view));
 		for (const place of places) place(sheet, seen);
 		renderer.render(paper, flat);
 		placeExtensions(seen, readout);
@@ -1102,7 +1105,7 @@ export function createStage(
 		if (view !== drawn) {
 			drawn = view;
 			setLines(view);
-			setForm(view.form);
+			setForm(view);
 		}
 		render();
 	}

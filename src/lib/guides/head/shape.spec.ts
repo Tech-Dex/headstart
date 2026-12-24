@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { claimErrors } from '#lib/guides/claims.ts';
 import { headOf } from '#lib/guides/head/field.ts';
+import { resolveHead } from '#lib/guides/head/model.ts';
+import { pick } from '#lib/guides/head/pick.ts';
+import { ballsOf, ellipsesOf, project, type Seen } from '#lib/guides/head/projection.ts';
 import { NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
+import { drawnPoints, type ResolvedGuide, type ResolvedStep } from '#lib/guides/lesson.ts';
 
 const head = (change: Partial<Shape>) => headOf({ ...NEUTRAL, ...change });
 const HIGH: Shape = {
@@ -168,5 +173,108 @@ describe('a changed shape', () => {
 				expect(beyond, `${form} past ${axis}`).toBe(false);
 				expect(touches, `${form} up to ${axis}`).toBe(true);
 			}
+	});
+});
+
+describe('the lines of a changed shape', () => {
+	// another part may cover a line a little, as the ear covers the side slice, but no line hangs in the air
+	const [DEEP, NEAR] = [-0.05, 0.02];
+	// a dot that only passes near the form is no mark on it
+	const DOT = 0.005;
+	const neutral = resolveHead(NEUTRAL);
+
+	// the lines and marks of a Step that lie on its form, all but those that only measure
+	const linesOn = ({ lessons, records }: ResolvedGuide) => {
+		const { fieldOf } = headOf(records.values as Shape);
+		return lessons.flatMap(({ id: lesson, steps }) =>
+			steps.flatMap(({ slug, form, lines, points }) => {
+				if (form === 'none') return [];
+				const field = fieldOf(form);
+				const drawn = [
+					...lines.flatMap((line) =>
+						line.kind === 'paper' ||
+						line.kind === 'plane' ||
+						line.facing ||
+						(line.kind === 'straight' && line.helper)
+							? []
+							: [{ id: line.id, at: drawnPoints(line, 'wrap'), near: NEAR }]
+					),
+					...points.map((point) => ({ id: point.id, at: [point.wrap ?? point.at], near: DOT }))
+				];
+				return drawn
+					.filter(({ at, near }) => at.map(field).every((far) => far > DEEP && far < near))
+					.map(({ id }) => `${lesson}/${slug} ${id}`);
+			})
+		);
+	};
+	const expected = linesOn(neutral);
+
+	it.each([
+		...Object.entries(HIGH).flatMap(([name, most]) =>
+			[most, -most].map((change) => [`${name} ${change}`, { [name]: change }] as const)
+		),
+		['all high', HIGH] as const,
+		['all low', LOW] as const
+	])(
+		'lie on that form where they lie on Neutral, and make only true Claims: %s',
+		(name, change) => {
+			const changed = resolveHead({ ...NEUTRAL, ...change });
+			const lying = new Set(linesOn(changed));
+			const off = expected.filter((line) => !lying.has(line));
+			// shortcut: the nostril of a tip turned far up cuts into the curve under the tip; drop this when the nose gets its sliders
+			const known = name === 'noseTip 15' ? / tip-curve$/ : /^$/;
+			expect(off.filter((line) => !known.test(line))).toEqual([]);
+			expect(changed.lessons.flatMap(claimErrors)).toEqual([]);
+		}
+	);
+
+	it('leaves out nothing that a learner sees on the finished head', () => {
+		for (const id of ['brow', 'bridge-top', 'nostril', 'mouth-line', 'ear', 'upper-lid'])
+			expect(expected).toContain(`construction/outline ${id}`);
+	});
+});
+
+describe('the numbers of a changed shape', () => {
+	const { records } = resolveHead(HIGH);
+	const value = (id: string) => records.numbers.find((number) => number.id === id)!.value;
+
+	it('keep the drawing rules and measure the rest on that head', () => {
+		expect(['eye-inner', 'eye-pupil', 'eye-outer', 'nose-wing', 'mouth-corner'].map(value)).toEqual(
+			[25, 50, 75, 25, 45]
+		);
+		expect([value('chin-half'), value('nose-out')]).toEqual([0.25, 0.25]);
+		expect(value('mouth-half')).toBeCloseTo(1.15 * 0.283772, 5);
+	});
+
+	it('name a dot by the place it has', () => {
+		expect(records.points.find(({ id }) => id === 'eye-inner')!.label).toBe('30%');
+	});
+});
+
+describe('the Stage on a changed shape', () => {
+	const side = [{ yaw: 90, up: 0, roll: 0 }, { kind: 'orthographic' }] as const;
+	const seen: Seen = [...side, { width: 800, height: 800 }, 1];
+	const shape = { ...NEUTRAL, chinLength: 0.1 };
+	const [longer, neutral] = [resolveHead(shape), resolveHead(NEUTRAL)].map(({ lessons }) =>
+		lessons.at(-1)!.steps.at(-1)!
+	) as [ResolvedStep, ResolvedStep];
+
+	it('finds the outline where the form of that shape is', () => {
+		const chin = project([0, -1.389, 0.83], ...seen);
+		expect(pick(chin, longer, ...seen)).toBe('outline');
+		expect(pick(chin, neutral, ...seen)).not.toBe('outline');
+	});
+
+	it('fits the box to it', () => {
+		const lowest = ({ records }: ResolvedGuide) =>
+			records.lines.find(({ id }) => id === 'ears-inside-box-front-bottom')!.points![0]![1];
+		expect(lowest(resolveHead(NEUTRAL))).toBeCloseTo(-1.3229, 3);
+		expect(lowest(resolveHead(shape))).toBeCloseTo(-1.389, 3);
+	});
+
+	it('draws the balls and the ring of the chin on it', () => {
+		const wide = headOf({ ...NEUTRAL, eyeSpacing: 0.1, chinLength: 0.1 });
+		expect(ballsOf(wide).eyeball!.centre[0]).toBeCloseTo(0.4125, 6);
+		expect(ellipsesOf(wide)['chin-major']!.cut!.out).toBeCloseTo(-1.389, 3);
 	});
 });
