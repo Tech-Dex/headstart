@@ -212,19 +212,23 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	} as const satisfies { centre: Vec3; radius: number };
 
 	const BROW_SHIFT = (-EYE_LEVEL / 2) * shape.browHeight;
-	const BROW_END = BROW_SHIFT + EYE_LEVEL / 4;
+	const STANDARD_BROW = { end: EYE_LEVEL / 4, peak: 0 };
+	const BROW_END = BROW_SHIFT + STANDARD_BROW.end;
 	const BROW_PEAK = BROW_SHIFT - (EYE_LEVEL / 4) * shape.browArch;
 	const [INNER_X, OUTER_X] = [EYE.centre[0] - EYE.radius, EYE.centre[0] + EYE.radius];
-	const TAIL_SHARE = (EYE_LEVEL / 4 - LEVELS.nose) / (EYE_LEVEL - LEVELS.nose);
+	const TAIL_SHARE = (STANDARD_BROW.end - LEVELS.nose) / (EYE_LEVEL - LEVELS.nose);
 	const BROW = {
 		start: [INNER_X, BROW_END],
 		peak: [EYE.centre[0] + EYE.radius / 2, BROW_PEAK],
 		tail: [INNER_X + (OUTER_X - INNER_X) * TAIL_SHARE, BROW_END]
 	} as const;
-	function browHeight(x: number) {
-		const end = x < BROW.peak[0] ? BROW.start : BROW.tail;
-		return BROW_PEAK + (BROW_END - BROW_PEAK) * ((x - BROW.peak[0]) / (end[0] - BROW.peak[0])) ** 2;
-	}
+	// level past the two ends
+	const archOver = (at: number, end: number, peak: number) => {
+		const x = clamp(at, BROW.start[0], BROW.tail[0]);
+		const [endX] = x < BROW.peak[0] ? BROW.start : BROW.tail;
+		return peak + (end - peak) * ((x - BROW.peak[0]) / (endX - BROW.peak[0])) ** 2;
+	};
+	const browHeight = (x: number) => archOver(x, BROW_END, BROW_PEAK);
 
 	const { corner, chinEnd } = JAW;
 	const chinFront = pulled(chinEnd, flip(chinEnd));
@@ -338,23 +342,28 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 			EYE.centre[0] + HOLLOW_WIDE * Math.cos(turn),
 			HOLLOW_MIDDLE + HOLLOW_TALL * Math.sin(turn)
 		] as const;
-	// the height of the brow here, level past its two ends
-	const browOver = (x: number) => browHeight(clamp(x, BROW.start[0], BROW.tail[0]));
+	// how high the hollow and the lids can go: up to a brow at its standard height, and under a low one only up to that
+	type Limit = (x: number) => number;
+	const overStandard: Limit = (x) => archOver(x, STANDARD_BROW.end, STANDARD_BROW.peak);
+	const overLow: Limit = (x) => Math.min(overStandard(x), browHeight(x));
 	// The mesh grid cannot follow a sharp edge, so the rim of the hollow and every join in it are round, this wide.
 	// shortcut: a few tiny triangles still fold over at the front corners of the lids, too small to see at 3x zoom; give the mesher a finer grid there when learners can zoom in further
 	const RIM = 0.05;
 	const JOIN = { hollow: 0.04, lids: 0.02, lidEdge: 0.012, brow: 0.026 };
 
 	// the skin of the face form with a hollow on each side
-	const hollowField: Field = ([side, y, z]) => {
-		const x = Math.abs(side);
-		const oval = size((x - EYE.centre[0]) / HOLLOW_WIDE, (y - HOLLOW_MIDDLE) / HOLLOW_TALL, 0) - 1;
-		const cut = shared(oval * HOLLOW_TALL, HOLLOW.back - z, JOIN.hollow);
-		const head = faceField([x, y, z]);
-		if (cut + head >= RIM) return head;
-		const hollow = shared(cut, y - browOver(x), JOIN.hollow);
-		return shared(head, -hollow, RIM);
-	};
+	const hollowUnder =
+		(limit: Limit): Field =>
+		([side, y, z]) => {
+			const x = Math.abs(side);
+			const oval =
+				size((x - EYE.centre[0]) / HOLLOW_WIDE, (y - HOLLOW_MIDDLE) / HOLLOW_TALL, 0) - 1;
+			const cut = shared(oval * HOLLOW_TALL, HOLLOW.back - z, JOIN.hollow);
+			const head = faceField([x, y, z]);
+			if (cut + head >= RIM) return head;
+			const hollow = shared(cut, y - limit(x), JOIN.hollow);
+			return shared(head, -hollow, RIM);
+		};
 	const eyeball = ([side, y, z]: Vec3) =>
 		size(...plus([Math.abs(side), y, z], EYE.centre, -1)) - EYE.radius;
 	// the eye corners are marks on the form, so the joins with the eyeball end in a point there
@@ -364,38 +373,57 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	};
 
 	// the field of the face form with an eyeball in a hollow on each side
-	const eyesField: Field = (p) => soft(hollowField(p), eyeball(p), joinAt(p, JOIN.hollow));
+	const standardHollow = hollowUnder(overStandard);
+	const eyesField: Field = (p) => soft(standardHollow(p), eyeball(p), joinAt(p, JOIN.hollow));
 
+	const LID_THICK = EYE.radius / 4;
+	// a low brow holds the upper lid down: its front edge stays this far under the middle of the brow
+	const UNDER_BROW = 0.01;
+	const LID_ROOM = Math.min(
+		...Array.from({ length: 65 }, (_, i) => {
+			// no limit at the two corners, where the lid does not rise
+			const across = i / 32 - 1;
+			const grown = (EYE.radius + LID_THICK) / EYE.radius;
+			const x = EYE.centre[0] + grown * EYE.radius * across;
+			return (browHeight(x) - UNDER_BROW - EYE_LEVEL) / (grown * (1 - across ** 2));
+		})
+	);
 	// how high the upper lid and how low the lower lid is open, and how much bigger than the eyeball the lids are
 	const LID = {
-		up: (-EYE_LEVEL / 2) * (1 + shape.eyeOpening),
+		up: Math.min((-EYE_LEVEL / 2) * (1 + shape.eyeOpening), LID_ROOM),
 		down: (-EYE_LEVEL / 4) * (1 + shape.eyeOpening),
-		thick: EYE.radius / 4
+		thick: LID_THICK
 	};
 	// at least the slope of the lid edges, so that the opening stays a distance
 	const LID_SLOPE = 2;
 
 	// the field of the eyes form with lids: a bigger ball round each eyeball, cut open from its middle outwards between the lid edges
-	const lidsField: Field = (p) => {
-		const ball = eyeball(p);
-		const x = Math.abs(p[0]) - EYE.centre[0];
-		const y = p[1] - EYE.centre[1];
-		// the lids go in under the brow, also under a low one
-		const shell = Math.max(ball - LID.thick, p[1] - browOver(Math.abs(p[0])) - 0.02);
-		// the same direction, on the eyeball
-		const onBall = EYE.radius / Math.max(ball + EYE.radius, EYE.radius / 2);
-		const bend = 1 - ((x * onBall) / EYE.radius) ** 2;
-		const thin = joinAt(p, JOIN.lids);
-		const [above, below] = [LID.up * bend - y * onBall, y * onBall + LID.down * bend];
-		// the join covers a strip of the eyeball, so there the lids open further by as much and keep their heights
-		const open =
-			soft(above / LID_SLOPE, below / LID_SLOPE, thin) +
-			(thin / 5) * clamp(1 - (2 * ball) / LID.thick, 0, 1);
-		const lid = shared(shell, open, JOIN.lidEdge);
-		// narrow at the edge of the lids, so that the skin does not cover the eye
-		const wide = Math.min(JOIN.hollow, JOIN.lids / 2 + 2 * Math.max(0, -open));
-		return soft(hollowField(p), soft(ball, lid, thin), joinAt(p, wide));
+	const lidsUnder = (limit: Limit): Field => {
+		const hollowField = hollowUnder(limit);
+		return (p) => {
+			const ball = eyeball(p);
+			const x = Math.abs(p[0]) - EYE.centre[0];
+			const y = p[1] - EYE.centre[1];
+			// the lids go in under the brow, also under a low one
+			const shell = Math.max(ball - LID.thick, p[1] - limit(Math.abs(p[0])) - 0.02);
+			// the same direction, on the eyeball
+			const onBall = EYE.radius / Math.max(ball + EYE.radius, EYE.radius / 2);
+			const bend = 1 - ((x * onBall) / EYE.radius) ** 2;
+			const thin = joinAt(p, JOIN.lids);
+			const [above, below] = [LID.up * bend - y * onBall, y * onBall + LID.down * bend];
+			// the join covers a strip of the eyeball, so there the lids open further by as much and keep their heights
+			const open =
+				soft(above / LID_SLOPE, below / LID_SLOPE, thin) +
+				(thin / 5) * clamp(1 - (2 * ball) / LID.thick, 0, 1);
+			const lid = shared(shell, open, JOIN.lidEdge);
+			// narrow at the edge of the lids, so that the skin does not cover the eye
+			const wide = Math.min(JOIN.hollow, JOIN.lids / 2 + 2 * Math.max(0, -open));
+			return soft(hollowField(p), soft(ball, lid, thin), joinAt(p, wide));
+		};
 	};
+	// before the brow is drawn the top of the hollow stays at its mark
+	const lidsField = lidsUnder(overStandard);
+	const lidsUnderBrow = lidsUnder(overLow);
 
 	const BROW_THICK = {
 		start: 0.04 * (1 + shape.browThickness),
@@ -416,7 +444,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 
 	// the field of the lids form with a ridge along each brow
 	const browsField: Field = (p) => {
-		const base = lidsField(p);
+		const base = lidsUnderBrow(p);
 		const near: Vec3 = [Math.abs(p[0]), p[1], p[2]];
 		if (size(...plus(near, ridgeMiddle, -1)) - ridgeReach > base + JOIN.brow) return base;
 		let least = Infinity;

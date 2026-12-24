@@ -185,7 +185,7 @@ export const SIMPLE: LessonData = {
 			caption:
 				'Draw two lines through each slice centre: one parallel to the up-down axis, one to the radius to F. The upright one ends at the hairline and the nose base, with the brow line halfway. The standard place of the chin is one more equal gap down. Beside the head draw the proportion line, parallel to the up-down axis, and tick each height. The bars to the nose base are equal; the standard gap to the chin is as long.',
 			onPaper:
-				'Draw the two lines through S and S′. Beside the head draw the proportion line, tick the hairline, the brow, the nose base and the chin. The standard chin is one more equal gap down.',
+				'Draw the two lines through S and S′. Beside the head draw the proportion line, tick the hairline, the brow line, the nose base and the chin. The standard chin is one more equal gap down.',
 			show: {
 				...simpleSliced,
 				...shownAs('normal', SLICE_CENTRES),
@@ -285,15 +285,16 @@ export const SIMPLE: LessonData = {
 			slug: 'brows',
 			title: 'Brows',
 			caption:
-				'Each brow is one soft arch on the ridge above the eye. Mark three places by eye. The start is above the inner corner of the eye, a little lower than the brow line. The peak is as high as the brow line, above the outer half of the eye. The tail is as low as the start, a little further out than the outer corner. Join the three with one arch.',
+				'On a standard head each brow is one soft arch on the ridge above the eye. Mark three places by eye. The standard start is above the inner corner of the eye, a little lower than the brow line. The standard peak is as high as the brow line, above the outer half of the eye. The standard tail is as low as the start, a little further out than the outer corner. Join your marks with one soft line.',
 			onPaper:
-				'Mark the start, the peak and the tail over each eye, then join them with one soft arch.',
+				'Mark the start, the peak and the tail over each eye, then join them with one soft line.',
 			show: {
 				...simpleLids,
 				...shownAs('normal', [...bothSides('inner-corner'), ...bothSides('outer-corner')]),
 				...shownAs('bold', SIMPLE_BROW_STEPS.flat())
 			},
 			drawIn: SIMPLE_BROW_STEPS,
+			places: ['brow-start', 'brow-peak', 'simple-brow-tail'],
 			proportionNote: true,
 			form: 'brows'
 		},

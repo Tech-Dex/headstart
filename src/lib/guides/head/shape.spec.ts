@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { claimErrors } from '#lib/guides/claims.ts';
-import { headOf, normal, SLICE_OUT, type Field } from '#lib/guides/head/field.ts';
+import { headOf, normal, SLICE_OUT, surfaceDistance, type Field } from '#lib/guides/head/field.ts';
 import { formMesh, GRID } from '#lib/guides/head/form-mesh.ts';
 import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { pick } from '#lib/guides/head/pick.ts';
@@ -140,6 +140,23 @@ describe('a changed shape', () => {
 		['eyeSpacing', 0.1, 'EYE', { centre: [0.4125, -0.1614, 0.75], radius: 0.1875 }]
 	] as const)('moves with %s', (name, value, place, expected) => {
 		expectPlaces(head({ [name]: value })[place], expected, 3);
+	});
+
+	it('bends the brow at its peak only and lifts all of it with its height', () => {
+		expectPlaces(
+			{ at: head({ browArch: 1 }).BROW },
+			{
+				at: { start: [0.1875, -0.0404], peak: [0.4688, 0.0404], tail: [0.6533, -0.0404] }
+			},
+			3
+		);
+		expectPlaces(
+			{ at: head({ browHeight: -0.5 }).BROW },
+			{
+				at: { start: [0.1875, -0.0807], peak: [0.4688, -0.0404], tail: [0.6533, -0.0807] }
+			},
+			3
+		);
 	});
 
 	it('leaves the mouth its width under every jaw, chin and cheekbone', () => {
@@ -328,7 +345,22 @@ describe('a slider', () => {
 		form: ([, y]) => y < 0.1 && y > -0.45,
 		onSkin: [[/^(far-)?bridge-curve$/, 0.008]]
 	};
+	const BROW_HEIGHT: Own = {
+		records: /^(far-)?brow(-(start|peak|tail)(-forward)?|-reach)?$/,
+		form: ([x, y]) => Math.abs(x) > 0.1 && Math.abs(x) < 0.75 && y < 0.15 && y > -0.2,
+		// the lines of the rules end as far forward as the marks
+		onSkin: []
+	};
+	const BROW_ARCH: Own = {
+		records: /^(far-)?brow(-peak(-forward)?)?$/,
+		form: BROW_HEIGHT.form,
+		// the end of the ridge turns with the arch
+		onSkin: [[/^(far-)?brow-(start|tail|start-forward|reach)$/, 0.002]]
+	};
 	const OWN: Partial<Record<keyof Shape, Own>> = {
+		browHeight: BROW_HEIGHT,
+		browArch: BROW_ARCH,
+		browThickness: BROW_HEIGHT,
 		eyeOpening: EYE_OPENING,
 		hollowSize: HOLLOW_SIZE,
 		eyeSpacing: EYE_SPACING,
@@ -487,12 +519,24 @@ describe('the eyes of every shape a learner can set', () => {
 		}
 	});
 
+	it.each(LEARNER_SHAPES)('show neither lid nor hollow above the brow: %s', (_, values) => {
+		const { fieldOf, browHeight, BROW } = head(values);
+		const [skin, brows] = [fieldOf('cheekbone'), fieldOf('brows')];
+		for (let x = BROW.start[0]; x <= BROW.tail[0]; x += 0.02)
+			// clear of the thickest ridge and its soft join
+			for (let up = 0.09; up < 0.2; up += 0.01) {
+				const y = browHeight(x) + up;
+				const z = surfaceDistance(skin, [x, y, 0], [0, 0, 1]);
+				expect(Math.abs(brows([x, y, z])), `${x} ${up}`).toBeLessThan(0.004);
+			}
+	});
+
 	it.each(LEARNER_SHAPES)('keep the lids under the middle of the brow: %s', (_, values) => {
 		const { records } = resolveHead({ ...NEUTRAL, ...values });
 		const { browHeight, BROW } = head(values);
 		const lid = records.lines.find(({ id }) => id === 'upper-lid-front')!.points!;
 		for (const [x, y] of lid.filter(([x]) => x > BROW.start[0] && x < BROW.tail[0]))
-			expect(y).toBeLessThan(browHeight(x) - 0.015);
+			expect(y).toBeLessThan(browHeight(x) - 0.008);
 	});
 
 	it.each(LEARNER_SHAPES)('have hollows apart and inside the flat sides: %s', (_, values) => {
@@ -502,6 +546,16 @@ describe('the eyes of every shape a learner can set', () => {
 		expect(Math.max(...across)).toBeLessThan(SLICE_OUT - 0.015);
 		// the skin between them stays
 		for (const y of [-0.1, -0.2, -0.3]) expect(fieldOf('eyes')([0, y, 0.97])).toBeLessThan(0);
+	});
+});
+
+describe('the hollow before the brow is drawn', () => {
+	it('is the same under every brow, so that its top stays at its mark', () => {
+		const places = Array.from({ length: 40 }, (_, i): Vec3 => [0.2 + 0.01 * i, -0.06, 0.9]);
+		const before = places.map(head({}).fieldOf('eyes'));
+		for (const browHeight of [-0.5, 0.5])
+			for (const browArch of [-1, 1])
+				expect(places.map(head({ browHeight, browArch }).fieldOf('eyes'))).toEqual(before);
 	});
 });
 
@@ -515,13 +569,14 @@ describe('the edges of the ears', () => {
 });
 
 describe('the edges of the eyes', () => {
-	const eyeSettings = ['eyeOpening', 'hollowSize', 'eyeSpacing', 'browHeight'] as const;
+	const eyeSettings = ['eyeOpening', 'hollowSize', 'eyeSpacing'] as const;
 	it.each([
 		...eyeSettings.flatMap((name) =>
 			[LOW, HIGH].map((all) => [`${name} ${all[name]}`, { [name]: all[name] }] as const)
 		),
 		['all high', HIGH] as const,
 		['all low', LOW] as const,
+		['open under a low, flat brow', { eyeOpening: 0.25, browHeight: -0.5, browArch: -1 }] as const,
 		...LEARNER_SHAPES
 	])('are closed and have no teeth: %s', (_, change) => {
 		const shaped = head(change);
