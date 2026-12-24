@@ -1,6 +1,6 @@
 import { SLICE_OUT, SLICE_RADIUS, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
 import type { Line, Point, Vec3 } from '#lib/guides/lesson.ts';
-import { LIFT, mirrored, onBothSides, sweep, bothSides } from './marks.ts';
+import { between, LIFT, mirrored, onBothSides, sweep, bothSides } from './marks.ts';
 import { EAR_POINT } from './opening.ts';
 import { SLICE_CENTRE } from './slices.ts';
 
@@ -16,28 +16,28 @@ export const earCorners = ({ EAR }: Head) =>
 		lines: ['ear-carry-back', 'ear-carry-out', 'ear-back']
 	}));
 
-// shortcut: a hand-kept place well inside the edge of the ear; work it out from EAR when a setting can change the ear
-const EAR_CENTRE: Vec3 = [0.15, 0.3, 0];
-
-export function earLines({ EAR, EAR_INSIDE, EAR_TALL, earEdge, LEVELS, onEar }: Head): Line[] {
+export function earLines(head: Head): Line[] {
+	const { EAR, EAR_ENDS, EAR_INSIDE, EAR_TALL, earEdge, LEVELS, onEar } = head;
+	// inside the edge all the way round; the edge and the rim start and end where they are seen from here
+	const middle = between(EAR_ENDS.top, EAR_ENDS.lobe, 0.31);
 	const earCurve = (from: number, to: number, inset: number) =>
 		sweep(from * Math.PI, to * Math.PI, 72, (turn) => {
 			const way: Vec3 = [Math.cos(turn), -Math.sin(turn), 0];
-			const reach = surfaceDistance((p) => earEdge(p) + inset, EAR_CENTRE, way, 1);
-			return onEar(EAR_CENTRE[0] + reach * way[0], EAR_CENTRE[1] + reach * way[1], LIFT);
+			const reach = surfaceDistance((p) => earEdge(p) + inset, middle, way, 1);
+			return onEar(middle[0] + reach * way[0], middle[1] + reach * way[1], LIFT);
 		});
 
 	// a bent line on the face of the ear, rounded where it turns
 	const onEarFace = (marks: readonly (readonly [number, number])[]) => {
-		const [first, middle] = marks as [readonly [number, number], readonly [number, number]];
+		const [first, turn] = marks as [readonly [number, number], readonly [number, number]];
 		const last = marks[2];
 		return sweep(0, 1, 24, (t) => {
 			const mix = (axis: 0 | 1) =>
 				last
 					? first[axis] * (1 - t) ** 2 +
-						(4 * middle[axis] - first[axis] - last[axis]) * t * (1 - t) +
+						(4 * turn[axis] - first[axis] - last[axis]) * t * (1 - t) +
 						last[axis] * t ** 2
-					: first[axis] + (middle[axis] - first[axis]) * t;
+					: first[axis] + (turn[axis] - first[axis]) * t;
 			return onEar(mix(0), mix(1), LIFT);
 		});
 	};
@@ -97,7 +97,7 @@ export function earLines({ EAR, EAR_INSIDE, EAR_TALL, earEdge, LEVELS, onEar }: 
 			id: 'ear',
 			label: 'Ear',
 			points: earCurve(0.81, -0.66, 0),
-			why: 'As high as the brow line at the top and the nose base at the lobe, between the up-down line of the side slice and the back line of the ear. It stays open at the front, where the ear joins the head.'
+			why: 'From the brow line at the top down to the lobe, whose standard place is the height of the nose base. It lies between the up-down line of the side slice and the back line of the ear. It stays open at the front, where the ear joins the head.'
 		}),
 		...onBothSides({
 			...curve,

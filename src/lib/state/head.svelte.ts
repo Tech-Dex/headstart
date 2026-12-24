@@ -1,10 +1,13 @@
 import { createContext } from 'svelte';
 import { cameraOf } from '#lib/guides/head/lens.ts';
 import type { Camera, Pose } from '#lib/guides/head/projection.ts';
+import { NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
 import type { ChordDisplay, Layers } from '#lib/guides/lesson.ts';
 import { persisted, type Backend } from './persisted.svelte.ts';
 
 export type HeadView = Pose & { lens: number; zoom: number };
+
+export type Tab = 'pose' | 'shape' | 'layers';
 
 type Values = HeadView & {
 	stored: HeadView | null;
@@ -13,6 +16,9 @@ type Values = HeadView & {
 	layers: Layers;
 	// missing in settings saved before the switch existed
 	hover?: boolean;
+	// missing in settings saved before the Shape tab existed
+	shape?: Partial<Shape>;
+	tab?: Tab;
 };
 
 export const VIEW_RANGES: Record<
@@ -39,18 +45,35 @@ const DEFAULTS: Values = {
 	layers: {}
 };
 
+// saved values can be older than a range, or not from this page at all
+const inRange = (saved: Partial<Record<string, unknown>> = {}): Shape => ({
+	...NEUTRAL,
+	...Object.fromEntries(
+		SHAPE_SETTINGS.map(({ id, min, max, default: neutral }) => {
+			const value = saved[id];
+			return [id, typeof value === 'number' ? Math.min(max, Math.max(min, value)) : neutral];
+		})
+	)
+});
+
 export class HeadSettings {
+	// a Shape slider is held, so a rough form will do
+	shaping = $state(false);
 	#saved: ReturnType<typeof persisted<Values>>;
 	// $derived, so a turn of the head does not make readers rebuild the lines
 	#layers: Layers;
 	#chords: ChordDisplay;
 	#box: boolean;
+	#savedShape: Partial<Shape> | undefined;
+	#shape: Shape;
 
 	constructor(backend?: Backend) {
 		this.#saved = persisted('head', 2, DEFAULTS, backend);
 		this.#layers = $derived(this.#saved.value.layers);
 		this.#chords = $derived(this.#saved.value.chords);
 		this.#box = $derived(this.#saved.value.box);
+		this.#savedShape = $derived(this.#saved.value.shape);
+		this.#shape = $derived(inRange(this.#savedShape));
 	}
 
 	#save(change: Partial<Values>) {
@@ -109,6 +132,30 @@ export class HeadSettings {
 
 	restoreView() {
 		if (this.stored) this.#save(this.stored);
+	}
+
+	get shape() {
+		return this.#shape;
+	}
+
+	get shapeChanged() {
+		return SHAPE_SETTINGS.some(({ id }) => this.#shape[id] !== NEUTRAL[id]);
+	}
+
+	reshape(change: Partial<Shape>) {
+		this.#save({ shape: { ...this.#shape, ...change } });
+	}
+
+	resetShape(name: keyof Shape) {
+		this.reshape({ [name]: NEUTRAL[name] });
+	}
+
+	get tab() {
+		return this.#saved.value.tab ?? 'pose';
+	}
+
+	set tab(tab: Tab) {
+		this.#save({ tab });
 	}
 
 	get layers() {

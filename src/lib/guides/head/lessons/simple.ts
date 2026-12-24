@@ -332,9 +332,9 @@ export const SIMPLE: LessonData = {
 			slug: 'ears',
 			title: 'Ears',
 			caption:
-				'Each ear is as high as the gap from the brow line to the nose base. Its front edge is on the line down from the slice centre. From the slice centre go back, parallel to the radius to F, to the edge of the flat side. The ear reaches to the middle of that line and stands out a little. Draw it round at the top, narrow at the lobe, then add the rim and the parts inside.',
+				'The top of each ear is at the brow line, the standard place of its lobe at the nose base. Its front edge is on the line down from the slice centre. From the slice centre go back, parallel to the radius to F, to the edge of the flat side. The ear reaches to the middle of that line and stands out slightly. Draw it round at the top, narrow at the lobe, then the rim and the inside.',
 			onPaper:
-				'Draw the ear between the brow line and the nose base, then the rim. Inside draw a ridge like a Y and a flap at the front, and shade the bowl. Copy it across.',
+				'Draw the ear from the brow line down to the lobe, then the rim. Inside draw a ridge like a Y and a flap at the front, and shade the bowl. Copy it across.',
 			show: {
 				...simpleFace,
 				...shownAs('normal', [

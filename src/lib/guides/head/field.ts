@@ -609,15 +609,14 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		-down,
 		back * earZ + out * earX
 	];
+	// the middles of the round top and of the round lobe, on the plate
+	const EAR_ENDS = {
+		top: [EAR_TOP, EAR_TOP, 0],
+		lobe: [EAR_LOBE, EAR_TALL - EAR_LOBE, 0]
+	} as const satisfies Record<string, Vec3>;
 	// the edge of the ear on the plate: round at the top, half as wide at the lobe
 	const earEdge: Field = ([back, down]) =>
-		bar(
-			[back, down, 0],
-			[EAR_TOP, EAR_TOP, 0],
-			[EAR_LOBE, EAR_TALL - EAR_LOBE, 0],
-			EAR_TOP,
-			EAR_LOBE
-		);
+		bar([back, down, 0], EAR_ENDS.top, EAR_ENDS.lobe, EAR_TOP, EAR_LOBE);
 	const EAR_MIDDLE = onEar(EAR_TOP, EAR_TALL / 2, -EAR_THICK / 2);
 	const EAR_REACH = EAR_TALL / 2 + EAR_LOBE;
 
@@ -734,6 +733,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		lipEdges,
 		EAR,
 		EAR_TALL,
+		EAR_ENDS,
 		onEar,
 		earEdge,
 		EAR_INSIDE,

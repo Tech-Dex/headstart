@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { claimErrors } from '#lib/guides/claims.ts';
 import { headOf } from '#lib/guides/head/field.ts';
-import { resolveHead } from '#lib/guides/head/model.ts';
+import { formMesh, GRID } from '#lib/guides/head/form-mesh.ts';
+import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { pick } from '#lib/guides/head/pick.ts';
 import { ballsOf, ellipsesOf, project, type Seen } from '#lib/guides/head/projection.ts';
 import { NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
-import { drawnPoints, type ResolvedGuide, type ResolvedStep } from '#lib/guides/lesson.ts';
+import { openEdges } from '#lib/guides/head/spec-helpers.ts';
+import {
+	drawnPoints,
+	settingCases,
+	type ResolvedGuide,
+	type ResolvedStep
+} from '#lib/guides/lesson.ts';
 
 const head = (change: Partial<Shape>) => headOf({ ...NEUTRAL, ...change });
 const HIGH: Shape = {
@@ -39,6 +46,10 @@ const expectPlaces = (real: object, expected: object, digits = 5) => {
 	expect(a).toHaveLength(b.length);
 	a.forEach((n, i) => expect(n).toBeCloseTo(b[i]!, digits));
 };
+
+const LEARNER_SHAPES = settingCases(HEAD_MODEL.settings).map(
+	(values) => [JSON.stringify(values), values] as const
+);
 
 describe('Neutral', () => {
 	const neutral = headOf(NEUTRAL);
@@ -214,7 +225,8 @@ describe('the lines of a changed shape', () => {
 			[most, -most].map((change) => [`${name} ${change}`, { [name]: change }] as const)
 		),
 		['all high', HIGH] as const,
-		['all low', LOW] as const
+		['all low', LOW] as const,
+		...LEARNER_SHAPES
 	])(
 		'lie on that form where they lie on Neutral, and make only true Claims: %s',
 		(name, change) => {
@@ -231,6 +243,32 @@ describe('the lines of a changed shape', () => {
 	it('leaves out nothing that a learner sees on the finished head', () => {
 		for (const id of ['brow', 'bridge-top', 'nostril', 'mouth-line', 'ear', 'upper-lid'])
 			expect(expected).toContain(`construction/outline ${id}`);
+	});
+});
+
+describe('the mesh of every shape a learner can set', () => {
+	it.each(LEARNER_SHAPES)('is closed, rough and full: %s', (_, values) => {
+		const shaped = headOf({ ...NEUTRAL, ...values });
+		for (const h of [GRID.rough, GRID.full])
+			expect(openEdges(formMesh(shaped, 'ears-inside', h)), `grid ${h}`).toBe(0);
+	});
+});
+
+describe('the lines of a longer or shorter ear', () => {
+	it.each([
+		[0.15, -0.7607],
+		[-0.15, -0.5622]
+	])('run from the brow line to its own lobe: %d', (earLength, lobe) => {
+		const { records } = resolveHead({ ...NEUTRAL, earLength });
+		const heights = (id: string) =>
+			records.lines.find((line) => line.id === id)!.points!.map(([, y]) => y);
+		for (const id of ['ear', 'far-ear']) {
+			expect(Math.abs(Math.max(...heights(id)))).toBeLessThan(0.01);
+			expect(Math.abs(Math.min(...heights(id)) - lobe)).toBeLessThan(0.01);
+		}
+		expect(heights('ear-heights')[1]).toBeCloseTo(lobe, 3);
+		// the rule of the standard place stays
+		expect(heights('ear-back')[1]).toBeCloseTo(-0.6614, 3);
 	});
 });
 

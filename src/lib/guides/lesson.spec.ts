@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	kept,
 	drawnPoints,
 	learnerView,
 	resolveLesson,
@@ -10,18 +11,53 @@ import {
 } from '#lib/guides/lesson.ts';
 
 describe('setting cases', () => {
-	it('are the defaults, then each setting at its minimum and maximum', () => {
-		const settings = [
-			{ id: 'a', min: 0, max: 2, default: 1 },
-			{ id: 'b', min: -1, max: 1, default: 0 }
-		];
-		expect(settingCases(settings)).toEqual([
+	const settings = [
+		{ id: 'a', label: 'A', min: 0, max: 2, step: 0.5, default: 1 },
+		{ id: 'b', label: 'B', min: -1, max: 1, step: 0.1, default: 0 }
+	];
+	const cases = settingCases(settings);
+
+	it('are the defaults, each setting alone at both ends, all low and all high', () => {
+		expect(cases.slice(0, 7)).toEqual([
 			{ a: 1, b: 0 },
 			{ a: 0, b: 0 },
 			{ a: 2, b: 0 },
 			{ a: 1, b: -1 },
-			{ a: 1, b: 1 }
+			{ a: 1, b: 1 },
+			{ a: 0, b: -1 },
+			{ a: 2, b: 1 }
 		]);
+	});
+
+	it('then 20 mixed ones, the same every time, all different and spread over each range', () => {
+		const mixed = cases.slice(7);
+		expect(mixed).toHaveLength(20);
+		expect(settingCases(settings).slice(7)).toEqual(mixed);
+		expect(new Set(mixed.map(({ a, b }) => `${a} ${b}`)).size).toBe(20);
+		for (const { id, min, max } of settings) {
+			const values = mixed.map((values) => values[id]!);
+			expect(Math.min(...values)).toBeGreaterThanOrEqual(min);
+			expect(Math.max(...values)).toBeLessThanOrEqual(max);
+			expect(Math.min(...values)).toBeLessThan(min + (max - min) / 5);
+			expect(Math.max(...values)).toBeGreaterThan(max - (max - min) / 5);
+		}
+	});
+});
+
+describe('kept', () => {
+	it('works a value out when it is first read, and only once', () => {
+		let made = 0;
+		const line = kept({
+			id: 'l',
+			get points() {
+				made++;
+				return [this.id];
+			}
+		});
+		expect(made).toBe(0);
+		expect([line.points, line.points]).toEqual([['l'], ['l']]);
+		expect({ ...line }).toEqual({ id: 'l', points: ['l'] });
+		expect(made).toBe(1);
 	});
 });
 

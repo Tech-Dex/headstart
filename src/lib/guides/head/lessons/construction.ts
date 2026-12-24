@@ -596,7 +596,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'ears',
 			title: 'Ears',
 			caption:
-				'Each ear is as high as the gap from the brow line to the nose base. Its front edge is on the up-down line of the side slice, its back edge stands out from the head. Work on the side nearer to you. Halve the way from the slice centre to the ear point, S to E or S′ to E′. Halve the way from the slice centre to the back of the slice. From the first mark go back, parallel to the radius to F. From the second go out, parallel to the ear-to-ear axis. They meet at the back corner. Rule a line down from it, parallel to the up-down axis, to the height of the nose base. Draw the ear between the two edges: round at the top, narrow at the lobe, open at the front. Add the rim. Copy it across. Real ears differ.',
+				'The top of each ear is at the brow line; the standard place of the lobe is at the nose base. Its front edge is on the up-down line of the side slice, its back edge stands out from the head. Work on the side nearer to you. Halve the way from the slice centre to the ear point, S to E or S′ to E′. Halve the way from the slice centre to the back of the slice. From the first mark go back, parallel to the radius to F. From the second go out, parallel to the ear-to-ear axis. They meet at the back corner. Rule a line down from it, parallel to the up-down axis, to the height of the nose base. Draw the ear between the two edges: round at the top, narrow at the lobe, open at the front. Add the rim. Copy it across.',
 			onPaper:
 				'In a level side view, tip the head a little first. Find the back corner from the two halves and rule the back line down. Draw the ear, then the rim.',
 			show: {

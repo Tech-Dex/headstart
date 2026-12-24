@@ -28,7 +28,7 @@
 	import { NEUTRAL } from '#lib/guides/head/shape.ts';
 	import { highlightOf } from '#lib/guides/highlight.ts';
 	import { learnerView } from '#lib/guides/lesson.ts';
-	import { HeadSettings, setHeadSettings, VIEW_RANGES } from '#lib/state/head.svelte.ts';
+	import { HeadSettings, setHeadSettings, VIEW_RANGES, type Tab } from '#lib/state/head.svelte.ts';
 	import { GUIDES, readyGuides } from '#lib/guides/index.ts';
 	import css from '#lib/styles/tokens.css?raw';
 	import { groupTokens } from './tokens.ts';
@@ -62,22 +62,27 @@
 	const steps = full.steps;
 	const step = steps[4]!;
 
-	const demoSettings = () =>
-		new HeadSettings({
+	const demoSettings = (...changes: ((settings: HeadSettings) => void)[]) => {
+		const settings = new HeadSettings({
 			storage: { getItem: () => null, setItem: () => {} },
 			target: new EventTarget()
 		});
+		for (const change of changes) change(settings);
+		return settings;
+	};
+	const onTab = (tab: Tab) => (settings: HeadSettings) => void (settings.tab = tab);
+	const change = (settings: HeadSettings) => {
+		settings.adjust({ yaw: -50, lens: 50 });
+		settings.storeView();
+		settings.setLayer('brow-line', false, true);
+	};
+	const boxOn = (settings: HeadSettings) => void (settings.box = true);
+	const longerEar = (settings: HeadSettings) => settings.reshape({ earLength: 0.08 });
 	const asFound = demoSettings();
-	const changed = demoSettings();
-	changed.adjust({ yaw: -50, lens: 50 });
-	changed.storeView();
-	changed.setLayer('brow-line', false, true);
-	const boxed = demoSettings();
-	boxed.box = true;
-	const hovering = demoSettings();
-	hovering.hover = true;
-	const between = demoSettings();
-	between.adjust({ lens: 14 });
+	const changed = demoSettings(change);
+	const boxed = demoSettings(boxOn);
+	const hovering = demoSettings((settings) => void (settings.hover = true));
+	const between = demoSettings((settings) => settings.adjust({ lens: 14 }));
 	const demoStage = { width: 4, height: 3 };
 	const withFaceChord = {
 		...records,
@@ -88,29 +93,46 @@
 	const panels: {
 		label: string;
 		settings: HeadSettings;
-		tab: 'pose' | 'layers';
 		forced?: 'hover' | 'focus';
 		from?: typeof records;
 		loading?: boolean;
 		lit?: string;
 	}[] = [
-		{ label: 'Pose, defaults, no stored view', settings: asFound, tab: 'pose' },
-		{ label: 'Pose, changed, with a stored view', settings: changed, tab: 'pose' },
-		{ label: 'Layers, defaults, in a Lesson', settings: asFound, tab: 'layers' },
-		{ label: 'Layers, a line hidden', settings: changed, tab: 'layers' },
+		{ label: 'Pose, defaults, no stored view', settings: demoSettings() },
+		{ label: 'Pose, changed, with a stored view', settings: demoSettings(change) },
+		{ label: 'Shape, Neutral', settings: demoSettings(onTab('shape')) },
+		{ label: 'Shape, a longer ear', settings: demoSettings(onTab('shape'), longerEar) },
+		{
+			label: 'Shape, every tab changed',
+			settings: demoSettings(onTab('shape'), change, (settings) =>
+				settings.reshape({ earLength: -0.15 })
+			)
+		},
+		{ label: 'Layers, defaults, in a Lesson', settings: demoSettings(onTab('layers')) },
+		{ label: 'Layers, a line hidden', settings: demoSettings(onTab('layers'), change) },
 		{
 			label: 'Layers, with a line across the face',
-			settings: asFound,
-			tab: 'layers',
+			settings: demoSettings(onTab('layers')),
 			from: withFaceChord
 		},
-		{ label: 'Hover on', settings: hovering, tab: 'pose' },
-		{ label: 'Layers, box on', settings: boxed, tab: 'layers', loading: true },
-		{ label: 'Layers, box on, before Step 7', settings: boxed, tab: 'layers' },
-		{ label: 'Pose, with a line lit', settings: asFound, tab: 'pose', lit: 'radius-to-f' },
-		{ label: 'Tabs hover', settings: asFound, tab: 'pose', forced: 'hover' },
-		{ label: 'Tabs focus', settings: asFound, tab: 'pose', forced: 'focus' },
-		{ label: 'Free view, Stage still loading', settings: asFound, tab: 'layers', loading: true }
+		{ label: 'Hover on', settings: hovering },
+		{
+			label: 'Layers, box on',
+			settings: demoSettings(onTab('layers'), boxOn),
+			loading: true
+		},
+		{
+			label: 'Layers, box on, before Step 7',
+			settings: demoSettings(onTab('layers'), boxOn)
+		},
+		{ label: 'Pose, with a line lit', settings: demoSettings(), lit: 'radius-to-f' },
+		{ label: 'Tabs hover', settings: demoSettings(), forced: 'hover' },
+		{ label: 'Tabs focus', settings: demoSettings(), forced: 'focus' },
+		{
+			label: 'Free view, Stage still loading',
+			settings: demoSettings(onTab('layers')),
+			loading: true
+		}
 	];
 
 	let highlighted = $state<string>();
@@ -334,7 +356,7 @@
 
 {#snippet panelStates()}
 	<div class="cards">
-		{#each panels as { label, settings, tab, forced, from = records, loading, lit } (label)}
+		{#each panels as { label, settings, forced, from = records, loading, lit } (label)}
 			{@const base = loading ? free : from === records ? step : steps[5]!}
 			<div class="states">
 				<p class="small muted">{label}</p>
@@ -347,7 +369,6 @@
 						highlight={highlightOf(base, lit)}
 						{forced}
 						{settings}
-						{tab}
 						onsave={loading ? undefined : () => {}}
 					>
 						{#snippet top()}

@@ -13,10 +13,11 @@
 	import LongLessonNote from '#lib/components/LongLessonNote.svelte';
 	import ProportionNote from '#lib/components/ProportionNote.svelte';
 	import Stage from '#lib/components/Stage.svelte';
+	import type { Shape } from '#lib/guides/head/shape.ts';
 	import { highlightOf } from '#lib/guides/highlight.ts';
 	import { groupOf } from '#lib/guides/index.ts';
 	import { learnerView, type ResolvedLesson } from '#lib/guides/lesson.ts';
-	import { firstStep } from '#lib/guides/route.ts';
+	import { firstStep, stepAt } from '#lib/guides/route.ts';
 	import { HeadSettings, setHeadSettings } from '#lib/state/head.svelte.ts';
 	import type { PageProps } from './$types';
 
@@ -30,8 +31,13 @@
 	let comparing = $state(false);
 	let [width, height] = $state([1, 1]);
 
-	const base = $derived(data.step ?? data.free);
-	const view = $derived(learnerView(base, data.records, settings));
+	// the shape of the form on the Stage: it follows the sliders as fast as the forms are built
+	let shape = $state.raw(settings.shape);
+	const drawShape = (ready: Shape) => (shape = ready);
+	const { lessons, free, records } = $derived(data.model.resolve(shape));
+	const step = $derived(stepAt(lessons, data.rest)?.step);
+	const base = $derived(step ?? free);
+	const view = $derived(learnerView(base, records, settings));
 
 	const highlight = $derived(highlightOf(view, highlighted));
 
@@ -49,7 +55,7 @@
 
 {#snippet top()}
 	<h1 class="title">{data.guide.title}</h1>
-	{#if data.step}
+	{#if step}
 		<p class="ui muted">{data.lesson}</p>
 		<div class="walk">
 			<Button disabled={!data.back} onclick={go(data.back)}>Back</Button>
@@ -57,17 +63,17 @@
 			<Button variant="quiet" onclick={go('')}>Close</Button>
 		</div>
 	{:else}
-		<LessonStarts lessons={data.lessons} onstart={start} />
+		<LessonStarts {lessons} onstart={start} />
 	{/if}
 {/snippet}
 
 <main>
 	<div class="rail">
 		<ControlPanel
-			records={data.records}
+			{records}
 			{base}
 			{view}
-			inLesson={!!data.step}
+			inLesson={!!step}
 			{highlight}
 			{top}
 			onsave={ready ? () => stage?.savePng(`${data.guide.id}.png`) : undefined}
@@ -91,11 +97,12 @@
 					bind:highlighted
 					bind:ready
 					bind:drawing
+					onshape={drawShape}
 				/>
 			</section>
-			{#if data.step?.lensNote}
-				<div class="note"><LensNote note={data.step.lensNote} /></div>
-			{:else if data.step?.proportionNote}
+			{#if step?.lensNote}
+				<div class="note"><LensNote note={step.lensNote} /></div>
+			{:else if step?.proportionNote}
 				<div class="note"><ProportionNote /></div>
 			{:else if data.longNote}
 				<div class="note">
@@ -114,14 +121,14 @@
 	</div>
 
 	<div class="bar">
-		{#if data.step}
-			{#key data.step.slug}
+		{#if step && data.number}
+			{#key step.slug}
 				<LessonBar
 					number={data.number}
 					count={data.count}
-					title={data.step.title}
-					caption={data.step.caption}
-					onPaper={data.step.onPaper}
+					title={step.title}
+					caption={step.caption}
+					onPaper={step.onPaper}
 					pastel={groupOf(data.guide).pastel}
 				/>
 			{/key}

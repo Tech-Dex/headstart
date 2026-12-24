@@ -42,11 +42,11 @@ export interface LineBase {
 
 // works out each getter of an object when something first reads it, and then keeps the value
 export function kept<T extends object>(object: T): T {
-	for (const [name, { get }] of Object.entries(Object.getOwnPropertyDescriptors(object)))
-		if (get)
+	for (const [name, own] of Object.entries(Object.getOwnPropertyDescriptors(object)))
+		if (own.get)
 			Object.defineProperty(object, name, {
 				get() {
-					const value: unknown = get.call(object);
+					const value: unknown = own.get!.call(object);
 					Object.defineProperty(object, name, { value });
 					return value;
 				}
@@ -192,8 +192,10 @@ export interface ResolvedGuide {
 
 export interface Setting {
 	id: string;
+	label: string;
 	min: number;
 	max: number;
+	step: number;
 	default: number;
 }
 
@@ -309,13 +311,25 @@ export function resolveLesson(data: LessonData, records: Records): ResolvedLesso
 export const defaultValues = (settings: readonly Setting[]): Record<string, number> =>
 	Object.fromEntries(settings.map((s) => [s.id, s.default]));
 
-export function settingCases(settings: readonly Setting[]) {
+const MIXED = 20;
+const GOLDEN = (Math.sqrt(5) - 1) / 2;
+
+// the shapes a Claim is tested on: the defaults, each setting alone at both ends, all low, all high and
+// mixed ones, which multiples of the golden ratio spread over every range
+export function settingCases(settings: readonly Setting[]): Record<string, number>[] {
 	const defaults = defaultValues(settings);
+	const all = (value: (setting: Setting, index: number) => number) =>
+		Object.fromEntries(settings.map((s, index) => [s.id, value(s, index)]));
 	return [
 		defaults,
 		...settings.flatMap((s) => [
 			{ ...defaults, [s.id]: s.min },
 			{ ...defaults, [s.id]: s.max }
-		])
+		]),
+		all((s) => s.min),
+		all((s) => s.max),
+		...Array.from({ length: MIXED }, (_, i) =>
+			all((s, index) => s.min + (((i + 1) * (index + 1) * GOLDEN) % 1) * (s.max - s.min))
+		)
 	];
 }

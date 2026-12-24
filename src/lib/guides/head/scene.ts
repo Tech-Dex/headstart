@@ -35,9 +35,9 @@ import {
 } from '#lib/guides/lesson.ts';
 import { headIn, normal, SLICE_OUT, type Head } from './field.ts';
 import { grow, slid } from './grow.ts';
-import type { Order } from './mesh.worker.ts';
+import { formQueue } from './forms.ts';
 import type { Mesh as Built } from './mesher.ts';
-import type { Shape } from './shape.ts';
+import { shapeKey, type Shape } from './shape.ts';
 import {
 	carryBars,
 	contour,
@@ -173,7 +173,9 @@ export function createStage(
 	canvas: HTMLCanvasElement,
 	labels: HTMLElement,
 	onReady: () => void,
-	onDrawing: (drawing: boolean) => void
+	onDrawing: (drawing: boolean) => void,
+	// a form of another shape is ready: draw the lines of that shape with it
+	onShape: (shape: Shape) => void
 ) {
 	const token = (name: string) => getComputedStyle(canvas).getPropertyValue(name).trim();
 	const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -203,23 +205,39 @@ export function createStage(
 	const homeOf = (line?: Pick<LineBase, 'facing' | 'beside'>) =>
 		line?.facing ? near : line?.beside ? beside : lines;
 
-	// shortcut: keeps the forms of every shape asked for, throw away those of an older shape when a slider can change it
-	const cache = new Map<string, BufferGeometry>();
-	const asked = new Set<string>();
 	const worker = new Worker(new URL('./mesh.worker.ts', import.meta.url), { type: 'module' });
 	worker.onerror = (event) => console.error(`mesher: ${event.message}`);
-	worker.onmessage = ({ data }: MessageEvent<Built & { form: string; key: string }>) => {
-		performance.measure(`mesh ${data.form}`, `mesh ${data.form} start`);
+	let buildStart = 0;
+	const queue = formQueue<BufferGeometry>(
+		(order) => {
+			buildStart = performance.now();
+			worker.postMessage(order);
+		},
+		(geometry) => geometry !== form.geometry && geometry.dispose()
+	);
+	worker.onmessage = ({ data }: MessageEvent<Built>) => {
+		// the queue may start the next build right away
+		const start = buildStart;
 		const geometry = new BufferGeometry();
 		geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
 		geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
 		geometry.setIndex(new BufferAttribute(data.index, 1));
-		cache.set(data.key, geometry);
-		if (data.key === wanted) showForm(data.key);
+		const order = queue.built(geometry);
+		performance.measure(`${order?.rough ? 'rough' : 'mesh'} ${order?.form ?? 'not shown'}`, {
+			start
+		});
+		if (order) present({ ...order, geometry }, start);
+		else if (!queue.keeps(geometry)) geometry.dispose();
 	};
 
-	let wanted = '';
+	type Made = { form: string; shape: Shape; geometry: BufferGeometry };
+	// the learner's shape, once the Rail has set one
+	let wished: { shape: Shape; rough: boolean } | undefined;
+	// a form that waits for the lines of its shape
+	let next: Made | undefined;
 	let shown = '';
+	// when this build and the lines for it began, until both are on the Stage
+	let reshaping: { build?: number; lines: number } | undefined;
 	let ready = false;
 	let size = { width: 1, height: 1 };
 	let last: Parameters<typeof draw> | undefined;
@@ -337,7 +355,7 @@ export function createStage(
 
 	function tick(now: number) {
 		if (!playing) return;
-		if (shown === wanted) {
+		if (inStep()) {
 			playing.start ??= now;
 			const elapsed = now - playing.start;
 			const clamp = (t: number) => Math.min(1, Math.max(0, t));
@@ -361,29 +379,51 @@ export function createStage(
 		onReady();
 	}
 
-	function showForm(key: string) {
-		form.geometry = cache.get(key)!;
+	const keyOf = (name: string, shape: Shape) => `${name} ${shapeKey(shape)}`;
+	const drawnShape = () => drawn!.values as Shape;
+	// the lines are those of the form on the Stage
+	const inStep = () => !!drawn && shown === keyOf(drawn.form, drawnShape());
+
+	// puts the waiting form on the Stage when the lines are those of its shape
+	function placeForm() {
+		if (!next || !drawn || keyOf(next.form, next.shape) !== keyOf(drawn.form, drawnShape())) return;
+		const old = form.geometry;
+		form.geometry = next.geometry;
 		form.visible = true;
-		shown = key;
+		shown = keyOf(next.form, next.shape);
+		next = undefined;
+		if (old !== form.geometry && !queue.keeps(old)) old.dispose();
+	}
+
+	function present(made: Made, start?: number) {
+		if (next && next.geometry !== made.geometry && !queue.keeps(next.geometry))
+			next.geometry.dispose();
+		next = made;
+		const reshaped = shapeKey(made.shape) !== shapeKey(drawnShape());
+		if (reshaped) {
+			reshaping = { build: start, lines: performance.now() };
+			return onShape(made.shape);
+		}
+		placeForm();
 		render();
 		markReady();
 	}
 
-	function setForm({ form: name, values }: View) {
-		const key = [name, ...Object.values(values)].join(' ');
-		if (key === wanted) return;
-		wanted = key;
+	function askForm() {
+		if (!drawn) return;
+		const name = drawn.form;
+		const { shape, rough } = wished ?? { shape: drawnShape(), rough: false };
 		if (name === 'none') {
+			queue.forget();
 			form.visible = false;
-			shown = key;
+			shown = keyOf(name, drawnShape());
+			if (shapeKey(shape) !== shapeKey(drawnShape())) return onShape(shape);
 			render();
 			return markReady();
 		}
-		if (cache.has(key)) return showForm(key);
-		if (asked.has(key)) return;
-		asked.add(key);
-		performance.mark(`mesh ${name} start`);
-		worker.postMessage({ form: name, key, shape: values as Shape } satisfies Order);
+		const geometry = queue.want({ form: name, shape, rough });
+		if (geometry && (geometry !== form.geometry || !inStep()))
+			present({ form: name, shape, geometry });
 	}
 
 	function clearLines() {
@@ -573,7 +613,7 @@ export function createStage(
 		if (!outline) return;
 		const { position, normal } = form.geometry.attributes;
 		const { made, revealed } = outline;
-		made.visible = shown === wanted && !!position && revealed > 0;
+		made.visible = inStep() && !!position && revealed > 0;
 		const placedFor = JSON.stringify([pose, camera, size]);
 		if (!made.visible || (outline.placedFor === placedFor && outline.form === form.geometry))
 			return;
@@ -1105,9 +1145,22 @@ export function createStage(
 		if (view !== drawn) {
 			drawn = view;
 			setLines(view);
-			setForm(view);
+			placeForm();
+			askForm();
 		}
 		render();
+		if (reshaping && inStep()) {
+			performance.measure('lines', { start: reshaping.lines });
+			if (reshaping.build !== undefined)
+				performance.measure('shape on the Stage', { start: reshaping.build });
+			reshaping = undefined;
+			markReady();
+		}
+	}
+
+	function reshape(shape: Shape, rough: boolean) {
+		wished = { shape, rough };
+		askForm();
 	}
 
 	function png() {
@@ -1136,6 +1189,7 @@ export function createStage(
 
 	return {
 		draw,
+		reshape,
 		play,
 		png,
 		resize(width: number, height: number) {
@@ -1150,7 +1204,9 @@ export function createStage(
 			cancelAnimationFrame(frame);
 			worker.terminate();
 			clearLines();
-			for (const geometry of cache.values()) geometry.dispose();
+			form.geometry.dispose();
+			next?.geometry.dispose();
+			queue.clear();
 			form.material.dispose();
 			for (const part of [dashes, vanishing]) {
 				part.geometry.dispose();

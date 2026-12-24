@@ -578,7 +578,7 @@ test('the Rail settings survive a reload and no Step changes them', async ({ pag
 	await page.goto('/head/');
 	await stageInk(page);
 	const controls = rail(page);
-	await expect(controls.getByRole('tab')).toHaveText(['Pose', 'Layers']);
+	await expect(controls.getByRole('tab')).toHaveText(['Pose', 'Shape', 'Layers']);
 	await controls.getByRole('slider', { name: 'Yaw' }).fill('-50');
 	await controls.getByRole('slider', { name: 'Roll' }).fill('15');
 	await controls.getByRole('slider', { name: 'Zoom' }).fill('1.5');
@@ -599,6 +599,8 @@ test('the Rail settings survive a reload and no Step changes them', async ({ pag
 	await page.reload();
 	await stageInk(page);
 	expect(await storedPose(page)).toBe(saved);
+	await expect(controls.getByRole('checkbox', { name: 'Show the box' })).toBeChecked();
+	await controls.getByRole('tab', { name: 'Pose' }).click();
 	await expect(controls.getByRole('slider', { name: 'Yaw' })).toHaveValue('-50');
 	await expect(controls.getByRole('slider', { name: 'Roll' })).toHaveValue('15');
 	await expect(controls.getByRole('slider', { name: 'Zoom' })).toHaveValue('1.5');
@@ -612,6 +614,79 @@ test('the Rail settings survive a reload and no Step changes them', async ({ pag
 	await controls.getByRole('button', { name: 'Back to stored view' }).click();
 	await expect(controls.getByRole('slider', { name: 'Yaw' })).toHaveValue('-50');
 	await expect(controls.getByRole('slider', { name: 'Lens' })).toHaveValue('0');
+});
+
+// how many pixels of the Stage clearly differ from this picture of it
+async function changedPixels(page: Page, before: Buffer) {
+	const now = await page.getByRole('region', { name: 'Stage' }).locator('canvas').screenshot();
+	return page.evaluate(
+		async (pictures) => {
+			const [a, b] = await Promise.all(
+				pictures.map(async (data) => {
+					const image = new Image();
+					image.src = `data:image/png;base64,${data}`;
+					await image.decode();
+					const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+					context.drawImage(image, 0, 0);
+					return context.getImageData(0, 0, image.width, image.height).data;
+				})
+			);
+			return a!.filter((value, i) => Math.abs(value - b![i]!) > 60).length;
+		},
+		[before, now].map((png) => png.toString('base64'))
+	);
+}
+
+test('a longer ear stays through the Lesson and a reload, with the Shape tab open', async ({
+	page
+}) => {
+	test.setTimeout(90_000);
+	const SAME = 100;
+	const settled = { timeout: 15_000 };
+	const picture = () => page.getByRole('region', { name: 'Stage' }).locator('canvas').screenshot();
+	const controls = rail(page);
+	const ear = controls.getByRole('slider', { name: 'Ear length' });
+	const shapeTab = controls.getByRole('tab', { name: 'Shape' });
+	const dot = shapeTab.getByRole('img', { name: 'changed' });
+
+	await page.goto('/head/simple/ears/');
+	await stageInk(page);
+	await page.evaluate(() => document.fonts.ready);
+	const neutral = await picture();
+	await shapeTab.click();
+	await expect(ear).toHaveAttribute('aria-valuetext', '0%');
+	await expect(dot).toHaveCount(0);
+
+	await ear.scrollIntoViewIfNeeded();
+	const track = (await ear.boundingBox())!;
+	const y = track.y + track.height / 2;
+	await page.mouse.move(track.x + track.width / 2, y);
+	await page.mouse.down();
+	await page.mouse.move(track.x + track.width - 1, y, { steps: 8 });
+	await expect
+		.poll(() => changedPixels(page, neutral), { ...settled, message: 'follows a held slider' })
+		.toBeGreaterThan(SAME);
+	await page.mouse.up();
+	await expect(ear).toHaveAttribute('aria-valuetext', '+15%');
+	await expect(dot).toBeVisible();
+
+	await page.getByRole('button', { name: 'Next' }).click();
+	await expect(page).toHaveURL('/head/simple/outline/');
+	await expect(ear).toHaveAttribute('aria-valuetext', '+15%');
+	await page.getByRole('button', { name: 'Back' }).click();
+	await expect(page).toHaveURL('/head/simple/ears/');
+	await page.reload();
+	await stageInk(page);
+	await expect(ear).toHaveAttribute('aria-valuetext', '+15%');
+	await page.evaluate(() => document.fonts.ready);
+	expect(await changedPixels(page, neutral)).toBeGreaterThan(SAME);
+	const longer = await picture();
+
+	await controls.getByRole('button', { name: 'Reset Ear length' }).click();
+	await expect.poll(() => changedPixels(page, neutral), settled).toBeLessThan(SAME);
+	await expect(dot).toHaveCount(0);
+	await ear.press('End');
+	await expect.poll(() => changedPixels(page, longer), settled).toBeLessThan(SAME);
 });
 
 test('the Layers tab puts the lines of this Step first and hides or shows a line', async ({
