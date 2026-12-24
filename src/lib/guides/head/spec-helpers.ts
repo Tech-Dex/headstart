@@ -1,4 +1,5 @@
 import { headOf } from '#lib/guides/head/field.ts';
+import type { Mesh } from '#lib/guides/head/mesher.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { ballsOf, ellipsesOf } from '#lib/guides/head/projection.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
@@ -43,3 +44,19 @@ export const tickHeight = (id: string) => point(id)[1];
 
 export const close = (a: Vec3, b: Vec3, reach = 1e-6) => Math.hypot(...sub(a, b)) < reach;
 export const both = (id: string) => [[id, 1] as const, [`far-${id}`, -1] as const];
+
+// how many edges of a mesh have an open side
+export function openEdges({ positions, index }: Mesh) {
+	const uses = new Map<number, number>();
+	for (let t = 0; t < index.length; t += 3)
+		for (const [a, b] of [
+			[0, 1],
+			[1, 2],
+			[2, 0]
+		] as const) {
+			const [m, n] = [index[t + a]!, index[t + b]!];
+			const key = Math.min(m, n) * positions.length + Math.max(m, n);
+			uses.set(key, (uses.get(key) ?? 0) + 1);
+		}
+	return [...uses.values()].filter((n) => n % 2).length;
+}

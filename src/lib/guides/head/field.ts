@@ -108,8 +108,13 @@ export const SOFT_SIDE = {
 	ball: [BALL_RADIUS * Math.cos(softTurn), BALL_RADIUS * Math.sin(softTurn), 0]
 } as const satisfies Record<string, Vec3>;
 
+// so near to the skin a field is almost straight, and the line between two values finds it in a few steps
+const HALVINGS = 6;
+const GUESSES = 8;
+const EXACT = 1e-9;
+
 // shortcut: assumes `from` is inside the form and the ray leaves it once within `far`; from the middle of the head or straight forward to the face this holds for every form so far; upgrade to sphere tracing for a ray that crosses a hollow.
-export function surfaceDistance(field: Field, from: Vec3, direction: Vec3, far = 10) {
+export function surfaceDistance(field: Field, from: Vec3, direction: Vec3, far = 2.5) {
 	const length = Math.hypot(...direction);
 	const at = (t: number): Vec3 => [
 		from[0] + (direction[0] * t) / length,
@@ -117,10 +122,24 @@ export function surfaceDistance(field: Field, from: Vec3, direction: Vec3, far =
 		from[2] + (direction[2] * t) / length
 	];
 	let [inside, outside] = [0, far];
-	for (let i = 0; i < 32; i++) {
-		const mid = (inside + outside) / 2;
-		if (field(at(mid)) < 0) inside = mid;
-		else outside = mid;
+	let [under, over] = [0, 0];
+	let stayed = 0;
+	for (let i = 0; outside - inside > EXACT; i++) {
+		const straight = under && over && i >= HALVINGS && i < HALVINGS + GUESSES;
+		const t = straight ? under / (under - over) : 0.5;
+		const next = inside + t * (outside - inside);
+		const value = field(at(next));
+		if (straight && Math.abs(value) < EXACT) return next;
+		// an end that stays twice counts half, or the other one would creep
+		if (value < 0) {
+			[inside, under] = [next, value];
+			if (stayed === 1) over /= 2;
+			stayed = 1;
+		} else {
+			[outside, over] = [next, value];
+			if (stayed === -1) under /= 2;
+			stayed = -1;
+		}
 	}
 	return (inside + outside) / 2;
 }
@@ -590,15 +609,14 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		-down,
 		back * earZ + out * earX
 	];
+	// the middles of the round top and of the round lobe, on the plate
+	const EAR_ENDS = {
+		top: [EAR_TOP, EAR_TOP, 0],
+		lobe: [EAR_LOBE, EAR_TALL - EAR_LOBE, 0]
+	} as const satisfies Record<string, Vec3>;
 	// the edge of the ear on the plate: round at the top, half as wide at the lobe
 	const earEdge: Field = ([back, down]) =>
-		bar(
-			[back, down, 0],
-			[EAR_TOP, EAR_TOP, 0],
-			[EAR_LOBE, EAR_TALL - EAR_LOBE, 0],
-			EAR_TOP,
-			EAR_LOBE
-		);
+		bar([back, down, 0], EAR_ENDS.top, EAR_ENDS.lobe, EAR_TOP, EAR_LOBE);
 	const EAR_MIDDLE = onEar(EAR_TOP, EAR_TALL / 2, -EAR_THICK / 2);
 	const EAR_REACH = EAR_TALL / 2 + EAR_LOBE;
 
@@ -715,6 +733,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		lipEdges,
 		EAR,
 		EAR_TALL,
+		EAR_ENDS,
 		onEar,
 		earEdge,
 		EAR_INSIDE,

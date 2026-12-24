@@ -35,7 +35,7 @@ import {
 	sliceNumbers
 } from '#lib/guides/head/parts/slices.ts';
 import { SOFT_AXES, softSideLines, softSidePoints } from '#lib/guides/head/parts/soft-side.ts';
-import { NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
+import { NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
 import {
 	resolveLesson,
 	view,
@@ -112,15 +112,11 @@ export function resolveHead(shape: Shape): ResolvedGuide {
 	const all = records(shape);
 	const full = resolveLesson(CONSTRUCTION, all);
 	const last = full.steps.at(-1)!;
+	const helpers = new Set(all.lines.filter((line) => line.helper).map(({ id }) => id));
 	const named = all.points.map(({ id }) => id).filter((id) => id in ruledShown);
 	const free = Object.fromEntries(
 		Object.entries({ ...last.show, ...shownAs('normal', named) })
-			.filter(
-				([id]) =>
-					!isEllipseHelper(id) &&
-					!WEDGE.includes(id) &&
-					!all.lines.find((line) => line.id === id)?.helper
-			)
+			.filter(([id]) => !isEllipseHelper(id) && !WEDGE.includes(id) && !helpers.has(id))
 			.map(([id, show]) => [id, show === 'bold' ? 'normal' : show])
 	);
 	// the Free view offers them in this order
@@ -132,6 +128,6 @@ export function resolveHead(shape: Shape): ResolvedGuide {
 }
 
 export const HEAD_MODEL: GuideModel = {
-	settings: [],
+	settings: SHAPE_SETTINGS,
 	resolve: (values) => resolveHead({ ...NEUTRAL, ...values })
 };

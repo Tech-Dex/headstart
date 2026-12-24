@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { flushSync } from 'svelte';
-import { HeadSettings } from './head.svelte.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
+import { HeadSettings, type Tab } from './head.svelte.ts';
 
 function memoryBackend() {
 	const items = new Map<string, string>();
@@ -192,5 +193,84 @@ describe('HeadSettings layers', () => {
 		flushSync();
 		expect(runs).toBe(4);
 		stop();
+	});
+});
+
+describe('HeadSettings shape', () => {
+	const shapeOf = (saved: Record<string, unknown>) => {
+		const backend = memoryBackend();
+		new HeadSettings(backend).adjust({ yaw: 10 });
+		const [[key, text]] = [...backend.items] as [[string, string]];
+		backend.items.set(key, JSON.stringify({ ...JSON.parse(text), ...saved }));
+		return new HeadSettings(backend);
+	};
+
+	it('is Neutral until a slider moves, then stays for the next visit', () => {
+		const backend = memoryBackend();
+		const settings = new HeadSettings(backend);
+		expect(settings.shape).toEqual(NEUTRAL);
+		expect(settings.shapeChanged).toBe(false);
+		settings.reshape({ earLength: 0.07 });
+		expect(settings.shape).toEqual({ ...NEUTRAL, earLength: 0.07 });
+		expect(settings.shapeChanged).toBe(true);
+		expect(new HeadSettings(backend).shape.earLength).toBe(0.07);
+	});
+
+	it('goes back to Neutral; Reset view leaves it alone', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.reshape({ earLength: -0.1 });
+		settings.adjust({ yaw: 5 });
+		settings.resetView();
+		expect(settings.shape.earLength).toBe(-0.1);
+		settings.resetShape('earLength');
+		expect(settings.shape).toEqual(NEUTRAL);
+		expect(settings.shapeChanged).toBe(false);
+	});
+
+	it('is Neutral on the Pose tab, with the view and the layers kept, for settings saved before it existed', () => {
+		const settings = shapeOf({ yaw: -20, lens: 28, layers: { chord: false } });
+		expect(settings.shape).toEqual(NEUTRAL);
+		expect(settings.tab).toBe('pose');
+		expect(settings.view).toMatchObject({ yaw: -20, lens: 28 });
+		expect(settings.layers).toEqual({ chord: false });
+	});
+
+	it.each([
+		['too high', 3, 0.15],
+		['too low', -3, -0.15],
+		['no number', 'long', 0],
+		['empty', null, 0]
+	])('brings a saved value back into its range: %s', (_, earLength, expected) => {
+		expect(shapeOf({ shape: { earLength } }).shape).toEqual({ ...NEUTRAL, earLength: expected });
+	});
+
+	it('is Neutral when the saved shape is empty', () => {
+		expect(shapeOf({ shape: null }).shape).toEqual(NEUTRAL);
+	});
+
+	it('does not announce a change of shape when the head turns', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.reshape({ earLength: 0.07 });
+		const { shape } = settings;
+		settings.rotate(10, 0);
+		settings.tab = 'layers';
+		expect(settings.shape).toBe(shape);
+	});
+});
+
+describe('HeadSettings tab', () => {
+	it('is the one left open, also after a reload', () => {
+		const backend = memoryBackend();
+		const settings = new HeadSettings(backend);
+		expect(settings.tab).toBe('pose');
+		settings.tab = 'shape';
+		settings.resetView();
+		expect(new HeadSettings(backend).tab).toBe('shape');
+	});
+
+	it('is Pose when the saved tab is unknown', () => {
+		const backend = memoryBackend();
+		new HeadSettings(backend).tab = 'gone' as Tab;
+		expect(new HeadSettings(backend).tab).toBe('pose');
 	});
 });

@@ -1,6 +1,7 @@
 import { BALL_RADIUS, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
 import {
 	formatNumber,
+	kept,
 	type Line,
 	type Point,
 	type Show,
@@ -44,22 +45,32 @@ export const onForm = ({ fieldOf }: Head, form: string, from: Vec3, towards: Vec
 // the same line or point on both sides of the middle plane
 export const mirrored = ([x, y, z]: Vec3, side: Sign): Vec3 => [side * x, y, z];
 
-export const onBothSides = (line: Line & { points: readonly Vec3[] }): Line[] => [
-	line,
-	{
-		...line,
-		id: `far-${line.id}`,
-		label: `${line.label}, on the side of E′`,
-		points: line.points.map((p) => mirrored(p, -1)),
-		...(line.band && { band: line.band.map((p) => mirrored(p, -1)) }),
-		...(line.slide && {
-			slide: line.slide.map(({ points, band }) => ({
-				points: points.map((p) => mirrored(p, -1)),
-				...(band && { band: band.map((p) => mirrored(p, -1)) })
-			}))
-		})
-	}
-];
+const farPlaces = (points: readonly Vec3[]) => points.map((p) => mirrored(p, -1));
+
+// `line` may have getters for its places, which are then worked out only when the line is drawn
+export function onBothSides(line: Line & { points: readonly Vec3[] }): Line[] {
+	const far = Object.defineProperties({}, Object.getOwnPropertyDescriptors(line)) as typeof line;
+	return [
+		kept(line),
+		kept(
+			Object.defineProperties(far, {
+				id: { value: `far-${line.id}` },
+				label: { value: `${line.label}, on the side of E′` },
+				points: { get: () => farPlaces(line.points) },
+				...('band' in line && { band: { get: () => farPlaces(line.band!) } }),
+				...('slide' in line && {
+					slide: {
+						get: () =>
+							line.slide!.map(({ points, band }) => ({
+								points: farPlaces(points),
+								...(band && { band: farPlaces(band) })
+							}))
+					}
+				})
+			})
+		)
+	];
+}
 
 // straight ahead from inside the form to its surface
 export const ahead = ({ fieldOf }: Head, form: string, [x, y, z]: Vec3): Vec3 => [

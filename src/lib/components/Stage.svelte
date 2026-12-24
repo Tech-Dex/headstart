@@ -8,6 +8,7 @@
 	import type { Highlight } from '#lib/guides/highlight.ts';
 	import type { View } from '#lib/guides/lesson.ts';
 	import type { Stage3D } from '#lib/guides/head/scene.ts';
+	import type { Shape } from '#lib/guides/head/shape.ts';
 	import { getHeadSettings, type HeadSettings } from '#lib/state/head.svelte.ts';
 
 	let {
@@ -17,6 +18,7 @@
 		highlighted = $bindable(),
 		ready = $bindable(false),
 		drawing = $bindable(false),
+		onshape = () => {},
 		settings = getHeadSettings()
 	}: {
 		view: View;
@@ -25,6 +27,8 @@
 		highlighted?: string;
 		ready?: boolean;
 		drawing?: boolean;
+		// the Stage has the form of this shape ready and needs its lines
+		onshape?: (shape: Shape) => void;
 		settings?: HeadSettings;
 	} = $props();
 
@@ -68,7 +72,8 @@
 					canvas,
 					labels,
 					() => (ready = true),
-					(on) => (drawing = on)
+					(on) => (drawing = on),
+					(shape) => onshape(shape)
 				);
 				measure();
 				resize.observe(frame);
@@ -98,6 +103,8 @@
 	$effect(() =>
 		stage?.draw(view, settings.pose, settings.camera, settings.view.zoom, highlight, read)
 	);
+
+	$effect(() => stage?.reshape(settings.shape, settings.shaping));
 
 	$effect(() => {
 		if (!stage) return;

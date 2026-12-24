@@ -5,7 +5,7 @@ import {
 	SOFT_SIDE,
 	type Head
 } from '#lib/guides/head/field.ts';
-import type { Line, Point, Vec3 } from '#lib/guides/lesson.ts';
+import { kept, type Line, type Point, type Vec3 } from '#lib/guides/lesson.ts';
 import { jawEdge, jawMark } from './jaw.ts';
 import {
 	R,
@@ -92,9 +92,11 @@ function softEdgeLines(head: Head): Line[] {
 			...side,
 			id: 'soft-curve',
 			label: 'Soft curve over the cut',
-			points: sweep(turnOf(flat), turnOf(ball), 16, (turn) =>
-				onForm(head, 'soft-side', CENTRE, [Math.cos(turn), Math.sin(turn), 0])
-			),
+			get points() {
+				return sweep(turnOf(flat), turnOf(ball), 16, (turn) =>
+					onForm(head, 'soft-side', CENTRE, [Math.cos(turn), Math.sin(turn), 0])
+				);
+			},
 			why: 'From mark to mark, bent out a little from the straight cut. It shows how round the edge is.'
 		}),
 		...onBothSides({
@@ -112,9 +114,11 @@ function softEdgeLines(head: Head): Line[] {
 			...side,
 			id: 'soft-ball-ring',
 			label: 'Outer edge of the soft side',
-			points: sweep(0, 2 * Math.PI, RING_PIECES, (turn) =>
-				onForm(head, 'soft-side', [ball[0], 0, 0], [0, Math.sin(turn), Math.cos(turn)])
-			),
+			get points() {
+				return sweep(0, 2 * Math.PI, RING_PIECES, (turn) =>
+					onForm(head, 'soft-side', [ball[0], 0, 0], [0, Math.sin(turn), Math.cos(turn)])
+				);
+			},
 			why: 'Beside the old edge through the mark on the ball, all the way round. At the bottom it runs just above the jaw corner. The soft edge ends here.'
 		})
 	];
@@ -175,7 +179,11 @@ const CHEEK_EDGE_TOP = 0.41 * R;
 
 function cheekLines(head: Head): Line[] {
 	const { k, back, low } = cheekMarks(head);
-	const path = cheekPath(head);
+	const cheek = kept({
+		get path() {
+			return cheekPath(head);
+		}
+	});
 	const side = { colour: '--line-planes', kind: 'curve' } as const;
 	const down = (from: number, to: number) =>
 		sweep(from, to, 24, (y) => ahead(head, 'cheekbone', [k[0], y, 0]));
@@ -186,7 +194,9 @@ function cheekLines(head: Head): Line[] {
 			label: 'Side slice, on the soft side',
 			colour: '--line-skull',
 			kind: 'curve',
-			points: sliceCircle(1).map(([, y, z]) => onForm(head, 'cheekbone', [0, y, z], [1, 0, 0])),
+			get points() {
+				return sliceCircle(1).map(([, y, z]) => onForm(head, 'cheekbone', [0, y, z], [1, 0, 0]));
+			},
 			why: 'The old edge of the flat side, laid on the soft skin. Seen straight from the side it is the same circle.'
 		}),
 		{
@@ -204,42 +214,50 @@ function cheekLines(head: Head): Line[] {
 			...side,
 			id: 'cheek-edge',
 			label: 'Outer edge of the soft side, front part',
-			points: down(CHEEK_EDGE_TOP, k[1]),
+			get points() {
+				return down(CHEEK_EDGE_TOP, k[1]);
+			},
 			why: 'The front of the line you drew round the soft side. It runs down through K.'
 		}),
 		...onBothSides({
 			...side,
 			id: 'cheek-level',
 			label: 'Top of the cheekbone',
-			points: [
-				back,
-				...sweep(Math.PI / 2, turnOf(k), 24, (turn) => outFrom(head, k[1], turn)).slice(1, -1),
-				k
-			],
+			get points() {
+				return [
+					back,
+					...sweep(Math.PI / 2, turnOf(k), 24, (turn) => outFrom(head, k[1], turn)).slice(1, -1),
+					k
+				];
+			},
 			why: 'Round the side of the face from the back mark to K, all at one height.'
 		}),
 		...onBothSides({
 			...side,
 			id: 'cheek-down',
 			label: 'From K down the face',
-			points: down(k[1], head.LEVELS.nose),
+			get points() {
+				return down(k[1], head.LEVELS.nose);
+			},
 			why: 'Follows the face down from K to the height of the nose base, no further out to the side. The face goes back a little here, so the line bends.'
 		}),
 		...onBothSides({
 			...side,
 			id: 'cheek-under',
 			label: 'Under the cheekbone',
-			points: [
-				low,
-				...sweep(0, 1, 24, (t) =>
-					outFrom(
-						head,
-						low[1] + t * (back[1] - low[1]),
-						turnOf(low) + t * (Math.PI / 2 - turnOf(low))
-					)
-				).slice(1, -1),
-				back
-			],
+			get points() {
+				return [
+					low,
+					...sweep(0, 1, 24, (t) =>
+						outFrom(
+							head,
+							low[1] + t * (back[1] - low[1]),
+							turnOf(low) + t * (Math.PI / 2 - turnOf(low))
+						)
+					).slice(1, -1),
+					back
+				];
+			},
 			why: 'From the lower mark back up to the back mark. The cheekbone runs out here.'
 		}),
 		...onBothSides({
@@ -248,14 +266,18 @@ function cheekLines(head: Head): Line[] {
 			colour: '--line-ink',
 			kind: 'straight',
 			helper: true,
-			points: [jawMark(head), path.at(-1)!],
+			get points() {
+				return [jawMark(head), cheek.path.at(-1)!];
+			},
 			why: 'The mark is on the straight jaw line. The chin is round now, so the cheek line ends a little further in, on the round one.'
 		}),
 		...onBothSides({
 			...side,
 			id: 'cheek-line',
 			label: 'Cheek line',
-			points: path,
+			get points() {
+				return cheek.path;
+			},
 			why: 'From the brow line through K to the jaw line. The front of the face turns to the side here.'
 		})
 	];

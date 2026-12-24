@@ -1,3 +1,5 @@
+import type { Setting } from '#lib/guides/lesson.ts';
+
 // change from Neutral, as a share; noseTip in degrees, noseBridge in R
 export const NEUTRAL = {
 	chinLength: 0,
@@ -22,3 +24,9 @@ export const NEUTRAL = {
 	earsOut: 0
 };
 export type Shape = Readonly<typeof NEUTRAL>;
+
+export const SHAPE_SETTINGS: readonly (Setting & { id: keyof Shape })[] = [
+	{ id: 'earLength', label: 'Ear length', min: -0.15, max: 0.15, step: 0.01, default: 0 }
+];
+
+export const shapeKey = (shape: Shape) => Object.values(shape).join(' ');

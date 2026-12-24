@@ -4,12 +4,14 @@
 	import { Tabs } from 'bits-ui';
 	import { LENSES } from '#lib/guides/head/lens.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
+	import { SHAPE_SETTINGS } from '#lib/guides/head/shape.ts';
 	import { boxReady, type Records, type View } from '#lib/guides/lesson.ts';
 	import {
 		getHeadSettings,
 		VIEW_RANGES,
 		type HeadSettings,
-		type HeadView
+		type HeadView,
+		type Tab
 	} from '#lib/state/head.svelte.ts';
 	import Button from './Button.svelte';
 	import Field from './Field.svelte';
@@ -25,7 +27,6 @@
 		highlight,
 		top,
 		onsave,
-		tab = 'pose',
 		forced,
 		settings = getHeadSettings()
 	}: {
@@ -36,7 +37,6 @@
 		highlight?: Highlight;
 		top: Snippet;
 		onsave?: () => void;
-		tab?: 'pose' | 'layers';
 		forced?: 'hover' | 'focus';
 		settings?: HeadSettings;
 	} = $props();
@@ -54,8 +54,12 @@
 		{ value: 'straight', label: 'Straight' }
 	] as const;
 
-	const tabs = $derived([
+	const fromNeutral = (value: number) => `${value > 0 ? '+' : ''}${Math.round(value * 100)}%`;
+	const letGo = () => (settings.shaping = false);
+
+	const tabs = $derived<{ value: Tab; label: string; changed: boolean }[]>([
 		{ value: 'pose', label: 'Pose', changed: settings.viewChanged },
+		{ value: 'shape', label: 'Shape', changed: settings.shapeChanged },
 		{
 			value: 'layers',
 			label: 'Layers',
@@ -65,6 +69,8 @@
 	const canBox = $derived(boxReady(base, records));
 	const hasFaceChords = $derived(view.lines.some((line) => line.wrap));
 </script>
+
+<svelte:window onpointerup={letGo} onpointercancel={letGo} />
 
 <aside class="rail" aria-label="Controls">
 	<div class="top">{@render top()}</div>
@@ -91,7 +97,7 @@
 			{/snippet}
 		</Field>
 	</div>
-	<Tabs.Root value={tab}>
+	<Tabs.Root bind:value={() => settings.tab, (tab) => (settings.tab = tab)}>
 		{#snippet child({ props })}
 			<div class="tabs" {...props}>
 				<Tabs.List>
@@ -143,6 +149,24 @@
 								</Button>
 							</div>
 							{#if !settings.stored}<p class="small muted">No stored view yet.</p>{/if}
+						</div>
+					{/snippet}
+				</Tabs.Content>
+				<Tabs.Content value="shape">
+					{#snippet child({ props })}
+						<div class="body" {...props}>
+							{#each SHAPE_SETTINGS as setting (setting.id)}
+								<RangeField
+									label={setting.label}
+									readout={fromNeutral(settings.shape[setting.id])}
+									range={setting}
+									value={settings.shape[setting.id]}
+									changed={settings.shape[setting.id] !== setting.default}
+									onvalue={(value: number) => settings.reshape({ [setting.id]: value })}
+									onreset={() => settings.resetShape(setting.id)}
+									onpointerdown={({ button }: PointerEvent) => (settings.shaping = button === 0)}
+								/>
+							{/each}
 						</div>
 					{/snippet}
 				</Tabs.Content>
@@ -270,9 +294,7 @@
 	}
 
 	.tab {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
+		position: relative;
 		height: var(--size-hit);
 		padding: 0 var(--space-3);
 		font: var(--type-ui);
@@ -293,7 +315,11 @@
 		border-bottom-color: var(--ink);
 	}
 
+	/* beside the word, in the padding, so four tabs with a dot fit the Rail */
 	.dot {
+		position: absolute;
+		top: var(--space-2);
+		right: 2px;
 		width: var(--space-2);
 		height: var(--space-2);
 		background: var(--ink);

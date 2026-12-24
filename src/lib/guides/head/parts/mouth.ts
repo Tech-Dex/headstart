@@ -1,5 +1,5 @@
 import { surfaceDistance, type Head } from '#lib/guides/head/field.ts';
-import type { Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
+import { kept, type Line, type NumberRecord, type Point, type Vec3 } from '#lib/guides/lesson.ts';
 import { chinPoint } from './jaw.ts';
 import {
 	CENTRE,
@@ -92,16 +92,18 @@ export function mouthLines(head: Head): Line[] {
 			points: [[0, LEVELS.nose, MOUTH.front[2]], MOUTH.front],
 			why: 'From the middle of the nose length straight down to the height of the mouth.'
 		},
-		{
+		kept({
 			...curve,
 			id: 'mouth-bend',
 			label: 'Bend of the mouth',
-			points: sweep(-Math.PI / 2, Math.PI / 2, LIP_CURVE, (turn) => {
-				const x = MOUTH.half * Math.sin(turn);
-				return ahead(head, 'mouth-bend', [x, MOUTH_LEVEL, 0]);
-			}),
+			get points() {
+				return sweep(-Math.PI / 2, Math.PI / 2, LIP_CURVE, (turn) => {
+					const x = MOUTH.half * Math.sin(turn);
+					return ahead(head, 'mouth-bend', [x, MOUTH_LEVEL, 0]);
+				});
+			},
 			why: 'From corner to corner through the front mark: the teeth stand in this curve, and the lips lie over them.'
-		},
+		}),
 		{
 			id: 'lip-heights',
 			label: 'Nose base to chin, in six',
@@ -134,37 +136,47 @@ export function mouthLines(head: Head): Line[] {
 				['upper-lip-level', 'first', 'upper lip', MOUTH.lip, '1'],
 				['lower-lip-level', 'third', 'lower lip', -MOUTH.lip, '3']
 			] as const
-		).map(([id, mark, lip, height, tag]): Line => ({
-			...curve,
-			id,
-			label: `Round the mouth at the ${mark} mark`,
-			tag,
-			colour: '--line-skull',
-			helper: true,
-			points: edge(() => height),
-			why: `It stays at the height of the ${mark} mark all the way round the mouth. The ${lip} touches it at any angle of the head.`
-		})),
-		{
+		).map(([id, mark, lip, height, tag]): Line =>
+			kept({
+				...curve,
+				id,
+				label: `Round the mouth at the ${mark} mark`,
+				tag,
+				colour: '--line-skull',
+				helper: true,
+				get points() {
+					return edge(() => height);
+				},
+				why: `It stays at the height of the ${mark} mark all the way round the mouth. The ${lip} touches it at any angle of the head.`
+			})
+		),
+		kept({
 			...curve,
 			id: 'mouth-line',
 			label: 'Line of the mouth',
-			points: edge(() => 0, CREASE_LIFT),
+			get points() {
+				return edge(() => 0, CREASE_LIFT);
+			},
 			why: 'Where the lips meet, from corner to corner round the front of the face.'
-		},
-		{
+		}),
+		kept({
 			...curve,
 			id: 'upper-lip-edge',
 			label: 'Edge of the upper lip',
-			points: edge((x) => lipEdges(x).upper),
+			get points() {
+				return edge((x) => lipEdges(x).upper);
+			},
 			why: 'Up from each corner to a peak as high as the first mark, with a small dip between the two peaks.'
-		},
-		{
+		}),
+		kept({
 			...curve,
 			id: 'lower-lip-edge',
 			label: 'Edge of the lower lip',
-			points: edge((x) => -lipEdges(x).lower),
+			get points() {
+				return edge((x) => -lipEdges(x).lower);
+			},
 			why: 'One curve from corner to corner. Its lowest place is the third mark, halfway from the nose base to the chin.'
-		}
+		})
 	];
 }
 

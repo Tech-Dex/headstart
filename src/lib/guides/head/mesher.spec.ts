@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fieldOf } from '#lib/guides/head/spec-helpers.ts';
+import { fieldOf, openEdges } from '#lib/guides/head/spec-helpers.ts';
 import { normal } from './field.ts';
 import { mesh } from './mesher.ts';
 
@@ -32,26 +32,11 @@ describe('mesh', () => {
 
 describe('mesh of the finished head', () => {
 	const h = 0.03;
-	const { positions, normals, index } = mesh(
-		fieldOf('ears-inside'),
-		h,
-		[-1.1, -1.4, -1.1],
-		[1.1, 1.1, 1.35]
-	);
+	const head = mesh(fieldOf('ears-inside'), h, [-1.1, -1.4, -1.1], [1.1, 1.1, 1.35]);
+	const { positions, normals } = head;
 
 	it('is closed: no edge has an open side', () => {
-		const uses = new Map<number, number>();
-		for (let t = 0; t < index.length; t += 3)
-			for (const [a, b] of [
-				[0, 1],
-				[1, 2],
-				[2, 0]
-			] as const) {
-				const [m, n] = [index[t + a]!, index[t + b]!];
-				const key = Math.min(m, n) * positions.length + Math.max(m, n);
-				uses.set(key, (uses.get(key) ?? 0) + 1);
-			}
-		expect([...uses.values()].filter((n) => n % 2)).toHaveLength(0);
+		expect(openEdges(head)).toBe(0);
 	});
 
 	it('has as many vertices on the left as on the right', () => {

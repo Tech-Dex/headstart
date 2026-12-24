@@ -1,6 +1,6 @@
 import { EYE_LEVEL, headOf, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
-import type { Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
+import { kept, type Line, type NumberRecord, type Point, type Vec3 } from '#lib/guides/lesson.ts';
 import {
 	R,
 	LIFT,
@@ -130,57 +130,67 @@ function noseShapeLines({ NOSE_BALLS, noseBodyField, NOSTRIL }: Head): Line[] {
 			label: `Ball of the wing${i ? ', on the side of E′' : ''}`,
 			why: 'Half as big as the ball of the tip. It reaches out as far as the wing mark.'
 		})),
-		{
+		kept({
 			...curve,
 			id: 'tip-curve',
 			label: 'Under the tip',
-			points: sweep(-0.78 * Math.PI, -0.22 * Math.PI, 24, (t) =>
-				onNose(tip.centre, [Math.cos(t), Math.sin(t), 0.6])
-			),
+			get points() {
+				return sweep(-0.78 * Math.PI, -0.22 * Math.PI, 24, (t) =>
+					onNose(tip.centre, [Math.cos(t), Math.sin(t), 0.6])
+				);
+			},
 			why: 'The lower half of the ball of the tip.'
-		},
-		{
+		}),
+		kept({
 			...curve,
 			id: 'bridge-top',
 			label: 'Top of the nose',
-			points: sweep(EYE_LEVEL, tip.centre[1], 24, (y) => onNose([0, y, 0.9], FORWARD)),
+			get points() {
+				return sweep(EYE_LEVEL, tip.centre[1], 24, (y) => onNose([0, y, 0.9], FORWARD));
+			},
 			why: 'Down the middle, from the root over the bridge to the front of the tip. It gives the shape of the nose from the side.'
-		},
+		}),
 		...onBothSides({
 			...curve,
 			id: 'bridge-curve',
 			label: 'Side of the bridge',
-			points: sweep(0, 1, 24, (t) => {
-				const y = EYE_LEVEL + t * (tip.centre[1] + 0.06 - EYE_LEVEL);
-				return onNose([0, y, 0.9], [0.06 + 0.05 * (1 - t) ** 3 + 0.02 * t, 0, 0.13 + 0.17 * t]);
-			}),
+			get points() {
+				return sweep(0, 1, 24, (t) => {
+					const y = EYE_LEVEL + t * (tip.centre[1] + 0.06 - EYE_LEVEL);
+					return onNose([0, y, 0.9], [0.06 + 0.05 * (1 - t) ** 3 + 0.02 * t, 0, 0.13 + 0.17 * t]);
+				});
+			},
 			why: 'From the inner end of the eye down along the bridge to the ball of the tip, where the front turns into the side. Shade beyond it.'
 		}),
 		...onBothSides({
 			...curve,
 			id: 'wing-curve',
 			label: 'Wing',
-			points: sweep(-0.45 * Math.PI, 0.4 * Math.PI, 24, (t) =>
-				onNose(wing.centre, [Math.cos(t), Math.sin(t), 0.45])
-			),
+			get points() {
+				return sweep(-0.45 * Math.PI, 0.4 * Math.PI, 24, (t) =>
+					onNose(wing.centre, [Math.cos(t), Math.sin(t), 0.45])
+				);
+			},
 			why: 'Round the outer side of the ball of the wing, where the wing meets the cheek.'
 		}),
 		...onBothSides({
 			...curve,
 			id: 'nostril',
 			label: 'Nostril',
-			points: sweep(0, 2 * Math.PI, 32, (t) => {
-				const along = Math.cos(t) * (long / 2 + NOSTRIL.radius);
-				const across = Math.sin(t) * NOSTRIL.radius;
-				return onNose(
-					[
-						(back[0] + front[0]) / 2 + (along * wayX - across * wayZ) / long,
-						(back[1] + front[1]) / 2 + (along * (front[1] - back[1])) / long + 0.04,
-						(back[2] + front[2]) / 2 + (along * wayZ + across * wayX) / long
-					],
-					[0, -1, 0]
-				);
-			}),
+			get points() {
+				return sweep(0, 2 * Math.PI, 32, (t) => {
+					const along = Math.cos(t) * (long / 2 + NOSTRIL.radius);
+					const across = Math.sin(t) * NOSTRIL.radius;
+					return onNose(
+						[
+							(back[0] + front[0]) / 2 + (along * wayX - across * wayZ) / long,
+							(back[1] + front[1]) / 2 + (along * (front[1] - back[1])) / long + 0.04,
+							(back[2] + front[2]) / 2 + (along * wayZ + across * wayX) / long
+						],
+						[0, -1, 0]
+					);
+				});
+			},
 			why: 'An oval in the underside, between the ball of the tip and the ball of the wing.'
 		})
 	];

@@ -8,6 +8,7 @@ import {
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import {
 	formatNumber,
+	kept,
 	type Line,
 	type NumberRecord,
 	type Point,
@@ -30,7 +31,7 @@ export function faceRule(
 	form = FACE_FORM
 ): Line {
 	const half = halfWidth(head, y);
-	return {
+	return kept({
 		id,
 		label,
 		colour,
@@ -40,14 +41,16 @@ export function faceRule(
 			[-half, y, 0],
 			[half, y, 0]
 		],
-		wrap: Array.from({ length: RULE_PIECES + 1 }, (_, i): Vec3 => {
-			const a = (i / RULE_PIECES) * Math.PI;
-			const out: Vec3 = [-Math.cos(a), 0, Math.sin(a)];
-			const reach = surfaceDistance(head.fieldOf(form), [0, y, 0], out);
-			return [(reach + LIFT) * out[0], y, (reach + LIFT) * out[2]];
-		}),
+		get wrap() {
+			return Array.from({ length: RULE_PIECES + 1 }, (_, i): Vec3 => {
+				const a = (i / RULE_PIECES) * Math.PI;
+				const out: Vec3 = [-Math.cos(a), 0, Math.sin(a)];
+				const reach = surfaceDistance(head.fieldOf(form), [0, y, 0], out);
+				return [(reach + LIFT) * out[0], y, (reach + LIFT) * out[2]];
+			});
+		},
 		why
-	};
+	});
 }
 
 export const DOTS: readonly {

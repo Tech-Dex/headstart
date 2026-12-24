@@ -6,7 +6,7 @@ import {
 	type Head
 } from '#lib/guides/head/field.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
-import type { Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
+import { kept, type Line, type NumberRecord, type Point, type Vec3 } from '#lib/guides/lesson.ts';
 import {
 	R,
 	CENTRE,
@@ -254,6 +254,14 @@ function jawSideLines(head: Head): Line[] {
 			band: [...flat.toReversed(), flat[0]!, ...flat, ...down]
 		};
 	};
+	const tones = kept({
+		get side() {
+			return tone(0);
+		},
+		get dark() {
+			return tone(low);
+		}
+	});
 	const shade = { colour: '--line-shade', kind: 'curve', helper: true, tone: true } as const;
 	const ruled = { colour: '--line-planes' } as const;
 	const measure = { colour: '--line-ink', kind: 'straight', facing: true, helper: true } as const;
@@ -270,7 +278,12 @@ function jawSideLines(head: Head): Line[] {
 			...shade,
 			id: 'jaw-side-tone',
 			label: 'Side of the jaw',
-			...tone(0),
+			get points() {
+				return tones.side.points;
+			},
+			get band() {
+				return tones.side.band;
+			},
 			why: 'Everything between the line and the jaw line. It faces more to the side than to the front.'
 		}),
 		{
@@ -309,16 +322,27 @@ function jawSideLines(head: Head): Line[] {
 			id: 'jaw-low-line',
 			kind: 'straight',
 			label: 'Second line, moved down',
-			points: [flatEdge(low), chinEnd],
-			slide: turns.map((turn) => ({ points: [flatEdge(turn), chinEnd] })),
+			get points() {
+				return [flatEdge(low), chinEnd];
+			},
+			get slide() {
+				return turns.map((turn) => ({ points: [flatEdge(turn), chinEnd] }));
+			},
 			why: 'The second line, moved down to where this head gets darkest. On a real face the place differs a lot.'
 		}),
 		...onBothSides({
 			...shade,
 			id: 'jaw-turn-tone',
 			label: 'Darker part of the side of the jaw',
-			...tone(low),
-			slide: turns.map(tone),
+			get points() {
+				return tones.dark.points;
+			},
+			get band() {
+				return tones.dark.band;
+			},
+			get slide() {
+				return turns.map(tone);
+			},
 			why: 'Everything between the moved line and the jaw line. It faces almost straight to the side. On a real face its size differs a lot.'
 		})
 	];
@@ -366,20 +390,24 @@ function jawShapeLines(head: Head): Line[] {
 			points: [between(chin, JAW.chinEnd, 1 / 2), mark],
 			why: 'A short straight line from mark to mark. It takes the hard corner off, and the round line runs just inside it.'
 		}),
-		{
+		kept({
 			id: 'chin-roll',
 			label: 'Roll of the chin',
 			colour: '--line-nose',
 			kind: 'curve',
-			points: chinRoll(head),
+			get points() {
+				return chinRoll(head);
+			},
 			why: 'Down the middle of the face, round the chin and back under it towards the ball. It shows that the chin rolls under and does not fold.'
-		},
+		}),
 		...onBothSides({
 			id: 'jaw-curve',
 			label: 'Round jaw line',
 			colour: '--line-jaw',
 			kind: 'curve',
-			points: [...side, ...jawEdge(head)],
+			get points() {
+				return [...side, ...jawEdge(head)];
+			},
 			why: 'From the bottom of the side slice through the jaw corner, along the jaw, just inside the cut and under the middle of the chin.'
 		})
 	];
