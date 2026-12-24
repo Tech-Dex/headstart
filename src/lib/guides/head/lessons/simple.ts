@@ -1,6 +1,7 @@
 import { FACE_FORM } from '#lib/guides/head/field.ts';
 import { EAR_PARTS, EAR_PLACES } from '#lib/guides/head/parts/ears.ts';
 import { LID_EDGES, LIDS } from '#lib/guides/head/parts/eyes.ts';
+import { MOUTH_HEIGHT_STEPS } from '#lib/guides/head/parts/face-rules.ts';
 import { JAW_SIDES, JAW_BLOCK, JAW_SIDE_STEPS } from '#lib/guides/head/parts/jaw.ts';
 import { shownAs, drawnBold, bothSides } from '#lib/guides/head/parts/marks.ts';
 import { LIPS } from '#lib/guides/head/parts/mouth.ts';
@@ -77,7 +78,7 @@ const SIMPLE_RULE_STEPS = [
 	'tick-eyes',
 	'eye-rule',
 	'nose-rule',
-	'nose-to-chin',
+	...MOUTH_HEIGHT_STEPS,
 	'mouth-rule'
 ];
 
@@ -248,7 +249,7 @@ export const SIMPLE: LessonData = {
 			caption:
 				'Draw three light rules round the face. The standard place of the eyes is halfway from the top of the ball to the chin, where the bars marked ½ meet. The nose base has its tick. The mouth sits a third of the way from there to the chin, at the first mark. Each rule stands for a straight line through the head, parallel to the ear-to-ear axis. To see them, set Face chords to Straight in the Layers tab.',
 			onPaper:
-				'Mark the three heights by eye, then draw a light curve round the face at each: the eyes, the nose base and the mouth.',
+				'Mark the eyes and nose base. Split the gap from the nose base to the chin into three equal parts: the first mark down is the mouth. Draw a curve round the face at each.',
 			show: {
 				...simpleSkin,
 				...shownAs('normal', ['proportion-line', 'tick-nose', 'tick-chin']),
@@ -318,12 +319,20 @@ export const SIMPLE: LessonData = {
 			slug: 'mouth',
 			title: 'Mouth',
 			caption:
-				'Mark the corners on the mouth rule, a little further out than the wings of the nose. The mouth bends forward round the teeth. Halve the line from the nose base to the tip and go straight down from its middle, parallel to the up-down axis, to the height of the chin. Split this line into six equal parts. The upper lip reaches the first mark, the front of the mouth the second, the lower lip the third.',
+				'The mouth rule is a third of the way from the nose base to the chin. Mark the corners on it, a little outside the nose wings. The mouth bends forward round the teeth. Halve the line from the nose base to the tip. From its middle go down, parallel to the up-down axis, to chin height, in six equal parts. The upper lip reaches the first mark, the front of the mouth the second, the lower lip the third.',
 			onPaper:
 				'Mark both corners and the front, and draw the line of the mouth through them. Give the upper lip two peaks with a dip between, the lower lip one full curve.',
 			show: {
 				...simpleFace,
-				...shownAs('normal', ['mouth-rule', 'nose-tip']),
+				...shownAs('normal', [
+					'mouth-rule',
+					'nose-tip',
+					'proportion-line',
+					'tick-nose',
+					'tick-mouth',
+					'tick-chin',
+					'mouth-thirds'
+				]),
 				...shownAs('faint', ['nose-base', ...bothSides('wing')]),
 				...shownAs('bold', SIMPLE_MOUTH_STEPS.flat())
 			},

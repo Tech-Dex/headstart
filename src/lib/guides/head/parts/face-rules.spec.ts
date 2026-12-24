@@ -4,6 +4,8 @@ import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import {
 	fieldOf,
 	lesson,
+	lessonOf,
+	lessons,
 	line,
 	step,
 	sub,
@@ -107,6 +109,47 @@ describe('face rules', () => {
 				expect(show).toHaveProperty(`tick-${name}`);
 				expect(show).toHaveProperty(`gap-${name}`);
 			}
+	});
+
+	it('ticks the mouth on the proportion line from this Step on, but not on the simple ears, which do not use it', () => {
+		for (const { id, steps } of lessons) {
+			const from = steps.findIndex(({ slug }) => slug === 'face-rules');
+			for (const [i, { slug, show }] of steps.entries())
+				if ('proportion-line' in show)
+					expect('tick-mouth' in show, `${id}/${slug}`).toBe(
+						i >= from && `${id}/${slug}` !== 'simple/ears'
+					);
+		}
+		expect(resolveHead(NEUTRAL).free.show).toHaveProperty('tick-mouth');
+	});
+
+	it.each([0, 0.1, -0.1])(
+		'keeps the mouth on the first of three equal parts down to the chin: Chin length %d',
+		(chinLength) => {
+			const { records } = resolveHead({ ...NEUTRAL, chinLength });
+			const at = (id: string) => records.points.find((each) => each.id === id)!.at;
+			const lineOf = (id: string) => records.lines.find((each) => each.id === id)!;
+			const [nose, chin] = [at('tick-nose')[1], at('tick-chin')[1]];
+			const first = nose + (chin - nose) / 3;
+			for (const id of ['tick-mouth', 'mouth-mark', 'mouth-corner'])
+				expect(at(id)[1], id).toBeCloseTo(first, 9);
+			expect(lineOf('mouth-rule').points![0]![1]).toBeCloseTo(first, 9);
+			for (const id of ['nose-to-chin', 'mouth-thirds']) {
+				expect(lineOf(id).parts).toBe(3);
+				expect(lineOf(id).points!.map(([, y]) => y)).toEqual([nose, chin]);
+			}
+		}
+	);
+
+	it('marks the three parts on the head and on the proportion line before the mouth rule', () => {
+		for (const { steps } of [lessonOf('simple'), lesson]) {
+			const { drawIn } = steps.find(({ slug }) => slug === 'face-rules')!;
+			const order = ['nose-to-chin', 'mouth-thirds', 'mouth-mark', 'tick-mouth', 'mouth-rule'].map(
+				(id) => drawIn.flat().indexOf(id)
+			);
+			expect(order).not.toContain(-1);
+			expect(order).toEqual(order.toSorted((a, b) => a - b));
+		}
 	});
 
 	it('shows how the eye and mouth heights are found', () => {

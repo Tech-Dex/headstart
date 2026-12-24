@@ -741,6 +741,16 @@ test('a longer chin shows its Standard mark on the Steps that place it, and its 
 			['tick-eyes lies under Where the eye is']
 		);
 
+	for (const [end, eyes] of [
+		['End', 'higher'],
+		['Home', 'lower']
+	] as const) {
+		await controls.getByRole('slider', { name: 'Chin length' }).press(end);
+		await expect(mark('tick-eyes')).toHaveText(`Eyes: 0.03 R ${eyes}`);
+		const overMouth = await coveredLabels(page, (id) => id === 'tick-mouth');
+		expect(overMouth.filter((found) => found.includes('overlaps'))).toEqual([]);
+	}
+
 	await page.goto('/head/construction/jaw-near-side/');
 	await stageInk(page);
 	await expect(note).toHaveCount(0);

@@ -261,7 +261,7 @@ describe('a slider', () => {
 	};
 	const CHIN: Own = {
 		records:
-			/^(far-)?((chin|mouth|lip|upper-lip|lower-lip|half|head|jaw-(line|curve|side|turn|low))-.*|jaw-(line|curve)|cheek-(down|under|low-mark|line|jaw-in|jaw-mark)|soft-ball-ring|proportion-line|gap-chin|tick-chin|up-down-drop|face-drop|quarter-down|nose-to-chin)$/,
+			/^(far-)?((chin|mouth|lip|upper-lip|lower-lip|half|head|jaw-(line|curve|side|turn|low))-.*|jaw-(line|curve)|cheek-(down|under|low-mark|line|jaw-in|jaw-mark)|soft-ball-ring|proportion-line|gap-chin|tick-(chin|mouth)|up-down-drop|face-drop|quarter-down|nose-to-chin)$/,
 		form: ([, y]: Vec3) => y < -0.35,
 		// the skin from the ball to the chin turns a little, with the marks that lie on it
 		onSkin: [
