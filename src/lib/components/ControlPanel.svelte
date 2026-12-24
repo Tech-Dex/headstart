@@ -54,7 +54,7 @@
 		{ value: 'straight', label: 'Straight' }
 	] as const;
 
-	const change = (value: number) => `${value > 0 ? '+' : ''}${Math.round(value * 100)}%`;
+	const fromNeutral = (value: number) => `${value > 0 ? '+' : ''}${Math.round(value * 100)}%`;
 	const letGo = () => (settings.shaping = false);
 
 	const tabs = $derived<{ value: Tab; label: string; changed: boolean }[]>([
@@ -158,7 +158,7 @@
 							{#each SHAPE_SETTINGS as setting (setting.id)}
 								<RangeField
 									label={setting.label}
-									readout={change(settings.shape[setting.id])}
+									readout={fromNeutral(settings.shape[setting.id])}
 									range={setting}
 									value={settings.shape[setting.id]}
 									changed={settings.shape[setting.id] !== setting.default}

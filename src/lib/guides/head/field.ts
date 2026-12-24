@@ -109,12 +109,12 @@ export const SOFT_SIDE = {
 } as const satisfies Record<string, Vec3>;
 
 // so near to the skin a field is almost straight, and the line between two values finds it in a few steps
-const HALVINGS = 8;
+const HALVINGS = 6;
 const GUESSES = 8;
 const EXACT = 1e-9;
 
 // shortcut: assumes `from` is inside the form and the ray leaves it once within `far`; from the middle of the head or straight forward to the face this holds for every form so far; upgrade to sphere tracing for a ray that crosses a hollow.
-export function surfaceDistance(field: Field, from: Vec3, direction: Vec3, far = 10) {
+export function surfaceDistance(field: Field, from: Vec3, direction: Vec3, far = 2.5) {
 	const length = Math.hypot(...direction);
 	const at = (t: number): Vec3 => [
 		from[0] + (direction[0] * t) / length,

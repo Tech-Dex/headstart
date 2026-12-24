@@ -426,17 +426,25 @@ export function createStage(
 			present({ form: name, shape, geometry });
 	}
 
+	// Three.js drops a shader program with its last material and compiles it again for the next one, so
+	// removed lines go only after the new ones are drawn
+	const gone: Object3D[] = [];
+	function disposeGone() {
+		for (const child of gone.splice(0))
+			child.traverse((part) => {
+				const mesh = part as Mesh;
+				mesh.geometry?.dispose();
+				(mesh.material as MeshBasicMaterial | undefined)?.dispose();
+			});
+	}
+
 	function clearLines() {
 		stop();
 		reveals.clear();
 		weighs.length = 0;
 		for (const child of [lines, near, beside, paper].flatMap((home) => home.children)) {
 			child.removeFromParent();
-			child.traverse((part) => {
-				const mesh = part as Mesh;
-				mesh.geometry?.dispose();
-				(mesh.material as MeshBasicMaterial | undefined)?.dispose();
-			});
+			gone.push(child);
 		}
 		for (const { el } of marks.splice(0)) el.remove();
 		for (const tag of tags.splice(0)) tag.remove();
@@ -1149,6 +1157,7 @@ export function createStage(
 			askForm();
 		}
 		render();
+		disposeGone();
 		if (reshaping && inStep()) {
 			performance.measure('lines', { start: reshaping.lines });
 			if (reshaping.build !== undefined)
@@ -1204,6 +1213,7 @@ export function createStage(
 			cancelAnimationFrame(frame);
 			worker.terminate();
 			clearLines();
+			disposeGone();
 			form.geometry.dispose();
 			next?.geometry.dispose();
 			queue.clear();

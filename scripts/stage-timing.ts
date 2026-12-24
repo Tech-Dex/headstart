@@ -109,9 +109,50 @@ const frames = await page.evaluate(() => {
 	return w.stageFrames;
 });
 
-const measures = await page.evaluate(() =>
-	performance.getEntriesByType('measure').map((m) => [m.name, m.duration] as const)
+const measured = () =>
+	page.evaluate(() =>
+		performance.getEntriesByType('measure').map((m) => [m.name, m.duration] as const)
+	);
+const measures = await measured();
+
+// the last Step shows every line that the Free view has, so it is the slowest one to reshape
+await page.getByRole('tab', { name: 'Shape' }).click();
+const slider = (await page.getByRole('slider', { name: 'Ear length' }).boundingBox())!;
+const SLIDE = { ms: 6000, every: 50 };
+const slideAt = (part: number) =>
+	page.mouse.move(slider.x + slider.width * (0.5 + 0.45 * part), slider.y + slider.height / 2);
+await slideAt(0);
+await page.mouse.down();
+for (let ms = 0; ms < SLIDE.ms; ms += SLIDE.every) {
+	await slideAt(Math.sin(ms / 700));
+	await page.waitForTimeout(SLIDE.every);
+}
+const whileHeld = (await measured()).slice(measures.length);
+await page.mouse.up();
+const released = Date.now();
+await page.waitForFunction(
+	(before) =>
+		performance.getEntriesByType('measure').filter(({ name }) => name.startsWith('mesh ')).length >
+		before,
+	measures.filter(([name]) => name.startsWith('mesh ')).length
 );
+const untilFull = Date.now() - released;
+const reshaped = (await measured()).slice(measures.length);
+
 for (const [name, ms] of measures) console.log(`${name}: ${ms.toFixed(0)} ms`);
 console.log(`drag: ${(frames / seconds).toFixed(0)} fps over ${seconds.toFixed(1)} s`);
+
+const spread = (name: string, from: typeof measures) => {
+	const all = from
+		.filter(([each]) => each.startsWith(name))
+		.map(([, ms]) => ms)
+		.sort((a, b) => a - b);
+	const at = (part: number) => all[Math.floor(part * (all.length - 1))]?.toFixed(0);
+	return `median ${at(0.5)} ms, slowest ${at(1)} ms, ${all.length} times`;
+};
+console.log(`slider, rough mesh: ${spread('rough ', whileHeld)}`);
+console.log(`slider, lines on the main thread: ${spread('lines', whileHeld)}`);
+console.log(`slider, new shape on the Stage: ${spread('shape on the Stage', whileHeld)}`);
+console.log(`slider, full mesh after release: ${spread('mesh ', reshaped)}`);
+console.log(`slider, release to full mesh: ${untilFull} ms`);
 await browser.close();
