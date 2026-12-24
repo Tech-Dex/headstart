@@ -1,3 +1,4 @@
+import { execFileSync, spawn } from 'node:child_process';
 import { cpus, platform, release, totalmem } from 'node:os';
 import { chromium } from '@playwright/test';
 
@@ -7,6 +8,36 @@ const CPU_SLOWDOWN = 4;
 // Without these, Chromium on Linux under Xvfb renders in software.
 const LINUX_GPU = platform() === 'linux' ? ['--use-gl=angle', '--use-angle=gl-egl'] : [];
 
+// shortcut: slows the worker on Linux only, pin threads another way when the timing machine is not Linux
+const SLOWS_WORKER = platform() === 'linux';
+
+function workerThreads(): string[] {
+	const rows = execFileSync('ps', ['-eLo', 'tid=,pid=,ppid=,comm='], { encoding: 'utf8' })
+		.trim()
+		.split('\n')
+		.map((row) => row.trim().split(/\s+/));
+	const parents = new Map(rows.map(([, pid, ppid]) => [pid, ppid]));
+	const isOurs = (pid?: string): boolean =>
+		pid !== undefined && (pid === String(process.pid) || isOurs(parents.get(pid)));
+	return rows
+		.filter(([, pid, , name]) => name === 'DedicatedWorker' && isOurs(pid))
+		.map(([tid]) => tid!);
+}
+
+// CDP throttles pages only, so the worker shares one CPU with busy loops.
+// shortcut: only the worker thread is slowed, not V8's helper threads, so a cold first mesh is slowed less than a warm one; pin those too when that number must be exact
+let workerSlowed = false;
+function slowWorker() {
+	const cpu = String(cpus().length - 1);
+	const threads = workerThreads();
+	if (threads.length !== 1) throw new Error(`expected 1 worker thread, found ${threads.length}`);
+	execFileSync('taskset', ['-cp', cpu, threads[0]!]);
+	const untilWeExit = `while kill -0 ${process.pid} 2>/dev/null; do :; done`;
+	for (let i = 1; i < CPU_SLOWDOWN; i++)
+		spawn('taskset', ['-c', cpu, 'sh', '-c', untilWeExit], { stdio: 'ignore' }).unref();
+	workerSlowed = true;
+}
+
 const browser = await chromium.launch({
 	headless: false,
 	args: ['--ignore-gpu-blocklist', ...LINUX_GPU]
@@ -14,6 +45,18 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const cdp = await page.context().newCDPSession(page);
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN });
+if (SLOWS_WORKER) {
+	cdp.on('Target.attachedToTarget', ({ sessionId, targetInfo }) => {
+		if (targetInfo.type === 'worker') slowWorker();
+		const message = JSON.stringify({ id: 1, method: 'Runtime.runIfWaitingForDebugger' });
+		void cdp.send('Target.sendMessageToTarget', { sessionId, message });
+	});
+	await cdp.send('Target.setAutoAttach', {
+		autoAttach: true,
+		waitForDebuggerOnStart: true,
+		flatten: false
+	});
+}
 
 const stage = page.getByRole('region', { name: 'Stage' });
 await page.goto(`${base}/head/`);
@@ -28,7 +71,9 @@ console.log(
 	`machine: ${cpus()[0]?.model.trim() ?? 'unknown CPU'}, ${cpus().length} threads, ${Math.round(totalmem() / 2 ** 30)} GB, ${platform()} ${release()}`
 );
 console.log(`gpu: ${gpu}`);
-console.log(`cpu throttling: ${CPU_SLOWDOWN}x`);
+console.log(
+	`cpu slowdown: ${CPU_SLOWDOWN}x, ${workerSlowed ? 'main thread and mesh worker' : 'main thread only: mesh times are those of this machine'}`
+);
 
 await page.getByRole('button', { name: 'Start lesson' }).click();
 const bar = page.getByRole('region', { name: 'Lesson' });
