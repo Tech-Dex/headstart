@@ -38,9 +38,11 @@ const plus = (a: Vec3, b: Vec3, k: number): Vec3 => [
 ];
 const clamp = (t: number, low: number, high: number) => Math.min(high, Math.max(low, t));
 
-// joins two parts with a soft crease, this wide
+// joins two parts with a soft crease, this wide; `|| 1` because a join can end in a point, 0 wide
 const soft = (a: number, b: number, wide: number) =>
 	Math.min(a, b) - Math.max(0, wide - Math.abs(a - b)) ** 2 / (4 * wide || 1);
+// what two parts share, with a round edge this wide
+const shared = (a: number, b: number, wide: number) => -soft(-a, -b, wide);
 
 // The ball pulled out over the triangle from its middle to a and b: at t of the way out the ball
 // has shrunk to 1 - t. The result is the least of |p - w| - (1 - t) over the points w of the triangle.
@@ -282,7 +284,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const SOFT_WIDE = 0.112;
 
 	// the field of the jaw shape form with a soft edge all round the flat side
-	const softSideField: Field = (p) => roundJaw(-soft(-jawBody(p), -outOfSlice(p), SOFT_WIDE), p);
+	const softSideField: Field = (p) => roundJaw(shared(jawBody(p), outOfSlice(p), SOFT_WIDE), p);
 
 	const CHEEK_LEVEL = LEVELS.nose / 2;
 	const CHEEK_SIDE = SOFT_SIDE.ball[0];
@@ -341,30 +343,28 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	// The mesh grid cannot follow a sharp edge, so the rim of the hollow and every join in it are round, this wide.
 	// shortcut: a few tiny triangles still fold over at the front corners of the lids, too small to see at 3x zoom; give the mesher a finer grid there when learners can zoom in further
 	const RIM = 0.05;
-	const JOIN = { hollow: 0.04, thin: 0.02, lidEdge: 0.012, brow: 0.026 };
+	const JOIN = { hollow: 0.04, lids: 0.02, lidEdge: 0.012, brow: 0.026 };
 
 	// the skin of the face form with a hollow on each side
 	const hollowField: Field = ([side, y, z]) => {
 		const x = Math.abs(side);
 		const oval = size((x - EYE.centre[0]) / HOLLOW_WIDE, (y - HOLLOW_MIDDLE) / HOLLOW_TALL, 0) - 1;
-		const cut = -soft(-oval * HOLLOW_TALL, z - HOLLOW.back, JOIN.hollow);
+		const cut = shared(oval * HOLLOW_TALL, HOLLOW.back - z, JOIN.hollow);
 		const head = faceField([x, y, z]);
 		if (cut + head >= RIM) return head;
-		const hollow = -soft(-cut, browOver(x) - y, JOIN.hollow);
-		const round = Math.max(0, RIM - Math.abs(head + hollow)) ** 2 / (4 * RIM);
-		return Math.max(head, -hollow) + round;
+		const hollow = shared(cut, y - browOver(x), JOIN.hollow);
+		return shared(head, -hollow, RIM);
 	};
 	const eyeball = ([side, y, z]: Vec3) =>
 		size(...plus([Math.abs(side), y, z], EYE.centre, -1)) - EYE.radius;
-	// the eye corners are marks on the form, so every join ends in a point there
+	// the eye corners are marks on the form, so the joins with the eyeball end in a point there
 	const joinAt = ([side, y, z]: Vec3, wide: number) => {
 		const [x, up, out] = plus([Math.abs(side), y, z], EYE.centre, -1);
 		return Math.min(wide, size(Math.abs(x) - EYE.radius, up, out) / 2);
 	};
-	const inHollow = (p: Vec3, eye: number) => soft(hollowField(p), eye, joinAt(p, JOIN.hollow));
 
 	// the field of the face form with an eyeball in a hollow on each side
-	const eyesField: Field = (p) => inHollow(p, eyeball(p));
+	const eyesField: Field = (p) => soft(hollowField(p), eyeball(p), joinAt(p, JOIN.hollow));
 
 	// how high the upper lid and how low the lower lid is open, and how much bigger than the eyeball the lids are
 	const LID = {
@@ -385,11 +385,16 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		// the same direction, on the eyeball
 		const onBall = EYE.radius / Math.max(ball + EYE.radius, EYE.radius / 2);
 		const bend = 1 - ((x * onBall) / EYE.radius) ** 2;
-		const thin = joinAt(p, JOIN.thin);
+		const thin = joinAt(p, JOIN.lids);
 		const [above, below] = [LID.up * bend - y * onBall, y * onBall + LID.down * bend];
-		const open = soft(above / LID_SLOPE, below / LID_SLOPE, thin);
-		const lid = -soft(-shell, -open, JOIN.lidEdge);
-		return inHollow(p, soft(ball, lid, thin));
+		// the join covers a strip of the eyeball, so there the lids open further by as much and keep their heights
+		const open =
+			soft(above / LID_SLOPE, below / LID_SLOPE, thin) +
+			(thin / 5) * clamp(1 - (2 * ball) / LID.thick, 0, 1);
+		const lid = shared(shell, open, JOIN.lidEdge);
+		// narrow at the edge of the lids, so that the skin does not cover the eye
+		const wide = Math.min(JOIN.hollow, JOIN.lids / 2 + 2 * Math.max(0, -open));
+		return soft(hollowField(p), soft(ball, lid, thin), joinAt(p, wide));
 	};
 
 	const BROW_THICK = {
@@ -613,12 +618,13 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const EAR_TOP = EAR_WIDE / 2;
 	const EAR_LOBE = EAR_TOP / 2;
 	const EAR = { corner: EAR_BACK, rim: 0.05 };
-	// the rim is this thick; from there the back slopes in to the head, so that the groove behind the ear is open
+	// the edge of the rim is this thick; from there the back slopes in to the head, so that the groove behind the ear is open
 	const EAR_THICK = 0.05;
 	const EAR_SLOPE = 0.8;
 	const EAR_BOWL = 0.035;
+	// shortcut: a few tiny triangles still fold over in the narrow grooves inside the ear, too small to see at 3x zoom; give the mesher a finer grid there when learners can zoom in further
 	const EAR_SOFT = 0.03;
-	const EAR_ROUND = 0.022;
+	const EAR_ROUND = 0.015;
 	const [earX, earZ] = [EAR_OUT / EAR_WIDE, EAR_BACK[2] / EAR_WIDE];
 	// on the plate: back from its front edge, down from its top, out from its outer face
 	const onEar = (back: number, down: number, out: number): Vec3 => [
@@ -636,9 +642,6 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		bar([back, down, 0], EAR_ENDS.top, EAR_ENDS.lobe, EAR_TOP, EAR_LOBE);
 	const EAR_MIDDLE = onEar(EAR_TOP, EAR_TALL / 2, -EAR_THICK / 2);
 	const EAR_REACH = EAR_TALL / 2 + EAR_LOBE;
-
-	// what two parts of the ear share, with a round edge
-	const carved = (a: number, b: number) => -soft(-a, -b, EAR_SOFT);
 
 	// the field of the mouth form with an ear on each side; inside gets the place on the plate and its distance to the edge
 	const withEars =
@@ -660,7 +663,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 			return soft(base, inside(plate, edge, at), EAR_SOFT);
 		};
 	const earsField = withEars((plate, edge, [, , out]) =>
-		carved(plate, -carved(edge + EAR.rim, -out - EAR_BOWL))
+		shared(plate, -shared(edge + EAR.rim, -out - EAR_BOWL, EAR_SOFT), EAR_SOFT)
 	);
 
 	// Places on the plate, back from its front edge and down from its top. The marks of the ear are sixths of its height.
@@ -683,9 +686,13 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		const [back, down, out] = at;
 		const { centre, wide, tall } = EAR_HOLLOW;
 		const oval = (size((back - centre[0]) / wide, (down - centre[1]) / tall, 0) - 1) * wide;
-		const dish = -soft(-(edge + EAR.rim), LOBE_TOP - down, EAR_SOFT);
-		const cut = soft(carved(dish, -out - EAR_BOWL), carved(oval, -out - HOLLOW_DEEP), EAR_SOFT);
-		let ear = carved(plate, -cut);
+		const dish = shared(edge + EAR.rim, down - LOBE_TOP, EAR_SOFT);
+		const cut = soft(
+			shared(dish, -out - EAR_BOWL, EAR_SOFT),
+			shared(oval, -out - HOLLOW_DEEP, EAR_SOFT),
+			EAR_SOFT
+		);
+		let ear = shared(plate, -cut, EAR_SOFT);
 		for (const { from, to, thick } of Object.values(EAR_INSIDE))
 			ear = soft(ear, bar(at, [...from, -thick], [...to, -thick], thick, thick), EAR_SOFT);
 		return ear;
