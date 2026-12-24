@@ -176,9 +176,11 @@ function hollowLines(head: Head): Line[] {
 			label: 'Edge of the hollow',
 			colour: '--line-eyes',
 			kind: 'curve',
-			points: Array.from({ length: RIM_PIECES + 1 }, (_, i) =>
-				ahead(head, FACE_FORM, [...hollowEdge((i / RIM_PIECES) * 2 * Math.PI), 0])
-			),
+			get points() {
+				return Array.from({ length: RIM_PIECES + 1 }, (_, i) =>
+					ahead(head, FACE_FORM, [...hollowEdge((i / RIM_PIECES) * 2 * Math.PI), 0])
+				);
+			},
 			why: 'An oval on the front of the face through the four marks. The hollow is cut straight back from it.'
 		}),
 		{

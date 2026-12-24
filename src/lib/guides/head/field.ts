@@ -108,6 +108,11 @@ export const SOFT_SIDE = {
 	ball: [BALL_RADIUS * Math.cos(softTurn), BALL_RADIUS * Math.sin(softTurn), 0]
 } as const satisfies Record<string, Vec3>;
 
+// so near to the skin a field is almost straight, and the line between two values finds it in a few steps
+const HALVINGS = 8;
+const GUESSES = 8;
+const EXACT = 1e-9;
+
 // shortcut: assumes `from` is inside the form and the ray leaves it once within `far`; from the middle of the head or straight forward to the face this holds for every form so far; upgrade to sphere tracing for a ray that crosses a hollow.
 export function surfaceDistance(field: Field, from: Vec3, direction: Vec3, far = 10) {
 	const length = Math.hypot(...direction);
@@ -117,10 +122,24 @@ export function surfaceDistance(field: Field, from: Vec3, direction: Vec3, far =
 		from[2] + (direction[2] * t) / length
 	];
 	let [inside, outside] = [0, far];
-	for (let i = 0; i < 32; i++) {
-		const mid = (inside + outside) / 2;
-		if (field(at(mid)) < 0) inside = mid;
-		else outside = mid;
+	let [under, over] = [0, 0];
+	let stayed = 0;
+	for (let i = 0; outside - inside > EXACT; i++) {
+		const straight = under && over && i >= HALVINGS && i < HALVINGS + GUESSES;
+		const t = straight ? under / (under - over) : 0.5;
+		const next = inside + t * (outside - inside);
+		const value = field(at(next));
+		if (straight && Math.abs(value) < EXACT) return next;
+		// an end that stays twice counts half, or the other one would creep
+		if (value < 0) {
+			[inside, under] = [next, value];
+			if (stayed === 1) over /= 2;
+			stayed = 1;
+		} else {
+			[outside, over] = [next, value];
+			if (stayed === -1) under /= 2;
+			stayed = -1;
+		}
 	}
 	return (inside + outside) / 2;
 }

@@ -40,6 +40,20 @@ export interface LineBase {
 	box?: string;
 }
 
+// works out each getter of an object when something first reads it, and then keeps the value
+export function kept<T extends object>(object: T): T {
+	for (const [name, { get }] of Object.entries(Object.getOwnPropertyDescriptors(object)))
+		if (get)
+			Object.defineProperty(object, name, {
+				get() {
+					const value: unknown = get.call(object);
+					Object.defineProperty(object, name, { value });
+					return value;
+				}
+			});
+	return object;
+}
+
 type SpaceLine = LineBase & { points: readonly Vec3[] };
 
 export type Line =
@@ -194,29 +208,33 @@ export const formatNumber = (n: Pick<NumberRecord, 'value' | 'unit'>) =>
 export const carrierOf = ({ middleOf, tickOn }: Point) => middleOf ?? tickOn;
 
 export function view(show: ShowMap, form: string, records: Records): View {
-	const lines = records.lines.filter((line) => line.id in show);
-	const points = records.points.filter((point) => point.id in show);
-	const families = records.families.filter(
-		(family) =>
-			family.reference in show ||
-			lines.some((line) => line.kind === 'straight' && line.family === family.id)
-	);
-	const hiddenReferences = records.lines.filter(
-		(line) => !(line.id in show) && families.some((family) => family.reference === line.id)
-	);
-	return {
+	return kept({
 		show,
 		form,
 		values: records.values,
-		lines,
-		points,
-		families,
-		hiddenReferences,
+		get lines() {
+			return records.lines.filter((line) => line.id in show);
+		},
+		get points() {
+			return records.points.filter((point) => point.id in show);
+		},
+		get families(): Family[] {
+			return records.families.filter(
+				(family) =>
+					family.reference in show ||
+					this.lines.some((line) => line.kind === 'straight' && line.family === family.id)
+			);
+		},
+		get hiddenReferences() {
+			return records.lines.filter(
+				(line) => !(line.id in show) && this.families.some((family) => family.reference === line.id)
+			);
+		},
 		drawIn: [],
 		fadeIn: false,
 		chords: 'wrap',
 		nearOnly: []
-	};
+	});
 }
 
 export interface LearnerLines {
@@ -276,15 +294,14 @@ export function resolveLesson(data: LessonData, records: Records): ResolvedLesso
 			return formatNumber(number);
 		});
 		const before = data.steps[index - 1]?.form ?? 'none';
-		return {
+		// not spread, because that reads the lines of every Step
+		return Object.assign(view(step.show, step.form, records), {
 			...step,
-			...view(step.show, step.form, records),
-			drawIn: step.drawIn,
 			nearOnly: step.nearOnly ?? [],
 			fadeIn: before === 'none' && step.form !== 'none',
 			caption,
 			numbers
-		};
+		});
 	});
 	return { ...data, ...records, steps };
 }

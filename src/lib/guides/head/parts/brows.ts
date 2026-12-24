@@ -99,16 +99,16 @@ export function browLines(head: Head): Line[] {
 		];
 	});
 	return [
-		{
-			...faceRule(
+		Object.assign(
+			faceRule(
 				head,
 				'brow-rule',
 				{ y: BROW.start[1], colour: '--line-brows', label: 'Brow rule' },
 				'The height of the start and the tail of the brows: the first mark on the eye heights line.',
 				'brows'
 			),
-			helper: true
-		},
+			{ helper: true as const }
+		),
 		{
 			id: 'eye-half-out',
 			label: 'Pupil to outer corner, in two',
@@ -137,10 +137,12 @@ export function browLines(head: Head): Line[] {
 			label: 'Eyebrow',
 			colour: '--line-brows',
 			kind: 'curve',
-			points: Array.from({ length: BROW_CURVE + 1 }, (_, i) => {
-				const x = BROW.start[0] + (i / BROW_CURVE) * (BROW.tail[0] - BROW.start[0]);
-				return browPoint(head, [x, browHeight(x)]);
-			}),
+			get points() {
+				return Array.from({ length: BROW_CURVE + 1 }, (_, i) => {
+					const x = BROW.start[0] + (i / BROW_CURVE) * (BROW.tail[0] - BROW.start[0]);
+					return browPoint(head, [x, browHeight(x)]);
+				});
+			},
 			why: 'One soft arch from the start over the peak to the tail, on the ridge above the eye.'
 		})
 	];
