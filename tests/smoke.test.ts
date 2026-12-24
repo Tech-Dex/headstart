@@ -741,6 +741,9 @@ test('a longer chin shows its Standard mark on the Steps that place it, and its 
 			['tick-eyes lies under Where the eye is']
 		);
 
+	const overMouth = await coveredLabels(page, (id) => id === 'tick-mouth');
+	expect(overMouth.filter((found) => found.includes('overlaps'))).toEqual([]);
+
 	await page.goto('/head/construction/jaw-near-side/');
 	await stageInk(page);
 	await expect(note).toHaveCount(0);

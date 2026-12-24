@@ -55,7 +55,7 @@ The underside lies between the two jaw lines and runs from the chin back to the 
 | Nose base | the nose base level | the bottoms of the side slices | 25 wing |
 | Mouth | a third of the way from the nose base to the chin | the jaw lines | 45 corner |
 
-Each rule is a straight chord through the up-down axis; its wrap is the level curve round the front of the face. A dot on the wrap is straight ahead of its place on the chord, so the share is measured along the chord, not along the curve. The Stage draws the straight half on the side facing the learner and a line forward from each mark to its dot. The up-down axis carries two equal halves marked ½, from the top of the ball to the middle of the chin ring; the eye rule runs through the place where they meet. The percentages count from the axis.
+Each rule is a straight chord through the up-down axis; its wrap is the level curve round the front of the face. A dot on the wrap is straight ahead of its place on the chord, so the share is measured along the chord, not along the curve. The Stage draws the straight half on the side facing the learner and a line forward from each mark to its dot. The gap from the nose base to the chin is split into three equal parts twice, on the line down to C and on the proportion line, which gets the tick Mouth at the first mark. On the face the mouth rule covers that mark, so it is a dot, labelled ⅓. The up-down axis carries two equal halves marked ½, from the top of the ball to the middle of the chin ring; the eye rule runs through the place where they meet. The percentages count from the axis.
 
 The setting Chin length moves the chin (C, its two ends and the chin ring) and the mouth, which stays a third of the way down. The eyes and the jaw corners stay. So halfway from the top of the ball to the chin is only the standard place of the eyes, and 45% only that of the mouth corners: the mouth keeps its width while the mouth rule gets shorter or longer. `chinStandard` in `parts/slices.ts` and `faceStandards` in `parts/face-rules.ts` hold the places of the rules.
 
@@ -65,7 +65,10 @@ Sources: Andrew Loomis, [Drawing the Head and Hands](https://archive.org/details
 
 - Loomis: the equal gaps, the face line dropped from the ball, the jaw line that "connects about halfway around the ball", the eyes at half the height of the head, and the pupils at the quarter points of a face "about two units wide".
 - Proko: the jaw starts "about halfway into the oval, or a little bit farther back".
-- This Guide's choice, because neither source gives a number: the place of J, the width of the chin, the nose wing, the mouth height and the mouth corner. They are recorded as `measured`, but the test of the percentages is weak: the dots are placed from the same percentages.
+- Wacom, [How to draw a mouth](https://wacom.com/en-br/discover/draw/how-to-draw-a-mouth): the mouth "lies on the first subdividing line between nose and chin", so "the distance from mouth to chin should be about twice the distance from mouth to nose". This is the third of the mouth rule. Two checks agree:
+  - Measured people: 0.32 of the way, men and women alike. This adds the averages of nose base to upper lip and of the red of the upper lip, and divides by nose base to chin: (15.7 + 7.64) / 72.3 mm and (14.0 + 7.56) / 66.5 mm ([Kesterke et al. 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4841054/), Table S6).
+  - MakeHuman, the mean of man and woman: 0.31. Its heights are rounded to 0.01 R, so this can be off by about 0.02.
+- This Guide's choice, because no source gives a number: the place of J, the width of the chin, the nose wing and the mouth corner. They are recorded as `measured`, but the test of the percentages is weak: the dots are placed from the same percentages.
 
 ## The form
 

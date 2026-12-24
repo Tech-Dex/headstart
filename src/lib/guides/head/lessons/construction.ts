@@ -548,7 +548,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'mouth-width',
 			title: 'Width of the mouth',
 			caption:
-				'The mouth sits a third of the way from the nose base to the chin: the first of the three equal parts on the proportion line. Now find its corners: the marks on the mouth rule that you carried forward to the face. Join the two corners with a straight line through the head. It is parallel to the ear-to-ear axis, and the middle plane cuts it into two equal halves. Mark the middle: on each side of it lies a bar of {mouth-half}, measured on this head. Turn the head: in the flat view the two halves of this straight line stay equal on paper. The mouth itself will bend round the front of the face, so there the far half looks shorter.',
+				'The mouth sits a third of the way from the nose base to the chin, at the first mark of the three equal parts on the proportion line. Now find its corners: the marks on the mouth rule that you carried forward to the face. Join the two corners with a straight line through the head. It is parallel to the ear-to-ear axis, and the middle plane cuts it into two equal halves. Mark the middle: on each side of it lies a bar of {mouth-half}, measured on this head. Turn the head: in the flat view the two halves of this straight line stay equal on paper. The mouth itself will bend round the front of the face, so there the far half looks shorter.',
 			onPaper:
 				'In the flat view, mark both corners and join them with a light straight line. Mark its middle.',
 			show: {
