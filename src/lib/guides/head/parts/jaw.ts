@@ -254,7 +254,7 @@ function jawSideLines(head: Head): Line[] {
 	// a strip of the flat side, then a strip from there to the end of the chin; the shared pair joins them without a gap
 	const tone = (from: number) => {
 		const flat = sweep(from, Math.PI / 2, 24, flatEdge);
-		const down = sweep(0, 1, 12, (t) => onBlock(between(bottom, JAW.corner, t))).slice(1);
+		const down = sweep(0, 1, 12, (t) => onBlock(between(flat.at(-1)!, JAW.corner, t))).slice(1);
 		const edge = sweep(Math.PI / 2, from, 24, (turn) => onBlock(onSliceEdge(turn)));
 		return {
 			points: [...edge, flat[0]!, ...[...flat, ...down].map(() => chinEnd)],

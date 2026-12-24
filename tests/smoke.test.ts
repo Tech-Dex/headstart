@@ -755,6 +755,18 @@ test('a longer chin shows its Standard mark on the Steps that place it, and its 
 	await stageInk(page);
 	await expect(note).toHaveCount(0);
 	await expect(mark('tick-chin')).toHaveText('Chin');
+	for (const name of ['Chin width', 'Jaw width', 'Cheekbones'])
+		await controls.getByRole('slider', { name }).press('End');
+	await expect(note).toHaveText([
+		'End of the chin: 0.05 R further out than the standard place.',
+		'Jaw corner: 0.06 R further out than the standard place.'
+	]);
+	const near = (id: string) =>
+		mark(id)
+			.or(mark(`far-${id}`))
+			.filter({ visible: true });
+	await expect(near('chin-end')).toHaveText('End of the chin: 0.05 R out');
+	await expect(near('jaw-corner')).toHaveText('Jaw corner: 0.06 R out');
 	await openPart(page, 'Ears');
 	await page.reload();
 	await expect(part('Ears')).toBeChecked();

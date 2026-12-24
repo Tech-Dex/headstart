@@ -16,9 +16,13 @@ Loomis (*Drawing the Head and Hands*, Plate 1): "We drop the middle line straigh
 2. Rule a line in to the up-down axis, parallel to the ear-to-ear axis, in four equal parts. The first mark in is J, three quarters of the way out, the same share as S on the way to E.
 3. For J′ carry that line on through the axis and go as far again.
 
+The setting Jaw width moves J and J′ out or in at the same height, by up to 0.06 R, so three quarters of the way out is only their standard place.
+
 ## Ends of the chin
 
 A quarter of R each side of C: the first of the four parts of the ear-to-ear axis, carried forward beside the radius to F, then down beside the line from F. Every leg belongs to a Parallel family, so the length stays the same.
+
+The setting Chin width moves both ends by up to 0.05 R, so a quarter of R is only their standard place. `jawStandards` in `parts/jaw.ts` holds the places of the rules for J and for the ends of the chin.
 
 ## Side of the jaw
 
@@ -29,9 +33,9 @@ A quarter of R each side of C: the first of the four parts of the ear-to-ear axi
 
 Where the dark part starts differs a lot from face to face; the caption says that this is one example.
 
-The skin turns slowly here, so none of the lines is an edge. On `jawField` it has turned 46° from straight ahead along the first line, 68° along the second, 84° along the moved one, and 85° on the flat part above the jaw line. `parts/jaw.spec.ts` checks these numbers.
+The skin turns slowly here, so none of the lines is an edge. On `jawField` it has turned 46° from straight ahead along the first line, 68° along the second, 84° along the moved one, and 85° on the flat part above the jaw line. `parts/jaw.spec.ts` checks these numbers. The settings Chin length, Chin width and Jaw width change the last two to between 80° and 85° at most, and the first two by 1°; `shape.spec.ts` checks every tested shape.
 
-All lines lie on the form. The flat side runs up to 0.064 R past the edge of the slice there, so the second line and the moved one start just past the edge; from the edge itself a straight line would sink into the form.
+All lines lie on the form. The flat side runs up to 0.064 R past the edge of the slice there (0.04 to 0.09 R on the shapes a learner can set), so the second line and the moved one start just past the edge; from the edge itself a straight line would sink into the form.
 
 The first line is from Loomis: Plate 9, basic planes, one straight line from the side of the head to the end of the chin, and Plate 1, bottom row; both are read from the drawings, his text gives no rule. Fine Art Tutorials, [Loomis method](https://finearttutorials.com/guide/loomis-method/), drops a line "from the corner of the near side brow down to the near side corner of the chin to represent the plane change". The second line, its move and the two tones are this Guide's choice; no source was found for them. The [cheek line](soft-side-method.md) later refines the first line: it bends through K.
 
@@ -57,7 +61,7 @@ The underside lies between the two jaw lines and runs from the chin back to the 
 
 Each rule is a straight chord through the up-down axis; its wrap is the level curve round the front of the face. A dot on the wrap is straight ahead of its place on the chord, so the share is measured along the chord, not along the curve. The Stage draws the straight half on the side facing the learner and a line forward from each mark to its dot. The gap from the nose base to the chin is split into three equal parts twice, on the line down to C and on the proportion line, which gets the tick Mouth at the first mark. On the face the mouth rule covers that mark, so it is a dot, labelled ⅓. The up-down axis carries two equal halves marked ½, from the top of the ball to the middle of the chin ring; the eye rule runs through the place where they meet. The percentages count from the axis.
 
-The setting Chin length moves the chin (C, its two ends and the chin ring) and the mouth, which stays a third of the way down. The eyes and the jaw corners stay. So halfway from the top of the ball to the chin is only the standard place of the eyes, and 45% only that of the mouth corners: the mouth keeps its width while the mouth rule gets shorter or longer. `chinStandard` in `parts/slices.ts` and `faceStandards` in `parts/face-rules.ts` hold the places of the rules.
+The setting Chin length moves the chin (C, its two ends and the chin ring) and the mouth, which stays a third of the way down. The eyes and the jaw corners stay. So halfway from the top of the ball to the chin is only the standard place of the eyes, and 45% only that of the mouth corners: the mouth keeps its width while the mouth rule gets shorter or longer. Jaw width changes the length of the mouth rule too, so it moves that standard place by up to 0.02 R. Chin width does not: the mouth rule ends above J. `chinStandard` in `parts/slices.ts` and `faceStandards` in `parts/face-rules.ts` hold the places of the rules.
 
 ## Where the numbers come from
 

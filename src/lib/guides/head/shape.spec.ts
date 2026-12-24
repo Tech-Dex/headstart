@@ -6,7 +6,7 @@ import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { pick } from '#lib/guides/head/pick.ts';
 import { ballsOf, ellipsesOf, project, type Seen } from '#lib/guides/head/projection.ts';
 import { NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
-import { mix, openEdges, sub } from '#lib/guides/head/spec-helpers.ts';
+import { close, mix, openEdges, sub } from '#lib/guides/head/spec-helpers.ts';
 import {
 	drawnPoints,
 	settingCases,
@@ -388,6 +388,16 @@ describe('what the jaw Steps say', () => {
 			expect(outside).toBeLessThan(0.06);
 		}
 		expect(Math.hypot(...sub(...ends('cheek-jaw-in')))).toBeLessThan(0.11);
+
+		// a tone that went back over itself would show as a dark streak
+		for (const id of ['jaw-side-tone', 'jaw-turn-tone']) {
+			const { points, band } = records.lines.find((line) => line.id === id)!;
+			const from = points!.findIndex(
+				(p, i) => i > 0 && close(p, points!.at(-1)!) && close(points![i - 1]!, p)
+			);
+			const edge = band!.slice(from).map(([, y]) => y);
+			edge.slice(1).forEach((y, i) => expect(y, id).toBeLessThan(edge[i]! + 1e-9));
+		}
 
 		// the soft edge closes above the jaw corner
 		const ring = records.lines.find(({ id }) => id === 'soft-ball-ring')!.points!;
