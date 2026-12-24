@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { settingCases } from '#lib/guides/lesson.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
-import { close, mix, step as neutralStep } from '#lib/guides/head/spec-helpers.ts';
+import { close, mix } from '#lib/guides/head/spec-helpers.ts';
 
 const resolved = (change: Partial<Shape>) => resolveHead({ ...NEUTRAL, ...change });
 const stepOf = (address: string, change: Partial<Shape>) => {
@@ -57,7 +57,7 @@ describe('the Shape note', () => {
 		// 0.0033 R out
 		const step = stepOf('simple/ears', { earsOut: 0.03 });
 		expect(step.moved).toEqual([]);
-		expect(step.show).not.toHaveProperty('ear-corner');
+		expect(step.nearOnly).toEqual(['ear-corner', 'far-ear-corner']);
 	});
 
 	it('is empty in the Free view, which shows no mark of its own', () => {
@@ -115,10 +115,12 @@ describe('the Standard mark of the ear', () => {
 		expect(order[0]).toBeGreaterThan(-1);
 	});
 
-	it('leaves Neutral as it was: a dot at the back corner and none at the lobe', () => {
-		const { show, drawIn } = neutralStep('ears');
-		expect(show['ear-corner']).toBe('bold');
-		expect(show).not.toHaveProperty('ear-lobe');
-		expect(drawIn.flat()).not.toContain('ear-lobe');
+	it('is no tick on Neutral: a dot at the back corner and nothing at the lobe', () => {
+		for (const address of ['construction/ears', 'simple/ears']) {
+			const { show, drawIn } = stepOf(address, {});
+			expect(show['ear-corner']).toBe('bold');
+			expect(show).not.toHaveProperty('ear-lobe');
+			expect(drawIn.flat()).not.toContain('ear-lobe');
+		}
 	});
 });

@@ -346,9 +346,10 @@ export const SIMPLE: LessonData = {
 					'tick-nose',
 					'gap-nose'
 				]),
-				...drawnBold(SIMPLE_EAR_STEPS, EAR_PLACES)
+				...drawnBold(SIMPLE_EAR_STEPS, ['ear-lobe'])
 			},
 			drawIn: SIMPLE_EAR_STEPS,
+			nearOnly: bothSides('ear-corner'),
 			places: EAR_PLACES,
 			proportionNote: true,
 			form: 'ears-inside'
