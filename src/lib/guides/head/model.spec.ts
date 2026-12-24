@@ -1,6 +1,6 @@
 import { expect, describe, it } from 'vitest';
 import { project } from '#lib/guides/head/projection.ts';
-import { surfaceDistance } from '#lib/guides/head/field.ts';
+import { headOf, surfaceDistance } from '#lib/guides/head/field.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
@@ -56,11 +56,12 @@ describe('outline', () => {
 		expect(Math.abs(far - 1.024)).toBeLessThan(ON_PAPER);
 	});
 
-	const { positions } = mesh(fieldOf('ears-inside'), 0.04, [-1.5, -1.5, -1.5], [1.5, 1.5, 1.5]);
-	it.each([25, 30, 35, 40].flatMap((yaw) => [-20, 0, 20].map((up) => [yaw, up] as const)))(
-		'has a far side that stands out at the cheekbone and goes in below it, yaw %i, up %i',
-		(yaw, up) => {
-			const k = point('cheek-point');
+	const POSES = [25, 30, 35, 40].flatMap((yaw) => [-20, 0, 20].map((up) => [yaw, up] as const));
+	// how far the far side reaches at K, and a third of R higher and lower: about the brow line and the nose base
+	const farSide = (cheekbones: number) => {
+		const { CHEEK_K: k, fieldOf } = headOf({ ...NEUTRAL, cheekbones });
+		const { positions } = mesh(fieldOf('ears-inside'), 0.04, [-1.5, -1.5, -1.5], [1.5, 1.5, 1.5]);
+		return (yaw: number, up: number) => {
 			// the cheek further to the right on the paper is the far one
 			const [near, other] = ([1, -1] as const).map((s) => onPaper([s * k[0], k[1], k[2]], yaw, up));
 			const far = near![0] > other![0] ? near! : other!;
@@ -72,10 +73,22 @@ describe('outline', () => {
 				}
 				return (most - middle[0]) / R;
 			};
-			const atCheek = widest(far[1]);
-			// a third of R higher and lower: about the brow line and the nose base
-			expect(atCheek).toBeGreaterThan(widest(far[1] - 0.33 * R) + 0.01);
-			expect(atCheek).toBeGreaterThan(widest(far[1] + 0.33 * R) + 0.03);
+			return [far[1] - 0.33 * R, far[1], far[1] + 0.33 * R].map(widest) as [number, number, number];
+		};
+	};
+	it.each([
+		['Neutral', 0, true],
+		['the strongest cheekbones', 1, true],
+		['the flattest cheekbones', -1, false]
+	] as const)(
+		'goes in from the cheekbone to the chin on the far side, and stands out there first unless it is flat: %s',
+		(_, cheekbones, standsOut) => {
+			const reach = farSide(cheekbones);
+			for (const [yaw, up] of POSES) {
+				const [brow, cheek, nose] = reach(yaw, up);
+				expect(cheek, `yaw ${yaw}, up ${up}`).toBeGreaterThan(nose + 0.03);
+				if (standsOut) expect(cheek, `yaw ${yaw}, up ${up}`).toBeGreaterThan(brow + 0.01);
+			}
 		}
 	);
 

@@ -14,6 +14,7 @@ import {
 } from '#lib/guides/head/parts/eyes.ts';
 import { RULE_STEPS, EYE_DOTS } from '#lib/guides/head/parts/face-rules.ts';
 import {
+	JAW_PLACES,
 	JAW_SIDES,
 	NEAR_JAW_STEPS,
 	FAR_JAW_STEPS,
@@ -155,16 +156,17 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'jaw-near-side',
 			title: 'Jaw and chin, near side',
 			caption:
-				'Pull the jaw and chin down from the ball. First the chin point, C. From F draw a straight line down, parallel to the up-down axis. From the middle of the chin ring draw a line forward, parallel to the radius to F. They meet at C. Next the jaw corner on the side nearer to you: J on the side of S, J′ on the side of S′. From the nearer slice centre go straight down, parallel to the up-down axis, {jaw-down}: split the way to the bottom of the slice into two equal parts and add one more. That height is halfway between the nose base and the standard place of the chin. From the end rule a line in to the up-down axis, parallel to the ear-to-ear axis, and split it into four equal parts. The first mark in is the jaw corner. The width of the chin: a quarter of R, {chin-half}, from C towards the nearer side. Take it from the ear-to-ear axis: the first of the four parts from the middle to the ear point. Carry it forward beside the radius to F, then down beside the line from F. The bars marked ¼ R are the same length on the head. Draw the jaw line: from the bottom of the slice to the jaw corner, then to the end of the chin. Measure in the flat view: with a lens equal parts look unequal.',
+				'Pull the jaw and chin down from the ball. First the chin point, C. From F draw a straight line down, parallel to the up-down axis. From the middle of the chin ring draw a line forward, parallel to the radius to F. They meet at C. Next the jaw corner on the side nearer to you: J on the side of S, J′ on the side of S′. From the nearer slice centre go straight down, parallel to the up-down axis, {jaw-down}: split the way to the bottom of the slice into two equal parts and add one more. That height is halfway between the nose base and the standard place of the chin. From the end rule a line in to the up-down axis, parallel to the ear-to-ear axis, and split it into four equal parts. The first mark in is the standard jaw corner. The standard chin ends a quarter of R, {chin-half}, from C on the nearer side. Take it from the ear-to-ear axis: the first of the four parts from the middle to the ear point. Carry it forward beside the radius to F, then down beside the line from F. The bars marked ¼ R are the same length on the head. Draw the jaw line: from the bottom of the slice to your jaw corner, then to your end of the chin. Measure in the flat view: with a lens equal parts look unequal.',
 			onPaper:
-				'In the flat view, find C. From the nearer slice centre drop a line one and a half times as long as the way to the bottom of the slice. From its end rule a line to the up-down axis, split it into four and mark the jaw corner one part in. Copy a quarter of the way from the middle to the ear point beside C, then join the bottom of the slice, the jaw corner and the end of the chin.',
+				'In the flat view, find C. From the nearer slice centre drop a line one and a half times as long as the way to the bottom of the slice. From its end rule a line to the up-down axis, split it into four and mark the standard jaw corner one part in. Copy a quarter of the way from the middle to the ear point beside C. Join the bottom of the slice, your jaw corner and your end of the chin.',
 			show: {
 				...jawShown,
 				'ear-quarters': 'normal',
-				...shownAs('bold', NEAR_JAW_STEPS.flat())
+				...drawnBold(NEAR_JAW_STEPS, ['chin-end'])
 			},
 			drawIn: NEAR_JAW_STEPS,
 			nearOnly: JAW_SIDES.flat(),
+			places: JAW_PLACES,
 			proportionNote: true,
 			form: 'jaw'
 		},
@@ -284,7 +286,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'cheekbone',
 			title: 'Cheekbone',
 			caption:
-				'Three marks place the cheekbone. Work on the side nearer to you. In the flat view, halve the line from the slice centre down to the bottom of the slice. Its middle is the back mark, halfway in height between the brow line and the nose base. From there go forward round the face at that same height, until you meet the outer line of the soft side. That is K, the cheek point. From K follow the face down to the height of the nose base, no further out to the side: the lower mark. Join it to the back mark with a soft curve. The bone lies between these lines. It is one smooth hill, not a ball stuck on the face: highest at K, a low ridge towards the back mark, and flat again at the lower mark. Copy it across.',
+				'Three marks place the cheekbone. Work on the side nearer to you. In the flat view, halve the line from the slice centre down to the bottom of the slice. Its middle is the back mark, halfway in height between the brow line and the nose base. From there go forward round the face at that same height, until you meet the outer line of the soft side. That is K, the cheek point. From K follow the face down to the height of the nose base, no further out to the side: the lower mark. Join it to the back mark with a soft curve. The bone lies between these lines. It is one smooth hill, not a ball stuck on the face: highest at K, a low ridge towards the back mark, and flat again at the lower mark. Some heads show no hill. Copy it across.',
 			onPaper:
 				'In the flat view, halve the line from the slice centre to the bottom of the slice. Go round to the soft edge: K. Follow the face down to the nose base, then curve back.',
 			show: {
@@ -635,7 +637,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'outline',
 			title: 'Outline',
 			caption:
-				'Last, draw the outline: the edge where the head turns away from you. Go round the skull, down past the ear, along the jaw to the chin and up the other side of the face. When the head is turned a little less than halfway to the side and not tipped much, that far side stands out a little at the cheekbone, then goes in towards the chin. Where the nose, a lip or an ear stands in front of something, draw its edge too. The outline is not a line on the head. Turn the head and it moves, so draw it for the view you have. Press harder here than on the lines of the construction, then rub those out. What is left is a head.',
+				'Last, draw the outline: the edge where the head turns away from you. Go round the skull, down past the ear, along the jaw to the chin and up the other side of the face. When the head is turned a little less than halfway to the side and not tipped much, that far side goes in from the cheekbone to the chin. On most heads the cheekbone stands out a little there. Where the nose, a lip or an ear stands in front of something, draw its edge too. The outline is not a line on the head. Turn the head and it moves, so draw it for the view you have. Press harder here than on the lines of the construction, then rub those out. What is left is a head.',
 			onPaper:
 				'Draw one firm line round the head, then the edges of the nose, lips and ears that stand in front. Rub out the construction lines.',
 			show: {

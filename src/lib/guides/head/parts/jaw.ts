@@ -6,7 +6,14 @@ import {
 	type Head
 } from '#lib/guides/head/field.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
-import { kept, type Line, type NumberRecord, type Point, type Vec3 } from '#lib/guides/lesson.ts';
+import {
+	kept,
+	type Line,
+	type NumberRecord,
+	type Point,
+	type StandardMark,
+	type Vec3
+} from '#lib/guides/lesson.ts';
 import {
 	R,
 	CENTRE,
@@ -55,10 +62,10 @@ function jawBlockLines(head: Head): Line[] {
 		],
 		[
 			'chin-half',
-			'Half of the chin',
+			'A quarter of R, at C',
 			QUARTER,
 			chin,
-			'From C to the end of the chin: the first part of the ear-to-ear axis, carried forward and then down.'
+			'From C to the standard end of the chin: the first part of the ear-to-ear axis, carried forward and then down.'
 		]
 	];
 	return [
@@ -103,7 +110,7 @@ function jawBlockLines(head: Head): Line[] {
 			facing: true,
 			parts: 4,
 			points: [[0, cornerY, 0], foot],
-			why: 'From the up-down axis out to the end of the line down from the slice centre, in four equal parts. The third mark from the axis is the jaw corner.'
+			why: 'From the up-down axis out to the end of the line down from the slice centre, in four equal parts. The third mark from the axis is the standard place of the jaw corner.'
 		},
 		...quarters.map(([id, label, out, from, why]): Line => ({
 			id,
@@ -142,7 +149,7 @@ function jawBlockLines(head: Head): Line[] {
 				[QUARTER, 0, R],
 				[QUARTER, LEVELS.chin, R]
 			],
-			why: 'Runs beside the line down from F and is as long, so the quarter of R stays the same length at C. It ends at the end of the chin.'
+			why: 'Runs beside the line down from F and is as long, so the quarter of R stays the same length at C. It ends at the standard end of the chin.'
 		},
 		{
 			id: 'jaw-corners',
@@ -247,7 +254,7 @@ function jawSideLines(head: Head): Line[] {
 	// a strip of the flat side, then a strip from there to the end of the chin; the shared pair joins them without a gap
 	const tone = (from: number) => {
 		const flat = sweep(from, Math.PI / 2, 24, flatEdge);
-		const down = sweep(0, 1, 12, (t) => onBlock(between(bottom, JAW.corner, t))).slice(1);
+		const down = sweep(0, 1, 12, (t) => onBlock(between(flat.at(-1)!, JAW.corner, t))).slice(1);
 		const edge = sweep(Math.PI / 2, from, 24, (turn) => onBlock(onSliceEdge(turn)));
 		return {
 			points: [...edge, flat[0]!, ...[...flat, ...down].map(() => chinEnd)],
@@ -435,7 +442,7 @@ export const jawPoints = (head: Head): Point[] => [
 		id: 'jaw-corner',
 		label: 'J',
 		name: 'Jaw corner',
-		why: 'Halfway in height from the nose base to the standard place of the chin, three quarters of the way from the up-down axis to the line down from S.',
+		why: 'Halfway in height from the nose base to the standard place of the chin. Its standard place is three quarters of the way from the up-down axis to the line down from S.',
 		at: head.JAW.corner,
 		faces: [1, 0, 0.35],
 		lines: ['jaw-line', 'jaw-corners']
@@ -448,8 +455,37 @@ export const jawPoints = (head: Head): Point[] => [
 		at: mirrored(head.JAW.corner, -1),
 		faces: [-1, 0, 0.35],
 		lines: ['far-jaw-line', 'jaw-corners']
+	},
+	...([1, -1] as const).map((side): Point => ({
+		id: side === 1 ? 'chin-end' : 'far-chin-end',
+		label: 'Chin',
+		name: `End of the chin, on the side of ${side === 1 ? 'E' : 'E′'}`,
+		why: 'Where the front edge of the chin meets the jaw line. Its standard place is a quarter of R from C.',
+		at: mirrored(head.JAW.chinEnd, side),
+		faces: [side, 0, 1],
+		labelAt: 'below',
+		lines: ['chin-edge', side === 1 ? 'jaw-line' : 'far-jaw-line']
+	}))
+];
+
+export const jawStandards = ({ JAW, LEVELS }: Head): StandardMark[] => [
+	{
+		id: 'chin-end',
+		name: 'End of the chin',
+		points: bothSides('chin-end'),
+		at: [QUARTER, LEVELS.chin, R],
+		level: [1, 0, 0]
+	},
+	{
+		id: 'jaw-corner',
+		name: 'Jaw corner',
+		points: bothSides('jaw-corner'),
+		at: [0.75 * SLICE_OUT, JAW.corner[1], 0],
+		level: [1, 0, 0]
 	}
 ];
+
+export const JAW_PLACES = ['chin-end', 'jaw-corner'];
 
 export const jawNumbers = ({ JAW, fieldOf }: Head): NumberRecord[] => [
 	{
@@ -491,6 +527,7 @@ export const NEAR_JAW_STEPS = [
 	'quarter-at-f',
 	'quarter-down',
 	'chin-half',
+	bothSides('chin-end'),
 	JAW_SIDES[1]!
 ];
 

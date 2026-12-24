@@ -2,7 +2,7 @@ import { FACE_FORM } from '#lib/guides/head/field.ts';
 import { EAR_PARTS, EAR_PLACES } from '#lib/guides/head/parts/ears.ts';
 import { LID_EDGES, LIDS } from '#lib/guides/head/parts/eyes.ts';
 import { MOUTH_HEIGHT_STEPS } from '#lib/guides/head/parts/face-rules.ts';
-import { JAW_SIDES, JAW_BLOCK, JAW_SIDE_STEPS } from '#lib/guides/head/parts/jaw.ts';
+import { JAW_PLACES, JAW_SIDES, JAW_BLOCK, JAW_SIDE_STEPS } from '#lib/guides/head/parts/jaw.ts';
 import { shownAs, drawnBold, bothSides } from '#lib/guides/head/parts/marks.ts';
 import { LIPS } from '#lib/guides/head/parts/mouth.ts';
 import { WEDGE, NOSE_SHAPE_STEPS, NOSE_CURVES } from '#lib/guides/head/parts/nose.ts';
@@ -49,6 +49,7 @@ const SIMPLE_JAW_STEPS = [
 	'chin-point',
 	'quarter',
 	'chin-half',
+	bothSides('chin-end'),
 	'chin-edge',
 	'jaw-drop',
 	'jaw-in',
@@ -198,15 +199,16 @@ export const SIMPLE: LessonData = {
 			slug: 'jaw',
 			title: 'Jaw and chin',
 			caption:
-				'Go straight down from F, parallel to the up-down axis, to the height of the chin: the chin point, C. The chin reaches a quarter of R to each side; the bars marked ¼ R are equal. From the nearer slice centre go straight down to the bottom of the flat side and half as far again. A quarter of the way in to the up-down axis is the jaw corner, J or J′. Join side, corner and chin.',
+				'Go straight down from F, parallel to the up-down axis, to chin height: the chin point, C. The standard chin reaches a quarter of R to each side; the bars marked ¼ R are equal. From the nearer slice centre go straight down to the bottom of the flat side and half as far again. A quarter of the way in to the up-down axis is the standard jaw corner. Join side, your corner (J or J′) and chin.',
 			onPaper:
 				'Mark C under F and the two ends of the chin. Mark both jaw corners by eye. On each side join flat side, jaw corner and chin with straight lines.',
 			show: {
 				...simpleSliced,
 				...shownAs('normal', ['face-point', ...SLICE_CENTRES, 'proportion-line', 'tick-chin']),
-				...shownAs('bold', SIMPLE_JAW_STEPS.flat())
+				...drawnBold(SIMPLE_JAW_STEPS, ['chin-end'])
 			},
 			drawIn: SIMPLE_JAW_STEPS,
+			places: JAW_PLACES,
 			proportionNote: true,
 			form: 'jaw'
 		},
@@ -231,7 +233,7 @@ export const SIMPLE: LessonData = {
 			slug: 'round-sides',
 			title: 'Round the sides',
 			caption:
-				'The flat side has a hard edge and the chin has hard corners. Cut them off with short straight lines, then round the cuts. Now the cheekbone. Halve the line from the nearer slice centre down to the bottom of the flat side. From its middle go forward round the face, at the same height, to the front of the rounded edge: the cheek point, K. The cheekbone stands out most there, as a low, smooth hill. Copy it across.',
+				'The flat side has a hard edge and the chin has hard corners. Cut them off with short straight lines, then round the cuts. Halve the line from the nearer slice centre down to the bottom of the flat side. From its middle go forward round the face, at that height, to the front of the rounded edge: the cheek point, K. The cheekbone stands out most there: a low, smooth hill; some heads show none. Copy it across.',
 			onPaper:
 				'Soften the edge of the flat side and the corners of the chin. Mark K at the front of the soft edge, halfway between brow line and nose base. Copy it across.',
 			show: {

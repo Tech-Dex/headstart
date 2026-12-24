@@ -17,9 +17,14 @@ const notes = (address: string, change: Partial<Shape>) =>
 // each Step that places a mark, and the settings that move it off its standard place
 const ROWS: readonly [address: string, name: string, movedBy: readonly (keyof Shape)[]][] = [
 	['construction/levels', 'Chin', ['chinLength']],
+	['construction/jaw-near-side', 'End of the chin', ['chinWidth']],
+	['construction/jaw-near-side', 'Jaw corner', ['jawWidth']],
 	['construction/face-rules', 'Eyes', ['chinLength']],
-	['construction/face-rules', 'Corner of the mouth', ['chinLength']],
+	// not Chin width: the mouth rule ends above the jaw corners, on the part of the jaw line that Chin width leaves alone
+	['construction/face-rules', 'Corner of the mouth', ['chinLength', 'jawWidth']],
 	['simple/heights', 'Chin', ['chinLength']],
+	['simple/jaw', 'End of the chin', ['chinWidth']],
+	['simple/jaw', 'Jaw corner', ['jawWidth']],
 	['simple/face-rules', 'Eyes', ['chinLength']],
 	['construction/ears', 'Back corner', ['earsOut']],
 	['construction/ears', 'Lobe', ['earLength']],
@@ -74,6 +79,26 @@ describe('the Shape note', () => {
 				`Corner of the mouth: 0.01 R further ${corner} than the standard place.`
 			]);
 		}
+	});
+
+	it('says how far a wider or narrower chin and jaw are from their quarters', () => {
+		for (const address of ['construction/jaw-near-side', 'simple/jaw']) {
+			expect(notes(address, { chinWidth: 0.2, jawWidth: -0.1 })).toEqual([
+				'End of the chin: 0.05 R further out than the standard place.',
+				'Jaw corner: 0.06 R further in than the standard place.'
+			]);
+			expect(notes(address, { chinWidth: -0.2, jawWidth: 0.1 })).toEqual([
+				'End of the chin: 0.05 R further in than the standard place.',
+				'Jaw corner: 0.06 R further out than the standard place.'
+			]);
+		}
+		// the mouth keeps its width while its rule gets longer or shorter
+		expect(notes('construction/face-rules', { jawWidth: 0.1 })).toEqual([
+			'Corner of the mouth: 0.02 R further in than the standard place.'
+		]);
+		expect(notes('construction/face-rules', { jawWidth: -0.1 })).toEqual([
+			'Corner of the mouth: 0.02 R further out than the standard place.'
+		]);
 	});
 
 	it('says nothing about a move that would read 0 R', () => {
@@ -190,5 +215,45 @@ describe('the Standard marks of a longer or shorter chin', () => {
 				expect(moved[0]!.real[1]).toBeCloseTo(-0.161438, 5);
 				expect(ends('eye-rule')[0]).toBeCloseTo(-0.161438, 5);
 			}
+	});
+});
+
+describe('the Standard marks of the jaw', () => {
+	it('are where the drawn lines of their rules put them, on every shape', () => {
+		for (const values of settingCases(SHAPE_SETTINGS)) {
+			const { records } = resolved(values);
+			const ends = (id: string) => records.lines.find((line) => line.id === id)!.points!;
+			const standard = (id: string) => records.standards!.find((each) => each.id === id)!.at;
+			const [axis, foot] = ends('jaw-in');
+			expect(close(standard('jaw-corner'), mix(axis!, foot!, 3 / 4), 1e-9)).toBe(true);
+			for (const carried of ['chin-half', 'quarter-down'])
+				expect(close(standard('chin-end'), ends(carried)[1]!, 1e-9)).toBe(true);
+		}
+	});
+
+	it('show on both sides, after their rules and before the jaw line that runs to the real marks', () => {
+		for (const address of ['construction/jaw-near-side', 'simple/jaw']) {
+			const step = stepOf(address, { chinWidth: 0.2, jawWidth: 0.1 });
+			for (const id of ['chin-end', 'far-chin-end', 'jaw-corner', 'far-jaw-corner'])
+				expect(step.show[id]).toBe('bold');
+			const at = (id: string) => step.drawIn.findIndex((item) => [item].flat().includes(id));
+			expect(at('jaw-in')).toBeLessThan(at('jaw-corner'));
+			expect(at('chin-half')).toBeLessThan(at('chin-end'));
+			for (const id of ['chin-end', 'jaw-corner']) {
+				expect(at(id)).toBeGreaterThan(-1);
+				expect(at(id)).toBeLessThan(at('jaw-line'));
+			}
+			const line = step.lines.find(({ id }) => id === 'jaw-line')!.points!;
+			for (const { real } of step.moved) expect(line).toContainEqual(real);
+		}
+	});
+
+	it('are no tick on Neutral: a dot at the jaw corner and nothing at the end of the chin', () => {
+		for (const address of ['construction/jaw-near-side', 'simple/jaw']) {
+			const { show, drawIn } = stepOf(address, {});
+			expect(show['jaw-corner']).toBe('bold');
+			expect(show).not.toHaveProperty('chin-end');
+			expect(drawIn.flat()).not.toContain('chin-end');
+		}
 	});
 });

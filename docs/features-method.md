@@ -9,7 +9,7 @@ Used by the head Lesson, Step 21 (`corner-line`), 22 (`eyeballs`), 23 (`eye-heig
 3. The lines that carry the 25, 50 and 75% marks forward from the straight half of the eye rule cross the corner line. Mark the same numbers there. The four corners split the line into three equal parts: an eye, a gap, an eye.
 4. The middle of the ball is the 50% mark and the ball reaches the 25% and the 75% mark: its radius is a quarter of half the eye rule, 0.1875 R.
 5. In the flat view the outline is a circle of that radius from every side, but the marks on the corner line move closer together on paper when the head turns. So the size comes from R, the radius of the circle, which does not change either: split R into four, take three parts as one length and split it into four again. One of these is the radius of the ball, 3/16 R. With a lens this length on paper is wrong, so the Stage hides the ruler.
-6. The front of the ball is less than 0.01 R from the 50% dot on the face, where the line from the 50% mark arrives.
+6. The front of the ball is about 0.01 R or less from the 50% dot on the face, where the line from the 50% mark arrives.
 
 ## Eye hollows
 
@@ -41,7 +41,7 @@ The Stage shades the strip, because the mesh grid (0.03 R) is nearly as coarse a
 | Peak | the brow line | above the middle between pupil and outer corner |
 | Tail | as high as the start | on the straight line from the wing dot past the outer corner dot |
 
-From the line through the eye corners go up, then forward: both legs belong to a Parallel family. The tail line belongs to none. It passes the outer corner dot at less than 0.01 R in 3D, so it holds at any angle.
+From the line through the eye corners go up, then forward: both legs belong to a Parallel family. The tail line belongs to none. It passes the outer corner dot at less than 0.01 R in 3D, so it holds at any angle. Chin width and Cheekbones move the skin under the dot a little, so there it can be 0.013 R.
 
 ## Nose
 
@@ -64,7 +64,7 @@ The order (wedge, tip, wings, nostrils, choose the lines to keep) follows Proko,
 
 ## Mouth
 
-1. Width: the 45% marks of the mouth rule, carried forward to the face, are the standard place of the corners; Chin length moves the real ones up to 0.01 R away. The straight line between them is parallel to the ear-to-ear axis and the middle plane halves it. Each half is 0.28 R; the bars and the caption take this number from the head.
+1. Width: the 45% marks of the mouth rule, carried forward to the face, are the standard place of the corners; Chin length moves the real ones up to 0.01 R away and Jaw width up to 0.02 R. The straight line between them is parallel to the ear-to-ear axis and the middle plane halves it. Each half is 0.28 R; the bars and the caption take this number from the head.
 2. Depth: the teeth stand in a curve, like the front of a barrel, and the lips lie over them. The mouth comes forward half as far as the nose: halve the line from the nose base to the tip, go straight down to the height of the mouth, and draw the bend from corner to corner through that mark. The corners stay on the face.
 3. Heights: halve the three parts between the nose base and the chin, which makes six. The marks go on the line through the front of the mouth, not on the face behind it, and a light curve round the mouth at the first and the third mark keeps its height all the way round. With the head tipped, marks on the face or straight marks no longer meet the lips on paper; these curves do. The upper lip reaches the first mark, the mouth is at the second, a third of the way down as on the face rules, the lower lip reaches the third, halfway to the chin. The setting Chin length moves the chin and with it all six marks, so the lips get a little higher or lower too.
 4. The line of the mouth first, along the bend, then the upper lip with two peaks and a dip, then the lower lip. The upper lip stands a little in front of the lower one.

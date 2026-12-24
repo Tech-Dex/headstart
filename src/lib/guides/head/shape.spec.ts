@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { claimErrors } from '#lib/guides/claims.ts';
-import { headOf, SLICE_OUT } from '#lib/guides/head/field.ts';
+import { headOf, normal, SLICE_OUT, type Field } from '#lib/guides/head/field.ts';
 import { formMesh, GRID } from '#lib/guides/head/form-mesh.ts';
 import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { pick } from '#lib/guides/head/pick.ts';
 import { ballsOf, ellipsesOf, project, type Seen } from '#lib/guides/head/projection.ts';
 import { NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
-import { openEdges } from '#lib/guides/head/spec-helpers.ts';
+import { close, mix, openEdges, sub } from '#lib/guides/head/spec-helpers.ts';
 import {
 	drawnPoints,
 	settingCases,
@@ -142,8 +142,12 @@ describe('a changed shape', () => {
 		expectPlaces(head({ [name]: value })[place], expected, 3);
 	});
 
-	it('leaves the mouth its width under a wider jaw and a longer chin', () => {
-		expect(head({ jawWidth: 0.1, chinLength: 0.1 }).MOUTH.half).toBeCloseTo(0.283772, 5);
+	it('leaves the mouth its width under every jaw, chin and cheekbone', () => {
+		for (const by of [-1, 1])
+			expect(
+				head({ jawWidth: 0.1 * by, chinWidth: 0.2 * by, chinLength: 0.1 * by, cheekbones: by })
+					.MOUTH.half
+			).toBeCloseTo(0.283772, 5);
 	});
 
 	it('keeps the top of a longer ear at the brow line and moves the lobe', () => {
@@ -272,8 +276,45 @@ describe('a slider', () => {
 			]
 		]
 	};
+	const CHIN_WIDTH: Own = {
+		records:
+			/^(far-)?(chin-(edge|end|cut|half-parts|side-parts)|jaw-(line|curve)|jaw-(side|turn|low)-(line|tone)|cheek-(down|under|low-mark|line|jaw-in|jaw-mark)|soft-ball-ring)$/,
+		form: ([, y]) => y < -0.35,
+		// the skin from the ball to the chin turns a little, with the marks that lie on it
+		onSkin: [
+			[/^lower-lip-level$/, 0.03],
+			[/^(far-)?(jaw-(turn|low)-out|mouth-(end|bar|corner-forward))$/, 0.016],
+			[/^(mouth-(chord|bend|line)|upper-lip-(edge|level)|lower-lip-edge)$/, 0.016],
+			[/^(far-)?(cheek-(edge|level|point)|hollow-rim)$/, 0.011],
+			[
+				/^(far-)?(side-slice-on-skin|eye-(inner|pupil|outer)-forward|outer-mark|hollow-.*|brow|brow-.*|nose-(wing-forward|side|edge)|wing|wing-(chord|curve)|nostril|tip-curve|bridge-(top|curve))$/,
+				0.005
+			]
+		]
+	};
+	const JAW_WIDTH: Own = {
+		records:
+			/^(far-)?(jaw-(corner|corners|line|curve)|chin-(cut|side-parts)|cheek-(line|jaw-in|jaw-mark)|soft-ball-ring|mouth-(rule|half))$/,
+		form: ([, y]) => y < -0.6,
+		onSkin: [[/^(far-)?(side-slice-on-skin|jaw-low-(out|line)|jaw-turn-tone)$/, 0.009]]
+	};
+	const CHEEKBONES: Own = {
+		records:
+			/^(far-)?(cheek-(line|down|under|level|edge|point|back-mark)|side-slice-on-skin|hollow-rim)$/,
+		form: ([x, y]) => Math.abs(x) > 0.2 && y < 0 && y > -0.8,
+		onSkin: [
+			[/^(far-)?(hollow-out-forward|eye-outer-forward|outer-mark)$/, 0.013],
+			[
+				/^(far-)?(eye-pupil-forward|brow-reach|nose-(wing-forward|side|edge)|wing|wing-(chord|curve)|nostril|tip-curve|bridge-(top|curve))$/,
+				0.0012
+			]
+		]
+	};
 	const OWN: Partial<Record<keyof Shape, Own>> = {
 		chinLength: CHIN,
+		chinWidth: CHIN_WIDTH,
+		jawWidth: JAW_WIDTH,
+		cheekbones: CHEEKBONES,
 		earLength: EARS,
 		earsOut: EARS
 	};
@@ -311,6 +352,71 @@ describe('a slider', () => {
 			expect(moved.filter((p) => !own.form(p))).toEqual([]);
 		}
 	);
+});
+
+describe('what the jaw Steps say', () => {
+	const turned = (field: Field, p: Vec3) => (Math.acos(normal(field, p)[2]) * 180) / Math.PI;
+
+	const read = (values: Partial<Shape>) => {
+		const shape = { ...NEUTRAL, ...values };
+		const { records } = resolveHead(shape);
+		const line = (id: string) => records.lines.find((each) => each.id === id)!;
+		return {
+			fieldOf: headOf(shape).fieldOf,
+			line,
+			ends: (id: string) => [line(id).points![0]!, line(id).points!.at(-1)!] as const,
+			at: (id: string) => records.points.find((point) => point.id === id)!.at
+		};
+	};
+
+	it.each(LEARNER_SHAPES)(
+		'turns halfway to the side, halfway again and almost to the side: %s',
+		(_, values) => {
+			const { fieldOf, ends } = read(values);
+			const block = fieldOf('jaw');
+			for (const [id, least, most] of [
+				['jaw-side-line', 44, 48],
+				['jaw-turn-line', 66, 70],
+				['jaw-low-line', 78, 87]
+			] as const)
+				for (const t of [0.1, 0.5, 0.9]) {
+					const p = mix(...ends(id), t);
+					expect(Math.abs(block(p)), id).toBeLessThan(0.006);
+					expect(turned(block, p), id).toBeGreaterThan(least);
+					expect(turned(block, p), id).toBeLessThan(most);
+				}
+		}
+	);
+
+	it.each(LEARNER_SHAPES)('runs the round jaw line just inside the cut: %s', (_, values) => {
+		const { fieldOf, ends } = read(values);
+		for (const t of [0.25, 0.5, 0.75]) {
+			const outside = fieldOf('jaw-shape')(mix(...ends('chin-cut'), t));
+			expect(outside).toBeGreaterThan(0.005);
+			expect(outside).toBeLessThan(0.06);
+		}
+		expect(Math.hypot(...sub(...ends('cheek-jaw-in')))).toBeLessThan(0.11);
+	});
+
+	it.each(LEARNER_SHAPES)('shades without going back over itself: %s', (_, values) => {
+		const { line } = read(values);
+		for (const id of ['jaw-side-tone', 'jaw-turn-tone']) {
+			const { points, band } = line(id);
+			// from here on the strip runs to the end of the chin
+			const from = points!.findIndex(
+				(p, i) => i > 0 && close(p, points!.at(-1)!) && close(points![i - 1]!, p)
+			);
+			expect(from, id).toBeGreaterThan(0);
+			const edge = band!.slice(from).map(([, y]) => y);
+			edge.slice(1).forEach((y, i) => expect(y, id).toBeLessThan(edge[i]! + 1e-9));
+		}
+	});
+
+	it.each(LEARNER_SHAPES)('closes the soft edge above the jaw corner: %s', (_, values) => {
+		const { line, at } = read(values);
+		const lowest = Math.min(...line('soft-ball-ring').points!.map(([, y]) => y));
+		expect(lowest).toBeGreaterThan(at('jaw-corner')[1] + 0.01);
+	});
 });
 
 describe('the mesh of every shape a learner can set', () => {
