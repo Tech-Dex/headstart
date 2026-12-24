@@ -573,7 +573,7 @@ test('Next and Replay draw the new lines in; Back shows the Step at once', async
 
 const rail = (page: Page) => page.getByRole('complementary', { name: 'Controls' });
 
-async function openPart(page: Page, name: 'Face' | 'Ears') {
+async function openPart(page: Page, name: 'Face' | 'Eyes' | 'Ears') {
 	await rail(page).getByRole('tab', { name: 'Shape' }).click();
 	await rail(page).getByRole('radio', { name }).check();
 }
@@ -770,6 +770,50 @@ test('a longer chin shows its Standard mark on the Steps that place it, and its 
 	await openPart(page, 'Ears');
 	await page.reload();
 	await expect(part('Ears')).toBeChecked();
+});
+
+test('the eye sliders move the marks of the eyes, each with its own label', async ({ page }) => {
+	const controls = rail(page);
+	const note = page.getByRole('complementary', { name: 'Shape note' }).getByRole('listitem');
+	const near = (id: string) =>
+		page
+			.getByRole('region', { name: 'Stage' })
+			.locator(`[data-mark="${id}"], [data-mark="far-${id}"]`)
+			.filter({ visible: true });
+	const overlaps = async (ids: RegExp) =>
+		(await coveredLabels(page, (id) => ids.test(id))).filter((found) => found.includes('overlaps'));
+
+	await page.goto('/head/construction/eye-hollows/');
+	await stageInk(page);
+	await openPart(page, 'Eyes');
+	await expect(note).toHaveCount(0);
+	await controls.getByRole('slider', { name: 'Hollow size' }).press('End');
+	await expect(note).toHaveText([
+		'Inner side: 0.03 R further in than the standard place.',
+		'Outer side: 0.03 R further out than the standard place.',
+		'Bottom: 0.03 R lower than the standard place.'
+	]);
+	await expect(near('hollow-in-mark')).toHaveText('Inner side: 0.03 R in');
+	const wide = page.viewportSize()!.width >= 1280;
+	// S′ is no mark of this Step, and every other place for the label covers one
+	if (wide)
+		expect(await overlaps(/hollow-/)).toEqual(['far-hollow-in-mark overlaps far-slice-centre']);
+
+	await controls.getByRole('slider', { name: 'Eye opening' }).press('End');
+	await page.goto('/head/construction/eyelids/');
+	await stageInk(page);
+	await expect(note).toHaveText([
+		'Upper lid: 0.02 R higher than the standard place.',
+		'Lower lid: 0.01 R lower than the standard place.'
+	]);
+	if (wide) expect(await overlaps(/-lid-height$/)).toEqual([]);
+
+	await controls.getByRole('slider', { name: 'Eye spacing' }).press('End');
+	await page.goto('/head/construction/face-rules/');
+	await stageInk(page);
+	await expect(note).toHaveText(['Eyes: 0.04 R further out than the standard place.']);
+	await expect(near('eye-pupil')).toHaveText('Eyes: 0.04 R out');
+	await expect(near('tick-eyes')).toHaveText('Eyes');
 });
 
 test('Next still draws the new lines in while a new shape is being built', async ({ page }) => {

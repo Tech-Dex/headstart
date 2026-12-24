@@ -452,7 +452,8 @@ export function eyePoints(head: Head): Point[] {
 			name: `${label} of the hollow`,
 			at: moved[`hollow-${side}-mark`],
 			why: `On the edge of the hollow, at the height of the eyes. Its standard place is halfway between ${between}, on the straight half of the eye rule.`,
-			...(side === 'out' && { labelAt: 'out' as const }),
+			// both labels run to the left at the same height
+			...(side === 'in' && { labelClear: true as const }),
 			lines: [`hollow-${side}`, `hollow-${side}-forward`],
 			sideLines: ['hollow-rim']
 		})),
@@ -478,6 +479,8 @@ export function eyePoints(head: Head): Point[] {
 			at: moved[`${lid}-lid-height`],
 			why: `As high as the ${most} place of the lid, in front of the pupil. Its standard place is the ${nth} mark of the eye heights line.`,
 			labelAt,
+			// under the names of the corners
+			...(lid === 'lower' && { labelClear: true as const }),
 			lines: ['eye-heights'],
 			sideLines: [`${lid}-lid`]
 		}))

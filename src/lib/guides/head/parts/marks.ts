@@ -82,7 +82,7 @@ export const ahead = ({ fieldOf }: Head, form: string, [x, y, z]: Vec3): Vec3 =>
 
 type FeaturePoint = Pick<
 	Point,
-	'id' | 'label' | 'name' | 'at' | 'why' | 'labelAt' | 'unwritten'
+	'id' | 'label' | 'name' | 'at' | 'why' | 'labelAt' | 'labelClear' | 'unwritten'
 > & {
 	lines: readonly string[];
 	// each side has its own copy of these lines

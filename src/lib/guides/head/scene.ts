@@ -118,13 +118,12 @@ function labelPlace({ labelAt, at }: Point) {
 	return labelAt === 'out' && at[0] < 0 ? LEFT_ABOVE : RIGHT_ABOVE;
 }
 // it is longer than a name: clear of the head, or above the names there, so that it stays off the proportion line
-const RIGHT_BELOW = 'var(--space-2) var(--space-1)';
-const LEFT_BELOW = 'calc(-100% - var(--space-2)) var(--space-1)';
-const LEFT_RAISED = 'calc(-100% - var(--space-2)) calc(-100% - var(--space-5))';
-function movedPlace({ labelAt, at }: Point) {
+const TO_LEFT = 'calc(-100% - var(--space-2))';
+function movedPlace({ labelAt, at, labelClear }: Point) {
 	const onLeft = at[0] < 0;
-	if (labelAt === 'below') return onLeft ? LEFT_BELOW : RIGHT_BELOW;
-	return onLeft ? LEFT_ABOVE : LEFT_RAISED;
+	if (labelAt === 'below')
+		return `${onLeft ? TO_LEFT : 'var(--space-2)'} var(--space-${labelClear ? 5 : 1})`;
+	return `${TO_LEFT} calc(${labelClear ? -200 : -100}% - ${onLeft ? '0px' : 'var(--space-5)'})`;
 }
 const AXIS_TAG = {
 	major: { text: 'major (long)', translate: RIGHT_ABOVE },

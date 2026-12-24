@@ -87,6 +87,8 @@ export interface Point {
 	labelNear?: true;
 	// where its label sits, clear of its neighbours: under it, over it, or on its side away from the middle plane; to the right of it unless given
 	labelAt?: 'below' | 'above' | 'out';
+	// when it has moved, its label stands one line further off, clear of the names beside it
+	labelClear?: true;
 	// the Stage draws only its dot; the label is for the Points key and the Rail card
 	unwritten?: true;
 	lines: readonly string[];

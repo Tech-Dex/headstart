@@ -6,10 +6,12 @@ Used by the head Lesson, Step 21 (`corner-line`), 22 (`eyeballs`), 23 (`eye-heig
 
 1. Split the radius to F into four. From the third mark go straight down to the height of the eyes.
 2. Through that end rule the corner line, parallel to the ear-to-ear axis.
-3. The lines that carry the 25, 50 and 75% marks forward from the straight half of the eye rule cross the corner line. Mark the same numbers there. The four corners split the line into three equal parts: an eye, a gap, an eye.
-4. The middle of the ball is the 50% mark and the ball reaches the 25% and the 75% mark: its radius is a quarter of half the eye rule, 0.1875 R.
+3. The lines that carry the 25, 50 and 75% marks forward from the straight half of the eye rule cross the corner line. Mark the same places there. On a standard head the four corners split the line into three equal parts: an eye, a gap, an eye. The simple Lesson starts from these three parts (`eye-thirds`).
+4. The middle of the ball is the middle mark and the ball reaches the two corner marks, on a standard head 25, 50 and 75%: its radius is a quarter of half the eye rule, 0.1875 R.
 5. In the flat view the outline is a circle of that radius from every side, but the marks on the corner line move closer together on paper when the head turns. So the size comes from R, the radius of the circle, which does not change either: split R into four, take three parts as one length and split it into four again. One of these is the radius of the ball, 3/16 R. With a lens this length on paper is wrong, so the Stage hides the ruler.
-6. The front of the ball is about 0.01 R or less from the 50% dot on the face, where the line from the 50% mark arrives.
+6. The front of the ball is about 0.01 R or less from the pupil dot on the face, where the line from the middle mark arrives.
+
+The setting Eye spacing moves the ball, its corners, the hollow, the lids and the brow together, out or in by up to 0.04 R, so 25, 50 and 75% and the three equal parts are only the standard places. The ball keeps its size and its two corners. On `face-rules` the Eyes then have two bars and one line in the Shape note: their height shows on the proportion line, their way out at the pupil dot.
 
 ## Eye hollows
 
@@ -25,6 +27,8 @@ The eye heights line touches the front of the ball, parallel to the up-down axis
 
 The cut goes straight back from the oval, parallel to the radius to F, as far as the corner line. At the outer mark the face is already that far back, so the cut runs out.
 
+The setting Hollow size moves both sides and the bottom by up to 0.03 R and leaves the top, so these three marks are only standard places. Eye spacing moves the sides too: they go 0.04 R with the ball, but the middle between the axis or the end of the rule and the learner's own corner mark goes only half as far. At their largest the hollows stay 0.04 R apart and 0.02 R inside the flat sides. `eyeStandards` in `parts/eyes.ts` holds the places of the rules.
+
 ## Eyelids
 
 1. The edge on the eyeball: from the inner to the outer corner mark on the corner line, over the second mark of the eye heights line for the upper lid and under the fifth for the lower lid.
@@ -32,6 +36,8 @@ The cut goes straight back from the oval, parallel to the radius to F, as far as
 3. The edge on the bigger ball: every point of the first edge, one part further out from the middle of the ball. So the strip between the two edges is equally wide all the way round, and it shows from the front too.
 
 The Stage shades the strip, because the mesh grid (0.03 R) is nearly as coarse as the lid.
+
+The setting Eye opening moves the upper lid by up to 0.02 R and the lower by up to 0.01 R, so the second and the fifth mark are only their standard heights.
 
 ## Brows
 
@@ -43,11 +49,13 @@ The Stage shades the strip, because the mesh grid (0.03 R) is nearly as coarse a
 
 From the line through the eye corners go up, then forward: both legs belong to a Parallel family. The tail line belongs to none. It passes the outer corner dot at less than 0.01 R in 3D, so it holds at any angle. Chin width and Cheekbones move the skin under the dot a little, so there it can be 0.013 R.
 
+Eye spacing moves the brow with the eye, but not the wing. Seen from the front the line from the wing then reaches the height of the tail up to 0.01 R beside the real tail, so that is its standard place (`browStandards` in `parts/brows.ts`). It is taken as far forward as the real tail, which is up to 0.01 R off the skin there.
+
 ## Nose
 
 A wedge with a flat underside.
 
-1. Root: where the eye rule crosses the line down from F. Base: where the nose base rule crosses it. Wings: the 25% dots of the nose base rule.
+1. Root: where the eye rule crosses the line down from F. Base: where the nose base rule crosses it. Wings: the 25% dots of the nose base rule. The simple Lesson places them as far out as the inner corners of the eyes; Eye spacing moves the corners and not the wings, so there it is only their standard place (`noseStandards` in `parts/nose.ts`).
 2. Tip: carry the radius to F down to the nose base, split it into four and go one part further. The nose sticks out ¼ R, half of its length.
 3. Wing to wing is parallel to the ear-to-ear axis. The bridge, the sides and the lower edges are parallel to nothing.
 
