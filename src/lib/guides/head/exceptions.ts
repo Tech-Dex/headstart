@@ -13,7 +13,7 @@ export const HIDDEN_LINES: readonly Exception[] = [
 		at: {
 			'simple/radius-to-f': ['radius-to-f'],
 			'simple/ear-to-ear-axis': ['ear-to-ear-axis'],
-			'simple/eyes': ['eye-chord'],
+			'simple/eyes': ['eye-thirds'],
 			'construction/radius-to-f': ['radius-to-f'],
 			'construction/ear-to-ear-axis': ['ear-to-ear-axis'],
 			'construction/jaw-far-side': ['jaw-corners'],

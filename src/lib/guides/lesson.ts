@@ -115,8 +115,8 @@ export interface MovedMark {
 	real: Vec3;
 	// one for each direction, end to end from the standard place to the real one
 	bars: readonly (readonly [Vec3, Vec3])[];
-	// its line in the Shape note
-	note: string;
+	// how far, for its line in the Shape note
+	said: string;
 	// what the Stage writes beside it
 	tag: string;
 }
@@ -260,15 +260,21 @@ function movedMark(standard: StandardMark, points: readonly Point[]): MovedMark 
 			further: axis === 1 ? '' : 'further '
 		};
 	});
-	const said = moves.map(({ far, further, way }) => `${far} ${further}${way}`).join(' and ');
 	return {
 		standard,
 		real,
 		bars: moves.map(({ bar }) => bar),
-		note: `${standard.name}: ${said} than the standard place.`,
+		said: moves.map(({ far, further, way }) => `${far} ${further}${way}`).join(' and '),
 		tag: `${standard.name}: ${moves.map(({ far, way }) => `${far} ${way}`).join(', ')}`
 	};
 }
+
+// one line for each name: a mark can show its height in one place and its way out in another
+export const shapeNotes = (moved: readonly MovedMark[]) =>
+	[...new Set(moved.map(({ standard }) => standard.name))].map((name) => {
+		const said = moved.filter(({ standard }) => standard.name === name).map(({ said }) => said);
+		return `${name}: ${said.join(' and ')} than the standard place.`;
+	});
 
 export const carrierOf = ({ middleOf, tickOn }: Point) => middleOf ?? tickOn;
 

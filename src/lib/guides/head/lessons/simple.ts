@@ -1,6 +1,6 @@
 import { FACE_FORM } from '#lib/guides/head/field.ts';
 import { EAR_PARTS, EAR_PLACES } from '#lib/guides/head/parts/ears.ts';
-import { LID_EDGES, LIDS } from '#lib/guides/head/parts/eyes.ts';
+import { LID_EDGES, LIDS, SIMPLE_EYE_PLACE } from '#lib/guides/head/parts/eyes.ts';
 import { MOUTH_HEIGHT_STEPS } from '#lib/guides/head/parts/face-rules.ts';
 import { JAW_PLACES, JAW_SIDES, JAW_BLOCK, JAW_SIDE_STEPS } from '#lib/guides/head/parts/jaw.ts';
 import { shownAs, drawnBold, bothSides } from '#lib/guides/head/parts/marks.ts';
@@ -85,7 +85,8 @@ const SIMPLE_RULE_STEPS = [
 
 const SIMPLE_EYE_STEPS = [
 	'eye-half',
-	'eye-chord',
+	'eye-thirds',
+	bothSides('middle-mark-back'),
 	'eyeball',
 	bothSides('hollow-rim'),
 	bothSides('upper-lid'),
@@ -266,16 +267,17 @@ export const SIMPLE: LessonData = {
 			slug: 'eyes',
 			title: 'Eyes',
 			caption:
-				'Rule a straight line inside the head, level with the eyes and parallel to the ear-to-ear axis, a little behind the front of the face. On each side it ends as far out as the third mark from the middle on the straight half of the eye rule. Its three equal parts are an eye, the gap and an eye. Draw a ball in each eye part, in a soft hollow. Bend two lids round the ball, with double edges.',
+				'Rule a straight line inside the head, level with the eyes and parallel to the ear-to-ear axis, a little behind the front of the face. On each side it ends as far out as the third mark from the middle on the straight half of the eye rule. Its three equal parts are the standard eye, gap and eye. Draw your eyes: balls one part wide, each in a soft hollow. Bend two lids round it, with double edges.',
 			onPaper:
-				'Rule the line inside the head and divide it into three. Draw a ball in each outer part and a hollow round it. Draw the lids round the ball, then the pupil at its front.',
+				'Rule the line inside the head and divide it into three. The outer parts are the standard eyes. Draw your two balls, a hollow round each, the lids, then the pupils at the front.',
 			show: {
 				...simpleRuled,
 				'eye-rule': 'normal',
 				...shownAs('faint', [...bothSides('inner-corner'), ...bothSides('outer-corner')]),
-				...shownAs('bold', SIMPLE_EYE_STEPS.flat())
+				...drawnBold(SIMPLE_EYE_STEPS, ['middle-mark-back'])
 			},
 			drawIn: SIMPLE_EYE_STEPS,
+			places: [SIMPLE_EYE_PLACE],
 			proportionNote: true,
 			form: 'lids'
 		},
@@ -299,7 +301,7 @@ export const SIMPLE: LessonData = {
 			slug: 'nose',
 			title: 'Nose',
 			caption:
-				'Start with a wedge. The root is on the line down from F, level with the eyes. The base is below it, on the nose base rule. The tip is a quarter of R in front of the base; the bars marked ¼ R are equal. The wings are on the rule, as far out as the inner corners of the eyes. Join them. Then round the wedge: three balls, soft lines and two nostrils.',
+				'Start with a wedge. The root is on the line down from F, level with the eyes. The base is below it, on the nose base rule. The tip is a quarter of R in front of the base; the bars marked ¼ R are equal. The standard wings are on the rule, as far out as the inner corners of the eyes. Join your marks. Then round the wedge: three balls, soft lines and two nostrils.',
 			onPaper:
 				'Mark root, base, tip and wings and join them lightly. Draw a ball for the tip and one half as big in each wing. Draw soft lines and nostrils. Rub out the wedge and balls.',
 			show: {
@@ -314,6 +316,7 @@ export const SIMPLE: LessonData = {
 				...shownAs('bold', SIMPLE_NOSE_STEPS.flat())
 			},
 			drawIn: SIMPLE_NOSE_STEPS,
+			places: ['wing'],
 			proportionNote: true,
 			form: 'nose-shape'
 		},

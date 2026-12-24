@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { settingCases } from '#lib/guides/lesson.ts';
+import { settingCases, shapeNotes } from '#lib/guides/lesson.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
 import { close, mix } from '#lib/guides/head/spec-helpers.ts';
@@ -12,20 +12,28 @@ const stepOf = (address: string, change: Partial<Shape>) => {
 		.steps.find((step) => step.slug === slug)!;
 };
 const notes = (address: string, change: Partial<Shape>) =>
-	stepOf(address, change).moved.map(({ note }) => note);
+	shapeNotes(stepOf(address, change).moved);
 
 // each Step that places a mark, and the settings that move it off its standard place
 const ROWS: readonly [address: string, name: string, movedBy: readonly (keyof Shape)[]][] = [
 	['construction/levels', 'Chin', ['chinLength']],
 	['construction/jaw-near-side', 'End of the chin', ['chinWidth']],
 	['construction/jaw-near-side', 'Jaw corner', ['jawWidth']],
-	['construction/face-rules', 'Eyes', ['chinLength']],
+	['construction/face-rules', 'Eyes', ['chinLength', 'eyeSpacing']],
 	// not Chin width: the mouth rule ends above the jaw corners, on the part of the jaw line that Chin width leaves alone
 	['construction/face-rules', 'Corner of the mouth', ['chinLength', 'jawWidth']],
+	['construction/eye-hollows', 'Inner side', ['hollowSize', 'eyeSpacing']],
+	['construction/eye-hollows', 'Outer side', ['hollowSize', 'eyeSpacing']],
+	['construction/eye-hollows', 'Bottom', ['hollowSize']],
+	['construction/eyelids', 'Upper lid', ['eyeOpening']],
+	['construction/eyelids', 'Lower lid', ['eyeOpening']],
+	['construction/brows', 'Tail', ['eyeSpacing']],
 	['simple/heights', 'Chin', ['chinLength']],
 	['simple/jaw', 'End of the chin', ['chinWidth']],
 	['simple/jaw', 'Jaw corner', ['jawWidth']],
 	['simple/face-rules', 'Eyes', ['chinLength']],
+	['simple/eyes', 'Eyes', ['eyeSpacing']],
+	['simple/nose', 'Wing of the nose', ['eyeSpacing']],
 	['construction/ears', 'Back corner', ['earsOut']],
 	['construction/ears', 'Lobe', ['earLength']],
 	['simple/ears', 'Back corner', ['earsOut']],
@@ -98,6 +106,49 @@ describe('the Shape note', () => {
 		]);
 		expect(notes('construction/face-rules', { jawWidth: -0.1 })).toEqual([
 			'Corner of the mouth: 0.02 R further out than the standard place.'
+		]);
+	});
+
+	it('says how far the eyes are from their quarters, and gives both their moves in one line', () => {
+		for (const [eyeSpacing, eyes, back] of [
+			[0.1, 'out', 'in'],
+			[-0.1, 'in', 'out']
+		] as const) {
+			for (const address of ['construction/face-rules', 'simple/eyes'])
+				expect(notes(address, { eyeSpacing })).toEqual([
+					`Eyes: 0.04 R further ${eyes} than the standard place.`
+				]);
+			expect(notes('construction/brows', { eyeSpacing })).toEqual([
+				`Tail: 0.01 R further ${back} than the standard place.`
+			]);
+			expect(notes('simple/nose', { eyeSpacing })).toEqual([
+				`Wing of the nose: 0.04 R further ${back} than the standard place.`
+			]);
+			// halfway to the corner that the learner has already drawn
+			expect(notes('construction/eye-hollows', { eyeSpacing })).toEqual([
+				`Inner side: 0.02 R further ${eyes} than the standard place.`,
+				`Outer side: 0.02 R further ${eyes} than the standard place.`
+			]);
+		}
+		expect(notes('construction/face-rules', { eyeSpacing: 0.1, chinLength: 0.1 })).toEqual([
+			'Eyes: 0.03 R higher and 0.04 R further out than the standard place.',
+			'Corner of the mouth: 0.01 R further out than the standard place.'
+		]);
+	});
+
+	it('says how far a bigger hollow and more open lids are from their marks', () => {
+		expect(notes('construction/eye-hollows', { hollowSize: 0.1 })).toEqual([
+			'Inner side: 0.03 R further in than the standard place.',
+			'Outer side: 0.03 R further out than the standard place.',
+			'Bottom: 0.03 R lower than the standard place.'
+		]);
+		expect(notes('construction/eyelids', { eyeOpening: 0.25 })).toEqual([
+			'Upper lid: 0.02 R higher than the standard place.',
+			'Lower lid: 0.01 R lower than the standard place.'
+		]);
+		expect(notes('construction/eyelids', { eyeOpening: -0.25 })).toEqual([
+			'Upper lid: 0.02 R lower than the standard place.',
+			'Lower lid: 0.01 R higher than the standard place.'
 		]);
 	});
 
@@ -254,6 +305,88 @@ describe('the Standard marks of the jaw', () => {
 			expect(show['jaw-corner']).toBe('bold');
 			expect(show).not.toHaveProperty('chin-end');
 			expect(drawIn.flat()).not.toContain('chin-end');
+		}
+	});
+});
+
+describe('the Standard marks of the eyes', () => {
+	it('are where the drawn lines of their rules put them, on every shape', () => {
+		for (const values of settingCases(SHAPE_SETTINGS)) {
+			const { records } = resolved(values);
+			const ends = (id: string) => records.lines.find((line) => line.id === id)!.points!;
+			const middle = (id: string) => mix(ends(id)[0]!, ends(id)[1]!, 0.5);
+			const standard = (id: string) => records.standards!.find((each) => each.id === id)!.at;
+			const at = (id: string) => records.points.find((each) => each.id === id)!.at;
+
+			expect(close(standard('eye-pupil'), middle('eye-half'), 1e-9)).toBe(true);
+			// the middle of the outer one of three equal parts
+			const [far, near] = ends('eye-thirds');
+			expect(close(standard('eyes-on-line'), mix(far!, near!, 5 / 6), 1e-9)).toBe(true);
+			for (const side of ['in', 'out'])
+				expect(standard(`hollow-${side}-mark`)[0]).toBeCloseTo(middle(`hollow-${side}`)[0], 9);
+			const [top, bottom] = ends('eye-heights');
+			const eighths = (n: number) => mix(top!, bottom!, n / 8);
+			expect(standard('hollow-bottom')[1]).toBeCloseTo(bottom![1], 9);
+			expect(close(standard('upper-lid-height'), eighths(2), 1e-9)).toBe(true);
+			expect(close(standard('lower-lid-height'), eighths(5), 1e-9)).toBe(true);
+			expect(close(standard('brow-tail'), ends('brow-reach')[1]!, 1e-9)).toBe(true);
+			expect(standard('wing')[0]).toBeCloseTo(at('inner-corner')[0], 9);
+		}
+	});
+
+	it('leave the tail of the brow on the straight line past the outer corner, seen from the front', () => {
+		for (const eyeSpacing of [-0.1, 0.1]) {
+			const { lines, points } = stepOf('construction/brows', { eyeSpacing });
+			const [wing, tail] = lines.find(({ id }) => id === 'brow-reach')!.points!;
+			const corner = points.find(({ id }) => id === 'outer-mark')!.at;
+			const t = (corner[1] - wing![1]) / (tail![1] - wing![1]);
+			expect(mix(wing!, tail!, t)[0]).toBeCloseTo(corner[0], 9);
+		}
+	});
+
+	it('draw in after their rules and before the lines that run to the real marks', () => {
+		for (const [address, change, order] of [
+			['construction/face-rules', { eyeSpacing: 0.1 }, ['eye-half', 'eye-pupil']],
+			[
+				'construction/eye-hollows',
+				{ hollowSize: 0.1 },
+				[
+					'hollow-in',
+					'hollow-in-mark',
+					'hollow-out',
+					'hollow-out-mark',
+					'hollow-bottom',
+					'hollow-rim'
+				]
+			],
+			[
+				'construction/eyelids',
+				{ eyeOpening: 0.25 },
+				['upper-lid-height', 'upper-lid', 'lower-lid']
+			],
+			['construction/brows', { eyeSpacing: 0.1 }, ['brow-reach', 'brow-tail', 'brow']],
+			['simple/eyes', { eyeSpacing: 0.1 }, ['eye-thirds', 'middle-mark-back', 'eyeball']],
+			['simple/nose', { eyeSpacing: 0.1 }, ['wing', 'nose-side']]
+		] as const) {
+			const { drawIn, show } = stepOf(address, change);
+			const at = order.map((id) => drawIn.findIndex((item) => [item].flat().includes(id)));
+			expect(at, address).not.toContain(-1);
+			expect(at, address).toEqual(at.toSorted((a, b) => a - b));
+			for (const id of order) expect(show[id], id).toBe('bold');
+		}
+	});
+
+	it('add no tick to the hollows, the lids and the simple eyes on Neutral', () => {
+		for (const [address, ids] of [
+			['construction/eye-hollows', ['hollow-in-mark', 'hollow-out-mark', 'hollow-bottom']],
+			['construction/eyelids', ['upper-lid-height', 'lower-lid-height']],
+			['simple/eyes', ['middle-mark-back']]
+		] as const) {
+			const { show, drawIn } = stepOf(address, {});
+			for (const id of ids) {
+				expect(show).not.toHaveProperty(id);
+				expect(drawIn.flat()).not.toContain(id);
+			}
 		}
 	});
 });

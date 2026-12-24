@@ -285,7 +285,7 @@ describe('a slider', () => {
 			[/^lower-lip-level$/, 0.03],
 			[/^(far-)?(jaw-(turn|low)-out|mouth-(end|bar|corner-forward))$/, 0.016],
 			[/^(mouth-(chord|bend|line)|upper-lip-(edge|level)|lower-lip-edge)$/, 0.016],
-			[/^(far-)?(cheek-(edge|level|point)|hollow-rim)$/, 0.011],
+			[/^(far-)?(cheek-(edge|level|point)|hollow-(rim|bottom))$/, 0.011],
 			[
 				/^(far-)?(side-slice-on-skin|eye-(inner|pupil|outer)-forward|outer-mark|hollow-.*|brow|brow-.*|nose-(wing-forward|side|edge)|wing|wing-(chord|curve)|nostril|tip-curve|bridge-(top|curve))$/,
 				0.005
@@ -300,17 +300,38 @@ describe('a slider', () => {
 	};
 	const CHEEKBONES: Own = {
 		records:
-			/^(far-)?(cheek-(line|down|under|level|edge|point|back-mark)|side-slice-on-skin|hollow-rim)$/,
+			/^(far-)?(cheek-(line|down|under|level|edge|point|back-mark)|side-slice-on-skin|hollow-(rim|bottom))$/,
 		form: ([x, y]) => Math.abs(x) > 0.2 && y < 0 && y > -0.8,
 		onSkin: [
-			[/^(far-)?(hollow-out-forward|eye-outer-forward|outer-mark)$/, 0.013],
+			[/^(far-)?(hollow-out-(forward|mark)|eye-outer-forward|outer-mark)$/, 0.013],
 			[
 				/^(far-)?(eye-pupil-forward|brow-reach|nose-(wing-forward|side|edge)|wing|wing-(chord|curve)|nostril|tip-curve|bridge-(top|curve))$/,
 				0.0012
 			]
 		]
 	};
+	const EYE_OPENING: Own = {
+		records: /^(far-)?(upper|lower)-lid(-front|-height)?$/,
+		form: ([x, y]) => Math.abs(x) > 0.1 && y < 0 && y > -0.35,
+		// the soft join of the lids reaches the brow
+		onSkin: [[/^(far-)?brow$/, 0.001]]
+	};
+	const HOLLOW_SIZE: Own = {
+		records: /^(far-)?hollow-(rim|depth|bottom|(in|out)-(mark|forward))$/,
+		form: ([, y]) => y < 0 && y > -0.45,
+		// the hollow runs out beside the bridge of the nose
+		onSkin: [[/^(far-)?bridge-curve$/, 0.006]]
+	};
+	const EYE_SPACING: Own = {
+		records:
+			/^(far-)?(eye-(inner|pupil|outer|chord)(-forward)?|eye-half-out|(inner|middle|outer)-mark-back|(inner|outer)-corner|outer-mark|pupil|(upper|lower)-lid.*|eye-heights|heights-.*|hollow-.*|brow|brow-(start|peak|tail|reach).*)$/,
+		form: ([, y]) => y < 0.1 && y > -0.45,
+		onSkin: [[/^(far-)?bridge-curve$/, 0.008]]
+	};
 	const OWN: Partial<Record<keyof Shape, Own>> = {
+		eyeOpening: EYE_OPENING,
+		hollowSize: HOLLOW_SIZE,
+		eyeSpacing: EYE_SPACING,
 		chinLength: CHIN,
 		chinWidth: CHIN_WIDTH,
 		jawWidth: JAW_WIDTH,
@@ -449,6 +470,31 @@ describe('the lids on the form', () => {
 			}
 		}
 	);
+});
+
+describe('the eyes of every shape a learner can set', () => {
+	it.each(LEARNER_SHAPES)('fill the way from corner to corner: %s', (_, values) => {
+		const { records } = resolveHead({ ...NEUTRAL, ...values });
+		const { EYE, fieldOf } = head(values);
+		const at = (id: string) => records.points.find((point) => point.id === id)!.at;
+		expect(EYE.radius).toBe(0.1875);
+		for (const side of ['', 'far-']) {
+			const [inner, outer] = [at(`${side}inner-corner`), at(`${side}outer-corner`)];
+			expect(Math.hypot(...sub(outer, inner))).toBeCloseTo(2 * EYE.radius, 9);
+			expect(close(mix(inner, outer, 0.5), at(`${side}middle-mark-back`), 1e-9)).toBe(true);
+			for (const corner of [inner, outer])
+				expect(Math.abs(fieldOf('lids')(corner))).toBeLessThan(0.005);
+		}
+	});
+
+	it.each(LEARNER_SHAPES)('have hollows apart and inside the flat sides: %s', (_, values) => {
+		const { hollowEdge, fieldOf } = head(values);
+		const across = Array.from({ length: 73 }, (_, i) => hollowEdge((i / 36) * Math.PI)[0]);
+		expect(Math.min(...across)).toBeGreaterThan(0.015);
+		expect(Math.max(...across)).toBeLessThan(SLICE_OUT - 0.015);
+		// the skin between them stays
+		for (const y of [-0.1, -0.2, -0.3]) expect(fieldOf('eyes')([0, y, 0.97])).toBeLessThan(0);
+	});
 });
 
 describe('the edges of the ears', () => {

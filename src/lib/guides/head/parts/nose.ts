@@ -1,6 +1,14 @@
 import { EYE_LEVEL, headOf, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
-import { kept, type Line, type NumberRecord, type Point, type Vec3 } from '#lib/guides/lesson.ts';
+import {
+	kept,
+	type Line,
+	type NumberRecord,
+	type Point,
+	type StandardMark,
+	type Vec3
+} from '#lib/guides/lesson.ts';
+import { eyeMarks } from './eyes.ts';
 import {
 	R,
 	LIFT,
@@ -27,6 +35,19 @@ export const wingPoints = ({ NOSE }: Head): Point[] =>
 			sideLines: ['nose-side', 'nose-edge']
 		}
 	]);
+
+export const noseStandards = (head: Head): StandardMark[] => {
+	const [, y, z] = head.NOSE.wing;
+	return [
+		{
+			id: 'wing',
+			name: 'Wing of the nose',
+			points: bothSides('wing'),
+			at: [eyeMarks(head).inner[0], y, z],
+			level: [1, 0, 0]
+		}
+	];
+};
 
 function wedgeLines({ LEVELS, NOSE }: Head): Line[] {
 	const { root, base, tip, wing } = NOSE;

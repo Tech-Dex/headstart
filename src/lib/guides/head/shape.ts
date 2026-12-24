@@ -27,6 +27,7 @@ export type Shape = Readonly<typeof NEUTRAL>;
 
 export const SHAPE_PARTS = [
 	{ id: 'face', label: 'Face' },
+	{ id: 'eyes', label: 'Eyes' },
 	{ id: 'ears', label: 'Ears' }
 ] as const;
 export type ShapePart = (typeof SHAPE_PARTS)[number]['id'];
@@ -37,6 +38,9 @@ export const SHAPE_SETTINGS: readonly (Setting & { id: keyof Shape; part: ShapeP
 	{ id: 'chinWidth', part: 'face', label: 'Chin width', min: -0.2, max: 0.2, ...share },
 	{ id: 'jawWidth', part: 'face', label: 'Jaw width', min: -0.1, max: 0.1, ...share },
 	{ id: 'cheekbones', part: 'face', label: 'Cheekbones', min: -1, max: 1, ...share },
+	{ id: 'eyeOpening', part: 'eyes', label: 'Eye opening', min: -0.25, max: 0.25, ...share },
+	{ id: 'hollowSize', part: 'eyes', label: 'Hollow size', min: -0.1, max: 0.1, ...share },
+	{ id: 'eyeSpacing', part: 'eyes', label: 'Eye spacing', min: -0.1, max: 0.1, ...share },
 	{ id: 'earLength', part: 'ears', label: 'Ear length', min: -0.15, max: 0.15, ...share },
 	{ id: 'earsOut', part: 'ears', label: 'Ears stand out', min: -0.5, max: 0.5, ...share }
 ];

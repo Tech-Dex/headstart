@@ -27,7 +27,7 @@
 	import { resolveHead } from '#lib/guides/head/model.ts';
 	import { NEUTRAL } from '#lib/guides/head/shape.ts';
 	import { highlightOf } from '#lib/guides/highlight.ts';
-	import { learnerView } from '#lib/guides/lesson.ts';
+	import { learnerView, shapeNotes } from '#lib/guides/lesson.ts';
 	import { HeadSettings, setHeadSettings, VIEW_RANGES, type Tab } from '#lib/state/head.svelte.ts';
 	import { GUIDES, readyGuides } from '#lib/guides/index.ts';
 	import css from '#lib/styles/tokens.css?raw';
@@ -62,22 +62,18 @@
 	const steps = full.steps;
 	const step = steps[4]!;
 
-	const earsStep = steps.find(({ slug }) => slug === 'ears')!;
-	const movedEars = [
-		{ label: 'Shape note, one line', change: { earLength: 0.15 }, more: [] },
-		{ label: 'Shape note, two lines', change: { earLength: 0.15, earsOut: 0.5 }, more: [] },
-		{
-			label: 'Shape note, three lines, the most a Step has',
-			change: { earLength: 0.15, earsOut: 0.5 },
-			// shortcut: no Step moves three marks yet; use the brows Step when it does.
-			more: ['Peak: 0.03 R higher than the standard place.']
-		}
-	].map(({ label, change, more }) => {
+	const movedSteps = (
+		[
+			['Shape note, one line', 'ears', { earLength: 0.15 }],
+			['Shape note, two lines', 'ears', { earLength: 0.15, earsOut: 0.5 }],
+			['Shape note, three lines, the most a Step has', 'eye-hollows', { hollowSize: 0.1 }]
+		] as const
+	).map(([label, slug, change]) => {
 		const lesson = resolveHead({ ...NEUTRAL, ...change }).lessons.find(
 			({ id }) => id === 'construction'
 		)!;
-		const ears = lesson.steps.find(({ slug }) => slug === 'ears')!;
-		return { label, ears, notes: [...ears.moved.map(({ note }) => note), ...more] };
+		const index = lesson.steps.findIndex((each) => each.slug === slug);
+		return { label, index, moved: lesson.steps[index]! };
 	});
 
 	const demoSettings = (...changes: ((settings: HeadSettings) => void)[]) => {
@@ -129,7 +125,7 @@
 		{
 			label: 'Shape, every tab and part changed',
 			settings: demoSettings(onTab('shape'), change, (settings) =>
-				settings.reshape({ chinLength: 0.05, earLength: -0.15 })
+				settings.reshape({ chinLength: 0.05, eyeSpacing: 0.05, earLength: -0.15 })
 			)
 		},
 		{ label: 'Layers, defaults, in a Lesson', settings: demoSettings(onTab('layers')) },
@@ -435,15 +431,15 @@
 
 {#snippet lessonBarStates()}
 	<div class="states">
-		{#each movedEars as { label, notes, ears } (label)}
+		{#each movedSteps as { label, index, moved } (label)}
 			<p class="small muted">{label}</p>
 			<LessonBar
-				number={steps.indexOf(earsStep) + 1}
+				number={index + 1}
 				count={steps.length}
-				title={ears.title}
-				caption={ears.caption}
-				onPaper={ears.onPaper}
-				{notes}
+				title={moved.title}
+				caption={moved.caption}
+				onPaper={moved.onPaper}
+				notes={shapeNotes(moved.moved)}
 				pastel="--tint-face"
 			/>
 		{/each}

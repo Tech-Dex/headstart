@@ -16,7 +16,7 @@
 	import type { Shape } from '#lib/guides/head/shape.ts';
 	import { highlightOf } from '#lib/guides/highlight.ts';
 	import { groupOf } from '#lib/guides/index.ts';
-	import { learnerView, type ResolvedLesson } from '#lib/guides/lesson.ts';
+	import { learnerView, shapeNotes, type ResolvedLesson } from '#lib/guides/lesson.ts';
 	import { firstStep, stepAt } from '#lib/guides/route.ts';
 	import { HeadSettings, setHeadSettings } from '#lib/state/head.svelte.ts';
 	import type { PageProps } from './$types';
@@ -129,7 +129,7 @@
 					title={step.title}
 					caption={step.caption}
 					onPaper={step.onPaper}
-					notes={step.moved.map(({ note }) => note)}
+					notes={shapeNotes(step.moved)}
 					pastel={groupOf(data.guide).pastel}
 				/>
 			{/key}
