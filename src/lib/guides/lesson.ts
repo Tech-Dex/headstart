@@ -96,6 +96,29 @@ export interface Point {
 	tickFrom?: number;
 }
 
+// where a drawing rule puts a mark, whatever the learner's shape does to it
+export interface StandardMark {
+	id: string;
+	name: string;
+	// the mark on the learner's head: its point on the side of E, then the one on the far side
+	points: readonly string[];
+	// on the side of E
+	at: Vec3;
+	// which way a level tick through it runs, clear of the form in most views
+	level: Vec3;
+}
+
+export interface MovedMark {
+	standard: StandardMark;
+	real: Vec3;
+	// one for each direction, end to end from the standard place to the real one
+	bars: readonly (readonly [Vec3, Vec3])[];
+	// its line in the Shape note
+	note: string;
+	// what the Stage writes beside it
+	tag: string;
+}
+
 export interface Family {
 	id: string;
 	label: string;
@@ -130,6 +153,8 @@ export interface StepData {
 	proportionNote?: true;
 	// shown only while they are on the side of the head facing the learner
 	nearOnly?: readonly string[];
+	// the Standard marks this Step teaches; a mark that no Step shows on its own is in drawIn but not in show
+	places?: readonly string[];
 	form: string;
 }
 
@@ -146,6 +171,7 @@ export interface View {
 	fadeIn: boolean;
 	chords: ChordDisplay;
 	nearOnly: readonly string[];
+	moved: readonly MovedMark[];
 }
 
 export interface ResolvedStep extends Omit<StepData, 'nearOnly'>, View {
@@ -178,6 +204,7 @@ export interface Records {
 	points: readonly Point[];
 	families: readonly Family[];
 	numbers: readonly NumberRecord[];
+	standards?: readonly StandardMark[];
 }
 
 export interface ResolvedLesson extends Records, Omit<LessonData, 'steps'> {
@@ -207,6 +234,40 @@ export interface GuideModel {
 export const formatNumber = (n: Pick<NumberRecord, 'value' | 'unit'>) =>
 	`${Number(n.value.toFixed(2))}${n.unit === '%' ? '' : ' '}${n.unit}`;
 
+const WAYS = [
+	['out', 'in'],
+	['higher', 'lower'],
+	['forward', 'back']
+] as const;
+const readsZero = (value: number) => Number(value.toFixed(2)) === 0;
+
+function movedMark(standard: StandardMark, points: readonly Point[]): MovedMark | undefined {
+	const real = points.find(({ id }) => id === standard.points[0])!.at;
+	const axes = ([0, 1, 2] as const).filter((axis) => !readsZero(real[axis] - standard.at[axis]));
+	if (axes.length === 0) return undefined;
+	const start = [...real] as [number, number, number];
+	for (const axis of axes) start[axis] = standard.at[axis];
+	const moves = axes.map((axis) => {
+		const by = real[axis] - standard.at[axis];
+		const from: Vec3 = [...start];
+		start[axis] = real[axis];
+		return {
+			bar: [from, [...start]] as readonly [Vec3, Vec3],
+			far: formatNumber({ value: Math.abs(by), unit: 'R' }),
+			way: WAYS[axis][by > 0 ? 0 : 1],
+			further: axis === 1 ? '' : 'further '
+		};
+	});
+	const said = moves.map(({ far, further, way }) => `${far} ${further}${way}`).join(' and ');
+	return {
+		standard,
+		real,
+		bars: moves.map(({ bar }) => bar),
+		note: `${standard.name}: ${said} than the standard place.`,
+		tag: `${standard.name}: ${moves.map(({ far, way }) => `${far} ${way}`).join(', ')}`
+	};
+}
+
 export const carrierOf = ({ middleOf, tickOn }: Point) => middleOf ?? tickOn;
 
 export function view(show: ShowMap, form: string, records: Records): View {
@@ -235,7 +296,8 @@ export function view(show: ShowMap, form: string, records: Records): View {
 		drawIn: [],
 		fadeIn: false,
 		chords: 'wrap',
-		nearOnly: []
+		nearOnly: [],
+		moved: []
 	});
 }
 
@@ -274,7 +336,8 @@ export function learnerView(
 		}),
 		fadeIn: base.fadeIn,
 		chords,
-		nearOnly: base.nearOnly
+		nearOnly: base.nearOnly,
+		moved: base.moved
 	};
 }
 
@@ -296,10 +359,21 @@ export function resolveLesson(data: LessonData, records: Records): ResolvedLesso
 			return formatNumber(number);
 		});
 		const before = data.steps[index - 1]?.form ?? 'none';
+		const placed = (records.standards ?? []).filter(({ id }) => step.places?.includes(id));
+		const moved = placed.flatMap((standard) => movedMark(standard, records.points) ?? []);
+		const ticks = moved.flatMap(({ standard }) => standard.points);
+		const show: ShowMap = {
+			...step.show,
+			...Object.fromEntries(ticks.map((id) => [id, 'bold'] as const))
+		};
+		const unmoved = placed.flatMap(({ points }) => points).filter((id) => !(id in show));
 		// not spread, because that reads the lines of every Step
-		return Object.assign(view(step.show, step.form, records), {
+		return Object.assign(view(show, step.form, records), {
 			...step,
-			nearOnly: step.nearOnly ?? [],
+			show,
+			drawIn: step.drawIn.filter((item) => ![item].flat().every((id) => unmoved.includes(id))),
+			nearOnly: (step.nearOnly ?? []).filter((id) => !ticks.includes(id)),
+			moved,
 			fadeIn: before === 'none' && step.form !== 'none',
 			caption,
 			numbers

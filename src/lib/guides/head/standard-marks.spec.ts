@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+import { resolveHead } from '#lib/guides/head/model.ts';
+import { NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
+import { close, step as neutralStep } from '#lib/guides/head/spec-helpers.ts';
+
+const resolved = (change: Partial<Shape>) => resolveHead({ ...NEUTRAL, ...change });
+const stepOf = (address: string, change: Partial<Shape>) => {
+	const [lesson, slug] = address.split('/');
+	return resolved(change)
+		.lessons.find(({ id }) => id === lesson)!
+		.steps.find((step) => step.slug === slug)!;
+};
+const notes = (address: string, change: Partial<Shape>) =>
+	stepOf(address, change).moved.map(({ note }) => note);
+
+// each Step that places a mark, and the settings that move it off its standard place
+const ROWS: readonly [address: string, name: string, movedBy: readonly (keyof Shape)[]][] = [
+	['construction/ears', 'Back corner', ['earsOut']],
+	['construction/ears', 'Lobe', ['earLength']],
+	['simple/ears', 'Back corner', ['earsOut']],
+	['simple/ears', 'Lobe', ['earLength']]
+];
+
+describe('the Shape note', () => {
+	it('names a mark on its own Steps when a setting moves it, and on no other', () => {
+		for (const { id, min, max } of SHAPE_SETTINGS)
+			for (const value of [min, max]) {
+				const found = resolved({ [id]: value }).lessons.flatMap((lesson) =>
+					lesson.steps.flatMap(({ slug, moved }) =>
+						moved.map(({ standard }) => `${lesson.id}/${slug} ${standard.name}`)
+					)
+				);
+				const expected = ROWS.filter(([, , movedBy]) => movedBy.includes(id));
+				expect(found.sort(), `${id} ${value}`).toEqual(
+					expected.map(([address, name]) => `${address} ${name}`).sort()
+				);
+			}
+	});
+
+	it('gives one line for each mark, with every direction it moved in', () => {
+		for (const address of ['construction/ears', 'simple/ears']) {
+			expect(notes(address, { earLength: 0.15 })).toEqual([
+				'Lobe: 0.1 R lower than the standard place.'
+			]);
+			expect(notes(address, { earLength: -0.15, earsOut: 0.5 })).toEqual([
+				'Back corner: 0.06 R further out and 0.03 R further forward than the standard place.',
+				'Lobe: 0.1 R higher than the standard place.'
+			]);
+			expect(notes(address, { earsOut: -0.5 })).toEqual([
+				'Back corner: 0.06 R further in and 0.02 R further back than the standard place.'
+			]);
+		}
+	});
+
+	it('says nothing about a move that would read 0 R', () => {
+		// 0.0033 R out
+		const step = stepOf('simple/ears', { earsOut: 0.03 });
+		expect(step.moved).toEqual([]);
+		expect(step.show).not.toHaveProperty('ear-corner');
+	});
+
+	it('is empty in the Free view, which shows no mark of its own', () => {
+		const { free } = resolved({ earLength: 0.15, earsOut: 0.5 });
+		expect(free.moved).toEqual([]);
+		expect(free.show).not.toHaveProperty('ear-lobe');
+	});
+});
+
+describe('the Standard mark of the ear', () => {
+	it('is where the two halves meet, on every shape', () => {
+		const { moved, lines } = stepOf('construction/ears', { earsOut: 0.5 });
+		const { standard, real } = moved[0]!;
+		expect(close(standard.at, [0.875, 0, -0.330719], 1e-5)).toBe(true);
+		expect(close(real, [0.9375, 0, -0.299739], 1e-5)).toBe(true);
+		const end = (id: string) => lines.find((line) => line.id === id)!.points!.at(-1)!;
+		for (const carry of ['ear-carry-back', 'ear-carry-out'])
+			expect(close(end(carry), standard.at)).toBe(true);
+		expect(lines.find(({ id }) => id === 'ear-back')!.points![0]).toEqual(real);
+	});
+
+	it('is at the height of the nose base for the lobe, straight above or below it', () => {
+		const { standard, real } = stepOf('simple/ears', { earLength: 0.15 }).moved[0]!;
+		expect(standard.at[1]).toBeCloseTo(-0.661438, 5);
+		expect(real[1]).toBeCloseTo(-0.760654, 5);
+		expect([standard.at[0], standard.at[2]]).toEqual([real[0], real[2]]);
+	});
+
+	it('shows both sides and draws in after the lines of its rule, before the ear', () => {
+		const { show, drawIn, nearOnly } = stepOf('construction/ears', {
+			earsOut: 0.5,
+			earLength: 0.15
+		});
+		for (const id of ['ear-corner', 'far-ear-corner', 'ear-lobe', 'far-ear-lobe'])
+			expect(show[id]).toBe('bold');
+		expect(nearOnly).toEqual([]);
+		const at = (id: string) => drawIn.findIndex((item) => [item].flat().includes(id));
+		const order = ['ear-carry-out', 'ear-corner', 'ear-back', 'ear-lobe', 'ear'].map(at);
+		expect(order).toEqual([...order].sort((a, b) => a - b));
+		expect(order[0]).toBeGreaterThan(-1);
+	});
+
+	it('leaves Neutral as it was: a dot at the back corner and none at the lobe', () => {
+		const { show, drawIn } = neutralStep('ears');
+		expect(show['ear-corner']).toBe('bold');
+		expect(show).not.toHaveProperty('ear-lobe');
+		expect(drawIn.flat()).not.toContain('ear-lobe');
+	});
+});

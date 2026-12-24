@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { claimErrors } from '#lib/guides/claims.ts';
 import { readyGuides } from '#lib/guides/index.ts';
 import {
+	defaultValues,
 	resolveLesson,
 	settingCases,
 	type Line,
 	type LessonData,
+	type MovedMark,
 	type NumberRecord,
+	type Point,
 	type Records,
+	type StandardMark,
 	type StepData
 } from '#lib/guides/lesson.ts';
 
@@ -190,6 +194,87 @@ describe('Claim test', () => {
 		);
 	});
 
+	describe('on a moved mark', () => {
+		const point = (id: string, at: Point['at']): Point => ({
+			id,
+			label: 'Mark',
+			name: 'Mark',
+			why: '',
+			at,
+			lines: []
+		});
+		const standard = (id: string): StandardMark => ({
+			id,
+			name: 'Mark',
+			points: [id, `far-${id}`],
+			at: [0.5, 1, 0],
+			level: [1, 0, 0]
+		});
+		const moving = (ids: string[]) =>
+			resolveLesson(
+				lesson([one, { ...two, places: ids }]),
+				records({
+					points: ids.flatMap((id) => [
+						point(id, [0.6, 0.8, 0.004]),
+						point(`far-${id}`, [-0.6, 0.8, 0.004])
+					]),
+					standards: ids.map(standard)
+				})
+			);
+		const withMove = (change: Partial<MovedMark>) => {
+			const all = moving(['m']);
+			const [first, second] = all.steps;
+			return claimErrors({
+				...all,
+				steps: [first!, Object.assign(second!, { moved: [{ ...second!.moved[0]!, ...change }] })]
+			});
+		};
+
+		it('passes a note that says what its bars show', () => {
+			const all = moving(['m']);
+			expect(all.steps[1]!.moved[0]!.note).toBe(
+				'Mark: 0.1 R further out and 0.2 R lower than the standard place.'
+			);
+			expect(claimErrors(all)).toEqual([]);
+		});
+
+		it('fails when the note gives another length or direction than its bars', () => {
+			for (const note of [
+				'Mark: 0.1 R further out and 0.3 R lower than the standard place.',
+				'Mark: 0.1 R further in and 0.2 R lower than the standard place.'
+			])
+				expect(withMove({ note })).toEqual([
+					expect.stringContaining(`"two" moves "m", but its note says "${note}"`)
+				]);
+		});
+
+		it('fails when a bar does not run from the standard place to the real one', () => {
+			expect(
+				withMove({
+					bars: [
+						[
+							[0.5, 1, 0],
+							[0.6, 1, 0]
+						],
+						[
+							[0.65, 1, 0],
+							[0.65, 0.8, 0]
+						]
+					]
+				})
+			).toContain(
+				'fixture: Step "two" moves "m", but its bars do not run from the standard place to the real one'
+			);
+		});
+
+		it('fails when a Step has more than three', () => {
+			expect(claimErrors(moving(['a', 'b', 'c']))).toEqual([]);
+			expect(claimErrors(moving(['a', 'b', 'c', 'd']))).toEqual([
+				'fixture: Step "two" has 4 moved marks, more than 3'
+			]);
+		});
+	});
+
 	it('fails when a measured number differs from a fresh measurement beyond the tolerance', () => {
 		const measured = (fresh: number) =>
 			errors(
@@ -208,6 +293,11 @@ const models = await Promise.all(
 );
 
 describe('every Guide model', () => {
+	it.each(models)('%s has no moved mark at its defaults', (_, model) => {
+		const { lessons } = model.resolve(defaultValues(model.settings));
+		expect(lessons.flatMap(({ steps }) => steps.flatMap(({ moved }) => moved))).toEqual([]);
+	});
+
 	for (const [id, model] of models)
 		for (const values of settingCases(model.settings))
 			it(`${id} makes only true Claims at ${JSON.stringify(values)}`, () => {

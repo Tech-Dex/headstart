@@ -1,20 +1,58 @@
 import { SLICE_OUT, SLICE_RADIUS, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
-import type { Line, Point, Vec3 } from '#lib/guides/lesson.ts';
+import type { Line, Point, StandardMark, Vec3 } from '#lib/guides/lesson.ts';
 import { between, LIFT, mirrored, onBothSides, sweep, bothSides } from './marks.ts';
 import { EAR_POINT } from './opening.ts';
 import { SLICE_CENTRE } from './slices.ts';
 
-export const earCorners = ({ EAR }: Head) =>
-	([1, -1] as const).map((side): Point => ({
+// where the two halves meet
+const STANDARD_CORNER: Vec3 = [(SLICE_OUT + EAR_POINT[0]) / 2, 0, -SLICE_RADIUS / 2];
+
+const lobeOf = ({ EAR_ENDS, EAR_TALL, onEar }: Head) => onEar(EAR_ENDS.lobe[0], EAR_TALL, 0);
+
+export const earPoints = (head: Head): Point[] => [
+	...([1, -1] as const).map((side): Point => ({
 		id: side === 1 ? 'ear-corner' : 'far-ear-corner',
 		label: 'Back',
 		name: `Back corner of the ear, on the side of ${side === 1 ? 'E' : 'E′'}`,
-		at: mirrored(EAR.corner, side),
-		why: 'Where the line back from halfway to the ear point meets the line out from halfway to the back of the slice.',
+		at: mirrored(head.EAR.corner, side),
+		why: 'The furthest place of the ear from the head. Its standard place is halfway out to the ear point and halfway back to the edge of the flat side.',
 		faces: [side, 0, 0],
 		labelAt: 'above',
 		lines: ['ear-carry-back', 'ear-carry-out', 'ear-back']
-	}));
+	})),
+	...([1, -1] as const).map((side): Point => ({
+		id: side === 1 ? 'ear-lobe' : 'far-ear-lobe',
+		label: 'Lobe',
+		name: `Lowest place of the ear, on the side of ${side === 1 ? 'E' : 'E′'}`,
+		at: mirrored(lobeOf(head), side),
+		why: 'The bottom of the lobe. Its standard place is at the height of the nose base.',
+		faces: [side, 0, 0],
+		labelAt: 'below',
+		lines: [side === 1 ? 'ear' : 'far-ear', 'ear-back']
+	}))
+];
+
+export function earStandards(head: Head): StandardMark[] {
+	const [out, , back] = lobeOf(head);
+	// out and back, so a level tick shows from the front and from the side
+	const level: Vec3 = [Math.SQRT1_2, 0, -Math.SQRT1_2];
+	return [
+		{
+			id: 'ear-corner',
+			name: 'Back corner',
+			points: bothSides('ear-corner'),
+			at: STANDARD_CORNER,
+			level
+		},
+		{
+			id: 'ear-lobe',
+			name: 'Lobe',
+			points: bothSides('ear-lobe'),
+			at: [out, head.LEVELS.nose, back],
+			level
+		}
+	];
+}
 
 export function earLines(head: Head): Line[] {
 	const { EAR, EAR_ENDS, EAR_INSIDE, EAR_TALL, earEdge, LEVELS, onEar } = head;
@@ -54,7 +92,7 @@ export function earLines(head: Head): Line[] {
 			family: 'left-right',
 			parts: 2,
 			points: [SLICE_CENTRE, EAR_POINT],
-			why: 'The part of the ear-to-ear axis outside the flat side. The back of the ear stands out as far as its middle.'
+			why: 'The part of the ear-to-ear axis outside the flat side. The standard place of the back corner is as far out as its middle.'
 		},
 		{
 			...guide,
@@ -63,24 +101,24 @@ export function earLines(head: Head): Line[] {
 			family: 'front-back',
 			parts: 2,
 			points: [SLICE_CENTRE, [SLICE_OUT, 0, -SLICE_RADIUS]],
-			why: 'The back half of the front-back line of the side slice. The ear reaches back as far as its middle.'
+			why: 'The back half of the front-back line of the side slice. The standard place of the back corner is as far back as its middle.'
 		},
 		{
 			...guide,
 			id: 'ear-carry-back',
-			label: 'Back to the corner of the ear',
+			label: 'Back to the standard corner of the ear',
 			family: 'front-back',
 			helper: true,
-			points: [[out, 0, 0], corner],
+			points: [[STANDARD_CORNER[0], 0, 0], STANDARD_CORNER],
 			why: 'From the middle mark between the slice centre and the ear point straight back.'
 		},
 		{
 			...guide,
 			id: 'ear-carry-out',
-			label: 'Out to the corner of the ear',
+			label: 'Out to the standard corner of the ear',
 			family: 'left-right',
 			helper: true,
-			points: [[SLICE_OUT, 0, back], corner],
+			points: [[SLICE_OUT, 0, STANDARD_CORNER[2]], STANDARD_CORNER],
 			why: 'From the middle mark on the back half of the front-back line straight out.'
 		},
 		{
@@ -151,6 +189,9 @@ export function earLines(head: Head): Line[] {
 	];
 }
 
+export const EAR_PLACES = ['ear-corner', 'ear-lobe'];
+export const LOBES = bothSides('ear-lobe');
+
 export const EAR_STEPS = [
 	'ear-out',
 	'ear-wide',
@@ -158,6 +199,7 @@ export const EAR_STEPS = [
 	'ear-carry-out',
 	bothSides('ear-corner'),
 	'ear-back',
+	LOBES,
 	bothSides('ear'),
 	bothSides('ear-rim')
 ];

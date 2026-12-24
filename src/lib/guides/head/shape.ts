@@ -26,7 +26,8 @@ export const NEUTRAL = {
 export type Shape = Readonly<typeof NEUTRAL>;
 
 export const SHAPE_SETTINGS: readonly (Setting & { id: keyof Shape })[] = [
-	{ id: 'earLength', label: 'Ear length', min: -0.15, max: 0.15, step: 0.01, default: 0 }
+	{ id: 'earLength', label: 'Ear length', min: -0.15, max: 0.15, step: 0.01, default: 0 },
+	{ id: 'earsOut', label: 'Ears stand out', min: -0.5, max: 0.5, step: 0.01, default: 0 }
 ];
 
 export const shapeKey = (shape: Shape) => Object.values(shape).join(' ');

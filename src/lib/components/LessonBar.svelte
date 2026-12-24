@@ -1,10 +1,13 @@
 <script lang="ts">
+	import ShapeNote from './ShapeNote.svelte';
+
 	let {
 		number,
 		count,
 		title,
 		caption,
 		onPaper,
+		notes = [],
 		pastel
 	}: {
 		number: number;
@@ -12,6 +15,8 @@
 		title: string;
 		caption: string;
 		onPaper: string;
+		// how far each mark of this Step is from its standard place
+		notes?: readonly string[];
 		pastel: `--tint-${string}`;
 	} = $props();
 </script>
@@ -27,7 +32,10 @@
 	</div>
 	<h2 class="heading">{title}</h2>
 	<div class="text">
-		<p class="body">{caption}</p>
+		<div>
+			<p class="body">{caption}</p>
+			{#if notes.length > 0}<ShapeNote lines={notes} />{/if}
+		</div>
 		<p class="body"><b>On paper:</b> {onPaper}</p>
 	</div>
 </section>
@@ -46,12 +54,14 @@
 		gap: var(--space-2) var(--space-6);
 	}
 
-	.text p {
+	.text > * {
 		flex: 1 1 var(--size-card-min);
 		max-width: var(--size-measure);
 	}
 
-	.text p:first-child {
+	.text > :first-child {
+		display: grid;
+		gap: var(--space-2);
 		flex-grow: 2;
 	}
 

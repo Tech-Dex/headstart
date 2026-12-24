@@ -1,5 +1,5 @@
 import { FACE_FORM } from '#lib/guides/head/field.ts';
-import { EAR_PARTS } from '#lib/guides/head/parts/ears.ts';
+import { EAR_PARTS, EAR_PLACES } from '#lib/guides/head/parts/ears.ts';
 import { LID_EDGES, LIDS } from '#lib/guides/head/parts/eyes.ts';
 import { JAW_SIDES, JAW_BLOCK, JAW_SIDE_STEPS } from '#lib/guides/head/parts/jaw.ts';
 import { shownAs, bothSides } from '#lib/guides/head/parts/marks.ts';
@@ -114,6 +114,7 @@ const SIMPLE_MOUTH_STEPS = [
 
 const SIMPLE_EAR_STEPS = [
 	'ear-wide',
+	...EAR_PLACES.map(bothSides),
 	bothSides('ear'),
 	bothSides('ear-rim'),
 	EAR_PARTS.flatMap(bothSides)
@@ -332,7 +333,7 @@ export const SIMPLE: LessonData = {
 			slug: 'ears',
 			title: 'Ears',
 			caption:
-				'The top of each ear is at the brow line, the standard place of its lobe at the nose base. Its front edge is on the line down from the slice centre. From the slice centre go back, parallel to the radius to F, to the edge of the flat side. The ear reaches to the middle of that line and stands out slightly. Draw it round at the top, narrow at the lobe, then the rim and the inside.',
+				'The top of each ear is at the brow line, the standard place of its lobe at the nose base. Its front edge is on the line down from the slice centre. From there go back, parallel to the radius to F, to the edge of the flat side. From the middle of this line go out a little to the standard back corner. Draw it round at the top, narrow at the lobe, then the rim and the inside.',
 			onPaper:
 				'Draw the ear from the brow line down to the lobe, then the rim. Inside draw a ridge like a Y and a flap at the front, and shade the bowl. Copy it across.',
 			show: {
@@ -345,9 +346,13 @@ export const SIMPLE: LessonData = {
 					'tick-nose',
 					'gap-nose'
 				]),
-				...shownAs('bold', SIMPLE_EAR_STEPS.flat())
+				...shownAs(
+					'bold',
+					SIMPLE_EAR_STEPS.flat().filter((id) => !EAR_PLACES.flatMap(bothSides).includes(id))
+				)
 			},
 			drawIn: SIMPLE_EAR_STEPS,
+			places: EAR_PLACES,
 			proportionNote: true,
 			form: 'ears-inside'
 		},

@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { claimErrors } from '#lib/guides/claims.ts';
-import { headOf } from '#lib/guides/head/field.ts';
+import { headOf, SLICE_OUT } from '#lib/guides/head/field.ts';
 import { formMesh, GRID } from '#lib/guides/head/form-mesh.ts';
 import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { pick } from '#lib/guides/head/pick.ts';
 import { ballsOf, ellipsesOf, project, type Seen } from '#lib/guides/head/projection.ts';
-import { NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
+import { NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
 import { openEdges } from '#lib/guides/head/spec-helpers.ts';
 import {
 	drawnPoints,
 	settingCases,
 	type ResolvedGuide,
-	type ResolvedStep
+	type ResolvedStep,
+	type Vec3
 } from '#lib/guides/lesson.ts';
 
 const head = (change: Partial<Shape>) => headOf({ ...NEUTRAL, ...change });
@@ -244,6 +245,48 @@ describe('the lines of a changed shape', () => {
 		for (const id of ['brow', 'bridge-top', 'nostril', 'mouth-line', 'ear', 'upper-lid'])
 			expect(expected).toContain(`construction/outline ${id}`);
 	});
+});
+
+describe('a slider', () => {
+	// what each one may change: its lines and marks, and the part of the form where it is
+	const EARS = {
+		records: /^(far-)?ear-(corner|back|lobe|rim|ridge|ridge-arm|root|flap|heights)$|^(far-)?ear$/,
+		form: ([x]: Vec3) => Math.abs(x) > SLICE_OUT - 0.1
+	};
+	const OWN: Partial<Record<keyof Shape, typeof EARS>> = { earLength: EARS, earsOut: EARS };
+	const neutral = resolveHead(NEUTRAL).records;
+	const placesOf = ({ lines, points }: typeof neutral) =>
+		new Map<string, unknown>([
+			...lines
+				// the box fits the whole form
+				.filter(({ box }) => !box)
+				.map(({ id, points }) => [id, points] as const),
+			...points.map(({ id, at }) => [id, at] as const)
+		]);
+	const before = placesOf(neutral);
+	const steps = Array.from({ length: 21 }, (_, i) => (i - 10) * 0.14);
+	const grid = steps.flatMap((x) => steps.flatMap((y) => steps.map((z): Vec3 => [x, y, z])));
+
+	it.each(SHAPE_SETTINGS.flatMap(({ id, min, max }) => [[id, min] as const, [id, max] as const]))(
+		'moves only its own feature: %s %d',
+		(id, value) => {
+			const own = OWN[id]!;
+			const shape = { ...NEUTRAL, [id]: value };
+			const changed = [...placesOf(resolveHead(shape).records)]
+				.filter(([name, at]) => {
+					const [a, b] = [numbers(at ?? []), numbers(before.get(name) ?? [])];
+					return a.length !== b.length || a.some((n, i) => Math.abs(n - b[i]!) > 1e-6);
+				})
+				.map(([name]) => name);
+			expect(changed.length).toBeGreaterThan(0);
+			expect(changed.filter((name) => !own.records.test(name))).toEqual([]);
+
+			const [is, was] = [shape, NEUTRAL].map((each) => headOf(each).fieldOf('ears-inside'));
+			const inside = (p: Vec3) => [is!(p) < 0, was!(p) < 0];
+			const moved = grid.filter((p) => inside(p)[0] !== inside(p)[1]);
+			expect(moved.filter((p) => !own.form(p))).toEqual([]);
+		}
+	);
 });
 
 describe('the mesh of every shape a learner can set', () => {

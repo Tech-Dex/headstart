@@ -28,6 +28,7 @@ import {
 	pointAt,
 	type Line,
 	type LineBase,
+	type MovedMark,
 	type Point,
 	type Show,
 	type Vec3,
@@ -86,6 +87,7 @@ const CARRY = { slots: 4, leave: 0.3, land: 0.7, cap: 5, arrow: 8, tag: 20 };
 const BAND = { opacity: 0.55, tone: 0.35, offset: -3 };
 const TAGGED_BARS: Record<string, number> = { 'carry-h': 4, 'carry-ball': 1 };
 const SLIDE_SLOTS = 4;
+const MOVED = { half: 0.05, slots: 3 };
 const FADE_MS = 800;
 
 const TAG_AT: Readonly<Record<string, number | 'top'>> = {
@@ -259,7 +261,8 @@ export function createStage(
 	let outline:
 		| { made: LineSegments2; revealed: number; placedFor?: string; form?: BufferGeometry }
 		| undefined;
-	const sided: { object: Object3D; at: Vec3 }[] = [];
+	// far: drawn only while it is on the side away from the learner
+	const sided: { object: Object3D; at: Vec3; far?: boolean }[] = [];
 	const tags: HTMLElement[] = [];
 	const weighs: { id: string; weigh: (weight: Weight) => void }[] = [];
 	let highlight: Highlight | undefined;
@@ -336,6 +339,7 @@ export function createStage(
 		onDrawing(false);
 	}
 
+	const moves = (id: string) => !!drawn?.moved.some(({ standard }) => standard.points.includes(id));
 	const slides = (id: string) => !!drawn?.lines.find((line) => line.id === id)?.slide;
 
 	function play() {
@@ -344,7 +348,13 @@ export function createStage(
 		let total = 0;
 		const items = drawn.drawIn.map((item) => {
 			const ids = [item].flat();
-			const slots = ids.some(isCarry) ? CARRY.slots : ids.some(slides) ? SLIDE_SLOTS : 1;
+			const slots = ids.some(isCarry)
+				? CARRY.slots
+				: ids.some(slides)
+					? SLIDE_SLOTS
+					: ids.some(moves)
+						? MOVED.slots
+						: 1;
 			total += slots;
 			return { reveals: ids.flatMap((id) => reveals.get(id) ?? []), from: total - slots, slots };
 		});
@@ -462,7 +472,17 @@ export function createStage(
 		color: string,
 		show: Show,
 		pass: Pass = 'top',
-		places?: readonly number[][]
+		{
+			places,
+			slot,
+			keepsWeight
+		}: {
+			places?: readonly number[][];
+			// which part of the time of its item it is drawn in, of three
+			slot?: number;
+			// a highlight does not make it bolder
+			keepsWeight?: true;
+		} = {}
 	) => {
 		const hidden = pass === 'hidden';
 		const material = new LineMaterial({
@@ -475,13 +495,14 @@ export function createStage(
 		const made = new LineSegments2(new LineSegmentsGeometry().setPositions(positions), material);
 		made.renderOrder = RENDER_ORDER[pass];
 		addWeigh(id, (weight) => {
-			const as = weight === 'lit' ? 'bold' : weight === 'dim' ? 'faint' : show;
+			const as = weight === 'lit' && !keepsWeight ? 'bold' : weight === 'dim' ? 'faint' : show;
 			const opacity = weight === 'dim' ? DIM : OPACITY[as];
 			const behind = weight === 'lit' ? LIT_HIDDEN : HIDDEN.opacity;
 			material.linewidth = WIDTH[as] * (hidden ? HIDDEN.width : 1);
 			material.opacity = opacity * (hidden ? behind : 1);
 		});
-		addReveal(id, (t) => {
+		addReveal(id, (whole) => {
+			const t = slot === undefined ? whole : Math.min(1, Math.max(0, whole * MOVED.slots - slot));
 			made.visible = t > 0;
 			if (t > 0) {
 				const partly = places ? slid(places, t) : grow(positions, t);
@@ -885,7 +906,7 @@ export function createStage(
 		const places = line.slide?.map((place) => pairsOf(place.points));
 		const holder = new Group();
 		for (const pass of ['hidden', 'visible'] as const)
-			holder.add(segments(id, pairsOf(points), token(colour), show, pass, places));
+			holder.add(segments(id, pairsOf(points), token(colour), show, pass, { places }));
 		homeOf(line).add(holder);
 		return holder;
 	}
@@ -904,6 +925,41 @@ export function createStage(
 					? CENTRED_BELOW
 					: ''
 		});
+	}
+
+	// a pale tick at the standard place, a bar for each direction and a bold tick at the learner's mark
+	function addMoved({ standard, real, bars, tag }: MovedMark, view: View) {
+		const ink = token('--line-ink');
+		const tick = (at: Vec3, [from, to]: readonly [Vec3, Vec3]) => {
+			const way = from[1] === to[1] ? [0, 1, 0] : standard.level;
+			return [-MOVED.half, MOVED.half].flatMap((by) => at.map((value, i) => value + by * way[i]!));
+		};
+		const strokes = [
+			[tick(bars[0]![0], bars[0]!), 'faint'],
+			[bars.flat(2), 'normal'],
+			[tick(real, bars.at(-1)!), 'bold']
+		] as const;
+		for (const [side, id] of standard.points.entries()) {
+			const point = view.points.find((each) => each.id === id)!;
+			// the ear covers the near one from some sides, so that one lies on top
+			for (const far of [false, true]) {
+				const holder = new Group();
+				holder.scale.x = side === 0 ? 1 : -1;
+				for (const pass of far ? (['hidden', 'visible'] as const) : (['top'] as const))
+					for (const [slot, [positions, show]] of strokes.entries())
+						holder.add(segments(id, positions, ink, show, pass, { slot, keepsWeight: true }));
+				lines.add(holder);
+				sided.push({ object: holder, at: point.at, far });
+			}
+			addMark(id, tag, 'ui-strong', {
+				home: lines,
+				inside: true,
+				at: new Vector3(...point.at),
+				normal: new Vector3(),
+				nearOnly: true,
+				translate: labelPlace(point)
+			});
+		}
 	}
 
 	function setLines(view: View) {
@@ -979,8 +1035,10 @@ export function createStage(
 			const holder = addSpaceLine(line.points, line, 'normal');
 			addWeigh(line.id, (weight) => (holder.visible = weight === 'lit'));
 		}
+		for (const mark of view.moved) addMoved(mark, view);
 		const field = shaped.fieldOf(view.form);
 		for (const point of view.points) {
+			if (moves(point.id)) continue;
 			const show = view.show[point.id]!;
 			const carrier = view.lines.find((line) => line.id === carrierOf(point));
 			const home = homeOf(carrier);
@@ -1113,7 +1171,7 @@ export function createStage(
 		head.rotation.set(-rad(pose.up), rad(pose.yaw), rad(pose.roll), 'ZXY');
 		near.scale.x = facingSide(pose);
 		beside.rotation.y = -rad(pose.yaw);
-		for (const { object, at } of sided) object.visible = onNearSide(at, pose);
+		for (const { object, at, far = false } of sided) object.visible = onNearSide(at, pose) !== far;
 		head.updateMatrixWorld();
 		const seen: Seen = [pose, camera, size, zoom];
 		placeOutline(...seen);
