@@ -109,7 +109,7 @@ The rules and their percentage dots then move to straight lines inside the head.
 
 ## The form
 
-`eyesField`, `lidsField`, `browsField`, `noseField`, `noseShapeField`, `mouthBendField`, `mouthField`, `earsField` and `earsInsideField` in `field.ts` each add one feature to the form before; `noseShapeField` replaces the wedge and `earsInsideField` the plain ear. The mesher lays every vertex on the surface and halves the triangles where the surface bends, so small features stay smooth on the 0.03 R grid. Sharp edges, such as the rim of each hollow, are still a little rough very close up.
+`eyesField`, `lidsField`, `browsField`, `noseField`, `noseShapeField`, `mouthBendField`, `mouthField`, `earsField` and `earsInsideField` in `field.ts` each add one feature to the form before; `noseShapeField` replaces the wedge and `earsInsideField` the plain ear. The mesher lays every vertex on the surface and halves the triangles where the surface bends, so small features stay smooth on the 0.03 R grid. The grid cannot follow a sharp edge: triangles fold over there and show as teeth. So the rim of each hollow and the joins between hollow, eyeball, lids and brow are round, 0.012 to 0.05 R wide (`RIM` and `JOIN`). The joins end in a point at the eye corners, which are marks. Sharp edges elsewhere are still a little rough very close up.
 
 ## Where it holds
 

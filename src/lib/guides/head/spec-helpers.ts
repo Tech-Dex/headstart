@@ -1,4 +1,4 @@
-import { headOf } from '#lib/guides/head/field.ts';
+import { headOf, type Head } from '#lib/guides/head/field.ts';
 import type { Mesh } from '#lib/guides/head/mesher.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { ballsOf, ellipsesOf } from '#lib/guides/head/projection.ts';
@@ -59,4 +59,28 @@ export function openEdges({ positions, index }: Mesh) {
 			uses.set(key, (uses.get(key) ?? 0) + 1);
 		}
 	return [...uses.values()].filter((n) => n % 2).length;
+}
+
+// the share of the triangles round the eyes that face against the surface: they show as teeth
+export function foldedAtEyes({ positions, normals, index }: Mesh, { EYE }: Head) {
+	const at = (list: Float32Array, n: number): Vec3 => [
+		list[3 * n]!,
+		list[3 * n + 1]!,
+		list[3 * n + 2]!
+	];
+	let [folded, all] = [0, 0];
+	for (let t = 0; t < index.length; t += 3) {
+		const corners = [index[t]!, index[t + 1]!, index[t + 2]!];
+		const [a, b, c] = corners.map((n) => at(positions, n)) as [Vec3, Vec3, Vec3];
+		if (Math.hypot(...sub([Math.abs(a[0]), a[1], a[2]], EYE.centre)) > 2 * EYE.radius) continue;
+		const [u, v] = [sub(b, a), sub(c, a)];
+		const facing: Vec3 = [
+			u[1] * v[2] - u[2] * v[1],
+			u[2] * v[0] - u[0] * v[2],
+			u[0] * v[1] - u[1] * v[0]
+		];
+		all++;
+		if (corners.some((n) => dot(at(normals, n), facing) < 0)) folded++;
+	}
+	return folded / all;
 }
