@@ -137,6 +137,7 @@ export function normal(field: Field, [x, y, z]: Vec3, e = 0.005): Vec3 {
 
 type Axis = 0 | 1 | 2;
 
+// shortcut: climbs from one place, so a part that is not in `parts` can be missed; add a place for each new part that can stand out furthest
 // How far a form reaches along an axis: out to the skin from the part that reaches furthest, then sideways over
 // the skin for as long as that leads further out.
 function furthest(field: Field, parts: readonly Vec3[], axis: Axis, side: 1 | -1) {
@@ -166,9 +167,10 @@ function furthest(field: Field, parts: readonly Vec3[], axis: Axis, side: 1 | -1
 	return side * best[axis];
 }
 
-type Head = ReturnType<typeof build>;
+type Head = ReturnType<typeof buildHead>;
 
-function build(shape: Shape, neutralMouth?: number) {
+// neutralMouth is the half width of the mouth on Neutral; only Neutral itself measures it
+function buildHead(shape: Shape, neutralMouth?: number) {
 	const LEVELS = {
 		hairline: SLICE_RADIUS,
 		nose: -SLICE_RADIUS,
@@ -211,7 +213,7 @@ function build(shape: Shape, neutralMouth?: number) {
 	const jawBody: Field = ([side, y, z]) => {
 		const p: Vec3 = [Math.abs(side), y, z];
 		const ball = ballField(p);
-		// shortcut: the jaw of today leaves the ball below 0.1 R, and deep inside only the sign counts; work the height out from JAW when a setting can change it
+		// shortcut: the jaw leaves the ball below 0.1 R, and deep inside only the sign counts; work the height out from JAW when the chin gets its slider
 		if (y > 0.1 || ball < -0.2) return ball;
 		return Math.min(chinFront(p), jawSide(p), jawBack(p));
 	};
@@ -489,7 +491,7 @@ function build(shape: Shape, neutralMouth?: number) {
 	// each lip is half as high as the way from the nose base to the mouth
 	const LIP = (LEVELS.nose - LEVELS.chin) / 6;
 	const MOUTH_SHARE = 0.45;
-	// a wider jaw or a longer chin leaves the mouth its size
+	// a wider jaw or a longer chin leaves the mouth its width
 	const MOUTH_HALF =
 		(1 + shape.mouthWidth) *
 		(neutralMouth ??
@@ -720,11 +722,11 @@ function build(shape: Shape, neutralMouth?: number) {
 	};
 }
 
-const NEUTRAL_HEAD = build(NEUTRAL);
+const NEUTRAL_HEAD = buildHead(NEUTRAL);
 // the fields, the named places and the reach of every form, for a head of this shape
 export const headOf = (shape: Shape): Head =>
 	Object.values(shape).some((change) => change !== 0)
-		? build(shape, NEUTRAL_HEAD.MOUTH.half)
+		? buildHead(shape, NEUTRAL_HEAD.MOUTH.half)
 		: NEUTRAL_HEAD;
 
 // the places of Neutral, for the lines and marks that do not follow the shape yet

@@ -29,10 +29,10 @@ const LOW = Object.fromEntries(Object.entries(HIGH).map(([name, most]) => [name,
 
 const numbers = (value: unknown): number[] =>
 	typeof value === 'number' ? [value] : Object.values(value as object).flatMap(numbers);
-const expectPlaces = (real: object, expected: object) => {
+const expectPlaces = (real: object, expected: object, digits = 5) => {
 	const [a, b] = [numbers(real), numbers(expected)];
 	expect(a).toHaveLength(b.length);
-	a.forEach((n, i) => expect(n).toBeCloseTo(b[i]!, 5));
+	a.forEach((n, i) => expect(n).toBeCloseTo(b[i]!, digits));
 };
 
 describe('Neutral', () => {
@@ -78,9 +78,29 @@ describe('Neutral', () => {
 				lip: 0.11024
 			}
 		],
-		['EAR', { corner: [0.875, 0, -0.330719], rim: 0.05 }]
+		['EAR', { corner: [0.875, 0, -0.330719], rim: 0.05 }],
+		[
+			'EAR_INSIDE',
+			{
+				stem: { from: [0.14, 0.440959], to: [0.225, 0.220479], thick: 0.027 },
+				upper: { from: [0.225, 0.220479], to: [0.17, 0.095], thick: 0.027 },
+				lower: { from: [0.225, 0.220479], to: [0.08, 0.17], thick: 0.02 },
+				root: { from: [0.03, 0.264575], to: [0.12, 0.319695], thick: 0.02 },
+				flap: { from: [0.02, 0.365719], to: [0.035, 0.396863], thick: 0.035 },
+				knob: { from: [0.14, 0.440959], to: [0.125, 0.451983], thick: 0.033 }
+			}
+		]
 	] as const)('keeps %s where it is', (name, places) => {
 		expectPlaces({ at: neutral[name] }, { at: places });
+	});
+
+	it('keeps the edges of the brow, the hollow and the lips where they are', () => {
+		const { browHeight, hollowEdge, lipEdges } = neutral;
+		expectPlaces([0.1875, 0.46875, 0.653309].map(browHeight), [-0.040359, 0, -0.040359]);
+		expectPlaces(hollowEdge(Math.PI / 2), [0.375, -0.040359]);
+		expectPlaces(hollowEdge(-Math.PI / 2), [0.375, -0.322876]);
+		expectPlaces(lipEdges(0), { upper: 0.088192, lower: 0.11024 });
+		expectPlaces(lipEdges(0.283772), { upper: 0, lower: 0 });
 	});
 
 	it('keeps the furthest places of the finished head', () => {
@@ -102,12 +122,10 @@ describe('a changed shape', () => {
 		['eyeOpening', 0.25, 'LID', { up: 0.1009, down: 0.0504, thick: 0.0469 }],
 		['eyeSpacing', 0.1, 'EYE', { centre: [0.4125, -0.1614, 0.75], radius: 0.1875 }]
 	] as const)('moves with %s', (name, value, place, expected) => {
-		const [a, b] = [numbers(head({ [name]: value })[place]), numbers(expected)];
-		expect(a).toHaveLength(b.length);
-		a.forEach((n, i) => expect(n).toBeCloseTo(b[i]!, 3));
+		expectPlaces(head({ [name]: value })[place], expected, 3);
 	});
 
-	it('leaves the mouth its size under a wider jaw and a longer chin', () => {
+	it('leaves the mouth its width under a wider jaw and a longer chin', () => {
 		expect(head({ jawWidth: 0.1, chinLength: 0.1 }).MOUTH.half).toBeCloseTo(0.283772, 5);
 	});
 

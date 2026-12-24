@@ -3,7 +3,7 @@ import { mesh } from './mesher.ts';
 import type { Shape } from './shape.ts';
 
 const H = 0.03;
-// no part stands out above or behind the ball
+// shortcut: the top and the back are those of the ball, take them from reachOf when a part stands out above or behind it
 const EDGE = BALL_RADIUS + 2 * H;
 
 export type Order = { form: string; shape: Shape };
