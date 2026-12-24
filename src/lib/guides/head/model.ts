@@ -13,7 +13,7 @@ import {
 	faceStandards,
 	mouthHeightPoints
 } from '#lib/guides/head/parts/face-rules.ts';
-import { jawPoints, jawNumbers, jawLines } from '#lib/guides/head/parts/jaw.ts';
+import { jawPoints, jawNumbers, jawLines, jawStandards } from '#lib/guides/head/parts/jaw.ts';
 import { shownAs } from '#lib/guides/head/parts/marks.ts';
 import { mouthPoints, mouthFront, mouthLines, mouthNumber } from '#lib/guides/head/parts/mouth.ts';
 import {
@@ -107,7 +107,12 @@ function records(shape: Shape): Records {
 			NOSE_NUMBER,
 			mouthNumber(head)
 		],
-		standards: [chinStandard(head), ...faceStandards(head), ...earStandards(head)]
+		standards: [
+			chinStandard(head),
+			...jawStandards(head),
+			...faceStandards(head),
+			...earStandards(head)
+		]
 	};
 }
 

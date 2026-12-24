@@ -34,6 +34,9 @@ export type ShapePart = (typeof SHAPE_PARTS)[number]['id'];
 const share = { step: 0.01, default: 0 };
 export const SHAPE_SETTINGS: readonly (Setting & { id: keyof Shape; part: ShapePart })[] = [
 	{ id: 'chinLength', part: 'face', label: 'Chin length', min: -0.1, max: 0.1, ...share },
+	{ id: 'chinWidth', part: 'face', label: 'Chin width', min: -0.2, max: 0.2, ...share },
+	{ id: 'jawWidth', part: 'face', label: 'Jaw width', min: -0.1, max: 0.1, ...share },
+	{ id: 'cheekbones', part: 'face', label: 'Cheekbones', min: -1, max: 1, ...share },
 	{ id: 'earLength', part: 'ears', label: 'Ear length', min: -0.15, max: 0.15, ...share },
 	{ id: 'earsOut', part: 'ears', label: 'Ears stand out', min: -0.5, max: 0.5, ...share }
 ];
