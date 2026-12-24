@@ -7,7 +7,7 @@ import {
 	surfaceDistance,
 	type Head
 } from '#lib/guides/head/field.ts';
-import type { Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
+import type { Line, NumberRecord, Point, StandardMark, Vec3 } from '#lib/guides/lesson.ts';
 import { R, CENTRE, inR } from './marks.ts';
 import { AXIS_OUT, EAR_POINT } from './opening.ts';
 
@@ -86,7 +86,7 @@ const RINGS = [
 		label: 'Chin level',
 		id: 'chin-level',
 		colour: '--line-jaw',
-		why: 'The nose base ring copied straight down, as far below the nose base as the nose base is below the brow line. It gives the height of the chin; the jaw comes later.',
+		why: 'The nose base ring copied straight down to the height of the chin. The standard place of the chin is as far below the nose base as the nose base is below the brow line. The jaw comes later.',
 		centre: 'on the up-down axis carried on down'
 	}
 ] as const;
@@ -133,7 +133,7 @@ function gapLines({ LEVELS }: Head): Line[] {
 		why:
 			name === 'hairline'
 				? `From the ${from} to the ${to}: ${inR(high - low)}. What is left of R above the hairline.`
-				: `From the ${from} to the ${to}: ${inR(high - low)}. The three gaps from the hairline to the chin are equal.`
+				: `From the ${from} to the ${to}: ${inR(high - low)}. ${name === 'chin' ? 'The standard gap is as long as the two above it' : 'The two gaps from the hairline to the nose base are equal, and so is the standard gap from there to the chin'}.`
 	}));
 }
 
@@ -149,7 +149,7 @@ function tickPoints({ LEVELS }: Head): Point[] {
 		],
 		['brow', 'Brow', 'Height of F', 0, ['brow-line', 'gap-brow']],
 		['nose', 'Nose base', 'Bottoms of the side slices', LEVELS.nose, ['nose-level', 'gap-nose']],
-		['chin', 'Chin', 'One gap below the nose base', LEVELS.chin, ['chin-level', 'gap-chin']]
+		['chin', 'Chin', 'Lowest place of the chin', LEVELS.chin, ['chin-level', 'gap-chin']]
 	] as const;
 	return ticks.map(([name, label, full, y, lines]) => ({
 		id: `tick-${name}`,
@@ -158,7 +158,9 @@ function tickPoints({ LEVELS }: Head): Point[] {
 		why:
 			name === 'top'
 				? 'Where the proportion line starts, as high as the top of the ball.'
-				: 'The height of this level on the proportion line. The bar beside it is the gap to the tick above.',
+				: name === 'chin'
+					? 'The height of the chin on the proportion line. Its standard place is one more gap below the nose base, as long as the gap from the brow line to the nose base.'
+					: 'The height of this level on the proportion line. The bar beside it is the gap to the tick above.',
 		at: [RULE_X, y, 0],
 		lines,
 		tickOn: 'proportion-line'
@@ -264,6 +266,14 @@ export const levelLines = (head: Head): Line[] => [
 	},
 	...gapLines(head)
 ];
+
+export const chinStandard = ({ LEVELS }: Head): StandardMark => ({
+	id: 'chin',
+	name: 'Chin',
+	points: ['tick-chin'],
+	at: [RULE_X, 2 * LEVELS.nose, 0],
+	level: [1, 0, 0]
+});
 
 export const slicePoints = (head: Head): Point[] => [
 	{

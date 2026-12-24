@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { flushSync } from 'svelte';
-import { NEUTRAL } from '#lib/guides/head/shape.ts';
+import { NEUTRAL, type ShapePart } from '#lib/guides/head/shape.ts';
 import { HeadSettings, type Tab } from './head.svelte.ts';
 
 function memoryBackend() {
@@ -255,6 +255,35 @@ describe('HeadSettings shape', () => {
 		settings.rotate(10, 0);
 		settings.tab = 'layers';
 		expect(settings.shape).toBe(shape);
+	});
+});
+
+describe('HeadSettings Shape part', () => {
+	it('is Face at first, then the one left open, also after a reload', () => {
+		const backend = memoryBackend();
+		const settings = new HeadSettings(backend);
+		expect(settings.part).toBe('face');
+		settings.part = 'ears';
+		settings.resetView();
+		expect(new HeadSettings(backend).part).toBe('ears');
+	});
+
+	it('is Face when the saved part is unknown', () => {
+		const backend = memoryBackend();
+		new HeadSettings(backend).part = 'gone' as ShapePart;
+		expect(new HeadSettings(backend).part).toBe('face');
+	});
+
+	it('is changed while one of its own sliders is moved', () => {
+		const settings = new HeadSettings(memoryBackend());
+		const changed = () => [settings.partChanged('face'), settings.partChanged('ears')];
+		expect(changed()).toEqual([false, false]);
+		settings.reshape({ earsOut: 0.2 });
+		expect(changed()).toEqual([false, true]);
+		settings.reshape({ chinLength: -0.05 });
+		expect(changed()).toEqual([true, true]);
+		settings.resetShape('earsOut');
+		expect(changed()).toEqual([true, false]);
 	});
 });
 

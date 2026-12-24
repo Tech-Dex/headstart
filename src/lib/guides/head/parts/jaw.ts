@@ -70,7 +70,7 @@ function jawBlockLines(head: Head): Line[] {
 			family: 'up-down',
 			parts: 2,
 			points: [FACE_POINT, chin],
-			why: 'Straight down from F to the chin, down the middle of the face. The mark halfway is the height of the nose base.'
+			why: 'Straight down from F to the chin, down the middle of the face. With the chin at its standard place, the mark halfway is at the height of the nose base.'
 		},
 		{
 			id: 'chin-forward',
@@ -92,7 +92,7 @@ function jawBlockLines(head: Head): Line[] {
 			parts: 3,
 			tag: inR(-cornerY),
 			points: [SLICE_CENTRE, foot],
-			why: 'Straight down from the nearer slice centre, in three equal parts. Two parts reach the bottom of the slice; the third gives the height of the jaw corner, halfway from the nose base to the chin.'
+			why: 'Straight down from the nearer slice centre, in three equal parts. Two parts reach the bottom of the slice; the third gives the height of the jaw corner, halfway from the nose base to the standard place of the chin.'
 		},
 		{
 			id: 'jaw-in',
@@ -435,7 +435,7 @@ export const jawPoints = (head: Head): Point[] => [
 		id: 'jaw-corner',
 		label: 'J',
 		name: 'Jaw corner',
-		why: 'Halfway in height from the nose base to the chin, three quarters of the way from the up-down axis to the line down from S.',
+		why: 'Halfway in height from the nose base to the standard place of the chin, three quarters of the way from the up-down axis to the line down from S.',
 		at: head.JAW.corner,
 		faces: [1, 0, 0.35],
 		lines: ['jaw-line', 'jaw-corners']

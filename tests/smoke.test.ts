@@ -573,6 +573,11 @@ test('Next and Replay draw the new lines in; Back shows the Step at once', async
 
 const rail = (page: Page) => page.getByRole('complementary', { name: 'Controls' });
 
+async function openPart(page: Page, name: 'Face' | 'Ears') {
+	await rail(page).getByRole('tab', { name: 'Shape' }).click();
+	await rail(page).getByRole('radio', { name }).check();
+}
+
 test('the Rail settings survive a reload and no Step changes them', async ({ page }) => {
 	test.setTimeout(WALK_MS);
 	await page.goto('/head/');
@@ -655,7 +660,7 @@ test('a longer ear stays through the Lesson and a reload, with the Shape tab ope
 	await stageInk(page);
 	await page.evaluate(() => document.fonts.ready);
 	const neutral = await picture();
-	await shapeTab.click();
+	await openPart(page, 'Ears');
 	await expect(ear).toHaveAttribute('aria-valuetext', '0%');
 	await expect(dot).toHaveCount(0);
 	await expect(note).toHaveCount(0);
@@ -699,10 +704,51 @@ test('a longer ear stays through the Lesson and a reload, with the Shape tab ope
 	await expect.poll(() => changedPixels(page, longer), settled).toBeLessThan(SAME);
 });
 
+test('a longer chin shows its Standard mark on the Steps that place it, and its part stays open', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	const controls = rail(page);
+	const note = page.getByRole('complementary', { name: 'Shape note' }).getByRole('listitem');
+	const mark = (id: string) =>
+		page.getByRole('region', { name: 'Stage' }).locator(`[data-mark="${id}"]`);
+	const part = (name: string) => controls.getByRole('radio', { name });
+
+	await page.goto('/head/construction/levels/');
+	await stageInk(page);
+	await openPart(page, 'Ears');
+	await expect(controls.getByRole('slider', { name: 'Chin length' })).toHaveCount(0);
+	await openPart(page, 'Face');
+	await controls.getByRole('slider', { name: 'Chin length' }).press('End');
+	await expect(note).toHaveText(['Chin: 0.07 R lower than the standard place.']);
+	await expect(mark('tick-chin')).toHaveText('Chin: 0.07 R lower');
+	await expect(part('Face')).toHaveAccessibleName('Face changed');
+	await expect(part('Ears')).toHaveAccessibleName('Ears');
+
+	await page.goto('/head/construction/face-rules/');
+	await stageInk(page);
+	await expect(part('Face')).toBeChecked();
+	await expect(note).toHaveText([
+		'Eyes: 0.03 R higher than the standard place.',
+		'Corner of the mouth: 0.01 R further out than the standard place.'
+	]);
+	await expect(mark('tick-eyes')).toHaveText('Eyes: 0.03 R higher');
+	const shown = (id: string) => ['tick-eyes', 'mouth-corner', 'far-mouth-corner'].includes(id);
+	if (page.viewportSize()!.width >= 1280) expect(await coveredLabels(page, shown)).toEqual([]);
+
+	await page.goto('/head/construction/jaw-near-side/');
+	await stageInk(page);
+	await expect(note).toHaveCount(0);
+	await expect(mark('tick-chin')).toHaveText('Chin');
+	await openPart(page, 'Ears');
+	await page.reload();
+	await expect(part('Ears')).toBeChecked();
+});
+
 test('Next still draws the new lines in while a new shape is being built', async ({ page }) => {
 	await page.goto('/head/simple/nose/');
 	await stageInk(page);
-	await rail(page).getByRole('tab', { name: 'Shape' }).click();
+	await openPart(page, 'Ears');
 	await page.getByRole('region', { name: 'Stage' }).evaluate((stage) => {
 		const seen = window as unknown as { shownAt: number };
 		new MutationObserver(() => {
@@ -731,7 +777,7 @@ test('Next still draws the new lines in while a new shape is being built', async
 test('a slider moved during the draw-in ends it with the Step complete', async ({ page }) => {
 	await page.goto('/head/construction/ears/');
 	await stageInk(page);
-	await rail(page).getByRole('tab', { name: 'Shape' }).click();
+	await openPart(page, 'Ears');
 	const stage = page.getByRole('region', { name: 'Stage' });
 	await page.getByRole('button', { name: 'Replay' }).click();
 	await expect(stage).toHaveAttribute('aria-busy', 'true');

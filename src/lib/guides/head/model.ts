@@ -9,7 +9,8 @@ import {
 	dotPoints,
 	DOT_NUMBERS,
 	EYES_TICK,
-	faceRuleLines
+	faceRuleLines,
+	faceStandards
 } from '#lib/guides/head/parts/face-rules.ts';
 import { jawPoints, jawNumbers, jawLines } from '#lib/guides/head/parts/jaw.ts';
 import { shownAs } from '#lib/guides/head/parts/marks.ts';
@@ -28,6 +29,7 @@ import {
 	radiusNumber
 } from '#lib/guides/head/parts/opening.ts';
 import {
+	chinStandard,
 	sliceLines,
 	SLICE_AXES,
 	levelLines,
@@ -103,7 +105,7 @@ function records(shape: Shape): Records {
 			NOSE_NUMBER,
 			mouthNumber(head)
 		],
-		standards: earStandards(head)
+		standards: [chinStandard(head), ...faceStandards(head), ...earStandards(head)]
 	};
 }
 

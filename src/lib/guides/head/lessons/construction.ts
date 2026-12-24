@@ -137,15 +137,16 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'levels',
 			title: 'Proportion line and levels',
 			caption:
-				'The side slices give the heights of the face. Draw the hairline: a ring round the ball through the tops of both side slices. Draw the nose base level the same way, through their bottoms. Copy that ring straight down, as far below the nose base as the nose base is below the brow line: the chin level. In the flat view the major axis of each ring is {ring-radius} each way, at a right angle on the paper to the up-down axis; the minor axis lies on the up-down axis, which you carry on down for the chin. The rings give heights only; the jaw comes later. Beside the ball draw the proportion line, parallel to the up-down axis, from the top of the ball to the chin, with a tick at the height of each level. On the head the gaps from hairline to brow, brow to nose base and nose base to chin are equal: {gap} each. Click a tick to light its level and its gap.',
+				'Draw the hairline: a ring round the ball through the tops of both side slices. Draw the nose base level the same way, through their bottoms. The standard place of the chin is as far below the nose base as the nose base is below the brow line. Copy the nose base ring straight down to your chin: the chin level. In the flat view the major axis of each ring is {ring-radius} each way, at a right angle on the paper to the up-down axis; the minor axis lies on that axis, which you carry on down. Beside the ball draw the proportion line, parallel to the up-down axis, from the top of the ball to the chin, and tick each level. The gaps from hairline to brow and brow to nose base are equal, {gap} each; the standard gap to the chin is as long.',
 			onPaper:
-				'Draw a ring through the tops of the side slices and one through their bottoms, copy the lower ring down as far again as it is below the brow line, then rule a line beside the ball and tick each level on it.',
+				'Draw rings through the tops and bottoms of the side slices. The standard chin is one equal gap down: copy the lower ring to your chin. Tick each level on a line beside the ball.',
 			show: {
 				...axesDrawn,
 				...shownAs('normal', [...SLICE_CENTRES, ...SLICE_OUTLINES.flat()]),
 				...shownAs('bold', LEVEL_STEPS.flat())
 			},
 			drawIn: LEVEL_STEPS,
+			places: ['chin'],
 			proportionNote: true,
 			form: 'sliced'
 		},
@@ -153,7 +154,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'jaw-near-side',
 			title: 'Jaw and chin, near side',
 			caption:
-				'Now pull the jaw and chin down from the ball. First the chin point, C. From F draw a straight line down, parallel to the up-down axis. From the middle of the chin ring draw a line forward, parallel to the radius to F. They meet at C. Next the jaw corner on the side nearer to you: J on the side of S, J′ on the side of S′. From the nearer slice centre go straight down, parallel to the up-down axis, {jaw-down}: split the way to the bottom of the slice into two equal parts and add one more. That height is halfway between the nose base and the chin. From the end rule a line in to the up-down axis, parallel to the ear-to-ear axis, and split it into four equal parts. The first mark in is the jaw corner. Then the width of the chin: a quarter of R, {chin-half}, from C towards the nearer side. Take it from the ear-to-ear axis: the first of the four parts from the middle to the ear point. Carry it forward beside the radius to F, then down beside the line from F. The bars marked ¼ R are the same length on the head. Last, draw the jaw line: from the bottom of the slice to the jaw corner, then to the end of the chin. On paper measure in the flat view: with a lens equal parts look unequal.',
+				'Now pull the jaw and chin down from the ball. First the chin point, C. From F draw a straight line down, parallel to the up-down axis. From the middle of the chin ring draw a line forward, parallel to the radius to F. They meet at C. Next the jaw corner on the side nearer to you: J on the side of S, J′ on the side of S′. From the nearer slice centre go straight down, parallel to the up-down axis, {jaw-down}: split the way to the bottom of the slice into two equal parts and add one more. That height is halfway between the nose base and the standard place of the chin. From the end rule a line in to the up-down axis, parallel to the ear-to-ear axis, and split it into four equal parts. The first mark in is the jaw corner. Then the width of the chin: a quarter of R, {chin-half}, from C towards the nearer side. Take it from the ear-to-ear axis: the first of the four parts from the middle to the ear point. Carry it forward beside the radius to F, then down beside the line from F. The bars marked ¼ R are the same length on the head. Last, draw the jaw line: from the bottom of the slice to the jaw corner, then to the end of the chin. On paper measure in the flat view: with a lens equal parts look unequal.',
 			onPaper:
 				'In the flat view, find C. From the nearer slice centre drop a line one and a half times as long as the way to the bottom of the slice. From its end rule a line to the up-down axis, split it into four and mark the jaw corner one part in. Copy a quarter of the way from the middle to the ear point beside C, then join the bottom of the slice, the jaw corner and the end of the chin.',
 			show: {
@@ -334,7 +335,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'face-rules',
 			title: 'Face rules',
 			caption:
-				'Rule the face before you draw any feature. The eyes sit halfway from the top of the ball to the chin: split the up-down axis into the two equal halves marked ½. The eye rule runs through the place where they meet; the bars beside the head show the same two halves. The nose base has its height already. The mouth sits a third of the way from the nose base to the chin. At each height draw a rule from one side of the head to the other. The eye rule ends on the up-down lines through S and S′, the nose base rule at the bottoms of the side slices, the mouth rule on the jaw lines. Now mark dots out from the middle of each rule. Each number says how far the dot is from the middle of the rule towards its end, measured on the straight rule through the head, not round the curve. The count starts at the up-down axis. The Stage draws the straight half on the side nearer to you. From each mark on it go forward, parallel to the radius to F, to the curve: there is the dot. The other side is the same. Eye rule: pupil {eye-pupil}, inner corner {eye-inner}, outer corner {eye-outer}. Nose base rule: wing of the nose {nose-wing}. Mouth rule: corner of the mouth {mouth-corner}. Set Face chords to Straight in the Layers tab to see the whole straight rules, all parallel to the ear-to-ear axis.',
+				'The standard place of the eyes is halfway from the top of the ball to the chin: split the up-down axis into the two equal halves marked ½ and take the place where they meet. The bars beside the head show the same two halves. The nose base has its height already. The mouth sits a third of the way from the nose base to the chin. At the height of your eyes, the nose base and the mouth draw a rule from one side of the head to the other. The eye rule ends on the up-down lines through S and S′, the nose base rule at the bottoms of the side slices, the mouth rule on the jaw lines. Now mark dots out from the middle of each rule. Each number gives the standard place of a dot: how far it is from the middle of the rule towards its end, measured on the straight rule through the head, not round the curve. The Stage draws the straight half on the side nearer to you. From each mark on it go forward, parallel to the radius to F, to the curve: there is the dot. The other side is the same. Eye rule: pupil {eye-pupil}, inner corner {eye-inner}, outer corner {eye-outer}. Nose base rule: wing of the nose {nose-wing}. Mouth rule: corner of the mouth {mouth-corner}. Set Face chords to Straight in the Layers tab to see the whole straight rules, all parallel to the ear-to-ear axis.',
 			onPaper:
 				'In the flat view, rule straight lines for the eyes, the nose base and the mouth, and draw the curve of each round the face. Mark the parts out from the middle of each straight line, then go forward from each mark, parallel to the radius to F, to the curve. Seen straight from the front, the mark and the dot are the same place.',
 			show: {
@@ -349,6 +350,7 @@ export const CONSTRUCTION: LessonData = {
 				...shownAs('bold', RULE_STEPS.flat())
 			},
 			drawIn: RULE_STEPS,
+			places: ['eyes', 'mouth-corner'],
 			proportionNote: true,
 			form: FACE_FORM
 		},
@@ -545,7 +547,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'mouth-width',
 			title: 'Width of the mouth',
 			caption:
-				'Find the corners of the mouth first. On the straight half of the mouth rule they are the {mouth-corner} marks, and you carried them forward to the face. Join the two corners with a straight line through the head. It is parallel to the ear-to-ear axis, and the middle plane cuts it into two equal halves. Mark the middle: on each side of it lies a bar of {mouth-half}, measured on this head. Turn the head: in the flat view the two halves of this straight line stay equal on paper. The mouth itself will bend round the front of the face, so there the far half looks shorter.',
+				'Find the corners of the mouth first. On the straight half of the mouth rule the standard place of each is at {mouth-corner}; you carried your own marks forward to the face. Join the two corners with a straight line through the head. It is parallel to the ear-to-ear axis, and the middle plane cuts it into two equal halves. Mark the middle: on each side of it lies a bar of {mouth-half}, measured on this head. Turn the head: in the flat view the two halves of this straight line stay equal on paper. The mouth itself will bend round the front of the face, so there the far half looks shorter.',
 			onPaper:
 				'In the flat view, mark both corners and join them with a light straight line. Mark its middle.',
 			show: {

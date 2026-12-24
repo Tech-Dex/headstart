@@ -232,8 +232,10 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const jawBody: Field = ([side, y, z]) => {
 		const p: Vec3 = [Math.abs(side), y, z];
 		const ball = ballField(p);
-		// shortcut: the jaw leaves the ball below 0.1 R, and deep inside only the sign counts; work the height out from JAW when the chin gets its slider
-		if (y > 0.1 || ball < -0.2) return ball;
+		// the skin leaves the ball where a mark of the jaw stands out past the plane that touches the ball there
+		const onBall = Math.max(dot(p, chinEnd), dot(p, corner)) <= BALL_RADIUS * size(...p);
+		// deep inside only the sign counts
+		if (onBall || ball < -0.2) return ball;
 		return Math.min(chinFront(p), jawSide(p), jawBack(p));
 	};
 	const outOfSlice = (p: Vec3) => Math.abs(p[0]) - SLICE_OUT;

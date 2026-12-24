@@ -25,9 +25,18 @@ export const NEUTRAL = {
 };
 export type Shape = Readonly<typeof NEUTRAL>;
 
-export const SHAPE_SETTINGS: readonly (Setting & { id: keyof Shape })[] = [
-	{ id: 'earLength', label: 'Ear length', min: -0.15, max: 0.15, step: 0.01, default: 0 },
-	{ id: 'earsOut', label: 'Ears stand out', min: -0.5, max: 0.5, step: 0.01, default: 0 }
+// the Shape tab shows the sliders of one part at a time
+export const SHAPE_PARTS = [
+	{ id: 'face', label: 'Face' },
+	{ id: 'ears', label: 'Ears' }
+] as const;
+export type ShapePart = (typeof SHAPE_PARTS)[number]['id'];
+
+const share = { step: 0.01, default: 0 };
+export const SHAPE_SETTINGS: readonly (Setting & { id: keyof Shape; part: ShapePart })[] = [
+	{ id: 'chinLength', part: 'face', label: 'Chin length', min: -0.1, max: 0.1, ...share },
+	{ id: 'earLength', part: 'ears', label: 'Ear length', min: -0.15, max: 0.15, ...share },
+	{ id: 'earsOut', part: 'ears', label: 'Ears stand out', min: -0.5, max: 0.5, ...share }
 ];
 
 export const shapeKey = (shape: Shape) => Object.values(shape).join(' ');

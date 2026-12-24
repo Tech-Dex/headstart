@@ -88,6 +88,8 @@ const BAND = { opacity: 0.55, tone: 0.35, offset: -3 };
 const TAGGED_BARS: Record<string, number> = { 'carry-h': 4, 'carry-ball': 1 };
 const SLIDE_SLOTS = 4;
 const MOVED = { half: 0.05, slots: 3 };
+// on the proportion line: its ticks reach past the bars of the gaps, and its bar stands there
+const MOVED_ON_RULER = { end: 0.15, bar: 0.12 };
 const FADE_MS = 800;
 
 const TAG_AT: Readonly<Record<string, number | 'top'>> = {
@@ -944,29 +946,53 @@ export function createStage(
 			const way = from[1] === to[1] ? [0, 1, 0] : standard.level;
 			return [-MOVED.half, MOVED.half].flatMap((by) => at.map((value, i) => value + by * way[i]!));
 		};
-		const strokes = [
+		type Strokes = readonly (readonly [number[], Show])[];
+		const strokes: Strokes = [
 			[tick(bars[0]![0], bars[0]!), 'faint'],
 			[bars.flat(2), 'normal'],
 			[tick(real, bars.at(-1)!), 'bold']
-		] as const;
+		];
+		const addStrokes = (home: Object3D, id: string, strokes: Strokes, pass?: Pass) => {
+			for (const [slot, [positions, show]] of strokes.entries())
+				home.add(segments(id, positions, ink, show, pass, { slot, keepsWeight: show === 'faint' }));
+		};
 		for (const [side, id] of standard.points.entries()) {
 			const point = view.points.find((each) => each.id === id)!;
+			if (point.tickOn) {
+				const [x, y, z] = real;
+				const home = homeOf(view.lines.find((line) => line.id === point.tickOn));
+				const end = x + MOVED_ON_RULER.end;
+				const level = (y: number) => [point.tickFrom ?? x + LEVEL_TICK[0]!, y, z, end, y, z];
+				const bar = x + MOVED_ON_RULER.bar;
+				addStrokes(home, id, [
+					[level(standard.at[1]), 'faint'],
+					[[bar, standard.at[1], z, bar, y, z], 'normal'],
+					[level(y), 'bold']
+				]);
+				addMark(id, tag, 'ui-strong', {
+					home,
+					inside: true,
+					at: new Vector3(end, y, z),
+					normal: new Vector3()
+				});
+				continue;
+			}
+			const at = pointAt(point, view.chords);
 			// the ear covers the near one from some sides, so that one lies on top
 			for (const far of [false, true]) {
 				const holder = new Group();
 				holder.scale.x = side === 0 ? 1 : -1;
+				// from the chord forward to its wrap
+				holder.position.z = at[2] - point.at[2];
 				for (const pass of far ? (['hidden', 'visible'] as const) : (['top'] as const))
-					for (const [slot, [positions, show]] of strokes.entries())
-						holder.add(
-							segments(id, positions, ink, show, pass, { slot, keepsWeight: show === 'faint' })
-						);
+					addStrokes(holder, id, strokes, pass);
 				lines.add(holder);
 				sided.push({ object: holder, at: point.at, far });
 			}
 			addMark(id, tag, 'ui-strong', {
 				home: lines,
 				inside: true,
-				at: new Vector3(...point.at),
+				at: new Vector3(...at),
 				normal: new Vector3(),
 				nearOnly: true,
 				keepIn: true,
