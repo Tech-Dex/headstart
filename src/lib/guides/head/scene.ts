@@ -35,7 +35,9 @@ import {
 } from '#lib/guides/lesson.ts';
 import { fieldOf, normal, SLICE_OUT } from './field.ts';
 import { grow, slid } from './grow.ts';
+import type { Order } from './mesh.worker.ts';
 import type { Mesh as Built } from './mesher.ts';
+import { NEUTRAL } from './shape.ts';
 import {
 	carryBars,
 	contour,
@@ -379,7 +381,7 @@ export function createStage(
 		if (asked.has(name)) return;
 		asked.add(name);
 		performance.mark(`mesh ${name} start`);
-		worker.postMessage(name);
+		worker.postMessage({ form: name, shape: NEUTRAL } satisfies Order);
 	}
 
 	function clearLines() {
