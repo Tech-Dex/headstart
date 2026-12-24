@@ -55,6 +55,7 @@ export function browPoints(head: Head): Point[] {
 			at: start,
 			why: 'Where the brow begins. Its standard place is as high as the brow rule, up and then forward from the inner corner of the eye.',
 			labelAt: 'above',
+			labelClear: 1,
 			lines: ['brow-start-up', 'brow-start-forward'],
 			sideLines: ['brow']
 		},
@@ -65,6 +66,7 @@ export function browPoints(head: Head): Point[] {
 			at: peak,
 			why: 'Where the brow turns down to the tail. Its standard place is as high as the brow line, up and then forward from the middle between the pupil and the outer corner.',
 			labelAt: 'above',
+			labelClear: 2,
 			lines: ['brow-peak-up', 'brow-peak-forward'],
 			sideLines: ['brow']
 		},

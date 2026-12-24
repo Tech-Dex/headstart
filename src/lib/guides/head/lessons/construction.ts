@@ -486,7 +486,7 @@ export const CONSTRUCTION: LessonData = {
 			caption:
 				'Rule the brow rule at the first mark on the eye heights line. As a straight line it is parallel to the ear-to-ear axis; the Stage bends it round the face, unless you set Face chords to Straight in the Layers tab. The standard start: from the inner corner go straight up to the height of the brow rule, then forward. The standard peak: halve the way from behind the pupil to the outer corner, go up to the height of the brow line, then forward. The lines up are parallel to the up-down axis, the lines forward to the radius to F. The standard tail: rule a line from the wing of the nose past the outer corner mark of the eye rule, until it is as high as the brow rule. This line is parallel to nothing. Join your marks with one soft line.',
 			onPaper:
-				'In the flat view, mark the standard start over the inner corner, the standard peak at the brow line and the standard tail on the line from the wing. Join your marks with one soft line.',
+				'In the flat view, mark the standard start over the inner corner, the standard peak at the brow line, the standard tail on the line from the wing. Join your marks with one soft line.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', [

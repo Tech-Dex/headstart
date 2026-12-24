@@ -523,8 +523,8 @@ describe('the eyes of every shape a learner can set', () => {
 		const { fieldOf, browHeight, BROW } = head(values);
 		const [skin, brows] = [fieldOf('cheekbone'), fieldOf('brows')];
 		for (let x = BROW.start[0]; x <= BROW.tail[0]; x += 0.02)
-			// clear of the thickest ridge and its soft join
-			for (let up = 0.09; up < 0.2; up += 0.01) {
+			// clear of the ridge and its soft join
+			for (let up = 0.04 * (1 + (values.browThickness ?? 0)) + 0.03; up < 0.2; up += 0.01) {
 				const y = browHeight(x) + up;
 				const z = surfaceDistance(skin, [x, y, 0], [0, 0, 1]);
 				expect(Math.abs(brows([x, y, z])), `${x} ${up}`).toBeLessThan(0.004);

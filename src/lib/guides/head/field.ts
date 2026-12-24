@@ -398,14 +398,14 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const LID_SLOPE = 2;
 
 	// the field of the eyes form with lids: a bigger ball round each eyeball, cut open from its middle outwards between the lid edges
-	const lidsUnder = (limit: Limit): Field => {
+	const lidsUnder = (limit: Limit, tuck: number): Field => {
 		const hollowField = hollowUnder(limit);
 		return (p) => {
 			const ball = eyeball(p);
 			const x = Math.abs(p[0]) - EYE.centre[0];
 			const y = p[1] - EYE.centre[1];
-			// the lids go in under the brow, also under a low one
-			const shell = Math.max(ball - LID.thick, p[1] - limit(Math.abs(p[0])) - 0.02);
+			// the lids go in under the brow, this far above its middle
+			const shell = Math.max(ball - LID.thick, p[1] - limit(Math.abs(p[0])) - tuck);
 			// the same direction, on the eyeball
 			const onBall = EYE.radius / Math.max(ball + EYE.radius, EYE.radius / 2);
 			const bend = 1 - ((x * onBall) / EYE.radius) ** 2;
@@ -421,9 +421,11 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 			return soft(hollowField(p), soft(ball, lid, thin), joinAt(p, wide));
 		};
 	};
+	const TUCK = 0.02;
 	// before the brow is drawn the top of the hollow stays at its mark
-	const lidsField = lidsUnder(overStandard);
-	const lidsUnderBrow = lidsUnder(overLow);
+	const lidsField = lidsUnder(overStandard, TUCK);
+	// a thin brow covers less
+	const lidsUnderBrow = lidsUnder(overLow, TUCK * Math.min(1, 1 + shape.browThickness));
 
 	const BROW_THICK = {
 		start: 0.04 * (1 + shape.browThickness),
