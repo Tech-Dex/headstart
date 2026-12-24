@@ -3,7 +3,7 @@ import { ruledShown, CONSTRUCTION } from '#lib/guides/head/lessons/construction.
 import { SIMPLE } from '#lib/guides/head/lessons/simple.ts';
 import { boxEdges } from '#lib/guides/head/parts/box.ts';
 import { browPoints, browLines } from '#lib/guides/head/parts/brows.ts';
-import { earCorners, earLines } from '#lib/guides/head/parts/ears.ts';
+import { earLines, earPoints, earStandards } from '#lib/guides/head/parts/ears.ts';
 import { eyeLines, eyePoints, eyeballNumber } from '#lib/guides/head/parts/eyes.ts';
 import {
 	dotPoints,
@@ -91,7 +91,7 @@ function records(shape: Shape): Records {
 			...mouthPoints(head),
 			...nosePoints(head),
 			mouthFront(head),
-			...earCorners(head)
+			...earPoints(head)
 		],
 		families: FAMILIES,
 		numbers: [
@@ -102,7 +102,8 @@ function records(shape: Shape): Records {
 			eyeballNumber(head),
 			NOSE_NUMBER,
 			mouthNumber(head)
-		]
+		],
+		standards: earStandards(head)
 	};
 }
 

@@ -1,10 +1,13 @@
 <script lang="ts">
+	import ShapeNote from './ShapeNote.svelte';
+
 	let {
 		number,
 		count,
 		title,
 		caption,
 		onPaper,
+		notes = [],
 		pastel
 	}: {
 		number: number;
@@ -12,6 +15,7 @@
 		title: string;
 		caption: string;
 		onPaper: string;
+		notes?: readonly string[];
 		pastel: `--tint-${string}`;
 	} = $props();
 </script>
@@ -28,7 +32,10 @@
 	<h2 class="heading">{title}</h2>
 	<div class="text">
 		<p class="body">{caption}</p>
-		<p class="body"><b>On paper:</b> {onPaper}</p>
+		<div>
+			<p class="body"><b>On paper:</b> {onPaper}</p>
+			{#if notes.length > 0}<ShapeNote lines={notes} />{/if}
+		</div>
 	</div>
 </section>
 
@@ -46,12 +53,18 @@
 		gap: var(--space-2) var(--space-6);
 	}
 
-	.text p {
+	.text > * {
 		flex: 1 1 var(--size-card-min);
 		max-width: var(--size-measure);
 	}
 
-	.text p:first-child {
+	.text > div {
+		display: grid;
+		align-content: start;
+		gap: var(--space-2);
+	}
+
+	.text > :first-child {
 		flex-grow: 2;
 	}
 

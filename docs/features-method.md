@@ -79,6 +79,10 @@ The line of the mouth bends round the face, so in a turned view its far half loo
 
 The setting Ear length keeps the top of the ear at the brow line and moves the lobe, so the nose base is only the standard place of the lobe. The six marks split the ear that the learner set.
 
+The setting Ears stand out turns the ear about its front edge, so it stays as wide. The back corner moves off the place where the two halves meet, out or in and a little forward or back, so that meeting point is only its standard place. The back line starts at the learner's corner.
+
+On the `ears` Step the Stage then draws the [Standard mark](design.md#standard-mark) of each moved mark. `earStandards` in `parts/ears.ts` holds the places of the rule, and `movedMark` in `lesson.ts` compares them with the real ones.
+
 The inside comes in its own Step, on six equal marks down the front edge: the Y ridge starts at the fourth mark, beside the back edge, and splits at the second; the rim starts in the bowl near the third; the front flap starts at the third and goes down; the lobe is below the fourth. The bowl in front of the ridge is the deepest place.
 
 The ear leans back because the lobe sits further forward than the top. Its top and bottom edges on the plate belong to no family and are not drawn.

@@ -2,6 +2,7 @@ import { BALL_RADIUS, surfaceDistance, type Head } from '#lib/guides/head/field.
 import {
 	formatNumber,
 	kept,
+	type DrawIn,
 	type Line,
 	type Point,
 	type Show,
@@ -106,5 +107,12 @@ export const featurePoints = (points: readonly FeaturePoint[]): Point[] =>
 
 export const shownAs = (show: Show, ids: readonly string[]): ShowMap =>
 	Object.fromEntries(ids.map((id) => [id, show]));
+
+// all that a Step draws in, but not the marks that show only when the learner's shape moves them
+export const drawnBold = (steps: DrawIn, onlyMoved: readonly string[]) =>
+	shownAs(
+		'bold',
+		steps.flat().filter((id) => !onlyMoved.flatMap(bothSides).includes(id))
+	);
 
 export const bothSides = (id: string) => [id, `far-${id}`];

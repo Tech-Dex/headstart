@@ -62,6 +62,24 @@
 	const steps = full.steps;
 	const step = steps[4]!;
 
+	const earsStep = steps.find(({ slug }) => slug === 'ears')!;
+	const movedEars = [
+		{ label: 'Shape note, one line', change: { earLength: 0.15 }, more: [] },
+		{ label: 'Shape note, two lines', change: { earLength: 0.15, earsOut: 0.5 }, more: [] },
+		{
+			label: 'Shape note, three lines, the most a Step has',
+			change: { earLength: 0.15, earsOut: 0.5 },
+			// shortcut: no Step moves three marks yet; use the brows Step when it does.
+			more: ['Peak: 0.03 R higher than the standard place.']
+		}
+	].map(({ label, change, more }) => {
+		const lesson = resolveHead({ ...NEUTRAL, ...change }).lessons.find(
+			({ id }) => id === 'construction'
+		)!;
+		const ears = lesson.steps.find(({ slug }) => slug === 'ears')!;
+		return { label, ears, notes: [...ears.moved.map(({ note }) => note), ...more] };
+	});
+
 	const demoSettings = (...changes: ((settings: HeadSettings) => void)[]) => {
 		const settings = new HeadSettings({
 			storage: { getItem: () => null, setItem: () => {} },
@@ -411,6 +429,18 @@
 
 {#snippet lessonBarStates()}
 	<div class="states">
+		{#each movedEars as { label, notes, ears } (label)}
+			<p class="small muted">{label}</p>
+			<LessonBar
+				number={steps.indexOf(earsStep) + 1}
+				count={steps.length}
+				title={ears.title}
+				caption={ears.caption}
+				onPaper={ears.onPaper}
+				{notes}
+				pastel="--tint-face"
+			/>
+		{/each}
 		{#each [['First Step', 0], ['Middle Step', 4], ['Last Step', steps.length - 1]] as const as [label, index] (label)}
 			<p class="small muted">{label}</p>
 			<LessonBar
@@ -688,7 +718,8 @@
 		<h3 class="heading">LessonBar</h3>
 		<p class="body muted">
 			Docked under the Stage: one tick per Step (done in ink, the current one in the group's
-			pastel), the title, the caption and the On paper sentence.
+			pastel), the title, the caption and the On paper sentence. When the learner's shape moves a
+			mark of the Step, the Shape note stands beside the caption, where it shows without scrolling.
 			<span class="readout">
 				rule sunk ink ink-muted tint-* size-measure space-2 space-4 type-readout type-heading
 				type-body

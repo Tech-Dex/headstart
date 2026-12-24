@@ -129,6 +129,7 @@
 					title={step.title}
 					caption={step.caption}
 					onPaper={step.onPaper}
+					notes={step.moved.map(({ note }) => note)}
 					pastel={groupOf(data.guide).pastel}
 				/>
 			{/key}
