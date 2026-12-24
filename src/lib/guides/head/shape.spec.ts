@@ -524,7 +524,7 @@ describe('the eyes of every shape a learner can set', () => {
 		const [skin, brows] = [fieldOf('cheekbone'), fieldOf('brows')];
 		for (let x = BROW.start[0]; x <= BROW.tail[0]; x += 0.02)
 			// clear of the ridge and its soft join
-			for (let up = 0.04 * (1 + (values.browThickness ?? 0)) + 0.03; up < 0.2; up += 0.01) {
+			for (let up = 0.04 * (1 + (values.browThickness ?? 0)) + 0.02; up < 0.2; up += 0.01) {
 				const y = browHeight(x) + up;
 				const z = surfaceDistance(skin, [x, y, 0], [0, 0, 1]);
 				expect(Math.abs(brows([x, y, z])), `${x} ${up}`).toBeLessThan(0.004);
@@ -536,6 +536,7 @@ describe('the eyes of every shape a learner can set', () => {
 		const { browHeight, BROW } = head(values);
 		const lid = records.lines.find(({ id }) => id === 'upper-lid-front')!.points!;
 		for (const [x, y] of lid.filter(([x]) => x > BROW.start[0] && x < BROW.tail[0]))
+			// 0.01 on the form; the line is lifted a little off it
 			expect(y).toBeLessThan(browHeight(x) - 0.008);
 	});
 

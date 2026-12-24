@@ -1,4 +1,4 @@
-import { EYE_LEVEL, FACE_FORM, type Head } from '#lib/guides/head/field.ts';
+import { EYE_LEVEL, FACE_FORM, STANDARD_BROW, type Head } from '#lib/guides/head/field.ts';
 import type { Line, Point, StandardMark, Vec3 } from '#lib/guides/lesson.ts';
 import { eyeMarks } from './eyes.ts';
 import { dotPercent, faceRule } from './face-rules.ts';
@@ -14,7 +14,7 @@ const browMarks = (head: Head) => ({
 });
 
 // the first mark on the eye heights line
-const RULE_LEVEL = EYE_LEVEL / 4;
+const RULE_LEVEL = STANDARD_BROW.end;
 
 // as high as the drawing rules say, and as far forward as the learner's marks
 function rulePlaces(head: Head) {
@@ -25,7 +25,7 @@ function rulePlaces(head: Head) {
 	const reach = wingX + ((cornerX - wingX) * (RULE_LEVEL - wingY)) / (cornerY - wingY);
 	return {
 		start: [start[0], RULE_LEVEL, start[2]],
-		peak: [peak[0], 0, peak[2]],
+		peak: [peak[0], STANDARD_BROW.peak, peak[2]],
 		tail: [reach, RULE_LEVEL, tail[2]],
 		tailByEye: [tail[0], RULE_LEVEL, tail[2]]
 	} as const satisfies Record<string, Vec3>;
@@ -64,7 +64,7 @@ export function browPoints(head: Head): Point[] {
 			label: 'Peak',
 			name: 'Peak of the brow',
 			at: peak,
-			why: 'Where the brow turns down to the tail. Its standard place is as high as the brow line, up and then forward from the middle between the pupil and the outer corner.',
+			why: 'Between the start and the tail, where an arched brow is highest. Its standard place is as high as the brow line, up and then forward from the middle between the pupil and the outer corner.',
 			labelAt: 'above',
 			labelClear: 2,
 			lines: ['brow-peak-up', 'brow-peak-forward'],
@@ -127,7 +127,7 @@ export function browLines(head: Head): Line[] {
 				facing: true,
 				helper: true,
 				points: [above, mark],
-				why: `From there straight forward to the front of the face, as high as the ${to}.`
+				why: `From there straight forward to the front of the brow, as high as the ${to}.`
 			}
 		];
 	});

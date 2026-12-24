@@ -8,6 +8,8 @@ export const SLICE_RADIUS = Math.sqrt(BALL_RADIUS ** 2 - SLICE_OUT ** 2);
 export const LEVEL_RADIUS = Math.sqrt(BALL_RADIUS ** 2 - SLICE_RADIUS ** 2);
 // halfway from the top of the ball to the chin of Neutral
 export const EYE_LEVEL = (BALL_RADIUS - 2 * SLICE_RADIUS) / 2;
+// the heights of the two ends and the peak of a brow on a standard head
+export const STANDARD_BROW = { end: EYE_LEVEL / 4, peak: 0 };
 // the head that every feature is built on and every line of the face is laid on
 export const FACE_FORM = 'cheekbone';
 
@@ -212,7 +214,6 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	} as const satisfies { centre: Vec3; radius: number };
 
 	const BROW_SHIFT = (-EYE_LEVEL / 2) * shape.browHeight;
-	const STANDARD_BROW = { end: EYE_LEVEL / 4, peak: 0 };
 	const BROW_END = BROW_SHIFT + STANDARD_BROW.end;
 	const BROW_PEAK = BROW_SHIFT - (EYE_LEVEL / 4) * shape.browArch;
 	const [INNER_X, OUTER_X] = [EYE.centre[0] - EYE.radius, EYE.centre[0] + EYE.radius];
@@ -342,10 +343,11 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 			EYE.centre[0] + HOLLOW_WIDE * Math.cos(turn),
 			HOLLOW_MIDDLE + HOLLOW_TALL * Math.sin(turn)
 		] as const;
-	// how high the hollow and the lids can go: up to a brow at its standard height, and under a low one only up to that
+	// The hollow and the lids stop at the brow: at its standard height until it is drawn, and from then on at the
+	// lower one of that and the learner's brow.
 	type Limit = (x: number) => number;
-	const overStandard: Limit = (x) => archOver(x, STANDARD_BROW.end, STANDARD_BROW.peak);
-	const overLow: Limit = (x) => Math.min(overStandard(x), browHeight(x));
+	const standardBrow: Limit = (x) => archOver(x, STANDARD_BROW.end, STANDARD_BROW.peak);
+	const lowerBrow: Limit = (x) => Math.min(standardBrow(x), browHeight(x));
 	// The mesh grid cannot follow a sharp edge, so the rim of the hollow and every join in it are round, this wide.
 	// shortcut: a few tiny triangles still fold over at the front corners of the lids, too small to see at 3x zoom; give the mesher a finer grid there when learners can zoom in further
 	const RIM = 0.05;
@@ -373,18 +375,18 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	};
 
 	// the field of the face form with an eyeball in a hollow on each side
-	const standardHollow = hollowUnder(overStandard);
+	const standardHollow = hollowUnder(standardBrow);
 	const eyesField: Field = (p) => soft(standardHollow(p), eyeball(p), joinAt(p, JOIN.hollow));
 
 	const LID_THICK = EYE.radius / 4;
 	// a low brow holds the upper lid down: its front edge stays this far under the middle of the brow
 	const UNDER_BROW = 0.01;
 	const LID_ROOM = Math.min(
-		...Array.from({ length: 65 }, (_, i) => {
-			// no limit at the two corners, where the lid does not rise
-			const across = i / 32 - 1;
+		...Array.from({ length: 63 }, (_, i) => {
+			// from corner to corner, without the corners, where the lid does not rise
+			const across = (i - 31) / 32;
+			const x = EYE.centre[0] + (EYE.radius + LID_THICK) * across;
 			const grown = (EYE.radius + LID_THICK) / EYE.radius;
-			const x = EYE.centre[0] + grown * EYE.radius * across;
 			return (browHeight(x) - UNDER_BROW - EYE_LEVEL) / (grown * (1 - across ** 2));
 		})
 	);
@@ -423,9 +425,9 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	};
 	const TUCK = 0.02;
 	// before the brow is drawn the top of the hollow stays at its mark
-	const lidsField = lidsUnder(overStandard, TUCK);
+	const lidsField = lidsUnder(standardBrow, TUCK);
 	// a thin brow covers less
-	const lidsUnderBrow = lidsUnder(overLow, TUCK * Math.min(1, 1 + shape.browThickness));
+	const lidsUnderBrow = lidsUnder(lowerBrow, TUCK * Math.min(1, 1 + 2 * shape.browThickness));
 
 	const BROW_THICK = {
 		start: 0.04 * (1 + shape.browThickness),

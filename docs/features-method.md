@@ -49,11 +49,11 @@ The setting Eye opening moves the upper lid by up to 0.02 R and the lower by up 
 
 From the line through the eye corners go up, then forward: both legs belong to a Parallel family. The tail line belongs to none. It passes the outer corner dot at less than 0.01 R in 3D, so it holds at any angle. Chin width and Cheekbones move the skin under the dot a little, so there it can be 0.013 R.
 
-Eye spacing moves the brow with the eye, but not the wing. Seen from the front the line from the wing then reaches the height of the tail up to 0.01 R beside the real tail, so that is its standard place (`browStandards` in `parts/brows.ts`). It is taken as far forward as the real tail, which is up to 0.01 R off the skin there.
+Eye spacing moves the brow with the eye, but not the wing. Seen from the front the line from the wing then reaches the height of the brow rule up to 0.01 R beside the real tail, so that is its standard place (`browStandards` in `parts/brows.ts`). It is taken as far forward as the real tail.
 
 The setting Brow height moves the whole brow up or down by up to 0.04 R, and Brow arch moves only the peak, by up to 0.04 R; at its low end the brow is flat. So the brow rule, the brow line and the lines up and forward give only the standard places. Those are as far forward as the learner's marks, up to 0.07 R in front of the skin, so that the bars run straight up and down. Brow thickness makes the ridge up to half as thick again or half as thick and moves no mark up, down or sideways.
 
-The hollow and the lids stop at a low brow, from the `brows` Step on. Before that Step no brow is drawn, so the top of the hollow stays at its mark. A high brow leaves both as they are.
+From the `brows` Step on, the hollow and the ball of the lids stop at a low brow. Before that Step no brow is drawn, so the top of the hollow stays at its mark; only the height of the upper lid already leaves room for a low brow (see Eyelids). A high brow leaves both as they are.
 
 ## Nose
 

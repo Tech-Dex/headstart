@@ -403,7 +403,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'eye-heights',
 			title: 'Eye heights line',
 			caption:
-				'This line measures the hollow, the lids and the brows. It touches the front of the ball, parallel to the up-down axis. Find its top first. From the third mark on the radius to F go across, parallel to the ear-to-ear axis, until you are straight above the middle of the ball. Then go forward, parallel to the radius to F, until you are straight above the pupil. Rule the line down through the pupil and as far again below it. Now halve it three times. First the long mark, at the pupil. Then the middle of each half: two medium marks. Then the middle of each quarter: four short marks. That makes eight equal parts. Zoom in to see them.',
+				'This line gives the standard heights of the hollow, the lids and the brows. It touches the front of the ball, parallel to the up-down axis. Find its top first. From the third mark on the radius to F go across, parallel to the ear-to-ear axis, until you are straight above the middle of the ball. Then go forward, parallel to the radius to F, until you are straight above the pupil. Rule the line down through the pupil and as far again below it. Now halve it three times. First the long mark, at the pupil. Then the middle of each half: two medium marks. Then the middle of each quarter: four short marks. That makes eight equal parts. Zoom in to see them.',
 			onPaper:
 				'In the flat view, rule the line from the height of the brow line down through the pupil, and as far again. Halve it, halve the halves, then halve the quarters.',
 			show: {
