@@ -103,7 +103,7 @@ function wedgeLines({ LEVELS, NOSE }: Head): Line[] {
 	];
 }
 
-function noseShapeLines({ LEVELS, NOSE_BALLS, noseBodyField, NOSTRIL }: Head): Line[] {
+function noseShapeLines({ NOSE_BALLS, noseBodyField, NOSTRIL }: Head): Line[] {
 	const { tip, wing } = NOSE_BALLS;
 	// from inside the rounded nose to its surface
 	const onNose = (from: Vec3, way: Vec3): Vec3 => {
