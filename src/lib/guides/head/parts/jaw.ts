@@ -1,4 +1,11 @@
-import { SLICE_OUT, SLICE_RADIUS, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
+import {
+	headOf,
+	SLICE_OUT,
+	SLICE_RADIUS,
+	surfaceDistance,
+	type Head
+} from '#lib/guides/head/field.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import type { Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
 import {
 	R,
@@ -49,7 +56,7 @@ function jawBlockLines(head: Head): Line[] {
 		[
 			'chin-half',
 			'Half of the chin',
-			JAW.chinEnd[0],
+			QUARTER,
 			chin,
 			'From C to the end of the chin: the first part of the ear-to-ear axis, carried forward and then down.'
 		]
@@ -416,7 +423,7 @@ export const jawPoints = (head: Head): Point[] => [
 	}
 ];
 
-export const jawNumbers = ({ JAW, LEVELS, fieldOf }: Head): NumberRecord[] => [
+export const jawNumbers = ({ JAW, fieldOf }: Head): NumberRecord[] => [
 	{
 		id: 'jaw-down',
 		value: -JAW.corner[1],
@@ -427,11 +434,15 @@ export const jawNumbers = ({ JAW, LEVELS, fieldOf }: Head): NumberRecord[] => [
 	},
 	{
 		id: 'chin-half',
-		value: JAW.chinEnd[0],
+		value: QUARTER,
 		unit: 'R',
 		ref: 'chin-half',
 		source: 'measured',
-		measure: () => surfaceDistance(fieldOf('jaw'), [0, LEVELS.chin + 0.001, R - 0.001], [1, 0, 0])
+		// a drawing rule, true on Neutral
+		measure: () => {
+			const { fieldOf, LEVELS } = headOf(NEUTRAL);
+			return surfaceDistance(fieldOf('jaw'), [0, LEVELS.chin + 0.001, R - 0.001], [1, 0, 0]);
+		}
 	}
 ];
 

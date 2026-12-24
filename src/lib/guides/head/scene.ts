@@ -593,7 +593,7 @@ export function createStage(
 		);
 	}
 
-	function addPaper(line: Line, show: Show, head: Head) {
+	function addPaper(line: Line, show: Show, shaped: Head) {
 		const color = token(line.colour);
 		const axis = END_DOTS[line.id];
 		if (axis) {
@@ -629,7 +629,7 @@ export function createStage(
 			});
 			return;
 		}
-		const ellipse = ellipsesOf(head)[line.id];
+		const ellipse = ellipsesOf(shaped)[line.id];
 		if (ellipse) {
 			const { text, translate } = AXIS_TAG[ellipse.which];
 			const tagAt = TAG_AT[line.id]!;
@@ -673,7 +673,7 @@ export function createStage(
 			return;
 		}
 		if (isCarry(line.id)) return addCarry(line, color, show);
-		const ball = ballsOf(head)[line.id];
+		const ball = ballsOf(shaped)[line.id];
 		if (ball) {
 			const made = segments(line.id, UNIT_RING, color, line.helper ? HELPER[show] : show);
 			paper.add(made);
@@ -859,7 +859,7 @@ export function createStage(
 
 	function setLines(view: View) {
 		clearLines();
-		const head = headIn(view);
+		const shaped = headIn(view);
 		for (const line of view.lines) {
 			const show = view.show[line.id]!;
 			if (line.id === 'outline') {
@@ -867,7 +867,7 @@ export function createStage(
 				continue;
 			}
 			if (line.kind === 'paper') {
-				addPaper(line, show, head);
+				addPaper(line, show, shaped);
 				continue;
 			}
 			if (line.markParallel && show !== 'faint') addParallelMarks(line, view);
@@ -930,7 +930,7 @@ export function createStage(
 			const holder = addSpaceLine(line.points, line, 'normal');
 			addWeigh(line.id, (weight) => (holder.visible = weight === 'lit'));
 		}
-		const field = head.fieldOf(view.form);
+		const field = shaped.fieldOf(view.form);
 		for (const point of view.points) {
 			const show = view.show[point.id]!;
 			const carrier = view.lines.find((line) => line.id === carrierOf(point));

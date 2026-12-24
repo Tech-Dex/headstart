@@ -7,7 +7,7 @@ import { earCorners, earLines } from '#lib/guides/head/parts/ears.ts';
 import { eyeLines, eyePoints, eyeballNumber } from '#lib/guides/head/parts/eyes.ts';
 import {
 	dotPoints,
-	dotNumbers,
+	DOT_NUMBERS,
 	EYES_TICK,
 	faceRuleLines
 } from '#lib/guides/head/parts/face-rules.ts';
@@ -17,7 +17,7 @@ import { mouthPoints, mouthFront, mouthLines, mouthNumber } from '#lib/guides/he
 import {
 	nosePoints,
 	WEDGE,
-	noseNumber,
+	NOSE_NUMBER,
 	noseLines,
 	wingPoints
 } from '#lib/guides/head/parts/nose.ts';
@@ -98,9 +98,9 @@ function records(shape: Shape): Records {
 			radiusNumber(head),
 			...sliceNumbers(head),
 			...jawNumbers(head),
-			...dotNumbers(head),
+			...DOT_NUMBERS,
 			eyeballNumber(head),
-			noseNumber(head),
+			NOSE_NUMBER,
 			mouthNumber(head)
 		]
 	};

@@ -109,7 +109,8 @@ function onOutline([x, y]: ScreenPoint, seen: Seen, field: Field) {
 	});
 }
 
-const formOf = (view: View) => (view.form === 'none' ? undefined : headIn(view).fieldOf(view.form));
+const fieldIn = (view: View) =>
+	view.form === 'none' ? undefined : headIn(view).fieldOf(view.form);
 
 const undrawn = (id: string, at: Vec3, view: View, pose: Pose) =>
 	view.nearOnly.includes(id) && !onNearSide(at, pose);
@@ -133,7 +134,7 @@ function* piecesOf(line: Exclude<Line, { kind: 'paper' }>, view: View, pose: Pos
 // the bold lines that the form covers, all but a small part; a far line of a nearOnly pair is not drawn at all
 export function hiddenLines(view: View, ...seen: Seen): string[] {
 	const [pose] = seen;
-	const form = formOf(view);
+	const field = fieldIn(view);
 	return view.lines
 		.filter((line) => {
 			if (view.show[line.id] !== 'bold' || line.facing) return false;
@@ -144,7 +145,7 @@ export function hiddenLines(view: View, ...seen: Seen): string[] {
 				const [a, b] = [project(from, ...seen), project(to, ...seen)];
 				const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
 				whole += length;
-				if (tierOf(middle, seen, form) === TIER.visible) visible += length;
+				if (tierOf(middle, seen, field) === TIER.visible) visible += length;
 			}
 			return visible <= MIN_VISIBLE * whole;
 		})
@@ -154,7 +155,7 @@ export function hiddenLines(view: View, ...seen: Seen): string[] {
 export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undefined {
 	const [pose] = seen;
 	const head = headIn(view);
-	const form = formOf(view);
+	const field = fieldIn(view);
 	const away = (id: string, at: Vec3) => undrawn(id, at, view, pose);
 	let best: { id: string; score: number } | undefined;
 	const offer = (id: string, distance: number, reach: number, tier: () => number) => {
@@ -169,7 +170,7 @@ export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undef
 		const home = carrier ? placed(point.at, carrier, pose) : pointAt(point, view.chords);
 		const [x, y] = project(home, ...seen);
 		offer(point.id, Math.hypot(x - at[0], y - at[1]), REACH.point, () =>
-			tierOf(home, seen, form) === TIER.behind ? TIER.behind : TIER.point
+			tierOf(home, seen, field) === TIER.behind ? TIER.behind : TIER.point
 		);
 	}
 
@@ -186,7 +187,7 @@ export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undef
 		if (away(line.id, line.points[0]!)) continue;
 		for (const { from, middle, to } of piecesOf(line, view, pose))
 			offer(line.id, nearest(at, project(from, ...seen), project(to, ...seen)), REACH.line, () =>
-				line.facing ? TIER.visible : tierOf(middle, seen, form)
+				line.facing ? TIER.visible : tierOf(middle, seen, field)
 			);
 	}
 	// the paper circle lies on most of the outline

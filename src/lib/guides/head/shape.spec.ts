@@ -184,7 +184,7 @@ describe('the lines of a changed shape', () => {
 	const neutral = resolveHead(NEUTRAL);
 
 	// the lines and marks of a Step that lie on its form, all but those that only measure
-	const onForm = ({ lessons, records }: ResolvedGuide) => {
+	const linesOn = ({ lessons, records }: ResolvedGuide) => {
 		const { fieldOf } = headOf(records.values as Shape);
 		return lessons.flatMap(({ id: lesson, steps }) =>
 			steps.flatMap(({ slug, form, lines, points }) => {
@@ -207,7 +207,7 @@ describe('the lines of a changed shape', () => {
 			})
 		);
 	};
-	const expected = onForm(neutral);
+	const expected = linesOn(neutral);
 
 	it.each([
 		...Object.entries(HIGH).flatMap(([name, most]) =>
@@ -219,7 +219,7 @@ describe('the lines of a changed shape', () => {
 		'lie on that form where they lie on Neutral, and make only true Claims: %s',
 		(name, change) => {
 			const changed = resolveHead({ ...NEUTRAL, ...change });
-			const lying = new Set(onForm(changed));
+			const lying = new Set(linesOn(changed));
 			const off = expected.filter((line) => !lying.has(line));
 			// shortcut: the nostril of a tip turned far up cuts into the curve under the tip; drop this when the nose gets its sliders
 			const known = name === 'noseTip 15' ? / tip-curve$/ : /^$/;
@@ -231,6 +231,23 @@ describe('the lines of a changed shape', () => {
 	it('leaves out nothing that a learner sees on the finished head', () => {
 		for (const id of ['brow', 'bridge-top', 'nostril', 'mouth-line', 'ear', 'upper-lid'])
 			expect(expected).toContain(`construction/outline ${id}`);
+	});
+});
+
+describe('the numbers of a changed shape', () => {
+	const { records } = resolveHead(HIGH);
+	const value = (id: string) => records.numbers.find((number) => number.id === id)!.value;
+
+	it('keep the drawing rules and measure the rest on that head', () => {
+		expect(['eye-inner', 'eye-pupil', 'eye-outer', 'nose-wing', 'mouth-corner'].map(value)).toEqual(
+			[25, 50, 75, 25, 45]
+		);
+		expect([value('chin-half'), value('nose-out')]).toEqual([0.25, 0.25]);
+		expect(value('mouth-half')).toBeCloseTo(1.15 * 0.283772, 5);
+	});
+
+	it('name a dot by the place it has', () => {
+		expect(records.points.find(({ id }) => id === 'eye-inner')!.label).toBe('30%');
 	});
 });
 

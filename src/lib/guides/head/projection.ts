@@ -7,6 +7,7 @@ import {
 	type Head
 } from '#lib/guides/head/field.ts';
 import type { Mesh } from '#lib/guides/head/mesher.ts';
+import { mirrored } from '#lib/guides/head/parts/marks.ts';
 import type { LineBase, Vec3 } from '#lib/guides/lesson.ts';
 
 export type Pose = { yaw: number; up: number; roll: number };
@@ -70,14 +71,13 @@ export const ellipsesOf = ({ LEVELS }: Head): Readonly<Record<string, EllipseAxi
 });
 
 export type Ball = { centre: Vec3; radius: number; facing?: true };
-const mirror = ([x, y, z]: Vec3): Vec3 => [-x, y, z];
 // the balls whose outline the Stage draws; a facing one sits on the side facing the learner
 export const ballsOf = ({ EYE, LID, NOSE_BALLS }: Head): Readonly<Record<string, Ball>> => ({
 	eyeball: { centre: EYE.centre, radius: EYE.radius, facing: true },
 	'lid-ball': { centre: EYE.centre, radius: EYE.radius + LID.thick, facing: true },
 	'tip-ball': NOSE_BALLS.tip,
 	'wing-ball': NOSE_BALLS.wing,
-	'far-wing-ball': { ...NOSE_BALLS.wing, centre: mirror(NOSE_BALLS.wing.centre) }
+	'far-wing-ball': { ...NOSE_BALLS.wing, centre: mirrored(NOSE_BALLS.wing.centre, -1) }
 });
 
 const FIT = 1.35;

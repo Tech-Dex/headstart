@@ -1,4 +1,11 @@
-import { EYE_LEVEL, FACE_FORM, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
+import {
+	EYE_LEVEL,
+	FACE_FORM,
+	headOf,
+	surfaceDistance,
+	type Head
+} from '#lib/guides/head/field.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import {
 	formatNumber,
 	type Line,
@@ -47,7 +54,8 @@ export const DOTS: readonly {
 	id: string;
 	name: string;
 	rule: Rule;
-	// how far out it sits, on the side of E
+	// the drawing rule, as a share of the straight half of its line
+	percent: number;
 	out: (head: Head) => number;
 	why: string;
 }[] = [
@@ -55,6 +63,7 @@ export const DOTS: readonly {
 		id: 'eye-inner',
 		name: 'Inner corner of the eye',
 		rule: 'eye',
+		percent: 25,
 		out: ({ EYE }) => EYE.centre[0] - EYE.radius,
 		why: 'Half as far out as the pupil, so the gap between the eyes is as wide as one eye.'
 	},
@@ -62,6 +71,7 @@ export const DOTS: readonly {
 		id: 'eye-pupil',
 		name: 'Pupil',
 		rule: 'eye',
+		percent: 50,
 		out: ({ EYE }) => EYE.centre[0],
 		why: 'Halfway from the middle of the eye rule to its end.'
 	},
@@ -69,6 +79,7 @@ export const DOTS: readonly {
 		id: 'eye-outer',
 		name: 'Outer corner of the eye',
 		rule: 'eye',
+		percent: 75,
 		out: ({ EYE }) => EYE.centre[0] + EYE.radius,
 		why: 'As far outside the pupil as the inner corner is inside it.'
 	},
@@ -76,6 +87,7 @@ export const DOTS: readonly {
 		id: 'nose-wing',
 		name: 'Wing of the nose',
 		rule: 'nose',
+		percent: 25,
 		out: ({ NOSE }) => NOSE.wing[0],
 		why: 'As far out as the inner corner of the eye.'
 	},
@@ -83,6 +95,7 @@ export const DOTS: readonly {
 		id: 'mouth-corner',
 		name: 'Corner of the mouth',
 		rule: 'mouth',
+		percent: 45,
 		out: ({ MOUTH }) => MOUTH.half,
 		why: 'Between the inner corner of the eye and the pupil.'
 	}
@@ -108,14 +121,17 @@ function dotPlace(head: Head, { rule, out }: (typeof DOTS)[number], side: Sign) 
 	};
 }
 
-// how far out the dot sits, as a share of the straight half of its rule
-export function dotPercent(head: Head, id: string) {
-	const { rule, out } = DOTS.find((dot) => dot.id === id)!;
-	return formatNumber({
-		value: (100 * out(head)) / halfWidth(head, ruleLevel(head, rule)),
+const shareOut = (head: Head, { rule, out }: (typeof DOTS)[number]) =>
+	(100 * out(head)) / halfWidth(head, ruleLevel(head, rule));
+
+export const dotPercent = (head: Head, id: string) =>
+	formatNumber({
+		value: shareOut(
+			head,
+			DOTS.find((dot) => dot.id === id)!
+		),
 		unit: '%'
 	});
-}
 
 // the straight measure behind the wrapped rules, on the side facing the learner
 function measureLines(head: Head): Line[] {
@@ -245,18 +261,16 @@ export const dotPoints = (head: Head): Point[] =>
 		}))
 	);
 
-export const dotNumbers = (head: Head): NumberRecord[] =>
-	DOTS.map((dot) => {
-		const measure = () =>
-			(100 * dotPlace(head, dot, 1).wrap[0]) / halfWidth(head, ruleLevel(head, dot.rule));
-		return {
-			id: dot.id,
-			value: measure(),
-			unit: '%',
-			ref: `${dot.rule}-half`,
-			...(dot.id === 'eye-pupil' ? { source: 'loomis' } : { source: 'measured', measure })
-		};
-	});
+// each states a drawing rule, so it is the same on every head
+export const DOT_NUMBERS: readonly NumberRecord[] = DOTS.map((dot) => ({
+	id: dot.id,
+	value: dot.percent,
+	unit: '%',
+	ref: `${dot.rule}-half`,
+	...(dot.id === 'eye-pupil'
+		? { source: 'loomis' }
+		: { source: 'measured', measure: () => shareOut(headOf(NEUTRAL), dot) })
+}));
 
 export const EYES_TICK: Point = {
 	id: 'tick-eyes',

@@ -1,4 +1,5 @@
-import { EYE_LEVEL, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
+import { EYE_LEVEL, headOf, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import type { Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
 import {
 	R,
@@ -64,7 +65,7 @@ function wedgeLines({ LEVELS, NOSE }: Head): Line[] {
 			label: 'How far the nose sticks out',
 			kind: 'straight',
 			facing: true,
-			points: [base, [0, base[1], tip[2]]],
+			points: [base, [0, base[1], base[2] + R / 4]],
 			why: 'One more quarter of R, straight forward from the nose base to the tip.'
 		},
 		{
@@ -218,24 +219,18 @@ export const nosePoints = ({ NOSE }: Head): Point[] => [
 	}
 ];
 
-export function noseNumber({ LEVELS, NOSE, fieldOf }: Head): NumberRecord {
-	const [, up, forward] = NOSE.tip.map((place, i) => place - NOSE.base[i]!) as [
-		number,
-		number,
-		number
-	];
-	return {
-		id: 'nose-out',
-		value: forward,
-		unit: 'R',
-		ref: 'nose-out',
-		source: 'measured',
-		// along the underside, which turns with the tip
-		measure: () =>
-			(surfaceDistance(fieldOf('nose'), [0, LEVELS.nose + 1e-6, R], [0, up, forward]) * forward) /
-			Math.hypot(up, forward)
-	};
-}
+export const NOSE_NUMBER: NumberRecord = {
+	id: 'nose-out',
+	value: R / 4,
+	unit: 'R',
+	ref: 'nose-out',
+	source: 'measured',
+	// a drawing rule, true on Neutral
+	measure: () => {
+		const { fieldOf, LEVELS } = headOf(NEUTRAL);
+		return surfaceDistance(fieldOf('nose'), [0, LEVELS.nose + 1e-6, R], FORWARD);
+	}
+};
 
 export const NOSE_STEPS = [
 	'nose-root',
