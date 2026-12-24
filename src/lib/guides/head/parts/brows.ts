@@ -1,8 +1,8 @@
 import { EYE_LEVEL, FACE_FORM, type Head } from '#lib/guides/head/field.ts';
-import type { Line, Point, Vec3 } from '#lib/guides/lesson.ts';
+import type { Line, Point, StandardMark, Vec3 } from '#lib/guides/lesson.ts';
 import { eyeMarks } from './eyes.ts';
 import { dotPercent, faceRule } from './face-rules.ts';
-import { onBothSides, ahead, featurePoints, bothSides } from './marks.ts';
+import { onBothSides, ahead, featurePoints, bothSides, standardMark } from './marks.ts';
 
 const browPoint = (head: Head, [x, y]: readonly [number, number]) =>
 	ahead(head, 'brows', [x, y, 0]);
@@ -12,6 +12,15 @@ const browMarks = (head: Head) => ({
 	peak: browPoint(head, head.BROW.peak),
 	tail: browPoint(head, head.BROW.tail)
 });
+
+// seen from the front, the straight line from the wing past the outer corner is this far out at the height of the tail
+export function browStandards(head: Head): StandardMark[] {
+	const [wingX, wingY] = head.NOSE.wing;
+	const [cornerX, cornerY] = eyeMarks(head).outer;
+	const [, y, z] = browMarks(head).tail;
+	const x = wingX + ((cornerX - wingX) * (y - wingY)) / (cornerY - wingY);
+	return [standardMark('brow-tail', 'Tail', [x, y, z])];
+}
 
 export function browPoints(head: Head): Point[] {
 	const { start, peak, tail } = browMarks(head);
@@ -42,7 +51,7 @@ export function browPoints(head: Head): Point[] {
 			label: 'Tail',
 			name: 'Tail of the brow',
 			at: tail,
-			why: 'As high as the start, on the line from the wing of the nose past the outer corner mark.',
+			why: 'As high as the start. Its standard place is on the line from the wing of the nose past the outer corner mark.',
 			labelAt: 'above',
 			lines: ['brow-reach'],
 			sideLines: ['brow']
@@ -129,8 +138,8 @@ export function browLines(head: Head): Line[] {
 			kind: 'straight',
 			facing: true,
 			helper: true,
-			points: [NOSE.wing, marks.tail],
-			why: 'From the wing of the nose past the outer corner dot of the eye rule. The brow ends where this line is as high as the start of the brow.'
+			points: [NOSE.wing, browStandards(head)[0]!.at],
+			why: 'From the wing of the nose past the outer corner dot of the eye rule. The standard place of the tail is where this line is as high as the start of the brow.'
 		},
 		...onBothSides({
 			id: 'brow',

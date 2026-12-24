@@ -169,7 +169,7 @@ A named set of values for all shape settings: Neutral, Man or Woman. Neutral use
 _Avoid_: preset, head type
 
 **Standard mark**:
-The place a drawing rule gives for a mark, before the learner's shape moves it.
+The place a drawing rule gives for a mark, measured from the marks already drawn on this head.
 
 **Shape note**:
 The lines under a caption that say how far the learner's shape moves a mark from its Standard mark.

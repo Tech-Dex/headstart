@@ -7,7 +7,9 @@ import {
 	EYEBALL_STEPS,
 	HEIGHT_STEPS,
 	HOLLOW_STEPS,
+	HOLLOW_PLACES,
 	EYELID_STEPS,
+	LID_PLACES,
 	THICKNESS_STEPS,
 	LID_EDGES,
 	LIDS
@@ -353,7 +355,7 @@ export const CONSTRUCTION: LessonData = {
 				...shownAs('bold', RULE_STEPS.flat())
 			},
 			drawIn: RULE_STEPS,
-			places: ['eyes', 'mouth-corner'],
+			places: ['eyes', 'eye-pupil', 'mouth-corner'],
 			proportionNote: true,
 			form: FACE_FORM
 		},
@@ -361,7 +363,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'corner-line',
 			title: 'Corner line',
 			caption:
-				'The eyes sit deeper than the front of the face. Split the radius to F into four equal parts. From the third mark, counted from the middle of the head, go straight down, parallel to the up-down axis, to the height of the eyes. Through that end rule the corner line, parallel to the ear-to-ear axis. Now carry the marks of the eye rule onto it. The thin lines run forward from the straight half of the eye rule, parallel to the radius to F. Where they cross the corner line, mark the same numbers: inner corner {eye-inner}, middle of the eye {eye-pupil}, outer corner {eye-outer}. An eye, the gap and the other eye are equally wide.',
+				'The eyes sit deeper than the front of the face. Split the radius to F into four equal parts. From the third mark, counted from the middle of the head, go straight down, parallel to the up-down axis, to the height of the eyes. Through that end rule the corner line, parallel to the ear-to-ear axis. Now carry the marks of the eye rule onto it. The thin lines run forward from the straight half of the eye rule, parallel to the radius to F. Where they cross the corner line, mark the same three places: inner corner, middle of the eye, outer corner. On a standard head they are at {eye-inner}, {eye-pupil} and {eye-outer}, so an eye, the gap and the other eye are equally wide.',
 			onPaper:
 				'In the flat view, go three quarters of the way from the middle of the head to F, then down to the eyes. Rule the corner line there and carry the three marks onto it.',
 			show: {
@@ -418,7 +420,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'eye-hollows',
 			title: 'Eye hollows',
 			caption:
-				'Cut a hollow round each ball. Its edge is an oval through four marks. The top is the first short mark on the eye heights line, the bottom is the end of that line. For the sides use the straight half of the eye rule. Mark halfway between the up-down axis and the {eye-inner} mark, and halfway between the {eye-outer} mark and the end. Carry both marks forward, parallel to the radius to F, to the face. Join the four marks with an oval. Then cut straight back, parallel to the radius to F, as far as the corner line. The green line that runs back from the inner side shows how deep; turn the head to see it. Towards the outer side the face bends back, so the cut runs out.',
+				'Cut a hollow round each ball. Its edge is an oval through four marks. The top is the first short mark on the eye heights line, the standard bottom is the end of that line. For the sides use the straight half of the eye rule. The standard inner side is halfway between the up-down axis and the dot of your inner corner. The standard outer side is halfway between the dot of your outer corner and the end. Carry your two marks forward, parallel to the radius to F, to the face. Join the four marks with an oval. Then cut straight back, parallel to the radius to F, as far as the corner line. The green line that runs back from the inner side shows how deep; turn the head to see it. Towards the outer side the face bends back, so the cut gets shallow there.',
 			onPaper:
 				'In the flat view, mark the top, the bottom and the two sides, then join them with an oval. At the inner side go straight back to the corner line.',
 			show: {
@@ -431,9 +433,10 @@ export const CONSTRUCTION: LessonData = {
 					...bothSides('eye-outer')
 				]),
 				...shownAs('faint', ['eyeball', ...bothSides('pupil')]),
-				...shownAs('bold', HOLLOW_STEPS.flat())
+				...drawnBold(HOLLOW_STEPS, HOLLOW_PLACES)
 			},
 			drawIn: HOLLOW_STEPS,
+			places: HOLLOW_PLACES,
 			proportionNote: true,
 			form: 'eyes'
 		},
@@ -441,16 +444,17 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'eyelids',
 			title: 'Eyelids',
 			caption:
-				'First draw where the lids touch the ball. The corners are the two ends of the ball on the corner line. The heights are on the eye heights line. The upper lid is highest at the upper medium mark. The lower lid is lowest at the short mark just under the pupil. Join corner, height and corner with one curve above the pupil and one below. Bend both round the ball. The curves lie on the ball, so in a turned view they pass a little behind the marks.',
+				'First draw where the lids touch the ball. The corners are the two ends of the ball on the corner line. On a standard head the heights are marks of the eye heights line: the upper lid is highest at the upper medium mark and the lower lid lowest at the short mark just under the pupil. Join corner, your height and corner with one curve above the pupil and one below. Bend both round the ball. The curves lie on the ball, so in a turned view they pass a little behind the marks.',
 			onPaper:
 				'In the flat view, join the two corners with one curve over the pupil and one under it. Bend both round the ball.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', ['eye-chord', ...EYE_HEIGHTS]),
 				...shownAs('faint', ['eyeball', ...bothSides('hollow-rim'), ...bothSides('pupil')]),
-				...shownAs('bold', EYELID_STEPS.flat())
+				...drawnBold(EYELID_STEPS, LID_PLACES)
 			},
 			drawIn: EYELID_STEPS,
+			places: LID_PLACES,
 			proportionNote: true,
 			form: 'eyes'
 		},
@@ -480,9 +484,9 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'brows',
 			title: 'Brows',
 			caption:
-				'Rule the brow rule at the first mark on the eye heights line. As a straight line it is parallel to the ear-to-ear axis; the Stage bends it round the face, unless you set Face chords to Straight in the Layers tab. The start: from the inner corner go straight up to the height of the brow rule, then straight forward to the face. The peak: halve the way from behind the pupil to the outer corner. From there go up to the height of the brow line, then forward. The lines up are parallel to the up-down axis, the lines forward to the radius to F. The tail: rule a line from the wing of the nose past the outer corner mark of the eye rule, until it is as high as the brow rule. This line is parallel to nothing. Join the three marks with one arch.',
+				'Rule the brow rule at the first mark on the eye heights line. As a straight line it is parallel to the ear-to-ear axis; the Stage bends it round the face, unless you set Face chords to Straight in the Layers tab. The start: from the inner corner go straight up to the height of the brow rule, then forward to the face. The peak: halve the way from behind the pupil to the outer corner. From there go up to the height of the brow line, then forward. The lines up are parallel to the up-down axis, the lines forward to the radius to F. The tail: rule a line from the wing of the nose past the outer corner mark of the eye rule, until it is as high as the brow rule: the standard tail. This line is parallel to nothing. Join your marks with one arch.',
 			onPaper:
-				'In the flat view, mark the start over the inner corner, the peak at the brow line and the tail on the line from the wing. Join them with one arch.',
+				'In the flat view, mark the start over the inner corner, the peak at the brow line and the standard tail on the line from the wing. Join your marks with one arch.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', [
@@ -498,6 +502,7 @@ export const CONSTRUCTION: LessonData = {
 				...shownAs('bold', BROW_STEPS.flat())
 			},
 			drawIn: BROW_STEPS,
+			places: ['brow-tail'],
 			proportionNote: true,
 			form: 'brows'
 		},

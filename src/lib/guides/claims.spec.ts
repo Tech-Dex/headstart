@@ -5,6 +5,7 @@ import {
 	defaultValues,
 	resolveLesson,
 	settingCases,
+	shapeNotes,
 	type Line,
 	type LessonData,
 	type MovedMark,
@@ -203,14 +204,14 @@ describe('Claim test', () => {
 			at,
 			lines: []
 		});
-		const standard = (id: string): StandardMark => ({
+		const standard = (id: string, name = 'Mark'): StandardMark => ({
 			id,
-			name: 'Mark',
+			name,
 			points: [id, `far-${id}`],
 			at: [0.5, 1, 0],
 			level: [1, 0, 0]
 		});
-		const moving = (ids: string[]) =>
+		const moving = (ids: string[], names: string[] = []) =>
 			resolveLesson(
 				lesson([one, { ...two, places: ids }]),
 				records({
@@ -218,7 +219,7 @@ describe('Claim test', () => {
 						point(id, [0.6, 0.8, 0.004]),
 						point(`far-${id}`, [-0.6, 0.8, 0.004])
 					]),
-					standards: ids.map(standard)
+					standards: ids.map((id, i) => standard(id, names[i]))
 				})
 			);
 		const withMove = (change: Partial<MovedMark>) => {
@@ -232,19 +233,16 @@ describe('Claim test', () => {
 
 		it('passes a note that says what its bars show', () => {
 			const all = moving(['m']);
-			expect(all.steps[1]!.moved[0]!.note).toBe(
+			expect(shapeNotes(all.steps[1]!.moved)).toEqual([
 				'Mark: 0.1 R further out and 0.2 R lower than the standard place.'
-			);
+			]);
 			expect(claimErrors(all)).toEqual([]);
 		});
 
 		it('fails when the note gives another length or direction than its bars', () => {
-			for (const note of [
-				'Mark: 0.1 R further out and 0.3 R lower than the standard place.',
-				'Mark: 0.1 R further in and 0.2 R lower than the standard place.'
-			])
-				expect(withMove({ note })).toEqual([
-					expect.stringContaining(`"two" moves "m", but its note says "${note}"`)
+			for (const said of ['0.1 R further out and 0.3 R lower', '0.1 R further in and 0.2 R lower'])
+				expect(withMove({ said })).toEqual([
+					expect.stringContaining(`"two" moves "m", but its note says "${said}"`)
 				]);
 		});
 
@@ -274,9 +272,21 @@ describe('Claim test', () => {
 		});
 
 		it('fails when a Step has more than three', () => {
-			expect(claimErrors(moving(['a', 'b', 'c']))).toEqual([]);
-			expect(claimErrors(moving(['a', 'b', 'c', 'd']))).toEqual([
+			const ids = ['a', 'b', 'c', 'd'];
+			expect(claimErrors(moving(ids.slice(1), ids.slice(1)))).toEqual([]);
+			expect(claimErrors(moving(ids, ids))).toEqual([
 				'fixture: Step "two" has 4 moved marks, more than 3'
+			]);
+		});
+
+		it('counts a mark that is shown in two places once, with one line in the note', () => {
+			const all = moving(['a', 'b', 'c', 'd'], ['Eyes', 'Eyes', 'Wing', 'Mouth']);
+			expect(claimErrors(all)).toEqual([]);
+			const move = '0.1 R further out and 0.2 R lower';
+			expect(shapeNotes(all.steps[1]!.moved)).toEqual([
+				`Eyes: ${move} and ${move} than the standard place.`,
+				`Wing: ${move} than the standard place.`,
+				`Mouth: ${move} than the standard place.`
 			]);
 		});
 	});

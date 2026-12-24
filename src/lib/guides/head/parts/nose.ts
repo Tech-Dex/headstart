@@ -1,6 +1,14 @@
 import { EYE_LEVEL, headOf, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
-import { kept, type Line, type NumberRecord, type Point, type Vec3 } from '#lib/guides/lesson.ts';
+import {
+	kept,
+	type Line,
+	type NumberRecord,
+	type Point,
+	type StandardMark,
+	type Vec3
+} from '#lib/guides/lesson.ts';
+import { eyeMarks } from './eyes.ts';
 import {
 	R,
 	LIFT,
@@ -10,7 +18,8 @@ import {
 	FORWARD,
 	featurePoints,
 	sweep,
-	bothSides
+	bothSides,
+	standardMark
 } from './marks.ts';
 import { FACE_POINT } from './opening.ts';
 
@@ -27,6 +36,11 @@ export const wingPoints = ({ NOSE }: Head): Point[] =>
 			sideLines: ['nose-side', 'nose-edge']
 		}
 	]);
+
+export const noseStandards = (head: Head): StandardMark[] => {
+	const [, y, z] = head.NOSE.wing;
+	return [standardMark('wing', 'Wing of the nose', [eyeMarks(head).inner[0], y, z])];
+};
 
 function wedgeLines({ LEVELS, NOSE }: Head): Line[] {
 	const { root, base, tip, wing } = NOSE;
@@ -160,7 +174,7 @@ function noseShapeLines({ NOSE_BALLS, noseBodyField, NOSTRIL }: Head): Line[] {
 					return onNose([0, y, 0.9], [0.06 + 0.05 * (1 - t) ** 3 + 0.02 * t, 0, 0.13 + 0.17 * t]);
 				});
 			},
-			why: 'From the inner end of the eye down along the bridge to the ball of the tip, where the front turns into the side. Shade beyond it.'
+			why: 'From beside the root of the nose down along the bridge to the ball of the tip, where the front turns into the side. Shade beyond it.'
 		}),
 		...onBothSides({
 			...curve,

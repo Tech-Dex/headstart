@@ -1,4 +1,4 @@
-import type { MovedMark, ResolvedLesson, Vec3 } from '#lib/guides/lesson.ts';
+import { shapeNotes, type MovedMark, type ResolvedLesson, type Vec3 } from '#lib/guides/lesson.ts';
 
 export function claimErrors(lesson: ResolvedLesson): string[] {
 	const errors: string[] = [];
@@ -19,8 +19,9 @@ export function claimErrors(lesson: ResolvedLesson): string[] {
 				at(
 					`Step "${step.slug}" uses number "${number.id}" but does not show its reference "${number.ref}"`
 				);
-		if (step.moved.length > MAX_MOVED)
-			at(`Step "${step.slug}" has ${step.moved.length} moved marks, more than ${MAX_MOVED}`);
+		const marks = shapeNotes(step.moved).length;
+		if (marks > MAX_MOVED)
+			at(`Step "${step.slug}" has ${marks} moved marks, more than ${MAX_MOVED}`);
 		for (const mark of step.moved)
 			for (const wrong of movedErrors(mark, lesson))
 				at(`Step "${step.slug}" moves "${mark.standard.id}", but ${wrong}`);
@@ -85,7 +86,7 @@ const SAME_PLACE = 0.005 * Math.sqrt(2);
 const gap = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 // the words of the note against the bars that the Stage draws
-function movedErrors({ standard, real, bars, note, tag }: MovedMark, { points }: ResolvedLesson) {
+function movedErrors({ standard, real, bars, said, tag }: MovedMark, { points }: ResolvedLesson) {
 	const errors: string[] = [];
 	const drawn = bars.map(([a, b]) => {
 		const [out, up, front] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
@@ -96,8 +97,8 @@ function movedErrors({ standard, real, bars, note, tag }: MovedMark, { points }:
 		];
 		return `${Number(gap(a, b).toFixed(2))} R ${ways.join(' and ')}`;
 	});
-	const said = `${standard.name}: ${drawn.join(' and ')} than the standard place.`;
-	if (note !== said) errors.push(`its note says "${note}" and its bars say "${said}"`);
+	const shown = drawn.join(' and ');
+	if (said !== shown) errors.push(`its note says "${said}" and its bars say "${shown}"`);
 
 	const label = `${standard.name}: ${drawn.join(', ').replaceAll('further ', '')}`;
 	if (tag !== label) errors.push(`its label says "${tag}" and its bars say "${label}"`);

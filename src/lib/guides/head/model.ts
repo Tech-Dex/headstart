@@ -2,9 +2,9 @@ import { headOf } from '#lib/guides/head/field.ts';
 import { ruledShown, CONSTRUCTION } from '#lib/guides/head/lessons/construction.ts';
 import { SIMPLE } from '#lib/guides/head/lessons/simple.ts';
 import { boxEdges } from '#lib/guides/head/parts/box.ts';
-import { browPoints, browLines } from '#lib/guides/head/parts/brows.ts';
+import { browPoints, browLines, browStandards } from '#lib/guides/head/parts/brows.ts';
 import { earLines, earPoints, earStandards } from '#lib/guides/head/parts/ears.ts';
-import { eyeLines, eyePoints, eyeballNumber } from '#lib/guides/head/parts/eyes.ts';
+import { eyeLines, eyePoints, eyeStandards, eyeballNumber } from '#lib/guides/head/parts/eyes.ts';
 import {
 	dotPoints,
 	DOT_NUMBERS,
@@ -21,6 +21,7 @@ import {
 	WEDGE,
 	NOSE_NUMBER,
 	noseLines,
+	noseStandards,
 	wingPoints
 } from '#lib/guides/head/parts/nose.ts';
 import {
@@ -111,6 +112,9 @@ function records(shape: Shape): Records {
 			chinStandard(head),
 			...jawStandards(head),
 			...faceStandards(head),
+			...eyeStandards(head),
+			...browStandards(head),
+			...noseStandards(head),
 			...earStandards(head)
 		]
 	};

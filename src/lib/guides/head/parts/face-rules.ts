@@ -15,7 +15,7 @@ import {
 	type Vec3
 } from '#lib/guides/lesson.ts';
 import { chinPoint, halfWidth } from './jaw.ts';
-import { R, type Sign, LIFT, FORWARD, bothSides } from './marks.ts';
+import { R, type Sign, LIFT, FORWARD, bothSides, standardMark } from './marks.ts';
 import { RULE_X } from './slices.ts';
 
 const HALF_X = 1.12 * R;
@@ -68,7 +68,7 @@ export const DOTS: readonly {
 		rule: 'eye',
 		percent: 25,
 		out: ({ EYE }) => EYE.centre[0] - EYE.radius,
-		why: 'Half as far out as the pupil, so the gap between the eyes is as wide as one eye.'
+		why: 'Its standard place is half as far out as that of the pupil, so that the gap between the eyes is as wide as one eye.'
 	},
 	{
 		id: 'eye-pupil',
@@ -76,7 +76,7 @@ export const DOTS: readonly {
 		rule: 'eye',
 		percent: 50,
 		out: ({ EYE }) => EYE.centre[0],
-		why: 'Halfway from the middle of the eye rule to its end.'
+		why: 'Its standard place is halfway from the middle of the eye rule to its end.'
 	},
 	{
 		id: 'eye-outer',
@@ -92,7 +92,7 @@ export const DOTS: readonly {
 		rule: 'nose',
 		percent: 25,
 		out: ({ NOSE }) => NOSE.wing[0],
-		why: 'As far out as the inner corner of the eye.'
+		why: 'A quarter of the way from the middle of the rule to its end, as far out as the standard place of the inner corner of the eye.'
 	},
 	{
 		id: 'mouth-corner',
@@ -322,8 +322,11 @@ export const mouthHeightPoints = ({ MOUTH_LEVEL }: Head): Point[] => [
 ];
 
 export function faceStandards(head: Head): StandardMark[] {
-	const corner = DOTS.find(({ id }) => id === 'mouth-corner')!;
-	const y = ruleLevel(head, corner.rule);
+	const onRule = (id: string, name?: string): StandardMark => {
+		const dot = DOTS.find((each) => each.id === id)!;
+		const y = ruleLevel(head, dot.rule);
+		return standardMark(id, name ?? dot.name, [(dot.percent / 100) * halfWidth(head, y), y, 0]);
+	};
 	return [
 		{
 			id: 'eyes',
@@ -332,13 +335,9 @@ export function faceStandards(head: Head): StandardMark[] {
 			at: [RULE_X, (R + head.LEVELS.chin) / 2, 0],
 			level: [1, 0, 0]
 		},
-		{
-			id: corner.id,
-			name: corner.name,
-			points: bothSides(corner.id),
-			at: [(corner.percent / 100) * halfWidth(head, y), y, 0],
-			level: [1, 0, 0]
-		}
+		// one line in the Shape note with their height, which shows on the proportion line
+		onRule('eye-pupil', 'Eyes'),
+		onRule('mouth-corner')
 	];
 }
 
