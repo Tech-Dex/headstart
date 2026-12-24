@@ -125,15 +125,15 @@ describe('face rules', () => {
 		(chinLength) => {
 			const { records } = resolveHead({ ...NEUTRAL, chinLength });
 			const at = (id: string) => records.points.find((each) => each.id === id)!.at;
-			const pointsOf = (id: string) => records.lines.find((each) => each.id === id)!.points!;
+			const lineOf = (id: string) => records.lines.find((each) => each.id === id)!;
 			const [nose, chin] = [at('tick-nose')[1], at('tick-chin')[1]];
 			const first = nose + (chin - nose) / 3;
 			for (const id of ['tick-mouth', 'mouth-mark', 'mouth-corner'])
 				expect(at(id)[1], id).toBeCloseTo(first, 9);
-			expect(pointsOf('mouth-rule')[0]![1]).toBeCloseTo(first, 9);
+			expect(lineOf('mouth-rule').points![0]![1]).toBeCloseTo(first, 9);
 			for (const id of ['nose-to-chin', 'mouth-thirds']) {
-				expect(records.lines.find((each) => each.id === id)!.parts).toBe(3);
-				expect(pointsOf(id).map(([, y]) => y)).toEqual([nose, chin]);
+				expect(lineOf(id).parts).toBe(3);
+				expect(lineOf(id).points!.map(([, y]) => y)).toEqual([nose, chin]);
 			}
 		}
 	);

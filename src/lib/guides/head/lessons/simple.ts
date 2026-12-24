@@ -319,7 +319,7 @@ export const SIMPLE: LessonData = {
 			slug: 'mouth',
 			title: 'Mouth',
 			caption:
-				'The mouth rule is a third of the way from the nose base to the chin. Mark the corners on it, a little outside the wings of the nose. Halve the line from the nose base to the tip. From its middle go straight down, parallel to the up-down axis, to the height of the chin, in six equal parts. The upper lip reaches the first mark, the front of the mouth the second, the lower lip the third.',
+				'The mouth rule is a third of the way from the nose base to the chin. Mark the corners on it, a little outside the nose wings. The mouth bends forward round the teeth. Halve the line from the nose base to the tip. From its middle go down, parallel to the up-down axis, to chin height, in six equal parts. The upper lip reaches the first mark, the front of the mouth the second, the lower lip the third.',
 			onPaper:
 				'Mark both corners and the front, and draw the line of the mouth through them. Give the upper lip two peaks with a dip between, the lower lip one full curve.',
 			show: {

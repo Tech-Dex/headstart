@@ -137,7 +137,7 @@ The rounded edge between the flat side and the ball, made by cutting the edge of
 A height on the head (hairline, brow, nose base, chin), drawn as a ring square to the up-down axis.
 
 **Proportion line**:
-The line beside the head, parallel to the up-down axis, with a tick at each level.
+The line beside the head, parallel to the up-down axis, with a tick at each level and, from the Face rules on, at the eyes and the mouth.
 
 **Chin point**:
 C, the middle of the chin, straight down from F and as far forward as F.

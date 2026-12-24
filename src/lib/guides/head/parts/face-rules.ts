@@ -309,6 +309,7 @@ export const mouthHeightPoints = ({ MOUTH_LEVEL }: Head): Point[] => [
 		lines: ['mouth-rule', 'mouth-thirds', 'nose-to-chin'],
 		tickOn: 'proportion-line'
 	},
+	// the mouth rule covers the first mark of the line in three, so that one gets a dot
 	{
 		id: 'mouth-mark',
 		label: '⅓',
@@ -347,7 +348,6 @@ const ruleSteps = (rule: Rule) => [
 	...DOTS.filter((dot) => dot.rule === rule).flatMap(({ id }) => [`${id}-forward`, bothSides(id)])
 ];
 
-// the mouth rule covers the first mark on the head, so that one gets a dot
 export const MOUTH_HEIGHT_STEPS = [
 	['nose-to-chin', 'mouth-thirds'],
 	['mouth-mark', 'tick-mouth']
