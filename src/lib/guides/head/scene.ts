@@ -265,6 +265,8 @@ export function createStage(
 		// the label sits on the side the face points to
 		ahead?: boolean;
 		nearOnly?: boolean;
+		// moves in from the left edge of the Stage when it does not fit there
+		keepIn?: boolean;
 	}[] = [];
 	let places: Place[] = [];
 	let outline:
@@ -817,7 +819,7 @@ export function createStage(
 		className: string,
 		place: Pick<
 			(typeof marks)[number],
-			'home' | 'inside' | 'at' | 'normal' | 'ahead' | 'nearOnly'
+			'home' | 'inside' | 'at' | 'normal' | 'ahead' | 'nearOnly' | 'keepIn'
 		> & {
 			translate?: string;
 		}
@@ -967,6 +969,7 @@ export function createStage(
 				at: new Vector3(...point.at),
 				normal: new Vector3(),
 				nearOnly: true,
+				keepIn: true,
 				translate: movedPlace(point)
 			});
 		}
@@ -1193,7 +1196,7 @@ export function createStage(
 		renderer.render(paper, flat);
 		placeExtensions(seen, readout);
 		if (overlay.visible) renderer.render(overlay, flat);
-		for (const { el, revealed, home, inside, at, normal, ahead, nearOnly } of marks) {
+		for (const { el, revealed, home, inside, at, normal, ahead, nearOnly, keepIn } of marks) {
 			const p = at.clone().applyMatrix4(home.matrixWorld);
 			const n = normal.clone().transformDirection(home.matrixWorld);
 			const toEye =
@@ -1205,6 +1208,11 @@ export function createStage(
 			if (ahead) el.style.translate = facingSide(pose) === 1 ? LEFT_ABOVE : '';
 			p.project(eye);
 			el.style.left = `${((p.x + 1) / 2) * size.width}px`;
+			if (keepIn) {
+				el.style.marginLeft = '';
+				const out = canvas.getBoundingClientRect().left - el.getBoundingClientRect().left;
+				if (!el.hidden && out > 0) el.style.marginLeft = `${out}px`;
+			}
 			el.style.top = `${((1 - p.y) / 2) * size.height}px`;
 		}
 	}
