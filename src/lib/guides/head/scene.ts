@@ -969,11 +969,17 @@ export function createStage(
 					[[bar, standard.at[1], z, bar, y, z], 'normal'],
 					[level(y), 'bold']
 				]);
+				const below = point.labelAt === 'below';
 				addMark(id, tag, 'ui-strong', {
 					home,
 					inside: true,
-					at: new Vector3(end, y, z),
-					normal: new Vector3()
+					// under both ticks, or beside the bold one
+					at: below
+						? new Vector3(x + LEVEL_TICK[0]!, Math.min(y, standard.at[1]), z)
+						: new Vector3(end, y, z),
+					normal: new Vector3(),
+					keepIn: below,
+					translate: below ? CENTRED_BELOW : ''
 				});
 				continue;
 			}
@@ -1236,8 +1242,9 @@ export function createStage(
 			el.style.left = `${((p.x + 1) / 2) * size.width}px`;
 			if (keepIn) {
 				el.style.marginLeft = '';
-				const out = canvas.getBoundingClientRect().left - el.getBoundingClientRect().left;
-				if (!el.hidden && out > 0) el.style.marginLeft = `${out}px`;
+				const [stage, label] = [canvas.getBoundingClientRect(), el.getBoundingClientRect()];
+				const out = Math.max(0, stage.left - label.left) - Math.max(0, label.right - stage.right);
+				if (!el.hidden && out !== 0) el.style.marginLeft = `${out}px`;
 			}
 			el.style.top = `${((1 - p.y) / 2) * size.height}px`;
 		}

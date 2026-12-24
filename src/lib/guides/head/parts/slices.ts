@@ -163,6 +163,8 @@ function tickPoints({ LEVELS }: Head): Point[] {
 					: 'The height of this level on the proportion line. The bar beside it is the gap to the tick above.',
 		at: [RULE_X, y, 0],
 		lines,
+		// under the end of the ruler there is room for how far it moved
+		...(name === 'chin' && { labelAt: 'below' as const }),
 		tickOn: 'proportion-line'
 	}));
 }

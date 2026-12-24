@@ -722,6 +722,8 @@ test('a longer chin shows its Standard mark on the Steps that place it, and its 
 	await controls.getByRole('slider', { name: 'Chin length' }).press('End');
 	await expect(note).toHaveText(['Chin: 0.07 R lower than the standard place.']);
 	await expect(mark('tick-chin')).toHaveText('Chin: 0.07 R lower');
+	const wide = page.viewportSize()!.width >= 1280;
+	if (wide) expect(await coveredLabels(page, (id) => id === 'tick-chin')).toEqual([]);
 	await expect(part('Face')).toHaveAccessibleName('Face changed');
 	await expect(part('Ears')).toHaveAccessibleName('Ears');
 
@@ -733,8 +735,11 @@ test('a longer chin shows its Standard mark on the Steps that place it, and its 
 		'Corner of the mouth: 0.01 R further out than the standard place.'
 	]);
 	await expect(mark('tick-eyes')).toHaveText('Eyes: 0.03 R higher');
-	const shown = (id: string) => ['tick-eyes', 'mouth-corner', 'far-mouth-corner'].includes(id);
-	if (page.viewportSize()!.width >= 1280) expect(await coveredLabels(page, shown)).toEqual([]);
+	// as for "Nose base", the ruler has no free place for the label and the learner can hide the drawer
+	if (wide)
+		expect(await coveredLabels(page, (id) => /^(tick-eyes|(far-)?mouth-corner)$/.test(id))).toEqual(
+			['tick-eyes lies under Where the eye is']
+		);
 
 	await page.goto('/head/construction/jaw-near-side/');
 	await stageInk(page);

@@ -12,7 +12,7 @@ Loomis (*Drawing the Head and Hands*, Plate 1): "We drop the middle line straigh
 
 ## Jaw corner J
 
-1. From S go straight down. Split the way to the bottom of the slice into two equal parts and add one more: 0.99 R, halfway between the nose base and the chin.
+1. From S go straight down. Split the way to the bottom of the slice into two equal parts and add one more: 0.99 R, halfway between the nose base and the standard place of the chin.
 2. Rule a line in to the up-down axis, parallel to the ear-to-ear axis, in four equal parts. The first mark in is J, three quarters of the way out, the same share as S on the way to E.
 3. For J′ carry that line on through the axis and go as far again.
 
@@ -57,6 +57,8 @@ The underside lies between the two jaw lines and runs from the chin back to the 
 
 Each rule is a straight chord through the up-down axis; its wrap is the level curve round the front of the face. A dot on the wrap is straight ahead of its place on the chord, so the share is measured along the chord, not along the curve. The Stage draws the straight half on the side facing the learner and a line forward from each mark to its dot. The up-down axis carries two equal halves marked ½, from the top of the ball to the middle of the chin ring; the eye rule runs through the place where they meet. The percentages count from the axis.
 
+The setting Chin length moves the chin (C, its two ends and the chin ring) and the mouth, which stays a third of the way down. The eyes and the jaw corners stay. So halfway from the top of the ball to the chin is only the standard place of the eyes, and 45% only that of the mouth corners: the mouth keeps its width while the mouth rule gets shorter or longer. `chinStandard` in `parts/slices.ts` and `faceStandards` in `parts/face-rules.ts` hold the places of the rules.
+
 ## Where the numbers come from
 
 Sources: Andrew Loomis, [Drawing the Head and Hands](https://archive.org/details/andrew-loomis-drawing-the-head-hands), Plates 1, 18 and 19; Proko, [How to Draw the Head from Any Angle](https://proko.com/course-lesson/how-to-draw-the-head-from-any-angle/notes).
@@ -67,7 +69,7 @@ Sources: Andrew Loomis, [Drawing the Head and Hands](https://archive.org/details
 
 ## The form
 
-`jawField` in `field.ts` is the tightest skin round the ball, both jaw corners and the front edge of the chin, cut by the two flat sides. So the line from F to C, the line from J to the chin and the front edge of the chin lie exactly on it. `field.spec.ts` checks this. `jawShapeField` rounds that skin below the mouth; from the mouth up it is the same, so the chin does not move the face rules and their marks. Step 17 softens its sides and Step 18 adds the cheekbone, and every later form is built on that one (`faceField`): the wraps of the face rules lie on it, and their straight chords still end on the lines of the block. The nose rule ends on the edge that Step 17 softens, so there its wrap ends 0.019 R inside the chord.
+`jawField` in `field.ts` is the tightest skin round the ball, both jaw corners and the front edge of the chin, cut by the two flat sides. So the line from F to C, the line from J to the chin and the front edge of the chin lie exactly on it. `field.spec.ts` checks this. The skin leaves the ball where the direction from the middle points past the plane that touches the ball and holds a mark of the jaw, so that place follows the jaw. `jawShapeField` rounds that skin below the mouth; from the mouth up it is the same, so the chin does not move the face rules and their marks. Step 17 softens its sides and Step 18 adds the cheekbone, and every later form is built on that one (`faceField`): the wraps of the face rules lie on it, and their straight chords still end on the lines of the block. The nose rule ends on the edge that Step 17 softens, so there its wrap ends 0.019 R inside the chord.
 
 ## Where it holds
 
