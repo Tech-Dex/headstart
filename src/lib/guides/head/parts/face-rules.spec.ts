@@ -111,11 +111,14 @@ describe('face rules', () => {
 			}
 	});
 
-	it('ticks the mouth on the proportion line from this Step on, in both Lessons', () => {
-		for (const { steps } of lessons) {
+	it('ticks the mouth on the proportion line from this Step on, but not on the simple ears, which do not use it', () => {
+		for (const { id, steps } of lessons) {
 			const from = steps.findIndex(({ slug }) => slug === 'face-rules');
 			for (const [i, { slug, show }] of steps.entries())
-				if ('proportion-line' in show) expect('tick-mouth' in show, slug).toBe(i >= from);
+				if ('proportion-line' in show)
+					expect('tick-mouth' in show, `${id}/${slug}`).toBe(
+						i >= from && `${id}/${slug}` !== 'simple/ears'
+					);
 		}
 		expect(resolveHead(NEUTRAL).free.show).toHaveProperty('tick-mouth');
 	});

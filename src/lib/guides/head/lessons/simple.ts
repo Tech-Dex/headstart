@@ -355,7 +355,6 @@ export const SIMPLE: LessonData = {
 					'proportion-line',
 					'tick-brow',
 					'tick-nose',
-					'tick-mouth',
 					'gap-nose'
 				]),
 				...drawnBold(SIMPLE_EAR_STEPS, ['ear-lobe'])
