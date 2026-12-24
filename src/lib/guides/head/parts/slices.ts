@@ -145,6 +145,8 @@ function gapLines({ LEVELS }: Head): Line[] {
 		family: 'up-down',
 		beside: true,
 		tag: inR(high - low),
+		// clear of the Mouth tick, a third of the way down
+		...(name === 'chin' && { tagAt: 1 / 3 }),
 		points: [
 			[GAP_X, low, 0],
 			[GAP_X, high, 0]

@@ -77,7 +77,8 @@ export const ruledShown = {
 		...bothSides('jaw-curve'),
 		'half-upper',
 		'half-lower',
-		'tick-eyes'
+		'tick-eyes',
+		'tick-mouth'
 	]),
 	...shownAs('faint', ['eye-rule', 'nose-rule', 'mouth-rule'])
 };
@@ -335,9 +336,9 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'face-rules',
 			title: 'Face rules',
 			caption:
-				'The standard place of the eyes is halfway from the top of the ball to the chin: split the up-down axis into the two equal halves marked ½ and take the place where they meet. The bars beside the head show the same two halves. The nose base has its height already. The mouth sits a third of the way from the nose base to the chin. At the height of your eyes, the nose base and the mouth draw a rule from one side of the head to the other. The eye rule ends on the up-down lines through S and S′, the nose base rule at the bottoms of the side slices, the mouth rule on the jaw lines. Now mark dots out from the middle of each rule. Each number gives the standard place of a dot: how far it is from the middle of the rule towards its end, measured on the straight rule through the head, not round the curve. The Stage draws the straight half on the side nearer to you. From each mark on it go forward, parallel to the radius to F, to the curve: there is the dot. The other side is the same. Eye rule: pupil {eye-pupil}, inner corner {eye-inner}, outer corner {eye-outer}. Nose base rule: wing of the nose {nose-wing}. Mouth rule: corner of the mouth {mouth-corner}. Set Face chords to Straight in the Layers tab to see the whole straight rules, all parallel to the ear-to-ear axis.',
+				'The standard place of the eyes is halfway from the top of the ball to the chin: split the up-down axis into the two equal halves marked ½ and take the place where they meet. The bars beside the head show the same two halves. The nose base has its tick. The mouth sits a third of the way from there to the chin, at the first mark. At the height of your eyes, the nose base and the mouth draw a rule from one side of the head to the other. The eye rule ends on the up-down lines through S and S′, the nose base rule at the bottoms of the side slices, the mouth rule on the jaw lines. Mark dots out from the middle of each rule. Each number gives the standard place of a dot: how far it is from the middle of the rule towards its end, measured on the straight rule through the head, not round the curve. The Stage draws the straight half on the side nearer to you. From each mark on it go forward, parallel to the radius to F, to the curve: there is the dot. The other side is the same. Eye rule: pupil {eye-pupil}, inner corner {eye-inner}, outer corner {eye-outer}. Nose base rule: wing of the nose {nose-wing}. Mouth rule: corner of the mouth {mouth-corner}. Set Face chords to Straight in the Layers tab to see the whole straight rules, all parallel to the ear-to-ear axis.',
 			onPaper:
-				'In the flat view, rule straight lines for the eyes, the nose base and the mouth, and draw the curve of each round the face. Mark the parts out from the middle of each straight line, then go forward from each mark, parallel to the radius to F, to the curve. Seen straight from the front, the mark and the dot are the same place.',
+				'In the flat view, split the gap from the nose base to the chin into three: the first mark down is the mouth. Rule the eyes, nose base and mouth straight and draw the curve of each. Mark the parts out from each middle, then go forward, parallel to the radius to F, to the curve. From the front, mark and dot are one place.',
 			show: {
 				...skinShown,
 				...shownAs('normal', [
@@ -547,12 +548,12 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'mouth-width',
 			title: 'Width of the mouth',
 			caption:
-				'Find the corners of the mouth first: the marks on the mouth rule that you carried forward to the face. Join the two corners with a straight line through the head. It is parallel to the ear-to-ear axis, and the middle plane cuts it into two equal halves. Mark the middle: on each side of it lies a bar of {mouth-half}, measured on this head. Turn the head: in the flat view the two halves of this straight line stay equal on paper. The mouth itself will bend round the front of the face, so there the far half looks shorter.',
+				'The mouth sits a third of the way from the nose base to the chin: the first of the three equal parts on the proportion line. Now find its corners: the marks on the mouth rule that you carried forward to the face. Join the two corners with a straight line through the head. It is parallel to the ear-to-ear axis, and the middle plane cuts it into two equal halves. Mark the middle: on each side of it lies a bar of {mouth-half}, measured on this head. Turn the head: in the flat view the two halves of this straight line stay equal on paper. The mouth itself will bend round the front of the face, so there the far half looks shorter.',
 			onPaper:
 				'In the flat view, mark both corners and join them with a light straight line. Mark its middle.',
 			show: {
 				...ruledShown,
-				...shownAs('normal', [...FACE, 'mouth-rule']),
+				...shownAs('normal', [...FACE, 'mouth-rule', 'mouth-thirds']),
 				...shownAs('faint', bothSides('pupil')),
 				...shownAs('bold', MOUTH_WIDTH_STEPS.flat())
 			},
@@ -581,7 +582,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'mouth',
 			title: 'Mouth',
 			caption:
-				'Now the heights. The gap from the nose base to the chin has three equal parts; halve each, which makes six. Carry the gap forward, parallel to the radius to F, to the line down through the front of the mouth, so the marks lie at the lips and not behind them. Count from the top. The mouth is at the second mark. Draw a light curve round the mouth at the first mark and one at the third. Each keeps its height all the way round, so when you tip the head they bend on paper, and the lips still touch them. Now draw the line of the mouth along its bend. The upper lip rises to the first curve in two peaks with a dip between. The lower lip is one full curve down to the third. Real lips are thinner or fuller.',
+				'Now the heights. The gap from the nose base to the chin has three equal parts; halve each, which makes six. Carry the gap forward, parallel to the radius to F, to the line down through the front of the mouth, so the marks lie at the lips, not behind them. Count from the top. The mouth is at the second mark: still a third of the way down. Draw a light curve round the mouth at the first mark and one at the third. Each keeps its height all the way round, so when you tip the head they bend on paper, and the lips still touch them. Draw the line of the mouth along its bend. The upper lip rises to the first curve in two peaks with a dip between. The lower lip is one full curve down to the third. Real lips are thinner or fuller.',
 			onPaper:
 				'Rule the six parts down through the front of the mouth. Draw light curves round it at the first and third marks. Draw the line of the mouth, then both lips between the curves.',
 			show: {

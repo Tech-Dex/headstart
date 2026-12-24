@@ -34,6 +34,8 @@ export interface LineBase {
 	helper?: true;
 	// a short text the Stage writes at its middle, or at the end of a Paper line
 	tag?: string;
+	// where that text sits, as a share of the way from its first point to its last: halfway unless given
+	tagAt?: number;
 	// the Stage marks it and the Reference line of its family as parallel
 	markParallel?: true;
 	// an edge of the box round this form; the learner switches the box on as a whole

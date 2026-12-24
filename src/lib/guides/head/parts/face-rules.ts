@@ -15,7 +15,7 @@ import {
 	type Vec3
 } from '#lib/guides/lesson.ts';
 import { chinPoint, halfWidth } from './jaw.ts';
-import { R, type Sign, LIFT, bothSides } from './marks.ts';
+import { R, type Sign, LIFT, FORWARD, bothSides } from './marks.ts';
 import { RULE_X } from './slices.ts';
 
 const HALF_X = 1.12 * R;
@@ -243,6 +243,20 @@ function ruleLines(head: Head): Line[] {
 			parts: 3,
 			points: [[0, LEVELS.nose, R], chinPoint(head)],
 			why: 'The gap from the nose base to the chin, in three equal parts. The mouth sits at the first mark down.'
+		},
+		{
+			id: 'mouth-thirds',
+			label: 'Nose base to chin beside the head, in three',
+			colour: '--line-ink',
+			kind: 'straight',
+			family: 'up-down',
+			beside: true,
+			parts: 3,
+			points: [
+				[RULE_X, LEVELS.nose, 0],
+				[RULE_X, LEVELS.chin, 0]
+			],
+			why: 'The part of the proportion line from the nose base to the chin, in three equal parts. The mouth sits at the first mark down.'
 		}
 	];
 }
@@ -285,6 +299,27 @@ export const EYES_TICK: Point = {
 	tickFrom: HALF_X - 0.06 * R
 };
 
+export const mouthHeightPoints = ({ MOUTH_LEVEL }: Head): Point[] => [
+	{
+		id: 'tick-mouth',
+		label: 'Mouth',
+		name: 'Height of the mouth',
+		why: 'The height of the mouth on the proportion line: a third of the way from the nose base to the chin.',
+		at: [RULE_X, MOUTH_LEVEL, 0],
+		lines: ['mouth-rule', 'mouth-thirds', 'nose-to-chin'],
+		tickOn: 'proportion-line'
+	},
+	{
+		id: 'mouth-mark',
+		label: '⅓',
+		name: 'First of three equal parts from the nose base to the chin',
+		why: 'A third of the way from the nose base to the chin. The mouth rule runs through it.',
+		at: [0, MOUTH_LEVEL, R],
+		faces: FORWARD,
+		lines: ['nose-to-chin', 'mouth-rule']
+	}
+];
+
 export function faceStandards(head: Head): StandardMark[] {
 	const corner = DOTS.find(({ id }) => id === 'mouth-corner')!;
 	const y = ruleLevel(head, corner.rule);
@@ -312,13 +347,19 @@ const ruleSteps = (rule: Rule) => [
 	...DOTS.filter((dot) => dot.rule === rule).flatMap(({ id }) => [`${id}-forward`, bothSides(id)])
 ];
 
+// the mouth rule covers the first mark on the head, so that one gets a dot
+export const MOUTH_HEIGHT_STEPS = [
+	['nose-to-chin', 'mouth-thirds'],
+	['mouth-mark', 'tick-mouth']
+];
+
 export const RULE_STEPS = [
 	['half-upper', 'half-lower'],
 	'tick-eyes',
 	['head-upper', 'head-lower'],
 	...ruleSteps('eye'),
 	...ruleSteps('nose'),
-	'nose-to-chin',
+	...MOUTH_HEIGHT_STEPS,
 	...ruleSteps('mouth')
 ];
 

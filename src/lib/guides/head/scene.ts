@@ -800,15 +800,15 @@ export function createStage(
 		);
 	}
 
-	function partTicks({ points, parts = 1, markSize = 1 }: Line): number[] {
+	function partTicks({ points, parts = 1, markSize = 1, beside }: Line): number[] {
 		const [a, b] = points!;
 		const tick = TICK.half * markSize;
 		const upright = a![0] === b![0] && a![2] === b![2];
 		return Array.from({ length: parts - 1 }, (_, i) => {
 			const [x, y, z] = new Vector3(...a!).lerp(new Vector3(...b!), (i + 1) / parts).toArray();
 			return upright
-				? // along the flat side, across the face in front of it
-					Math.abs(a![0]) < SLICE_OUT
+				? // along the flat side, across the face in front of it and across the proportion line
+					beside || Math.abs(a![0]) < SLICE_OUT
 					? [x - tick, y, z, x + tick, y, z]
 					: [x, y, z - tick, x, y, z + tick]
 				: [x, y - tick, z, x, y + tick, z];
@@ -929,7 +929,10 @@ export function createStage(
 		addMark(line.id, line.tag, 'small', {
 			home: homeOf(line),
 			inside: true,
-			at: new Vector3(...midpoint([line.points[0]!, line.points.at(-1)!])),
+			at: new Vector3(...line.points[0]!).lerp(
+				new Vector3(...line.points.at(-1)!),
+				line.tagAt ?? 0.5
+			),
 			normal: new Vector3(),
 			// a level bar has the names of points at its ends
 			translate: line.tagLeft
