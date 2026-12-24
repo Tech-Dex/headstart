@@ -795,7 +795,7 @@ test('the eye sliders move the marks of the eyes, each with its own label', asyn
 	]);
 	await expect(near('hollow-in-mark')).toHaveText('Inner side: 0.03 R in');
 	const wide = page.viewportSize()!.width >= 1280;
-	// S′ is no mark of this Step, and every other place for the label covers one
+	// shortcut: the label touches S′, which this Step does not use; give it another place when one is free
 	if (wide)
 		expect(await overlaps(/hollow-/)).toEqual(['far-hollow-in-mark overlaps far-slice-centre']);
 

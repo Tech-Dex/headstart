@@ -363,7 +363,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'corner-line',
 			title: 'Corner line',
 			caption:
-				'The eyes sit deeper than the front of the face. Split the radius to F into four equal parts. From the third mark, counted from the middle of the head, go straight down, parallel to the up-down axis, to the height of the eyes. Through that end rule the corner line, parallel to the ear-to-ear axis. Now carry the marks of the eye rule onto it. The thin lines run forward from the straight half of the eye rule, parallel to the radius to F. Where they cross the corner line, mark your three places: inner corner, middle of the eye, outer corner. Their standard places are {eye-inner}, {eye-pupil} and {eye-outer}; there an eye, the gap and the other eye are equally wide.',
+				'The eyes sit deeper than the front of the face. Split the radius to F into four equal parts. From the third mark, counted from the middle of the head, go straight down, parallel to the up-down axis, to the height of the eyes. Through that end rule the corner line, parallel to the ear-to-ear axis. Now carry the marks of the eye rule onto it. The thin lines run forward from the straight half of the eye rule, parallel to the radius to F. Where they cross the corner line, mark the same three places: inner corner, middle of the eye, outer corner. On a standard head they are at {eye-inner}, {eye-pupil} and {eye-outer}, so an eye, the gap and the other eye are equally wide.',
 			onPaper:
 				'In the flat view, go three quarters of the way from the middle of the head to F, then down to the eyes. Rule the corner line there and carry the three marks onto it.',
 			show: {
