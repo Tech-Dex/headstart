@@ -648,6 +648,8 @@ test('a longer ear stays through the Lesson and a reload, with the Shape tab ope
 	const ear = controls.getByRole('slider', { name: 'Ear length' });
 	const shapeTab = controls.getByRole('tab', { name: 'Shape' });
 	const dot = shapeTab.getByRole('img', { name: 'changed' });
+	const note = page.getByRole('complementary', { name: 'Shape note' });
+	const stageBox = () => page.getByRole('region', { name: 'Stage' }).boundingBox();
 
 	await page.goto('/head/simple/ears/');
 	await stageInk(page);
@@ -656,6 +658,8 @@ test('a longer ear stays through the Lesson and a reload, with the Shape tab ope
 	await shapeTab.click();
 	await expect(ear).toHaveAttribute('aria-valuetext', '0%');
 	await expect(dot).toHaveCount(0);
+	await expect(note).toHaveCount(0);
+	const { width, height } = (await stageBox())!;
 
 	await ear.scrollIntoViewIfNeeded();
 	const track = (await ear.boundingBox())!;
@@ -669,10 +673,15 @@ test('a longer ear stays through the Lesson and a reload, with the Shape tab ope
 	await page.mouse.up();
 	await expect(ear).toHaveAttribute('aria-valuetext', '+15%');
 	await expect(dot).toBeVisible();
+	await expect(note.getByRole('listitem')).toHaveText([
+		'Lobe: 0.1 R lower than the standard place.'
+	]);
+	expect(await stageBox()).toMatchObject({ width, height });
 
 	await page.getByRole('button', { name: 'Next' }).click();
 	await expect(page).toHaveURL('/head/simple/outline/');
 	await expect(ear).toHaveAttribute('aria-valuetext', '+15%');
+	await expect(note).toHaveCount(0);
 	await page.getByRole('button', { name: 'Back' }).click();
 	await expect(page).toHaveURL('/head/simple/ears/');
 	await page.reload();
@@ -685,6 +694,7 @@ test('a longer ear stays through the Lesson and a reload, with the Shape tab ope
 	await controls.getByRole('button', { name: 'Reset Ear length' }).click();
 	await expect.poll(() => changedPixels(page, neutral), settled).toBeLessThan(SAME);
 	await expect(dot).toHaveCount(0);
+	await expect(note).toHaveCount(0);
 	await ear.press('End');
 	await expect.poll(() => changedPixels(page, longer), settled).toBeLessThan(SAME);
 });
@@ -716,6 +726,22 @@ test('Next still draws the new lines in while a new shape is being built', async
 			return shape ? shownAt - (shape.startTime + shape.duration) : 0;
 		});
 	await expect.poll(drawnFor, { timeout: 15_000 }).toBeGreaterThan(200);
+});
+
+test('a slider moved during the draw-in ends it with the Step complete', async ({ page }) => {
+	await page.goto('/head/construction/ears/');
+	await stageInk(page);
+	await rail(page).getByRole('tab', { name: 'Shape' }).click();
+	const stage = page.getByRole('region', { name: 'Stage' });
+	await page.getByRole('button', { name: 'Replay' }).click();
+	await expect(stage).toHaveAttribute('aria-busy', 'true');
+	await rail(page).getByRole('slider', { name: 'Ears stand out' }).press('End');
+	await expect(stage.locator('[data-mark="ear-corner"], [data-mark="far-ear-corner"]')).toHaveText([
+		/^Back corner: 0.06 R out/,
+		/^Back corner: 0.06 R out/
+	]);
+	// the whole draw-in would take 4 s more
+	await expect(stage).toHaveAttribute('aria-busy', 'false', { timeout: 1000 });
 });
 
 test('the Layers tab puts the lines of this Step first and hides or shows a line', async ({

@@ -115,6 +115,18 @@ function labelPlace({ labelAt, at }: Point) {
 	if (labelAt === 'above') return CENTRED_ABOVE;
 	return labelAt === 'out' && at[0] < 0 ? LEFT_ABOVE : RIGHT_ABOVE;
 }
+// it is longer than a name: clear of the head, or above the names there, so that it stays off the proportion line
+const RIGHT_BELOW = 'var(--space-2) var(--space-1)';
+const LEFT_BELOW = 'calc(-100% - var(--space-2)) var(--space-1)';
+const LEFT_RAISED = 'calc(-100% - var(--space-2)) calc(-100% - var(--space-5))';
+const movedPlace = ({ labelAt, at }: Point) =>
+	labelAt === 'below'
+		? at[0] < 0
+			? LEFT_BELOW
+			: RIGHT_BELOW
+		: at[0] < 0
+			? LEFT_ABOVE
+			: LEFT_RAISED;
 const AXIS_TAG = {
 	major: { text: 'major (long)', translate: RIGHT_ABOVE },
 	minor: { text: 'minor (short)', translate: LEFT_ABOVE }
@@ -957,7 +969,7 @@ export function createStage(
 				at: new Vector3(...point.at),
 				normal: new Vector3(),
 				nearOnly: true,
-				translate: labelPlace(point)
+				translate: movedPlace(point)
 			});
 		}
 	}

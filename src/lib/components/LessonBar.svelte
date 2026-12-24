@@ -32,11 +32,11 @@
 	</div>
 	<h2 class="heading">{title}</h2>
 	<div class="text">
+		<p class="body">{caption}</p>
 		<div>
-			<p class="body">{caption}</p>
+			<p class="body"><b>On paper:</b> {onPaper}</p>
 			{#if notes.length > 0}<ShapeNote lines={notes} />{/if}
 		</div>
-		<p class="body"><b>On paper:</b> {onPaper}</p>
 	</div>
 </section>
 
@@ -59,9 +59,13 @@
 		max-width: var(--size-measure);
 	}
 
-	.text > :first-child {
+	.text > div {
 		display: grid;
+		align-content: start;
 		gap: var(--space-2);
+	}
+
+	.text > :first-child {
 		flex-grow: 2;
 	}
 

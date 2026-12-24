@@ -719,7 +719,7 @@
 		<p class="body muted">
 			Docked under the Stage: one tick per Step (done in ink, the current one in the group's
 			pastel), the title, the caption and the On paper sentence. When the learner's shape moves a
-			mark of the Step, the Shape note stands under the caption.
+			mark of the Step, the Shape note stands beside the caption, where it shows without scrolling.
 			<span class="readout">
 				rule sunk ink ink-muted tint-* size-measure space-2 space-4 type-readout type-heading
 				type-body
