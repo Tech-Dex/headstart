@@ -24,7 +24,9 @@ function workerThreads(): string[] {
 		.map(([tid]) => tid!);
 }
 
-// CDP throttles pages only, so the worker shares one CPU with enough busy loops to get 1/4 of it.
+// CDP throttles pages only, so the worker shares one CPU with busy loops.
+// shortcut: only the worker thread is slowed, not V8's helper threads, so a cold first mesh is slowed less than a warm one; pin those too when that number must be exact
+let workerSlowed = false;
 function slowWorker() {
 	const cpu = String(cpus().length - 1);
 	const threads = workerThreads();
@@ -33,6 +35,7 @@ function slowWorker() {
 	const untilWeExit = `while kill -0 ${process.pid} 2>/dev/null; do :; done`;
 	for (let i = 1; i < CPU_SLOWDOWN; i++)
 		spawn('taskset', ['-c', cpu, 'sh', '-c', untilWeExit], { stdio: 'ignore' }).unref();
+	workerSlowed = true;
 }
 
 const browser = await chromium.launch({
@@ -69,7 +72,7 @@ console.log(
 );
 console.log(`gpu: ${gpu}`);
 console.log(
-	`cpu slowdown: ${CPU_SLOWDOWN}x, ${SLOWS_WORKER ? 'main thread and mesh worker' : 'main thread only: mesh times are those of this machine'}`
+	`cpu slowdown: ${CPU_SLOWDOWN}x, ${workerSlowed ? 'main thread and mesh worker' : 'main thread only: mesh times are those of this machine'}`
 );
 
 await page.getByRole('button', { name: 'Start lesson' }).click();
