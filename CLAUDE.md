@@ -44,13 +44,15 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 - When a length is taken from another line, the Stage marks the same length on both lines and draws how it is carried across; the caption says which earlier line it comes from.
 - A Simplified Lesson may leave out the lines that only carry a length across; its marks are placed by eye, and the Full Lesson shows how each length is carried.
 - A Step never sets the angle, lens, size or any learner setting. It draws on the form the learner set up, including settings added later, and its caption numbers come from that form.
+- When a shape setting moves a mark away from the place its drawing rule gives, the caption teaches the rule and says "the standard place"; the Stage draws the Standard mark pale, the real mark and a labelled bar between them, and the Shape note gives the distance.
 - Explain a rounded form with marks and straight cuts the learner can draw, then soften them. Never only say "draw a ball and round it".
 - Read real tutorials (Drawabox, Proko and others) before building a Guide for a new topic. Each Guide lists its sources.
+- When building or changing a body form, compare it with the MakeHuman base mesh (CC0, `makehumancommunity/makehuman`, `makehuman/data/3dobjs/base.obj`) in the same view. It is a checker, never the truth: it is an artist's average, so always compare with other references too (anatomy plates, photos, measured sources).
 
 ## Revamp
 
 - The stack is fixed by [docs/adr/0001-stack-sveltekit-bits-ui-plain-threejs.md](docs/adr/0001-stack-sveltekit-bits-ui-plain-threejs.md).
-- Every revamp decision lives on the wayfinder map, `.scratch/headstart-revamp/map.md`, and its tickets.
+- Each effort (a Guide, the head extras) has its own wayfinder map, `.scratch/<effort>/map.md`. Decisions shared by all of them (stack, conventions, tests, site structure, line model) live in the tickets of the closed map, `.scratch/headstart-revamp/map.md`.
 - `.planning/` is a read-only archive of earlier work. A phase that needs something from it promotes it into `docs/` and links it.
 
 ## Legacy code

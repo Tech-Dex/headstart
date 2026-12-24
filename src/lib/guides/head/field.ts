@@ -152,16 +152,16 @@ const roundFront = rounded(roundChin, flip(roundChin));
 const roundSide = rounded(roundChin, roundCorner);
 const roundBack = rounded(roundCorner, flip(roundCorner));
 
-// The field of the jaw form with a round chin and round jaw corners. From the mouth up it is still the block,
+// A block with a round chin and round jaw corners. From the mouth up it is still the block,
 // because the face rules end on it; from there it turns round little by little down to the middle of the chin ball.
-const jawShapeField: Field = (p) => {
-	const block = jawField(p);
+const roundJaw = (block: number, p: Vec3) => {
 	const t = clamp((MOUTH_LEVEL - p[1]) / (MOUTH_LEVEL - CHIN_BALL.centre[1]), 0, 1);
 	if (t === 0) return block;
 	const near: Vec3 = [Math.abs(p[0]), p[1], p[2]];
 	const round = Math.min(roundFront(near), roundSide(near), roundBack(near));
 	return block + t * t * (3 - 2 * t) * (round - block);
 };
+const jawShapeField: Field = (p) => roundJaw(jawField(p), p);
 
 // Two marks, each a quarter of the upper half of the line through S from the top edge of the flat side: one down
 // on that line, one over the ball towards its top. The edge is soft between them.
@@ -170,19 +170,13 @@ const softTurn = Math.acos(SLICE_OUT / BALL_RADIUS) + SOFT_MARK / BALL_RADIUS;
 export const SOFT_SIDE = {
 	edge: [SLICE_OUT, SLICE_RADIUS, 0],
 	flat: [SLICE_OUT, SLICE_RADIUS - SOFT_MARK, 0],
-	ball: [BALL_RADIUS * Math.cos(softTurn), BALL_RADIUS * Math.sin(softTurn), 0],
-	// full down to here, and gone at the nose base, where the jaw joins
-	full: LEVELS.nose + 0.25 * BALL_RADIUS
-} as const satisfies Record<string, Vec3 | number>;
+	ball: [BALL_RADIUS * Math.cos(softTurn), BALL_RADIUS * Math.sin(softTurn), 0]
+} as const satisfies Record<string, Vec3>;
 // shortcut: matched by hand to SOFT_MARK, so that the edge is soft from mark to mark; work it out from the marks when a setting can move them
 const SOFT_WIDE = 0.112;
 
-// the field of the jaw shape form with a soft edge between the flat side and the face
-const softSideField: Field = (p) => {
-	const share = clamp((p[1] - LEVELS.nose) / (SOFT_SIDE.full - LEVELS.nose), 0, 1);
-	// the round chin starts lower, so from here up the jaw shape form is the plain jaw
-	return share === 0 ? jawShapeField(p) : -soft(-jawBody(p), -outOfSlice(p), share * SOFT_WIDE);
-};
+// the field of the jaw shape form with a soft edge all round the flat side
+const softSideField: Field = (p) => roundJaw(-soft(-jawBody(p), -outOfSlice(p), SOFT_WIDE), p);
 
 const CHEEK_LEVEL = LEVELS.nose / 2;
 const CHEEK_SIDE = SOFT_SIDE.ball[0];

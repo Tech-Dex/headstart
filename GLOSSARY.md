@@ -61,7 +61,7 @@ The single beginner order of all Guides. Previous and next guide follow it.
 _Avoid_: curriculum, roadmap
 
 **Claim**:
-A statement in a lesson that a drawn line is parallel to another line, or a number given in a caption. Every Claim must be true in the 3D form and drawn on the Stage. Only straight lines can be parallel. A curve (the brow ellipse, the centre line) is never called parallel; on the head the true parallels are the symmetry pairs (brow, eye, nose base, mouth, jaw corners, ear-to-ear axis), each perpendicular to the middle plane.
+A statement in a lesson that a drawn line is parallel to another line, or a number given in a caption. Every Claim must be true in the 3D form and drawn on the Stage. Only straight lines can be parallel. A curve (the brow ellipse, the centre line) is never called parallel; on the head the true parallels are the symmetry pairs (brow, eye, nose base, mouth, jaw corners, ear-to-ear axis), each perpendicular to the middle plane. A Claim may hold only in some poses: the shoulder line is parallel to the ear-to-ear axis while the body is not turned or leaned against the head. Its caption then says when it holds.
 _Avoid_: assertion, note
 
 **Done report**:
@@ -69,8 +69,12 @@ The evidence an agent posts on a ticket before asking the user to accept it: che
 _Avoid_: proof of work, summary
 
 **Middle plane**:
-The plane that cuts the head into its left and right halves.
+The plane that cuts the head into its left and right halves. It moves with the head.
 _Avoid_: midline plane, sagittal plane
+
+**Body plane**:
+The plane that cuts the torso into its left and right halves. The pit of the neck lies on it. It lies on the Middle plane while the body is not turned or leaned against the head.
+_Avoid_: torso middle plane, second middle plane
 
 **Centre line**:
 The curve where the middle plane meets the surface of the head. It runs down the middle of the face.
@@ -155,3 +159,21 @@ The straight line through all four eye corners, parallel to the ear-to-ear axis,
 
 **Eye heights line**:
 The straight line that touches the front of the eyeball, parallel to the up-down axis, from the height of the Brow line to as far below the eyes, in eight equal parts.
+
+**Finished look**:
+The cosmetic surface of the head that the learner can switch on: skin colour, lip redness, eye white and iris, brow hairs and hair. While it is on, the construction lines are hidden. It is never part of a Step's teaching and carries no Claim.
+_Avoid_: skin, realistic mode
+
+**Starting point**:
+A named set of values for all shape settings: Neutral, Man or Woman. Neutral uses standard drawing proportions and is not an average.
+_Avoid_: preset, head type
+
+**Standard mark**:
+The place a drawing rule gives for a mark, before the learner's shape moves it.
+
+**Shape note**:
+The lines under a caption that say how far the learner's shape moves a mark from its Standard mark.
+
+**Reference image**:
+A picture the learner loads behind the head to match the head to it. It stays in the learner's browser and is never part of a Step's teaching.
+_Avoid_: reference (alone), overlay, photo

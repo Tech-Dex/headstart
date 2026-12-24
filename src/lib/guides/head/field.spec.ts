@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fieldOf, surfaceDistance } from '#lib/guides/head/field.ts';
+import { fieldOf, normal, surfaceDistance } from '#lib/guides/head/field.ts';
+import { degrees } from '#lib/guides/head/spec-helpers.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
 const jaw = fieldOf('jaw');
@@ -57,20 +58,41 @@ describe('soft side form', () => {
 		return [0.75, y, front] as const;
 	};
 
-	it('takes the hard edge off, full down to a quarter of R above the nose base', () => {
-		for (const y of [0.4, 0, -0.2, NOSE_BASE + 0.25]) {
+	it('takes the hard edge off, down to the bottom of the flat side', () => {
+		for (const y of [0.4, 0, -0.2, NOSE_BASE + 0.25, NOSE_BASE + 0.125, NOSE_BASE]) {
 			const edge = edgeAt(y);
 			expect(hard(edge)).toBeCloseTo(0, 3);
 			// a quarter of 0.112 R
 			expect(soft(edge)).toBeCloseTo(0.028, 3);
 		}
-		expect(soft(edgeAt(NOSE_BASE + 0.125))).toBeCloseTo(0.014, 3);
 	});
 
-	it('changes nothing from the nose base down', () => {
-		for (let y = NOSE_BASE - 0.0001; y > -1.4; y -= 0.05)
+	it('leaves no crease under the ear', () => {
+		const sharpest = (form: string, z: number) => {
+			const field = fieldOf(form);
+			const turned = Array.from({ length: 50 }, (_, i) => {
+				const y = -0.4 - i / 100;
+				return normal(field, [surfaceDistance(field, [0, y, z], [1, 0, 0]), y, z], 0.001);
+			});
+			return Math.max(...turned.slice(1).map((n, i) => degrees(n, turned[i]!)));
+		};
+		for (const z of [-0.2, -0.1, 0, 0.1, 0.2, 0.3]) {
+			expect(sharpest('jaw-shape', z), `hard, ${z}`).toBeGreaterThan(15);
+			for (const form of ['soft-side', 'cheekbone'])
+				expect(sharpest(form, z), `${form}, ${z}`).toBeLessThan(5);
+		}
+	});
+
+	it('keeps the jaw corner, the chin and the skin away from the edge', () => {
+		for (const p of [CORNER, CHIN_END, [0, -1.3229, 1]] as const)
+			expect(soft(p)).toBeCloseTo(hard(p), 6);
+		for (let y = NOSE_BASE; y > -1.4; y -= 0.05)
 			for (let x = 0; x <= 0.8; x += 0.05)
-				for (let z = -0.8; z <= 1.1; z += 0.1) expect(soft([x, y, z])).toBe(hard([x, y, z]));
+				for (let z = -0.8; z <= 1.1; z += 0.1) {
+					const moved = soft([x, y, z]) - hard([x, y, z]);
+					expect(moved).toBeGreaterThan(-1e-9);
+					expect(moved).toBeLessThan(0.0281);
+				}
 	});
 
 	it('leaves the middle of the flat side and the front of the face as they were', () => {
