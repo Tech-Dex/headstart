@@ -333,7 +333,7 @@ export const SIMPLE: LessonData = {
 			slug: 'ears',
 			title: 'Ears',
 			caption:
-				'The top of each ear is at the brow line, the standard place of its lobe at the nose base. Its front edge is on the line down from the slice centre. From there go back, parallel to the radius to F, to the edge of the flat side. From the middle of that line go out a little to the standard back corner. Draw the ear round at the top, narrow at the lobe, then the rim and the inside.',
+				'The top of each ear is at the brow line, the standard place of its lobe at the nose base. Its front edge is on the line down from the slice centre. From there go back, parallel to the radius to F, to the edge of the flat side. Halfway along that line go out a little to the standard back corner. Draw the ear round at the top, narrow at the lobe, then the rim and the inside.',
 			onPaper:
 				'Draw the ear from the brow line down to the lobe, then the rim. Inside draw a ridge like a Y and a flap at the front, and shade the bowl. Copy it across.',
 			show: {
