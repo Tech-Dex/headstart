@@ -4,7 +4,7 @@
 	import { Tabs } from 'bits-ui';
 	import { LENSES } from '#lib/guides/head/lens.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
-	import { SHAPE_SETTINGS } from '#lib/guides/head/shape.ts';
+	import { SHAPE_PARTS, SHAPE_SETTINGS } from '#lib/guides/head/shape.ts';
 	import { boxReady, type Records, type View } from '#lib/guides/lesson.ts';
 	import {
 		getHeadSettings,
@@ -155,7 +155,28 @@
 				<Tabs.Content value="shape">
 					{#snippet child({ props })}
 						<div class="body" {...props}>
-							{#each SHAPE_SETTINGS as setting (setting.id)}
+							<Field label="Part" role="radiogroup">
+								{#snippet children({ id })}
+									<div class="segments">
+										{#each SHAPE_PARTS as part (part.id)}
+											<label class="ui">
+												<input
+													type="radio"
+													name={id}
+													value={part.id}
+													checked={settings.part === part.id}
+													onchange={() => (settings.part = part.id)}
+												/>
+												{part.label}
+												{#if settings.partChanged(part.id)}
+													<i class="dot" role="img" aria-label="changed"></i>
+												{/if}
+											</label>
+										{/each}
+									</div>
+								{/snippet}
+							</Field>
+							{#each SHAPE_SETTINGS.filter(({ part }) => part === settings.part) as setting (setting.id)}
 								<RangeField
 									label={setting.label}
 									readout={fromNeutral(settings.shape[setting.id])}
@@ -324,6 +345,11 @@
 		height: var(--space-2);
 		background: var(--ink);
 		border-radius: var(--radius-round);
+	}
+
+	.segments .dot {
+		top: var(--space-1);
+		background: currentColor;
 	}
 
 	.body {

@@ -20,6 +20,8 @@ The 2/3 oval is Proko's rule. Loomis only says "a fairly thin slice on each side
 
 The hairline and the nose base are the level circles through the tops and the bottoms of both slices. Each is 0.661 R from the brow line and 0.75 R in radius, the same two numbers as the slice with their roles swapped. The chin level is the nose base circle copied down by the same gap, so the three gaps of the face are equal, as Loomis asks.
 
+The setting Chin length moves the chin level and the end of the proportion line, so one more equal gap is only the standard place of the chin.
+
 The nose base and chin circles give heights only. The face stands further forward than they do.
 
 ## Where it holds

@@ -7,11 +7,11 @@ import {
 } from '#lib/guides/head/field.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import {
-	formatNumber,
 	kept,
 	type Line,
 	type NumberRecord,
 	type Point,
+	type StandardMark,
 	type Vec3
 } from '#lib/guides/lesson.ts';
 import { chinPoint, halfWidth } from './jaw.ts';
@@ -128,13 +128,12 @@ const shareOut = (head: Head, { rule, out }: (typeof DOTS)[number]) =>
 	(100 * out(head)) / halfWidth(head, ruleLevel(head, rule));
 
 export const dotPercent = (head: Head, id: string) =>
-	formatNumber({
-		value: shareOut(
+	`${Math.round(
+		shareOut(
 			head,
 			DOTS.find((dot) => dot.id === id)!
-		),
-		unit: '%'
-	});
+		)
+	)}%`;
 
 // the straight measure behind the wrapped rules, on the side facing the learner
 function measureLines(head: Head): Line[] {
@@ -182,7 +181,7 @@ function ruleLines(head: Head): Line[] {
 			head,
 			'eye-rule',
 			{ ...RULES.eye, y: ruleLevel(head, 'eye') },
-			'The height of the eyes, halfway from the top of the ball to the chin. It ends on the up-down lines through S and S′.'
+			'The height of the eyes. Their standard place is halfway from the top of the ball to the chin. The rule ends on the up-down lines through S and S′.'
 		),
 		faceRule(
 			head,
@@ -214,7 +213,7 @@ function ruleLines(head: Head): Line[] {
 				[HALF_X, low, 0],
 				[HALF_X, high, 0]
 			],
-			why: 'One of two equal bars from the top of the ball to the chin. The eyes sit where they meet.'
+			why: 'One of two equal bars from the top of the ball to the chin. The standard place of the eyes is where they meet.'
 		})),
 		...(
 			[
@@ -233,7 +232,7 @@ function ruleLines(head: Head): Line[] {
 				[0, low, 0],
 				[0, high, 0]
 			],
-			why: 'One of two equal halves of the up-down axis, from the top of the ball to the middle of the chin ring. The eye rule runs through the place where they meet.'
+			why: 'One of two equal halves of the up-down axis, from the top of the ball to the middle of the chin ring. The standard height of the eyes is where they meet.'
 		})),
 		{
 			id: 'nose-to-chin',
@@ -278,13 +277,34 @@ export const DOT_NUMBERS: readonly NumberRecord[] = DOTS.map((dot) => ({
 export const EYES_TICK: Point = {
 	id: 'tick-eyes',
 	label: 'Eyes',
-	name: 'Halfway down the head',
-	why: 'Halfway from the top of the ball to the chin. It cuts the green bar into two equal halves.',
+	name: 'Height of the eyes',
+	why: 'The height of the eyes on the proportion line. Their standard place is halfway from the top of the ball to the chin, where the two equal green bars meet.',
 	at: [RULE_X, EYE_LEVEL, 0],
 	lines: ['eye-rule', 'half-upper', 'half-lower', 'head-upper', 'head-lower'],
 	tickOn: 'proportion-line',
 	tickFrom: HALF_X - 0.06 * R
 };
+
+export function faceStandards(head: Head): StandardMark[] {
+	const corner = DOTS.find(({ id }) => id === 'mouth-corner')!;
+	const y = ruleLevel(head, corner.rule);
+	return [
+		{
+			id: 'eyes',
+			name: 'Eyes',
+			points: [EYES_TICK.id],
+			at: [RULE_X, (R + head.LEVELS.chin) / 2, 0],
+			level: [1, 0, 0]
+		},
+		{
+			id: corner.id,
+			name: corner.name,
+			points: bothSides(corner.id),
+			at: [(corner.percent / 100) * halfWidth(head, y), y, 0],
+			level: [1, 0, 0]
+		}
+	];
+}
 
 const ruleSteps = (rule: Rule) => [
 	`${rule}-rule`,

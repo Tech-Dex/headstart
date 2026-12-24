@@ -117,6 +117,7 @@ const measures = await measured();
 
 // the last Step shows every line that the Free view has, so it is the slowest one to reshape
 await page.getByRole('tab', { name: 'Shape' }).click();
+await page.getByRole('radio', { name: 'Ears' }).check();
 const slider = (await page.getByRole('slider', { name: 'Ear length' }).boundingBox())!;
 const SLIDE = { ms: 6000, every: 50 };
 const slideAt = (part: number) =>

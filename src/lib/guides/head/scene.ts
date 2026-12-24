@@ -88,6 +88,8 @@ const BAND = { opacity: 0.55, tone: 0.35, offset: -3 };
 const TAGGED_BARS: Record<string, number> = { 'carry-h': 4, 'carry-ball': 1 };
 const SLIDE_SLOTS = 4;
 const MOVED = { half: 0.05, slots: 3 };
+// on the proportion line: its ticks reach past the bars of the gaps, and its bar stands there
+const MOVED_ON_RULER = { end: 0.15, bar: 0.12 };
 const FADE_MS = 800;
 
 const TAG_AT: Readonly<Record<string, number | 'top'>> = {
@@ -938,35 +940,78 @@ export function createStage(
 		});
 	}
 
-	function addMoved({ standard, real, bars, tag }: MovedMark, view: View) {
+	type Strokes = readonly (readonly [number[], Show])[];
+	function addStrokes(home: Object3D, id: string, strokes: Strokes, pass?: Pass) {
 		const ink = token('--line-ink');
+		for (const [slot, [positions, show]] of strokes.entries())
+			home.add(segments(id, positions, ink, show, pass, { slot, keepsWeight: show === 'faint' }));
+	}
+
+	const levelTick = ({ at: [x, , z], tickFrom }: Point, y: number, end: number) => [
+		tickFrom ?? x + LEVEL_TICK[0]!,
+		y,
+		z,
+		end,
+		y,
+		z
+	];
+
+	function addMovedTick(point: Point, { standard, real, tag }: MovedMark, view: View) {
+		const [x, y, z] = real;
+		const from = standard.at[1];
+		const home = homeOf(view.lines.find((line) => line.id === point.tickOn));
+		const end = x + MOVED_ON_RULER.end;
+		const bar = x + MOVED_ON_RULER.bar;
+		addStrokes(home, point.id, [
+			[levelTick(point, from, end), 'faint'],
+			[[bar, from, z, bar, y, z], 'normal'],
+			[levelTick(point, y, end), 'bold']
+		]);
+		const below = point.labelAt === 'below';
+		addMark(point.id, tag, 'ui-strong', {
+			home,
+			inside: true,
+			// under both ticks, or beside the bold one
+			at: below ? new Vector3(x + LEVEL_TICK[0]!, Math.min(y, from), z) : new Vector3(end, y, z),
+			normal: new Vector3(),
+			keepIn: true,
+			translate: below ? CENTRED_BELOW : ''
+		});
+	}
+
+	function addMoved(mark: MovedMark, view: View) {
+		const { standard, real, bars, tag } = mark;
 		const tick = (at: Vec3, [from, to]: readonly [Vec3, Vec3]) => {
 			const way = from[1] === to[1] ? [0, 1, 0] : standard.level;
 			return [-MOVED.half, MOVED.half].flatMap((by) => at.map((value, i) => value + by * way[i]!));
 		};
-		const strokes = [
+		const strokes: Strokes = [
 			[tick(bars[0]![0], bars[0]!), 'faint'],
 			[bars.flat(2), 'normal'],
 			[tick(real, bars.at(-1)!), 'bold']
-		] as const;
+		];
 		for (const [side, id] of standard.points.entries()) {
 			const point = view.points.find((each) => each.id === id)!;
+			if (point.tickOn) {
+				addMovedTick(point, mark, view);
+				continue;
+			}
+			const at = pointAt(point, view.chords);
 			// the ear covers the near one from some sides, so that one lies on top
 			for (const far of [false, true]) {
 				const holder = new Group();
 				holder.scale.x = side === 0 ? 1 : -1;
+				// from the chord forward to its wrap
+				holder.position.z = at[2] - point.at[2];
 				for (const pass of far ? (['hidden', 'visible'] as const) : (['top'] as const))
-					for (const [slot, [positions, show]] of strokes.entries())
-						holder.add(
-							segments(id, positions, ink, show, pass, { slot, keepsWeight: show === 'faint' })
-						);
+					addStrokes(holder, id, strokes, pass);
 				lines.add(holder);
 				sided.push({ object: holder, at: point.at, far });
 			}
 			addMark(id, tag, 'ui-strong', {
 				home: lines,
 				inside: true,
-				at: new Vector3(...point.at),
+				at: new Vector3(...at),
 				normal: new Vector3(),
 				nearOnly: true,
 				keepIn: true,
@@ -1057,7 +1102,7 @@ export function createStage(
 			const home = homeOf(carrier);
 			if (point.tickOn) {
 				const [x, y, z] = point.at;
-				const stroke = [point.tickFrom ?? x + LEVEL_TICK[0]!, y, z, x + LEVEL_TICK[1]!, y, z];
+				const stroke = levelTick(point, y, x + LEVEL_TICK[1]!);
 				home.add(segments(point.id, stroke, token('--line-ink'), show));
 				addMark(point.id, point.label, show === 'bold' ? 'ui-strong' : 'ui', {
 					home,
@@ -1210,8 +1255,9 @@ export function createStage(
 			el.style.left = `${((p.x + 1) / 2) * size.width}px`;
 			if (keepIn) {
 				el.style.marginLeft = '';
-				const out = canvas.getBoundingClientRect().left - el.getBoundingClientRect().left;
-				if (!el.hidden && out > 0) el.style.marginLeft = `${out}px`;
+				const [stage, label] = [canvas.getBoundingClientRect(), el.getBoundingClientRect()];
+				const out = Math.max(0, stage.left - label.left) - Math.max(0, label.right - stage.right);
+				if (!el.hidden && out !== 0) el.style.marginLeft = `${out}px`;
 			}
 			el.style.top = `${((1 - p.y) / 2) * size.height}px`;
 		}

@@ -95,7 +95,10 @@
 		settings.setLayer('brow-line', false, true);
 	};
 	const boxOn = (settings: HeadSettings) => void (settings.box = true);
-	const longerEar = (settings: HeadSettings) => settings.reshape({ earLength: 0.08 });
+	const longerEar = (settings: HeadSettings) => {
+		settings.part = 'ears';
+		settings.reshape({ earLength: 0.08 });
+	};
 	const asFound = demoSettings();
 	const changed = demoSettings(change);
 	const boxed = demoSettings(boxOn);
@@ -119,11 +122,14 @@
 		{ label: 'Pose, defaults, no stored view', settings: demoSettings() },
 		{ label: 'Pose, changed, with a stored view', settings: demoSettings(change) },
 		{ label: 'Shape, Neutral', settings: demoSettings(onTab('shape')) },
-		{ label: 'Shape, a longer ear', settings: demoSettings(onTab('shape'), longerEar) },
 		{
-			label: 'Shape, every tab changed',
+			label: 'Shape, part Ears with a longer ear',
+			settings: demoSettings(onTab('shape'), longerEar)
+		},
+		{
+			label: 'Shape, every tab and part changed',
 			settings: demoSettings(onTab('shape'), change, (settings) =>
-				settings.reshape({ earLength: -0.15 })
+				settings.reshape({ chinLength: 0.05, earLength: -0.15 })
 			)
 		},
 		{ label: 'Layers, defaults, in a Lesson', settings: demoSettings(onTab('layers')) },

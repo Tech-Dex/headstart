@@ -180,15 +180,16 @@ export const SIMPLE: LessonData = {
 			slug: 'heights',
 			title: 'Heights of the face',
 			caption:
-				'Draw two straight lines through each slice centre: one parallel to the up-down axis, one parallel to the radius to F. The upright one ends at the hairline and at the nose base. The brow line is halfway. One more equal gap down is the chin. Beside the head draw the proportion line, parallel to the up-down axis, with a tick at each height. The three bars down to the chin are equal.',
+				'Draw two lines through each slice centre: one parallel to the up-down axis, one to the radius to F. The upright one ends at the hairline and the nose base, with the brow line halfway. The standard place of the chin is one more equal gap down. Beside the head draw the proportion line, parallel to the up-down axis, and tick each height. The bars to the nose base are equal; the standard gap to the chin is as long.',
 			onPaper:
-				'Draw the two lines through S and S′. Beside the head draw the proportion line, tick the hairline, the brow and the nose base, then one more equal gap to the chin.',
+				'Draw the two lines through S and S′. Beside the head draw the proportion line, tick the hairline, the brow, the nose base and the chin. The standard chin is one more equal gap down.',
 			show: {
 				...simpleSliced,
 				...shownAs('normal', SLICE_CENTRES),
 				...shownAs('bold', SIMPLE_HEIGHT_STEPS.flat())
 			},
 			drawIn: SIMPLE_HEIGHT_STEPS,
+			places: ['chin'],
 			proportionNote: true,
 			form: 'sliced'
 		},
@@ -245,7 +246,7 @@ export const SIMPLE: LessonData = {
 			slug: 'face-rules',
 			title: 'Face rules',
 			caption:
-				'Draw three light rules round the face. The eyes sit halfway from the top of the ball to the chin: the bars marked ½ are equal. The nose base has its tick already. The mouth sits a third of the way from there to the chin, at the first mark. Each rule stands for a straight line through the head, parallel to the ear-to-ear axis. To see those lines, set Face chords to Straight in the Layers tab.',
+				'Draw three light rules round the face. The standard place of the eyes is halfway from the top of the ball to the chin, where the bars marked ½ meet. The nose base has its tick. The mouth sits a third of the way from there to the chin, at the first mark. Each rule stands for a straight line through the head, parallel to the ear-to-ear axis. To see them, set Face chords to Straight in the Layers tab.',
 			onPaper:
 				'Mark the three heights by eye, then draw a light curve round the face at each: the eyes, the nose base and the mouth.',
 			show: {
@@ -254,6 +255,7 @@ export const SIMPLE: LessonData = {
 				...shownAs('bold', SIMPLE_RULE_STEPS.flat())
 			},
 			drawIn: SIMPLE_RULE_STEPS,
+			places: ['eyes'],
 			proportionNote: true,
 			form: FACE_FORM
 		},

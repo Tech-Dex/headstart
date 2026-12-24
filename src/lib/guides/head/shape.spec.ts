@@ -249,11 +249,34 @@ describe('the lines of a changed shape', () => {
 
 describe('a slider', () => {
 	// what each one may change: its lines and marks, and the part of the form where it is
-	const EARS = {
-		records: /^(far-)?ear-(corner|back|lobe|rim|ridge|ridge-arm|root|flap|heights)$|^(far-)?ear$/,
-		form: ([x]: Vec3) => Math.abs(x) > SLICE_OUT - 0.1
+	type Own = {
+		records: RegExp;
+		form: (p: Vec3) => boolean;
+		onSkin: readonly (readonly [RegExp, number])[];
 	};
-	const OWN: Partial<Record<keyof Shape, typeof EARS>> = { earLength: EARS, earsOut: EARS };
+	const EARS: Own = {
+		records: /^(far-)?ear-(corner|back|lobe|rim|ridge|ridge-arm|root|flap|heights)$|^(far-)?ear$/,
+		form: ([x]: Vec3) => Math.abs(x) > SLICE_OUT - 0.1,
+		onSkin: []
+	};
+	const CHIN: Own = {
+		records:
+			/^(far-)?((chin|mouth|lip|upper-lip|lower-lip|half|head|jaw-(line|curve|side|turn|low))-.*|jaw-(line|curve)|cheek-(down|under|low-mark|line|jaw-in|jaw-mark)|soft-ball-ring|proportion-line|gap-chin|tick-chin|up-down-drop|face-drop|quarter-down|nose-to-chin)$/,
+		form: ([, y]: Vec3) => y < -0.35,
+		// the skin from the ball to the chin turns a little, with the marks that lie on it
+		onSkin: [
+			[/^(far-)?(side-slice-on-skin|cheek-(edge|level|point))$/, 0.0025],
+			[
+				/^(far-)?(eye-(inner|pupil|outer)-forward|outer-mark|hollow-.*|brow|brow-.*|nose-(wing-forward|side|edge)|wing|wing-(chord|curve)|nostril|tip-curve|bridge-(top|curve))$/,
+				0.001
+			]
+		]
+	};
+	const OWN: Partial<Record<keyof Shape, Own>> = {
+		chinLength: CHIN,
+		earLength: EARS,
+		earsOut: EARS
+	};
 	const neutral = resolveHead(NEUTRAL).records;
 	const placesOf = ({ lines, points }: typeof neutral) =>
 		new Map<string, unknown>([
@@ -275,7 +298,8 @@ describe('a slider', () => {
 			const changed = [...placesOf(resolveHead(shape).records)]
 				.filter(([name, at]) => {
 					const [a, b] = [numbers(at ?? []), numbers(before.get(name) ?? [])];
-					return a.length !== b.length || a.some((n, i) => Math.abs(n - b[i]!) > 1e-6);
+					const most = own.onSkin.find(([ids]) => ids.test(name))?.[1] ?? 1e-6;
+					return a.length !== b.length || a.some((n, i) => Math.abs(n - b[i]!) > most);
 				})
 				.map(([name]) => name);
 			expect(changed.length).toBeGreaterThan(0);

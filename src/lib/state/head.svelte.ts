@@ -1,7 +1,13 @@
 import { createContext } from 'svelte';
 import { cameraOf } from '#lib/guides/head/lens.ts';
 import type { Camera, Pose } from '#lib/guides/head/projection.ts';
-import { NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
+import {
+	NEUTRAL,
+	SHAPE_PARTS,
+	SHAPE_SETTINGS,
+	type Shape,
+	type ShapePart
+} from '#lib/guides/head/shape.ts';
 import type { ChordDisplay, Layers } from '#lib/guides/lesson.ts';
 import { persisted, type Backend } from './persisted.svelte.ts';
 
@@ -20,6 +26,7 @@ type Values = HeadView & {
 	// missing in settings saved before the Shape tab existed
 	shape?: Partial<Shape>;
 	tab?: Tab;
+	part?: ShapePart;
 };
 
 export const VIEW_RANGES: Record<
@@ -140,7 +147,13 @@ export class HeadSettings {
 	}
 
 	get shapeChanged() {
-		return SHAPE_SETTINGS.some(({ id }) => this.#shape[id] !== NEUTRAL[id]);
+		return SHAPE_PARTS.some(({ id }) => this.partChanged(id));
+	}
+
+	partChanged(part: ShapePart) {
+		return SHAPE_SETTINGS.some(
+			(each) => each.part === part && this.#shape[each.id] !== NEUTRAL[each.id]
+		);
 	}
 
 	reshape(change: Partial<Shape>) {
@@ -157,6 +170,14 @@ export class HeadSettings {
 
 	set tab(tab: Tab) {
 		this.#save({ tab });
+	}
+
+	get part(): ShapePart {
+		return SHAPE_PARTS.find(({ id }) => id === this.#saved.value.part)?.id ?? 'face';
+	}
+
+	set part(part: ShapePart) {
+		this.#save({ part });
 	}
 
 	get layers() {

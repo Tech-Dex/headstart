@@ -39,7 +39,7 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 
 - Focus: a solid 2px `focus` ring with a 2px offset on every interactive element.
 - Hover is `sunk`. Disabled is 45% opacity and has no hover.
-- A setting that differs from its default shows an `ink` dot and a reset arrow. Its tab shows the dot at its top right corner, so four tabs with a dot fit the Rail.
+- A setting that differs from its default shows an `ink` dot and a reset arrow. Its tab shows the dot at its top right corner, so four tabs with a dot fit the Rail. In the part switch of the Shape tab a part with a moved slider shows the dot in the same corner, in the colour of its text, so it also shows on the chosen part.
 - A highlight draws its lines bold and dims everything else to 0.2 opacity; dashes to a vanishing point use `line-perspective`.
 - No decorative motion. Menus and tabs switch instantly. The lens drawer slides to and from the edge of the Stage, and its compare panel fades in, so the learner sees where they went. The Stage draws a Step's new lines in, one after another, on load, `Next` and a forward jump, whatever the system motion setting; `Back` and a backward jump show the Step at once. Everything else respects `prefers-reduced-motion`.
 
@@ -51,6 +51,7 @@ When the learner's shape moves a mark off the place of its drawing rule, the Ste
 - A tick is 0.1 R long and stands at a right angle to its bar: upright on a level bar, level on an upright bar.
 - One label in `ui-strong` beside the bold tick: the name, then the distance and the direction of each bar ("Back corner: 0.06 R out, 0.03 R forward"). It stands clear of the head on the left; on the right it stands above the names on the head, because the proportion line is there. The label of a mark at the bottom of a feature, such as the lobe, stands below it, on its outer side. A label that would leave the Stage on the left moves in as far as it must.
 - On the near side the marks lie on top of the form. On the far side they are thinner and lighter where the form covers them, without a label.
+- A mark on the proportion line has level ticks across the ruler, which reach past the bars of the gaps, and its bar stands there. The label of the chin stands under the ruler, that of the eyes to the right of it.
 - They draw in after the lines of the rule: standard tick, bar, learner's tick. A highlight does not make the pale tick bolder.
 - The Shape note says the same in words, one line for each mark. It stands under the On paper text, beside the caption, so it shows without scrolling the lesson bar.
 - A move under 0.005 R shows nothing. The Free view never shows any of this.

@@ -16,6 +16,11 @@ const notes = (address: string, change: Partial<Shape>) =>
 
 // each Step that places a mark, and the settings that move it off its standard place
 const ROWS: readonly [address: string, name: string, movedBy: readonly (keyof Shape)[]][] = [
+	['construction/levels', 'Chin', ['chinLength']],
+	['construction/face-rules', 'Eyes', ['chinLength']],
+	['construction/face-rules', 'Corner of the mouth', ['chinLength']],
+	['simple/heights', 'Chin', ['chinLength']],
+	['simple/face-rules', 'Eyes', ['chinLength']],
 	['construction/ears', 'Back corner', ['earsOut']],
 	['construction/ears', 'Lobe', ['earLength']],
 	['simple/ears', 'Back corner', ['earsOut']],
@@ -53,6 +58,24 @@ describe('the Shape note', () => {
 		}
 	});
 
+	it('says how far a longer or shorter chin is from one more equal gap, and the eyes from halfway', () => {
+		for (const [chinLength, chin, eyes, corner] of [
+			[0.1, 'lower', 'higher', 'out'],
+			[-0.1, 'higher', 'lower', 'in']
+		] as const) {
+			for (const address of ['construction/levels', 'simple/heights'])
+				expect(notes(address, { chinLength })).toEqual([
+					`Chin: 0.07 R ${chin} than the standard place.`
+				]);
+			const height = `Eyes: 0.03 R ${eyes} than the standard place.`;
+			expect(notes('simple/face-rules', { chinLength })).toEqual([height]);
+			expect(notes('construction/face-rules', { chinLength })).toEqual([
+				height,
+				`Corner of the mouth: 0.01 R further ${corner} than the standard place.`
+			]);
+		}
+	});
+
 	it('says nothing about a move that would read 0 R', () => {
 		// 0.0033 R out
 		const step = stepOf('simple/ears', { earsOut: 0.03 });
@@ -76,10 +99,11 @@ describe('the Standard mark of the ear', () => {
 				return mix(a!, b!, 0.5);
 			};
 			const noseBase = records.points.find(({ id }) => id === 'tick-nose')!.at[1];
-			const [corner, lobe] = records.standards!;
-			expect(corner!.at[0]).toBeCloseTo(middle('ear-out')[0], 9);
-			expect(corner!.at[2]).toBeCloseTo(middle('ear-wide')[2], 9);
-			expect(lobe!.at[1]).toBeCloseTo(noseBase, 9);
+			const standard = (id: string) => records.standards!.find((each) => each.id === id)!;
+			const [corner, lobe] = [standard('ear-corner'), standard('ear-lobe')];
+			expect(corner.at[0]).toBeCloseTo(middle('ear-out')[0], 9);
+			expect(corner.at[2]).toBeCloseTo(middle('ear-wide')[2], 9);
+			expect(lobe.at[1]).toBeCloseTo(noseBase, 9);
 		}
 	});
 
@@ -122,5 +146,49 @@ describe('the Standard mark of the ear', () => {
 			expect(show).not.toHaveProperty('ear-lobe');
 			expect(drawIn.flat()).not.toContain('ear-lobe');
 		}
+	});
+});
+
+describe('the Standard marks of a longer or shorter chin', () => {
+	const heights = (address: string, chinLength: number) => {
+		const { lines, points, moved } = stepOf(address, { chinLength });
+		const ends = (id: string) => lines.find((line) => line.id === id)!.points!.map(([, y]) => y);
+		return { ends, tick: (id: string) => points.find((each) => each.id === id)!.at[1], moved };
+	};
+
+	it.each([
+		[0.1, -1.389],
+		[-0.1, -1.2567]
+	])('leave the chin of the learner on the proportion line everywhere: %d', (chinLength, chin) => {
+		for (const { steps } of resolved({ chinLength }).lessons)
+			for (const { lines, points } of steps) {
+				const ruler = lines.find(({ id }) => id === 'proportion-line');
+				if (ruler) expect(ruler.points![0]![1]).toBeCloseTo(chin, 3);
+				const tick = points.find(({ id }) => id === 'tick-chin');
+				if (tick) expect(tick.at[1]).toBeCloseTo(chin, 3);
+			}
+	});
+
+	it('put the chin one more equal gap down', () => {
+		for (const address of ['construction/levels', 'simple/heights']) {
+			const { ends, moved } = heights(address, 0.1);
+			const [low, high] = ends('gap-nose');
+			expect(moved[0]!.standard.at[1]).toBeCloseTo(low! - (high! - low!), 6);
+		}
+	});
+
+	it('put the eyes where the two equal halves down to the chin of the learner meet', () => {
+		for (const address of ['construction/face-rules', 'simple/face-rules'])
+			for (const chinLength of [-0.1, 0.1]) {
+				const { ends, tick, moved } = heights(address, chinLength);
+				const [[middle, top], [chin, same]] = [ends('half-upper'), ends('half-lower')];
+				expect([top, chin]).toEqual([1, tick('tick-chin')]);
+				expect(middle! - chin!).toBeCloseTo(top! - middle!, 9);
+				expect(moved[0]!.standard.at[1]).toBeCloseTo(middle!, 9);
+				expect(same).toBe(middle);
+				// the eyes themselves stay
+				expect(moved[0]!.real[1]).toBeCloseTo(-0.161438, 5);
+				expect(ends('eye-rule')[0]).toBeCloseTo(-0.161438, 5);
+			}
 	});
 });

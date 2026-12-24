@@ -72,6 +72,17 @@ describe('face rules', () => {
 		expect(rules.numbers.find((n) => n.id === id)?.ref).toBe(ruleId.replace('rule', 'half'));
 	});
 
+	it.each([
+		[0.1, '46%'],
+		[-0.1, '44%']
+	])(
+		'labels a moved corner of the mouth with a whole percentage: Chin length %d',
+		(chinLength, label) => {
+			const { records } = resolveHead({ ...NEUTRAL, chinLength });
+			expect(records.points.find(({ id }) => id === 'mouth-corner')!.label).toBe(label);
+		}
+	);
+
 	it('draws the straight measure and carries each dot forward to the curve', () => {
 		for (const id of ['eye-inner', 'eye-pupil', 'eye-outer', 'nose-wing', 'mouth-corner']) {
 			const forward = line(`${id}-forward`);
