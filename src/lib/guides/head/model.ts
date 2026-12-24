@@ -1,44 +1,41 @@
+import { headOf } from '#lib/guides/head/field.ts';
 import { ruledShown, CONSTRUCTION } from '#lib/guides/head/lessons/construction.ts';
 import { SIMPLE } from '#lib/guides/head/lessons/simple.ts';
 import { boxEdges } from '#lib/guides/head/parts/box.ts';
-import { BROW_POINTS, browLines } from '#lib/guides/head/parts/brows.ts';
-import { EAR_CORNERS, earLines } from '#lib/guides/head/parts/ears.ts';
-import { eyeLines, EYE_POINTS, EYEBALL_NUMBER } from '#lib/guides/head/parts/eyes.ts';
+import { browPoints, browLines } from '#lib/guides/head/parts/brows.ts';
+import { earCorners, earLines } from '#lib/guides/head/parts/ears.ts';
+import { eyeLines, eyePoints, eyeballNumber } from '#lib/guides/head/parts/eyes.ts';
 import {
 	dotPoints,
 	dotNumbers,
 	EYES_TICK,
 	faceRuleLines
 } from '#lib/guides/head/parts/face-rules.ts';
-import { JAW_POINTS, JAW_NUMBERS, jawLines } from '#lib/guides/head/parts/jaw.ts';
+import { jawPoints, jawNumbers, jawLines } from '#lib/guides/head/parts/jaw.ts';
 import { shownAs } from '#lib/guides/head/parts/marks.ts';
+import { mouthPoints, mouthFront, mouthLines, mouthNumber } from '#lib/guides/head/parts/mouth.ts';
 import {
-	MOUTH_POINTS,
-	MOUTH_FRONT,
-	mouthLines,
-	MOUTH_NUMBER
-} from '#lib/guides/head/parts/mouth.ts';
-import {
-	NOSE_POINTS,
+	nosePoints,
 	WEDGE,
-	NOSE_NUMBER,
+	noseNumber,
 	noseLines,
-	WING_POINTS
+	wingPoints
 } from '#lib/guides/head/parts/nose.ts';
 import {
 	openingLines,
 	OPENING_POINTS,
 	FAMILIES,
-	RADIUS_NUMBER
+	radiusNumber
 } from '#lib/guides/head/parts/opening.ts';
 import {
 	sliceLines,
 	SLICE_AXES,
 	levelLines,
 	slicePoints,
-	SLICE_NUMBERS
+	sliceNumbers
 } from '#lib/guides/head/parts/slices.ts';
-import { SOFT_AXES, softSideLines, SOFT_SIDE_POINTS } from '#lib/guides/head/parts/soft-side.ts';
+import { SOFT_AXES, softSideLines, softSidePoints } from '#lib/guides/head/parts/soft-side.ts';
+import { NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
 import {
 	resolveLesson,
 	view,
@@ -57,60 +54,62 @@ const OUTLINE: Line = {
 };
 
 // learners see this order in the Layers list and the Points key
-function records(): Records {
+function records(shape: Shape): Records {
+	const head = headOf(shape);
 	const forms = new Set(
 		CONSTRUCTION.steps.map(({ form }) => form).filter((form) => form !== 'none')
 	);
 	return {
+		values: shape,
 		lines: [
 			...openingLines(),
 			...SLICE_AXES,
 			...SOFT_AXES,
 			...sliceLines(),
-			...levelLines(),
-			...jawLines(),
-			...softSideLines(),
-			...faceRuleLines(),
-			...eyeLines(),
-			...browLines(),
-			...noseLines(),
-			...mouthLines(),
-			...earLines(),
+			...levelLines(head),
+			...jawLines(head),
+			...softSideLines(head),
+			...faceRuleLines(head),
+			...eyeLines(head),
+			...browLines(head),
+			...noseLines(head),
+			...mouthLines(head),
+			...earLines(head),
 			OUTLINE,
-			...[...forms].flatMap(boxEdges)
+			...[...forms].flatMap((form) => boxEdges(head, form))
 		],
 		points: [
 			...OPENING_POINTS,
-			...slicePoints(),
+			...slicePoints(head),
 			EYES_TICK,
-			...JAW_POINTS,
-			...dotPoints(),
-			...SOFT_SIDE_POINTS,
-			...EYE_POINTS,
-			...BROW_POINTS,
-			...WING_POINTS,
-			...MOUTH_POINTS,
-			...NOSE_POINTS,
-			MOUTH_FRONT,
-			...EAR_CORNERS
+			...jawPoints(head),
+			...dotPoints(head),
+			...softSidePoints(head),
+			...eyePoints(head),
+			...browPoints(head),
+			...wingPoints(head),
+			...mouthPoints(head),
+			...nosePoints(head),
+			mouthFront(head),
+			...earCorners(head)
 		],
 		families: FAMILIES,
 		numbers: [
-			RADIUS_NUMBER,
-			...SLICE_NUMBERS,
-			...JAW_NUMBERS,
-			...dotNumbers(),
-			EYEBALL_NUMBER,
-			NOSE_NUMBER,
-			MOUTH_NUMBER
+			radiusNumber(head),
+			...sliceNumbers(head),
+			...jawNumbers(head),
+			...dotNumbers(head),
+			eyeballNumber(head),
+			noseNumber(head),
+			mouthNumber(head)
 		]
 	};
 }
 
 const isEllipseHelper = (id: string) => /-(ends|major|minor)$|^square-line$/.test(id);
 
-export function resolveHead(): ResolvedGuide {
-	const all = records();
+export function resolveHead(shape: Shape): ResolvedGuide {
+	const all = records(shape);
 	const full = resolveLesson(CONSTRUCTION, all);
 	const last = full.steps.at(-1)!;
 	const named = all.points.map(({ id }) => id).filter((id) => id in ruledShown);
@@ -132,4 +131,7 @@ export function resolveHead(): ResolvedGuide {
 	};
 }
 
-export const HEAD_MODEL: GuideModel = { settings: [], resolve: resolveHead };
+export const HEAD_MODEL: GuideModel = {
+	settings: [],
+	resolve: (values) => resolveHead({ ...NEUTRAL, ...values })
+};

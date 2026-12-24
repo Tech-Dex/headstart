@@ -1,4 +1,4 @@
-import { BALL_RADIUS, fieldOf, surfaceDistance } from '#lib/guides/head/field.ts';
+import { BALL_RADIUS, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
 import {
 	formatNumber,
 	type Line,
@@ -34,7 +34,7 @@ export const between = (a: Vec3, b: Vec3, t: number): Vec3 => [
 ];
 
 // from inside the form out to its surface
-export const onForm = (form: string, from: Vec3, towards: Vec3): Vec3 => {
+export const onForm = ({ fieldOf }: Head, form: string, from: Vec3, towards: Vec3): Vec3 => {
 	const size = Math.hypot(...towards);
 	const way: Vec3 = [towards[0] / size, towards[1] / size, towards[2] / size];
 	const reach = surfaceDistance(fieldOf(form), from, way) + LIFT;
@@ -62,7 +62,7 @@ export const onBothSides = (line: Line & { points: readonly Vec3[] }): Line[] =>
 ];
 
 // straight ahead from inside the form to its surface
-export const ahead = (form: string, [x, y, z]: Vec3): Vec3 => [
+export const ahead = ({ fieldOf }: Head, form: string, [x, y, z]: Vec3): Vec3 => [
 	x,
 	y,
 	z + surfaceDistance(fieldOf(form), [x, y, z], [0, 0, 1]) + LIFT

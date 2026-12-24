@@ -1,4 +1,4 @@
-import { browCircle, fieldOf, middleCircle, surfaceDistance } from '#lib/guides/head/field.ts';
+import { browCircle, middleCircle, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
 import type { Family, Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
 import { R, CENTRE } from './marks.ts';
 
@@ -245,11 +245,11 @@ export const FAMILIES: readonly Family[] = [
 	}
 ];
 
-export const RADIUS_NUMBER: NumberRecord = {
+export const radiusNumber = ({ fieldOf }: Head): NumberRecord => ({
 	id: 'radius',
 	value: R,
 	unit: 'R',
 	ref: 'radius-to-f',
 	source: 'measured',
 	measure: () => surfaceDistance(fieldOf('ball'), CENTRE, FACE_POINT)
-};
+});

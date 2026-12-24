@@ -1,4 +1,4 @@
-import { reachOf } from '#lib/guides/head/field.ts';
+import type { Head } from '#lib/guides/head/field.ts';
 import type { Line, Vec3 } from '#lib/guides/lesson.ts';
 import type { Sign } from './marks.ts';
 
@@ -30,7 +30,7 @@ const BOX_EDGES: readonly [string, string, keyof typeof BOX_WHY, Corner, Corner]
 
 const AXES = [0, 1, 2] as const;
 
-export function boxEdges(form: string): Line[] {
+export function boxEdges({ reachOf }: Head, form: string): Line[] {
 	const [left, bottom, back] = AXES.map((axis) => -reachOf(form, axis, -1)) as [
 		number,
 		number,

@@ -1,10 +1,10 @@
-import { fieldOf } from '#lib/guides/head/field.ts';
+import { headIn, type Field, type Head } from '#lib/guides/head/field.ts';
 import {
-	ELLIPSE_AXES,
+	ellipsesOf,
 	ellipseAxes,
 	END_DOTS,
 	endDots,
-	BALLS,
+	ballsOf,
 	ballOutline,
 	paperLines,
 	paperPath,
@@ -13,6 +13,7 @@ import {
 	project,
 	towardEye,
 	underPointer,
+	type Ball,
 	type Pose,
 	type ScreenPoint,
 	type Seen
@@ -48,9 +49,8 @@ function nearest([x, y]: ScreenPoint, a: ScreenPoint, b: ScreenPoint) {
 	return Math.hypot(a[0] + t * dx - x, a[1] + t * dy - y);
 }
 
-function tierOf(point: Vec3, [pose, camera, size]: Seen, form: string) {
-	if (form === 'none') return TIER.visible;
-	const field = fieldOf(form);
+function tierOf(point: Vec3, [pose, camera, size]: Seen, field?: Field) {
+	if (!field) return TIER.visible;
 	if (field(point) < -SKIN) return TIER.inside;
 	const eye = towardEye(point, pose, camera, size);
 	for (let t = SIGHT.step; t < SIGHT.far; t += SIGHT.step)
@@ -61,7 +61,7 @@ function tierOf(point: Vec3, [pose, camera, size]: Seen, form: string) {
 
 const OUTLINE_PIECES = 48;
 
-function outlinePoints(ball: (typeof BALLS)[string], seen: Seen): ScreenPoint[] {
+function outlinePoints(ball: Ball, seen: Seen): ScreenPoint[] {
 	const { centre, radial, across, angle } = ballOutline(ball, ...seen);
 	return Array.from({ length: OUTLINE_PIECES + 1 }, (_, i): ScreenPoint => {
 		const a = (i / OUTLINE_PIECES) * 2 * Math.PI;
@@ -73,24 +73,24 @@ function outlinePoints(ball: (typeof BALLS)[string], seen: Seen): ScreenPoint[] 
 	});
 }
 
-function paperDistance(id: string, at: ScreenPoint, seen: Seen) {
-	const sheet = paperLines(...seen);
+function paperDistance(id: string, at: ScreenPoint, seen: Seen, head: Head) {
+	const sheet = paperLines(...seen, head);
 	const { circle } = sheet;
 	if (id === 'circle')
 		return Math.abs(Math.hypot(at[0] - circle.centre[0], at[1] - circle.centre[1]) - circle.radius);
-	const ellipse = ELLIPSE_AXES[id];
+	const ellipse = ellipsesOf(head)[id];
+	const ball = ballsOf(head)[id];
 	const path = ellipse
 		? ellipseAxes(ellipse.axis, ...seen, ellipse.cut)?.[ellipse.which]
-		: BALLS[id]
-			? outlinePoints(BALLS[id], seen)
+		: ball
+			? outlinePoints(ball, seen)
 			: paperPath(id, sheet);
 	const along = (points: readonly ScreenPoint[] = []) =>
 		points.slice(1).map((end, i) => nearest(at, points[i]!, end));
 	return Math.min(Infinity, ...along(path), ...(id === 'carry-h' ? along(sheet.carryBack) : []));
 }
 
-function hitsForm(at: ScreenPoint, seen: Seen, form: string) {
-	const field = fieldOf(form);
+function hitsForm(at: ScreenPoint, seen: Seen, field: Field) {
 	const [pose, camera, size] = seen;
 	const from = underPointer(at, ...seen);
 	const eye = towardEye(from, pose, camera, size);
@@ -100,14 +100,16 @@ function hitsForm(at: ScreenPoint, seen: Seen, form: string) {
 }
 
 // shortcut: finds only the outer edge, not the edges of the nose and the ears in front of the head; read the drawn contour when those need a highlight.
-function onOutline([x, y]: ScreenPoint, seen: Seen, form: string) {
-	const hit = hitsForm([x, y], seen, form);
+function onOutline([x, y]: ScreenPoint, seen: Seen, field: Field) {
+	const hit = hitsForm([x, y], seen, field);
 	return [0, 1, 2, 3, 4, 5, 6, 7].some((i) => {
 		const turn = (i * Math.PI) / 4;
 		const near = [x + REACH.line * Math.cos(turn), y + REACH.line * Math.sin(turn)] as const;
-		return hitsForm(near, seen, form) !== hit;
+		return hitsForm(near, seen, field) !== hit;
 	});
 }
+
+const formOf = (view: View) => (view.form === 'none' ? undefined : headIn(view).fieldOf(view.form));
 
 const undrawn = (id: string, at: Vec3, view: View, pose: Pose) =>
 	view.nearOnly.includes(id) && !onNearSide(at, pose);
@@ -131,6 +133,7 @@ function* piecesOf(line: Exclude<Line, { kind: 'paper' }>, view: View, pose: Pos
 // the bold lines that the form covers, all but a small part; a far line of a nearOnly pair is not drawn at all
 export function hiddenLines(view: View, ...seen: Seen): string[] {
 	const [pose] = seen;
+	const form = formOf(view);
 	return view.lines
 		.filter((line) => {
 			if (view.show[line.id] !== 'bold' || line.facing) return false;
@@ -141,7 +144,7 @@ export function hiddenLines(view: View, ...seen: Seen): string[] {
 				const [a, b] = [project(from, ...seen), project(to, ...seen)];
 				const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
 				whole += length;
-				if (tierOf(middle, seen, view.form) === TIER.visible) visible += length;
+				if (tierOf(middle, seen, form) === TIER.visible) visible += length;
 			}
 			return visible <= MIN_VISIBLE * whole;
 		})
@@ -150,6 +153,8 @@ export function hiddenLines(view: View, ...seen: Seen): string[] {
 
 export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undefined {
 	const [pose] = seen;
+	const head = headIn(view);
+	const form = formOf(view);
 	const away = (id: string, at: Vec3) => undrawn(id, at, view, pose);
 	let best: { id: string; score: number } | undefined;
 	const offer = (id: string, distance: number, reach: number, tier: () => number) => {
@@ -164,7 +169,7 @@ export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undef
 		const home = carrier ? placed(point.at, carrier, pose) : pointAt(point, view.chords);
 		const [x, y] = project(home, ...seen);
 		offer(point.id, Math.hypot(x - at[0], y - at[1]), REACH.point, () =>
-			tierOf(home, seen, view.form) === TIER.behind ? TIER.behind : TIER.point
+			tierOf(home, seen, form) === TIER.behind ? TIER.behind : TIER.point
 		);
 	}
 
@@ -175,17 +180,18 @@ export function pick(at: ScreenPoint, view: View, ...seen: Seen): string | undef
 			if (dots)
 				for (const [x, y] of endDots(dots, ...seen) ?? [])
 					offer(line.id, Math.hypot(x - at[0], y - at[1]), REACH.point, () => TIER.point);
-			else offer(line.id, paperDistance(line.id, at, seen), REACH.line, () => TIER.paper);
+			else offer(line.id, paperDistance(line.id, at, seen, head), REACH.line, () => TIER.paper);
 			continue;
 		}
 		if (away(line.id, line.points[0]!)) continue;
 		for (const { from, middle, to } of piecesOf(line, view, pose))
 			offer(line.id, nearest(at, project(from, ...seen), project(to, ...seen)), REACH.line, () =>
-				line.facing ? TIER.visible : tierOf(middle, seen, view.form)
+				line.facing ? TIER.visible : tierOf(middle, seen, form)
 			);
 	}
 	// the paper circle lies on most of the outline
 	const behind = !best || best.score > TIER.paper * TIER_GAP - 1;
-	if (behind && 'outline' in view.show && onOutline(at, seen, view.form)) return 'outline';
+	if (behind && 'outline' in view.show && onOutline(at, seen, head.fieldOf(view.form)))
+		return 'outline';
 	return best?.id;
 }

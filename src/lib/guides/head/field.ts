@@ -1,4 +1,4 @@
-import type { Vec3 } from '#lib/guides/lesson.ts';
+import type { Vec3, View } from '#lib/guides/lesson.ts';
 import { NEUTRAL, type Shape } from './shape.ts';
 
 export const BALL_RADIUS = 1;
@@ -167,7 +167,7 @@ function furthest(field: Field, parts: readonly Vec3[], axis: Axis, side: 1 | -1
 	return side * best[axis];
 }
 
-type Head = ReturnType<typeof buildHead>;
+export type Head = ReturnType<typeof buildHead>;
 
 // neutralMouth is the half width of the mouth on Neutral; only Neutral itself measures it
 function buildHead(shape: Shape, neutralMouth?: number) {
@@ -714,6 +714,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		MOUTH,
 		lipEdges,
 		EAR,
+		EAR_TALL,
 		onEar,
 		earEdge,
 		EAR_INSIDE,
@@ -723,35 +724,13 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 }
 
 const NEUTRAL_HEAD = buildHead(NEUTRAL);
+const heads = new WeakMap<Shape, Head>();
 // the fields, the named places and the reach of every form, for a head of this shape
-export const headOf = (shape: Shape): Head =>
-	Object.values(shape).some((change) => change !== 0)
-		? buildHead(shape, NEUTRAL_HEAD.MOUTH.half)
-		: NEUTRAL_HEAD;
+export function headOf(shape: Shape): Head {
+	if (Object.values(shape).every((change) => change === 0)) return NEUTRAL_HEAD;
+	const head = heads.get(shape) ?? buildHead(shape, NEUTRAL_HEAD.MOUTH.half);
+	heads.set(shape, head);
+	return head;
+}
 
-// the places of Neutral, for the lines and marks that do not follow the shape yet
-export const {
-	LEVELS,
-	JAW,
-	EYE,
-	BROW,
-	browHeight,
-	MOUTH_LEVEL,
-	JAW_ROUND,
-	CHEEK_K,
-	HOLLOW,
-	hollowEdge,
-	LID,
-	NOSE,
-	NOSE_BALLS,
-	NOSTRIL,
-	noseBodyField,
-	MOUTH,
-	lipEdges,
-	EAR,
-	onEar,
-	earEdge,
-	EAR_INSIDE,
-	fieldOf,
-	reachOf
-} = NEUTRAL_HEAD;
+export const headIn = ({ values }: Pick<View, 'values'>) => headOf(values as Shape);

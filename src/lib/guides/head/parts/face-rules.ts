@@ -1,14 +1,12 @@
+import { EYE_LEVEL, FACE_FORM, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
 import {
-	EYE_LEVEL,
-	FACE_FORM,
-	fieldOf,
-	LEVELS,
-	MOUTH,
-	MOUTH_LEVEL,
-	surfaceDistance
-} from '#lib/guides/head/field.ts';
-import type { Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
-import { CHIN_POINT, halfWidth } from './jaw.ts';
+	formatNumber,
+	type Line,
+	type NumberRecord,
+	type Point,
+	type Vec3
+} from '#lib/guides/lesson.ts';
+import { chinPoint, halfWidth } from './jaw.ts';
 import { R, type Sign, LIFT, bothSides } from './marks.ts';
 import { RULE_X } from './slices.ts';
 
@@ -18,12 +16,13 @@ const RULE_PIECES = 48;
 
 // a chord through the up-down axis, and the level curve round the front of the face between its ends
 export function faceRule(
+	head: Head,
 	id: string,
 	{ y, colour, label }: Pick<Line, 'colour' | 'label'> & { y: number },
 	why: string,
 	form = FACE_FORM
 ): Line {
-	const half = halfWidth(y);
+	const half = halfWidth(head, y);
 	return {
 		id,
 		label,
@@ -37,7 +36,7 @@ export function faceRule(
 		wrap: Array.from({ length: RULE_PIECES + 1 }, (_, i): Vec3 => {
 			const a = (i / RULE_PIECES) * Math.PI;
 			const out: Vec3 = [-Math.cos(a), 0, Math.sin(a)];
-			const reach = surfaceDistance(fieldOf(form), [0, y, 0], out);
+			const reach = surfaceDistance(head.fieldOf(form), [0, y, 0], out);
 			return [(reach + LIFT) * out[0], y, (reach + LIFT) * out[2]];
 		}),
 		why
@@ -48,67 +47,81 @@ export const DOTS: readonly {
 	id: string;
 	name: string;
 	rule: Rule;
-	percent: number;
+	// how far out it sits, on the side of E
+	out: (head: Head) => number;
 	why: string;
 }[] = [
 	{
 		id: 'eye-inner',
 		name: 'Inner corner of the eye',
 		rule: 'eye',
-		percent: 25,
+		out: ({ EYE }) => EYE.centre[0] - EYE.radius,
 		why: 'Half as far out as the pupil, so the gap between the eyes is as wide as one eye.'
 	},
 	{
 		id: 'eye-pupil',
 		name: 'Pupil',
 		rule: 'eye',
-		percent: 50,
+		out: ({ EYE }) => EYE.centre[0],
 		why: 'Halfway from the middle of the eye rule to its end.'
 	},
 	{
 		id: 'eye-outer',
 		name: 'Outer corner of the eye',
 		rule: 'eye',
-		percent: 75,
+		out: ({ EYE }) => EYE.centre[0] + EYE.radius,
 		why: 'As far outside the pupil as the inner corner is inside it.'
 	},
 	{
 		id: 'nose-wing',
 		name: 'Wing of the nose',
 		rule: 'nose',
-		percent: 25,
+		out: ({ NOSE }) => NOSE.wing[0],
 		why: 'As far out as the inner corner of the eye.'
 	},
 	{
 		id: 'mouth-corner',
 		name: 'Corner of the mouth',
 		rule: 'mouth',
-		percent: MOUTH.percent,
+		out: ({ MOUTH }) => MOUTH.half,
 		why: 'Between the inner corner of the eye and the pupil.'
 	}
 ];
 
 const RULES = {
-	eye: { y: EYE_LEVEL, colour: '--line-eyes', label: 'Eye rule' },
-	nose: { y: LEVELS.nose, colour: '--line-nose', label: 'Nose base rule' },
-	mouth: { y: MOUTH_LEVEL, colour: '--line-ink', label: 'Mouth rule' }
+	eye: { colour: '--line-eyes', label: 'Eye rule' },
+	nose: { colour: '--line-nose', label: 'Nose base rule' },
+	mouth: { colour: '--line-ink', label: 'Mouth rule' }
 } as const;
 
 type Rule = keyof typeof RULES;
 
-const dotPlace = ({ rule, percent }: (typeof DOTS)[number], side: Sign) => {
-	const { y } = RULES[rule];
-	const x = (side * percent * halfWidth(y)) / 100;
+const ruleLevel = ({ LEVELS, MOUTH_LEVEL }: Head, rule: Rule) =>
+	({ eye: EYE_LEVEL, nose: LEVELS.nose, mouth: MOUTH_LEVEL })[rule];
+
+function dotPlace(head: Head, { rule, out }: (typeof DOTS)[number], side: Sign) {
+	const y = ruleLevel(head, rule);
+	const x = side * out(head);
 	return {
 		at: [x, y, 0] as Vec3,
-		wrap: [x, y, surfaceDistance(fieldOf(FACE_FORM), [x, y, 0], [0, 0, 1])] as Vec3
+		wrap: [x, y, surfaceDistance(head.fieldOf(FACE_FORM), [x, y, 0], [0, 0, 1])] as Vec3
 	};
-};
+}
+
+// how far out the dot sits, as a share of the straight half of its rule
+export function dotPercent(head: Head, id: string) {
+	const { rule, out } = DOTS.find((dot) => dot.id === id)!;
+	return formatNumber({
+		value: (100 * out(head)) / halfWidth(head, ruleLevel(head, rule)),
+		unit: '%'
+	});
+}
 
 // the straight measure behind the wrapped rules, on the side facing the learner
-function measureLines(): Line[] {
+function measureLines(head: Head): Line[] {
 	const halves = (Object.keys(RULES) as Rule[]).map((rule): Line => {
-		const { y, colour, label } = RULES[rule];
+		const { colour, label } = RULES[rule];
+		const y = ruleLevel(head, rule);
 		return {
 			id: `${rule}-half`,
 			label: `${label}, straight half`,
@@ -120,13 +133,13 @@ function measureLines(): Line[] {
 			...(rule === 'mouth' ? {} : { parts: 4 }),
 			points: [
 				[0, y, 0],
-				[halfWidth(y), y, 0]
+				[halfWidth(head, y), y, 0]
 			],
 			why: `Half of the ${label.toLowerCase()} as a straight line, from the up-down axis to its end. The numbers on the dots are parts of this line${rule === 'mouth' ? '' : '; its marks are the quarters'}.`
 		};
 	});
 	const forwards = DOTS.map((dot): Line => {
-		const { at, wrap } = dotPlace(dot, 1);
+		const { at, wrap } = dotPlace(head, dot, 1);
 		return {
 			id: `${dot.id}-forward`,
 			label: `${dot.name}, carried forward`,
@@ -142,30 +155,34 @@ function measureLines(): Line[] {
 	return [...halves, ...forwards];
 }
 
-function ruleLines(): Line[] {
-	const lower = EYE_LEVEL - LEVELS.chin;
+function ruleLines(head: Head): Line[] {
+	const { LEVELS } = head;
+	const middle = (R + LEVELS.chin) / 2;
 	return [
 		faceRule(
+			head,
 			'eye-rule',
-			RULES.eye,
+			{ ...RULES.eye, y: ruleLevel(head, 'eye') },
 			'The height of the eyes, halfway from the top of the ball to the chin. It ends on the up-down lines through S and S′.'
 		),
 		faceRule(
+			head,
 			'nose-rule',
-			RULES.nose,
+			{ ...RULES.nose, y: ruleLevel(head, 'nose') },
 			'The height of the nose base. It ends at the bottoms of the side slices.'
 		),
 		faceRule(
+			head,
 			'mouth-rule',
-			RULES.mouth,
+			{ ...RULES.mouth, y: ruleLevel(head, 'mouth') },
 			'The height of the mouth, a third of the way from the nose base to the chin. It ends on the jaw lines.'
 		),
 		...(
 			[
-				['half-upper', 'Upper half of the head', EYE_LEVEL],
-				['half-lower', 'Lower half of the head', LEVELS.chin]
+				['half-upper', 'Upper half of the head', middle, R],
+				['half-lower', 'Lower half of the head', LEVELS.chin, middle]
 			] as const
-		).map(([id, label, y]): Line => ({
+		).map(([id, label, low, high]): Line => ({
 			id,
 			label,
 			colour: '--line-eyes',
@@ -175,15 +192,15 @@ function ruleLines(): Line[] {
 			tag: '½',
 			tagLeft: true,
 			points: [
-				[HALF_X, y, 0],
-				[HALF_X, y + lower, 0]
+				[HALF_X, low, 0],
+				[HALF_X, high, 0]
 			],
 			why: 'One of two equal bars from the top of the ball to the chin. The eyes sit where they meet.'
 		})),
 		...(
 			[
-				['head-upper', 'Upper half, on the head', EYE_LEVEL, R],
-				['head-lower', 'Lower half, on the head', LEVELS.chin, EYE_LEVEL]
+				['head-upper', 'Upper half, on the head', middle, R],
+				['head-lower', 'Lower half, on the head', LEVELS.chin, middle]
 			] as const
 		).map(([id, label, low, high]): Line => ({
 			id,
@@ -206,41 +223,40 @@ function ruleLines(): Line[] {
 			kind: 'straight',
 			family: 'up-down',
 			parts: 3,
-			points: [[0, LEVELS.nose, R], CHIN_POINT],
+			points: [[0, LEVELS.nose, R], chinPoint(head)],
 			why: 'The gap from the nose base to the chin, in three equal parts. The mouth sits at the first mark down.'
 		}
 	];
 }
 
-export const faceRuleLines = (): Line[] => [...ruleLines(), ...measureLines()];
+export const faceRuleLines = (head: Head): Line[] => [...ruleLines(head), ...measureLines(head)];
 
-export const dotPoints = (): Point[] =>
+export const dotPoints = (head: Head): Point[] =>
 	DOTS.flatMap((dot) =>
 		([1, -1] as const).map((side): Point => ({
 			id: side === 1 ? dot.id : `far-${dot.id}`,
-			label: `${dot.percent}%`,
+			label: dotPercent(head, dot.id),
 			name: `${dot.name}, on the side of ${side === 1 ? 'E' : 'E′'}`,
 			why: dot.why,
-			...dotPlace(dot, side),
+			...dotPlace(head, dot, side),
 			labelNear: true,
 			...((dot.rule === 'mouth' || dot.id === 'eye-pupil') && { labelAt: 'below' as const }),
 			lines: [`${dot.rule}-rule`, `${dot.rule}-half`]
 		}))
 	);
 
-export const dotNumbers = (): NumberRecord[] =>
-	DOTS.map((dot) => ({
-		id: dot.id,
-		value: dot.percent,
-		unit: '%',
-		ref: `${dot.rule}-half`,
-		...(dot.id === 'eye-pupil'
-			? { source: 'loomis' }
-			: {
-					source: 'measured',
-					measure: () => (100 * dotPlace(dot, 1).wrap[0]) / halfWidth(RULES[dot.rule].y)
-				})
-	}));
+export const dotNumbers = (head: Head): NumberRecord[] =>
+	DOTS.map((dot) => {
+		const measure = () =>
+			(100 * dotPlace(head, dot, 1).wrap[0]) / halfWidth(head, ruleLevel(head, dot.rule));
+		return {
+			id: dot.id,
+			value: measure(),
+			unit: '%',
+			ref: `${dot.rule}-half`,
+			...(dot.id === 'eye-pupil' ? { source: 'loomis' } : { source: 'measured', measure })
+		};
+	});
 
 export const EYES_TICK: Point = {
 	id: 'tick-eyes',

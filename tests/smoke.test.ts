@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { COVERED_LABELS, exceptedAt } from '#lib/guides/head/exceptions.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import { paperLines, placed, project } from '#lib/guides/head/projection.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import { stepAt } from '#lib/guides/route.ts';
@@ -146,7 +147,7 @@ async function coveredLabels(page: Page, isBold: (id: string) => boolean) {
 		.sort();
 }
 
-const LESSONS = resolveHead().lessons;
+const LESSONS = resolveHead(NEUTRAL).lessons;
 
 const storedPose = (page: Page) => page.evaluate((key) => localStorage.getItem(key), HEAD_SETTINGS);
 

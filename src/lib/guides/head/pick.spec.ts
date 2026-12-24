@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveHead } from '#lib/guides/head/model.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import { COVERED_LABELS, exceptedAt, HIDDEN_LINES } from '#lib/guides/head/exceptions.ts';
 import { hiddenLines, pick } from '#lib/guides/head/pick.ts';
 import {
@@ -17,7 +18,7 @@ const pose = { yaw: 35, up: -12, roll: 0 };
 const flat: Camera = { kind: 'orthographic' };
 const strong: Camera = { kind: 'perspective', fov: 50 };
 const step = (slug: string) =>
-	resolveHead()
+	resolveHead(NEUTRAL)
 		.lessons.find(({ id }) => id === 'construction')!
 		.steps.find((s) => s.slug === slug)!;
 
@@ -36,6 +37,7 @@ const across = (y: number, side: 1 | -1): Vec3[] =>
 	});
 const seen = (lines: Line[]) =>
 	view(Object.fromEntries(lines.map(({ id }) => [id, 'normal'])), 'ball', {
+		values: NEUTRAL,
 		lines,
 		points: [],
 		families: [],
@@ -46,8 +48,9 @@ it.each([
 	['flat', flat],
 	['strong', strong]
 ])('finds the outline of the ball at its edge only, %s', (_, camera) => {
-	const { lines, families } = resolveHead().records;
+	const { lines, families } = resolveHead(NEUTRAL).records;
 	const sheet = view({ outline: 'bold', circle: 'faint' }, 'ball', {
+		values: NEUTRAL,
 		lines,
 		points: [],
 		families,
@@ -78,7 +81,7 @@ describe.each([
 	});
 
 	it('takes a Paper line over a line behind the form', () => {
-		const level = resolveHead().records.lines.find(({ id }) => id === 'cross-level')!;
+		const level = resolveHead(NEUTRAL).records.lines.find(({ id }) => id === 'cross-level')!;
 		const lines = [curve('behind', across(0, -1)), level];
 		const [x, y] = at([0.3, 0, -0.9], front);
 		expect(pick([x, y], seen(lines), front, camera, size, 1)).toBe('cross-level');
@@ -160,7 +163,7 @@ it('prefers the new line where two Paper lines lie on each other', () => {
 });
 
 describe('hidden lines', () => {
-	const { lessons } = resolveHead();
+	const { lessons } = resolveHead(NEUTRAL);
 	const steps = lessons.flatMap(({ id, steps }) =>
 		steps.map((step) => ({ address: `${id}/${step.slug}`, step }))
 	);

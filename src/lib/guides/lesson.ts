@@ -122,6 +122,7 @@ export interface StepData {
 export interface View {
 	show: ShowMap;
 	form: string;
+	values: SettingValues;
 	lines: Line[];
 	points: Point[];
 	families: Family[];
@@ -154,7 +155,11 @@ export interface LessonData {
 	steps: readonly StepData[];
 }
 
+export type SettingValues = Readonly<Record<string, number>>;
+
 export interface Records {
+	// the settings that these lines, points and numbers are made for
+	values: SettingValues;
 	lines: readonly Line[];
 	points: readonly Point[];
 	families: readonly Family[];
@@ -180,7 +185,7 @@ export interface Setting {
 
 export interface GuideModel {
 	settings: readonly Setting[];
-	resolve: (values: Record<string, number>) => ResolvedGuide;
+	resolve: (values: SettingValues) => ResolvedGuide;
 }
 
 export const formatNumber = (n: Pick<NumberRecord, 'value' | 'unit'>) =>
@@ -202,6 +207,7 @@ export function view(show: ShowMap, form: string, records: Records): View {
 	return {
 		show,
 		form,
+		values: records.values,
 		lines,
 		points,
 		families,

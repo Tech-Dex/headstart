@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fieldOf, normal } from './field.ts';
+import { fieldOf } from '#lib/guides/head/spec-helpers.ts';
+import { normal } from './field.ts';
 import { mesh } from './mesher.ts';
 
 describe('mesh', () => {

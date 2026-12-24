@@ -1,9 +1,9 @@
 import { expect, describe, it } from 'vitest';
-import { fieldOf } from '#lib/guides/head/field.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import { boxReady } from '#lib/guides/lesson.ts';
-import { lesson, point } from '#lib/guides/head/spec-helpers.ts';
+import { fieldOf, lesson, point } from '#lib/guides/head/spec-helpers.ts';
 
 describe('box', () => {
 	const edges = lesson.lines.filter((l) => l.box);
@@ -78,7 +78,7 @@ describe('box', () => {
 	});
 
 	it('can show from Step 7, when all three Reference lines are drawn, and in the Free view', () => {
-		const { free, records } = resolveHead();
+		const { free, records } = resolveHead(NEUTRAL);
 		expect(lesson.steps.filter((s) => boxReady(s, records)).map((s) => s.slug)).toEqual([
 			'centre-line',
 			'slice-centre',
@@ -114,7 +114,7 @@ describe('box', () => {
 	});
 
 	it('is in no Step and not in the Free view until the learner asks for it', () => {
-		for (const { show } of [...lesson.steps, resolveHead().free])
+		for (const { show } of [...lesson.steps, resolveHead(NEUTRAL).free])
 			for (const edge of edges) expect(show).not.toHaveProperty(edge.id);
 	});
 });

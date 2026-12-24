@@ -1,6 +1,5 @@
 import { expect, describe, it } from 'vitest';
-import { fieldOf } from '#lib/guides/head/field.ts';
-import { line, point, step, mix, close, both } from '#lib/guides/head/spec-helpers.ts';
+import { fieldOf, line, point, step, mix, close, both } from '#lib/guides/head/spec-helpers.ts';
 
 describe('inside of the ear', () => {
 	const inside = step('ear-inside');

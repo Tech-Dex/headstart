@@ -43,6 +43,7 @@ const member: Line = {
 const length: NumberRecord = { id: 'len', value: 2, unit: 'R', ref: 'member', source: 'loomis' };
 
 const records = (changes: Partial<Records> = {}): Records => ({
+	values: {},
 	lines: [plane, centre, axis, member],
 	points: [],
 	families: [{ id: 'up', label: 'Up', why: '', reference: 'axis' }],

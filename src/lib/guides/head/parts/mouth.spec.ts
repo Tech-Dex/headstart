@@ -1,8 +1,10 @@
 import { expect, describe, it } from 'vitest';
-import { fieldOf, surfaceDistance } from '#lib/guides/head/field.ts';
+import { surfaceDistance } from '#lib/guides/head/field.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import {
+	fieldOf,
 	lesson,
 	line,
 	point,
@@ -42,7 +44,7 @@ describe('mouth', () => {
 	it('takes the lip heights from the gap between the nose base and the chin in six', () => {
 		const heights = line('lip-heights');
 		expect(heights).toMatchObject({ family: 'up-down', parts: 6, facing: true });
-		const numbered = resolveHead()
+		const numbered = resolveHead(NEUTRAL)
 			.records.lines.filter((l) => /^\d$/.test(l.tag ?? ''))
 			.map((l) => l.id);
 		expect(numbered).toEqual(['upper-lip-level', 'lower-lip-level']);

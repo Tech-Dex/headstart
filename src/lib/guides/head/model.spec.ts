@@ -1,14 +1,15 @@
 import { expect, describe, it } from 'vitest';
 import { project } from '#lib/guides/head/projection.ts';
-import { fieldOf, surfaceDistance } from '#lib/guides/head/field.ts';
+import { surfaceDistance } from '#lib/guides/head/field.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
-import { lesson, line, point, step, close } from '#lib/guides/head/spec-helpers.ts';
+import { fieldOf, lesson, line, point, step, close } from '#lib/guides/head/spec-helpers.ts';
 
 describe('head model', () => {
 	it('shows the finished construction in the Free view', () => {
-		const { free } = resolveHead();
+		const { free } = resolveHead(NEUTRAL);
 		expect(free.lines.map((l) => l.id)).toContain('up-down-axis');
 		for (const { id } of lesson.lines.filter((l) => /-(ends|major|minor)$/.test(l.id)))
 			expect(free.show).not.toHaveProperty(id);
@@ -87,7 +88,7 @@ describe('outline', () => {
 	});
 
 	it('ends in the head of the Free view, with every feature and the outline', () => {
-		const { free } = resolveHead();
+		const { free } = resolveHead(NEUTRAL);
 		expect(free.form).toBe('ears-inside');
 		for (const id of [
 			'outline',

@@ -1,8 +1,8 @@
 import { expect, describe, it } from 'vitest';
-import { BALLS } from '#lib/guides/head/projection.ts';
-import { fieldOf } from '#lib/guides/head/field.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import {
+	fieldOf,
+	BALLS,
 	lesson,
 	line,
 	point,

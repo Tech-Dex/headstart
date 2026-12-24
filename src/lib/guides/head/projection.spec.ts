@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { fieldOf } from '#lib/guides/head/field.ts';
+import { neutral, fieldOf, BALLS, ELLIPSE_AXES } from '#lib/guides/head/spec-helpers.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
 import {
 	contour,
-	ELLIPSE_AXES,
 	ellipseAxes,
 	endDots,
 	ballOutline,
-	BALLS,
 	facesEye,
 	facingSide,
 	paperLines,
@@ -21,6 +19,7 @@ import {
 	type Pose
 } from '#lib/guides/head/projection.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
 const size = { width: 800, height: 600 };
@@ -521,7 +520,7 @@ describe('axes of a side slice and a level ring', () => {
 
 describe('lines ruled square to an axis on the paper', () => {
 	const strong = { kind: 'perspective', fov: 50 } as const;
-	const { records } = resolveHead();
+	const { records } = resolveHead(NEUTRAL);
 	const ruled = records.lines.flatMap((line) =>
 		line.kind === 'paper' && line.squareTo ? [{ id: line.id, squareTo: line.squareTo }] : []
 	);
@@ -842,7 +841,7 @@ describe('size of the eyeball on the paper', () => {
 
 	it.each([0, 35, -35, 88])('is a quarter of three quarters of R at yaw %i', (yaw) => {
 		const pose = { yaw, up: -12, roll: 0 };
-		const sheet = paperLines(pose, flat, size, 1);
+		const sheet = paperLines(pose, flat, size, 1, neutral);
 		const long = ([a, b]: readonly (readonly [number, number])[]) =>
 			Math.hypot(b![0] - a![0], b![1] - a![1]);
 		const { centre, radial } = ballOutline(BALLS.eyeball!, pose, flat, size, 1);
@@ -857,7 +856,7 @@ describe('size of the eyeball on the paper', () => {
 
 	it.each([0, 35, 88])('gives the ball of the lids one part more than four, at yaw %i', (yaw) => {
 		const pose = { yaw, up: -12, roll: 0 };
-		const [from, to] = paperPath('lid-rule', paperLines(pose, flat, size, 1))!;
+		const [from, to] = paperPath('lid-rule', paperLines(pose, flat, size, 1, neutral))!;
 		const eyeball = ballOutline(BALLS.eyeball!, pose, flat, size, 1);
 		const lids = ballOutline(BALLS['lid-ball']!, pose, flat, size, 1);
 		const long = Math.hypot(to![0] - from![0], to![1] - from![1]);
@@ -867,7 +866,7 @@ describe('size of the eyeball on the paper', () => {
 	});
 
 	it('is not drawn with a lens, where the length on the paper would be wrong', () => {
-		const sheet = paperLines(front, { kind: 'perspective', fov: 50 }, size, 1);
+		const sheet = paperLines(front, { kind: 'perspective', fov: 50 }, size, 1, neutral);
 		for (const id of ['ball-rule', 'lid-rule']) expect(paperPath(id, sheet)).toBeUndefined();
 		expect(carryBars('carry-ball', sheet)).toBeUndefined();
 	});
