@@ -6,7 +6,7 @@ import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { pick } from '#lib/guides/head/pick.ts';
 import { ballsOf, ellipsesOf, project, type Seen } from '#lib/guides/head/projection.ts';
 import { NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
-import { close, mix, openEdges, sub } from '#lib/guides/head/spec-helpers.ts';
+import { close, mix, foldedNear, openEdges, sub } from '#lib/guides/head/spec-helpers.ts';
 import {
 	drawnPoints,
 	settingCases,
@@ -424,6 +424,58 @@ describe('the mesh of every shape a learner can set', () => {
 		const shaped = headOf({ ...NEUTRAL, ...values });
 		for (const h of [GRID.rough, GRID.full])
 			expect(openEdges(formMesh(shaped, 'ears-inside', h)), `grid ${h}`).toBe(0);
+	});
+});
+
+describe('the lids on the form', () => {
+	it.each([-0.25, 0, 0.25])(
+		'open the eyeball up to their two heights: eye opening %d',
+		(change) => {
+			const { EYE, LID, fieldOf } = head({ eyeOpening: change });
+			const [x, y, z] = EYE.centre;
+			// just off the eyeball, in the middle of the eye
+			const covered = (height: number) => {
+				const [up, out] = [height, Math.sqrt(EYE.radius ** 2 - height ** 2)].map(
+					(n) => n * (1 + 0.006 / EYE.radius)
+				) as [number, number];
+				return fieldOf('lids')([x, y + up, z + out]) < 0;
+			};
+			for (const [edge, side] of [
+				[LID.up, 1],
+				[LID.down, -1]
+			] as const) {
+				expect(covered(side * (edge - 0.003))).toBe(false);
+				expect(covered(side * (edge + 0.003))).toBe(true);
+			}
+		}
+	);
+});
+
+describe('the edges of the ears', () => {
+	it.each(LEARNER_SHAPES)('have no teeth: %s', (_, change) => {
+		const shaped = head(change);
+		const middle = shaped.onEar(0.18, shaped.EAR_TALL / 2, 0);
+		for (const form of ['ears', 'ears-inside'])
+			expect(foldedNear(formMesh(shaped, form, GRID.full), middle, 0.4), form).toBeLessThan(0.015);
+	});
+});
+
+describe('the edges of the eyes', () => {
+	const eyeSettings = ['eyeOpening', 'hollowSize', 'eyeSpacing', 'browHeight'] as const;
+	it.each([
+		...eyeSettings.flatMap((name) =>
+			[LOW, HIGH].map((all) => [`${name} ${all[name]}`, { [name]: all[name] }] as const)
+		),
+		['all high', HIGH] as const,
+		['all low', LOW] as const,
+		...LEARNER_SHAPES
+	])('are closed and have no teeth: %s', (_, change) => {
+		const shaped = head(change);
+		for (const form of ['eyes', 'lids', 'ears-inside']) {
+			const made = formMesh(shaped, form, GRID.full);
+			expect(openEdges(made), form).toBe(0);
+			expect(foldedNear(made, shaped.EYE.centre, 2 * shaped.EYE.radius), form).toBeLessThan(0.015);
+		}
 	});
 });
 

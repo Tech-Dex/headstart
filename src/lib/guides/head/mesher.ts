@@ -16,29 +16,39 @@ const EDGES = [1, 2, 4].flatMap((bit) =>
 const BLOCK = 4;
 
 // shortcut: the field must be the same on both sides of x = 0, because only one half is sampled; sample both halves when a form differs from side to side
-export function mesh(field: Field, h: number, from: Vec3, hi: Vec3): Mesh {
-	const half = Math.ceil(hi[0] / h);
-	const lo: Vec3 = [-half * h, from[1], from[2]];
+// Between the two distances from the middle in fine, the layers from side to side lie half as far apart.
+export function mesh(
+	field: Field,
+	h: number,
+	from: Vec3,
+	hi: Vec3,
+	fine: readonly [number, number] = [0, 0]
+): Mesh {
+	const out = [0];
+	for (let x = 0; x < hi[0]; out.push(x)) x += x >= fine[0] && x < fine[1] ? h / 2 : h;
+	const half = out.length - 1;
+	const across = (i: number) => (i < half ? -out[half - i]! : out[i - half]!);
+	const lo = [from[1], from[2]] as const;
 	const nx = 2 * half + 1;
-	const [ny, nz] = ([1, 2] as const).map((axis) => Math.ceil((hi[axis] - lo[axis]) / h) + 1) as [
+	const [ny, nz] = ([1, 2] as const).map((axis) => Math.ceil((hi[axis] - from[axis]) / h) + 1) as [
 		number,
 		number
 	];
 	const at = (i: number, j: number, k: number) => i + nx * (j + ny * k);
 	const v = new Float32Array(nx * ny * nz);
-	const sample = (i: number, j: number, k: number) =>
-		field([lo[0] + i * h, lo[1] + j * h, lo[2] + k * h]);
+	const sample = (x: number, j: number, k: number) => field([x, lo[0] + j * h, lo[1] + k * h]);
 	const middle = (BLOCK - 1) / 2;
 	const reach = (middle * Math.sqrt(3) + 1) * h;
 	for (let bk = 0; bk < nz; bk += BLOCK)
 		for (let bj = 0; bj < ny; bj += BLOCK)
 			for (let bi = 0; bi <= half; bi += BLOCK) {
-				const mid = sample(bi + middle, bj + middle, bk + middle);
+				const x = (across(bi) + across(bi + BLOCK - 1)) / 2;
+				const mid = sample(x, bj + middle, bk + middle);
 				const far = Math.abs(mid) > reach;
 				for (let k = bk; k < Math.min(bk + BLOCK, nz); k++)
 					for (let j = bj; j < Math.min(bj + BLOCK, ny); j++)
 						for (let i = bi; i <= Math.min(bi + BLOCK - 1, half); i++)
-							v[at(i, j, k)] = v[at(nx - 1 - i, j, k)] = far ? mid : sample(i, j, k);
+							v[at(i, j, k)] = v[at(nx - 1 - i, j, k)] = far ? mid : sample(across(i), j, k);
 			}
 	const value = (n: number) => v[n]!;
 
@@ -66,8 +76,11 @@ export function mesh(field: Field, h: number, from: Vec3, hi: Vec3): Mesh {
 					hits++;
 				}
 				cell[at(i, j, k)] = positions.length / 3;
-				const grid = [i, j, k] as const;
-				for (const axis of AXES) positions.push(lo[axis] + (grid[axis] + sum[axis] / hits) * h);
+				positions.push(
+					across(i) + (sum[0] / hits) * (across(i + 1) - across(i)),
+					lo[0] + (j + sum[1] / hits) * h,
+					lo[1] + (k + sum[2] / hits) * h
+				);
 			}
 
 	const quads: number[] = [];

@@ -1,5 +1,14 @@
 import { expect, describe, it } from 'vitest';
-import { fieldOf, line, point, step, mix, close, both } from '#lib/guides/head/spec-helpers.ts';
+import {
+	fieldOf,
+	line,
+	point,
+	step,
+	mix,
+	close,
+	both,
+	neutral
+} from '#lib/guides/head/spec-helpers.ts';
 
 describe('inside of the ear', () => {
 	const inside = step('ear-inside');
@@ -82,9 +91,31 @@ describe('ears', () => {
 		expect([...ears.nearOnly].sort()).toEqual(['ear-corner', 'far-ear-corner']);
 	});
 
+	it('stands free of the head behind the rim, a broad strip inside it and the lobe', () => {
+		for (const name of ['ears', 'ears-inside']) {
+			const ear = fieldOf(name);
+			for (const [back, down, inEar, inGap] of [
+				[0.31, 0.2, -0.02, -0.085],
+				[0.26, 0.3, -0.045, -0.08],
+				[0.15, 0.56, -0.015, -0.045],
+				[0.1, 0.64, -0.015, -0.045]
+			] as const) {
+				expect(ear(neutral.onEar(back, down, inEar)), `${name} ${back}`).toBeLessThan(0);
+				expect(ear(neutral.onEar(back, down, inGap)), `${name} ${back}`).toBeGreaterThan(0);
+			}
+			expect(ear(neutral.onEar(0.13, 0.3, -0.055)), name).toBeLessThan(0);
+		}
+	});
+
+	it('leaves the head behind the ear as it is without ears', () => {
+		for (const y of [-0.1, -0.3, -0.5])
+			for (const z of [-0.3, -0.36, -0.42])
+				expect(form([0.76, y, z])).toBeCloseTo(fieldOf('mouth')([0.76, y, z]), 3);
+	});
+
 	it('leaves a gap behind the ear and joins it to the head in front', () => {
 		for (const side of [1, -1]) {
-			expect(form([side * 0.8, -0.18, -0.28])).toBeLessThan(0);
+			expect(form([side * 0.835, -0.18, -0.28])).toBeLessThan(0);
 			expect(form([side * 0.765, -0.18, -0.32])).toBeGreaterThan(0);
 			expect(form([side * 0.75, -0.18, -0.05])).toBeLessThan(0);
 		}

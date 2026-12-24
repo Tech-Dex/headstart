@@ -38,9 +38,11 @@ const plus = (a: Vec3, b: Vec3, k: number): Vec3 => [
 ];
 const clamp = (t: number, low: number, high: number) => Math.min(high, Math.max(low, t));
 
-// joins two parts with a soft crease, this wide
+// joins two parts with a soft crease, this wide; `|| 1` because a join can end in a point, 0 wide
 const soft = (a: number, b: number, wide: number) =>
-	Math.min(a, b) - Math.max(0, wide - Math.abs(a - b)) ** 2 / (4 * wide);
+	Math.min(a, b) - Math.max(0, wide - Math.abs(a - b)) ** 2 / (4 * wide || 1);
+// what two parts share, with a round edge this wide
+const shared = (a: number, b: number, wide: number) => -soft(-a, -b, wide);
 
 // The ball pulled out over the triangle from its middle to a and b: at t of the way out the ball
 // has shrunk to 1 - t. The result is the least of |p - w| - (1 - t) over the points w of the triangle.
@@ -282,7 +284,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const SOFT_WIDE = 0.112;
 
 	// the field of the jaw shape form with a soft edge all round the flat side
-	const softSideField: Field = (p) => roundJaw(-soft(-jawBody(p), -outOfSlice(p), SOFT_WIDE), p);
+	const softSideField: Field = (p) => roundJaw(shared(jawBody(p), outOfSlice(p), SOFT_WIDE), p);
 
 	const CHEEK_LEVEL = LEVELS.nose / 2;
 	const CHEEK_SIDE = SOFT_SIDE.ball[0];
@@ -338,21 +340,31 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		] as const;
 	// the height of the brow here, level past its two ends
 	const browOver = (x: number) => browHeight(clamp(x, BROW.start[0], BROW.tail[0]));
-	// shortcut: rounds the rim of the hollow, but the mesher still leaves it a little rough close up; use a finer grid round the eyes when the budget has room.
+	// The mesh grid cannot follow a sharp edge, so the rim of the hollow and every join in it are round, this wide.
+	// shortcut: a few tiny triangles still fold over at the front corners of the lids, too small to see at 3x zoom; give the mesher a finer grid there when learners can zoom in further
 	const RIM = 0.05;
+	const JOIN = { hollow: 0.04, lids: 0.02, lidEdge: 0.012, brow: 0.026 };
 
-	// the field of the face form with an eyeball in a hollow on each side
-	const eyesField: Field = ([side, y, z]) => {
+	// the skin of the face form with a hollow on each side
+	const hollowField: Field = ([side, y, z]) => {
 		const x = Math.abs(side);
 		const oval = size((x - EYE.centre[0]) / HOLLOW_WIDE, (y - HOLLOW_MIDDLE) / HOLLOW_TALL, 0) - 1;
-		const cut = Math.max(oval * HOLLOW_TALL, HOLLOW.back - z);
-		const ball = size(x - EYE.centre[0], y - EYE.centre[1], z - EYE.centre[2]) - EYE.radius;
+		const cut = shared(oval * HOLLOW_TALL, HOLLOW.back - z, JOIN.hollow);
 		const head = faceField([x, y, z]);
-		if (cut + head >= RIM) return Math.min(head, ball);
-		const hollow = Math.max(cut, y - browOver(x));
-		const round = Math.max(0, RIM - Math.abs(head + hollow)) ** 2 / (4 * RIM);
-		return Math.min(Math.max(head, -hollow) + round, ball);
+		if (cut + head >= RIM) return head;
+		const hollow = shared(cut, y - browOver(x), JOIN.hollow);
+		return shared(head, -hollow, RIM);
 	};
+	const eyeball = ([side, y, z]: Vec3) =>
+		size(...plus([Math.abs(side), y, z], EYE.centre, -1)) - EYE.radius;
+	// the eye corners are marks on the form, so the joins with the eyeball end in a point there
+	const joinAt = ([side, y, z]: Vec3, wide: number) => {
+		const [x, up, out] = plus([Math.abs(side), y, z], EYE.centre, -1);
+		return Math.min(wide, size(Math.abs(x) - EYE.radius, up, out) / 2);
+	};
+
+	// the field of the face form with an eyeball in a hollow on each side
+	const eyesField: Field = (p) => soft(hollowField(p), eyeball(p), joinAt(p, JOIN.hollow));
 
 	// how high the upper lid and how low the lower lid is open, and how much bigger than the eyeball the lids are
 	const LID = {
@@ -365,19 +377,24 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 
 	// the field of the eyes form with lids: a bigger ball round each eyeball, cut open from its middle outwards between the lid edges
 	const lidsField: Field = (p) => {
-		const base = eyesField(p);
+		const ball = eyeball(p);
 		const x = Math.abs(p[0]) - EYE.centre[0];
 		const y = p[1] - EYE.centre[1];
-		const out = size(x, y, p[2] - EYE.centre[2]);
-		const ball = out - EYE.radius - LID.thick;
-		if (ball >= base) return base;
 		// the lids go in under the brow, also under a low one
-		const shell = Math.max(ball, p[1] - browOver(Math.abs(p[0])) - 0.02);
+		const shell = Math.max(ball - LID.thick, p[1] - browOver(Math.abs(p[0])) - 0.02);
 		// the same direction, on the eyeball
-		const onBall = EYE.radius / Math.max(out, EYE.radius / 2);
+		const onBall = EYE.radius / Math.max(ball + EYE.radius, EYE.radius / 2);
 		const bend = 1 - ((x * onBall) / EYE.radius) ** 2;
-		const open = Math.min(LID.up * bend - y * onBall, y * onBall + LID.down * bend) / LID_SLOPE;
-		return Math.min(base, Math.max(shell, open));
+		const thin = joinAt(p, JOIN.lids);
+		const [above, below] = [LID.up * bend - y * onBall, y * onBall + LID.down * bend];
+		// the join covers a strip of the eyeball, so there the lids open further by as much and keep their heights
+		const open =
+			soft(above / LID_SLOPE, below / LID_SLOPE, thin) +
+			(thin / 5) * clamp(1 - (2 * ball) / LID.thick, 0, 1);
+		const lid = shared(shell, open, JOIN.lidEdge);
+		// narrow at the edge of the lids, so that the skin does not cover the eye
+		const wide = Math.min(JOIN.hollow, JOIN.lids / 2 + 2 * Math.max(0, -open));
+		return soft(hollowField(p), soft(ball, lid, thin), joinAt(p, wide));
 	};
 
 	const BROW_THICK = {
@@ -401,8 +418,8 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const browsField: Field = (p) => {
 		const base = lidsField(p);
 		const near: Vec3 = [Math.abs(p[0]), p[1], p[2]];
-		if (size(...plus(near, ridgeMiddle, -1)) - ridgeReach > base) return base;
-		let least = base;
+		if (size(...plus(near, ridgeMiddle, -1)) - ridgeReach > base + JOIN.brow) return base;
+		let least = Infinity;
 		for (let i = 0; i < BROW_PIECES; i++) {
 			const [a, b] = [ridge[i]!, ridge[i + 1]!];
 			const along = plus(b.at, a.at, -1);
@@ -411,7 +428,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 			const thick = a.thick + t * (b.thick - a.thick);
 			least = Math.min(least, size(...plus(from, along, -t)) - thick);
 		}
-		return least;
+		return soft(base, least, JOIN.brow);
 	};
 
 	const WING_X = (SLICE_OUT / 4) * (1 + shape.noseWidth);
@@ -601,8 +618,13 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const EAR_TOP = EAR_WIDE / 2;
 	const EAR_LOBE = EAR_TOP / 2;
 	const EAR = { corner: EAR_BACK, rim: 0.05 };
-	const EAR_THICK = 0.09;
-	const EAR_BOWL = 0.035;
+	// The ear is a thin sheet that stands free of the head, from the rim in to its root near the front edge.
+	// It is thicker only behind the deep bowl, so that the bowl has a floor.
+	const EAR_THICK = { rim: 0.045, sheet: 0.055, lobe: 0.033, bowl: 0.1 };
+	const EAR_GAP_SOFT = 0.02;
+	const EAR_BOWL = 0.022;
+	// shortcut: a few tiny triangles still fold over in the narrow grooves inside the ear, too small to see at 3x zoom; give the mesher a finer grid there when learners can zoom in further
+	const EAR_SOFT = 0.03;
 	const EAR_ROUND = 0.015;
 	const [earX, earZ] = [EAR_OUT / EAR_WIDE, EAR_BACK[2] / EAR_WIDE];
 	// on the plate: back from its front edge, down from its top, out from its outer face
@@ -619,31 +641,6 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	// the edge of the ear on the plate: round at the top, half as wide at the lobe
 	const earEdge: Field = ([back, down]) =>
 		bar([back, down, 0], EAR_ENDS.top, EAR_ENDS.lobe, EAR_TOP, EAR_LOBE);
-	const EAR_MIDDLE = onEar(EAR_TOP, EAR_TALL / 2, -EAR_THICK / 2);
-	const EAR_REACH = EAR_TALL / 2 + EAR_LOBE;
-
-	// the field of the mouth form with an ear on each side; inside gets the place on the plate and its distance to the edge
-	const withEars =
-		(inside: (plate: number, edge: number, at: Vec3) => number): Field =>
-		(p) => {
-			const base = mouthField(p);
-			const near: Vec3 = [Math.abs(p[0]), p[1], p[2]];
-			if (size(...plus(near, EAR_MIDDLE, -1)) - EAR_REACH > base) return base;
-			const x = near[0] - SLICE_OUT;
-			const at: Vec3 = [x * earX + p[2] * earZ, -p[1], x * -earZ + p[2] * earX];
-			const edge = earEdge(at);
-			const side = edge + EAR_ROUND;
-			const face = Math.abs(at[2] + EAR_THICK / 2) - EAR_THICK / 2 + EAR_ROUND;
-			const plate =
-				size(Math.max(side, 0), Math.max(face, 0), 0) +
-				Math.min(0, Math.max(side, face)) -
-				EAR_ROUND;
-			return Math.min(base, inside(plate, edge, at));
-		};
-	const earsField = withEars((plate, edge, [, , out]) =>
-		Math.max(plate, -Math.max(edge + EAR.rim, -out - EAR_BOWL))
-	);
-
 	// Places on the plate, back from its front edge and down from its top. The marks of the ear are sixths of its height.
 	const EAR_SIXTH = EAR_TALL / 6;
 	type EarBar = { from: readonly [number, number]; to: readonly [number, number]; thick: number };
@@ -656,18 +653,55 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		flap: { from: [0.02, 3 * EAR_SIXTH + 0.035], to: [0.035, 3.6 * EAR_SIXTH], thick: 0.035 },
 		knob: { from: [0.14, 4 * EAR_SIXTH], to: [0.125, 4.1 * EAR_SIXTH], thick: 0.033 }
 	} as const satisfies Record<string, EarBar>;
-	const EAR_HOLLOW = { centre: [0.12, 3.15 * EAR_SIXTH], wide: 0.075, tall: 0.12 } as const;
+	const EAR_HOLLOW = { centre: [0.09, 3.15 * EAR_SIXTH], wide: 0.065, tall: 0.12 } as const;
 	const HOLLOW_DEEP = 0.075;
 	const LOBE_TOP = 4.1 * EAR_SIXTH;
-	const EAR_SOFT = 0.02;
+
+	// the edge of the deep bowl, an oval on the plate
+	const earBowl: Field = ([back, down]) => {
+		const { centre, wide, tall } = EAR_HOLLOW;
+		return (size((back - centre[0]) / wide, (down - centre[1]) / tall, 0) - 1) * wide;
+	};
+	const earThick = (at: Vec3, edge: number) => {
+		const { rim, sheet, lobe, bowl } = EAR_THICK;
+		const inside = rim + (sheet - rim) * clamp(-edge / EAR.rim, 0, 1);
+		const above = inside + (bowl - inside) * clamp((0.02 - earBowl(at)) / 0.03, 0, 1);
+		return above + (lobe - above) * clamp((at[1] / EAR_TALL - 0.6) / 0.2, 0, 1);
+	};
+	const EAR_MIDDLE = onEar(EAR_TOP, EAR_TALL / 2, -EAR_THICK.rim / 2);
+	const EAR_REACH = EAR_TALL / 2 + EAR_LOBE;
+
+	// the field of the mouth form with an ear on each side; inside gets the place on the plate and its distance to the edge
+	const withEars =
+		(inside: (plate: number, edge: number, at: Vec3) => number): Field =>
+		(p) => {
+			const base = mouthField(p);
+			const near: Vec3 = [Math.abs(p[0]), p[1], p[2]];
+			if (size(...plus(near, EAR_MIDDLE, -1)) - EAR_REACH > base + EAR_SOFT) return base;
+			const x = near[0] - SLICE_OUT;
+			const at: Vec3 = [x * earX + p[2] * earZ, -p[1], x * -earZ + p[2] * earX];
+			const edge = earEdge(at);
+			const side = edge + EAR_ROUND;
+			const thick = earThick(at, edge);
+			const face = Math.max(at[2], -at[2] - thick) + EAR_ROUND;
+			const plate =
+				size(Math.max(side, 0), Math.max(face, 0), 0) +
+				Math.min(0, Math.max(side, face)) -
+				EAR_ROUND;
+			// a wide join would fill the gap, so it is wide only where the ear meets the head
+			const gap = at[0] * earX - thick;
+			const join = EAR_SOFT + (EAR_GAP_SOFT - EAR_SOFT) * clamp(gap / 0.03, 0, 1);
+			return soft(base, inside(plate, edge, at), join);
+		};
+	// the hollow inside the rim, down to the lobe
+	const earDish = (edge: number, [, down, out]: Vec3) =>
+		shared(shared(edge + EAR.rim, down - LOBE_TOP, EAR_SOFT), -out - EAR_BOWL, EAR_SOFT);
+	const earsField = withEars((plate, edge, at) => shared(plate, -earDish(edge, at), EAR_SOFT));
 
 	const earsInsideField = withEars((plate, edge, at) => {
-		const [back, down, out] = at;
-		const { centre, wide, tall } = EAR_HOLLOW;
-		const oval = (size((back - centre[0]) / wide, (down - centre[1]) / tall, 0) - 1) * wide;
-		const dish = -soft(-(edge + EAR.rim), LOBE_TOP - down, EAR_SOFT);
-		const cut = soft(Math.max(dish, -out - EAR_BOWL), Math.max(oval, -out - HOLLOW_DEEP), EAR_SOFT);
-		let ear = Math.max(plate, -cut);
+		const bowl = shared(earBowl(at), -at[2] - HOLLOW_DEEP, EAR_SOFT);
+		const cut = soft(earDish(edge, at), bowl, EAR_SOFT);
+		let ear = shared(plate, -cut, EAR_SOFT);
 		for (const { from, to, thick } of Object.values(EAR_INSIDE))
 			ear = soft(ear, bar(at, [...from, -thick], [...to, -thick], thick, thick), EAR_SOFT);
 		return ear;
@@ -703,7 +737,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		ridge[0]!.at,
 		ridgeMiddle,
 		NOSE_BALLS.tip.centre,
-		onEar(EAR_WIDE - EAR.rim / 2, EAR_TOP, -EAR_THICK / 2)
+		onEar(EAR_WIDE - EAR.rim / 2, EAR_TOP, -EAR_THICK.rim / 2)
 	];
 	const reachOf = (form: string, axis: Axis, side: 1 | -1) =>
 		// both sides of the head are the same
