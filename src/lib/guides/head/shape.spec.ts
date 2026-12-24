@@ -6,7 +6,7 @@ import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { pick } from '#lib/guides/head/pick.ts';
 import { ballsOf, ellipsesOf, project, type Seen } from '#lib/guides/head/projection.ts';
 import { NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
-import { close, mix, foldedAtEyes, openEdges, sub } from '#lib/guides/head/spec-helpers.ts';
+import { close, mix, foldedNear, openEdges, sub } from '#lib/guides/head/spec-helpers.ts';
 import {
 	drawnPoints,
 	settingCases,
@@ -427,6 +427,15 @@ describe('the mesh of every shape a learner can set', () => {
 	});
 });
 
+describe('the edges of the ears', () => {
+	it.each(LEARNER_SHAPES)('have no teeth: %s', (_, change) => {
+		const shaped = head(change);
+		const middle = shaped.onEar(0.18, shaped.EAR_TALL / 2, 0);
+		for (const form of ['ears', 'ears-inside'])
+			expect(foldedNear(formMesh(shaped, form, GRID.full), middle, 0.4), form).toBeLessThan(0.015);
+	});
+});
+
 describe('the edges of the eyes', () => {
 	const eyeSettings = ['eyeOpening', 'hollowSize', 'eyeSpacing', 'browHeight'] as const;
 	it.each([
@@ -441,7 +450,7 @@ describe('the edges of the eyes', () => {
 		for (const form of ['eyes', 'lids', 'ears-inside']) {
 			const made = formMesh(shaped, form, GRID.full);
 			expect(openEdges(made), form).toBe(0);
-			expect(foldedAtEyes(made, shaped), form).toBeLessThan(0.01);
+			expect(foldedNear(made, shaped.EYE.centre, 2 * shaped.EYE.radius), form).toBeLessThan(0.01);
 		}
 	});
 });

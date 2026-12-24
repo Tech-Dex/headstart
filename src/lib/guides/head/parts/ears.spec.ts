@@ -1,5 +1,14 @@
 import { expect, describe, it } from 'vitest';
-import { fieldOf, line, point, step, mix, close, both } from '#lib/guides/head/spec-helpers.ts';
+import {
+	fieldOf,
+	line,
+	point,
+	step,
+	mix,
+	close,
+	both,
+	neutral
+} from '#lib/guides/head/spec-helpers.ts';
 
 describe('inside of the ear', () => {
 	const inside = step('ear-inside');
@@ -80,6 +89,11 @@ describe('ears', () => {
 
 	it('marks the back corner on the side of the lines that find it', () => {
 		expect([...ears.nearOnly].sort()).toEqual(['ear-corner', 'far-ear-corner']);
+	});
+
+	it('is thin at the rim and thicker towards the head, where the bowl joins it', () => {
+		expect(form(neutral.onEar(0.33, 0.2, -0.085))).toBeGreaterThan(0);
+		expect(form(neutral.onEar(0.26, 0.2, -0.095))).toBeLessThan(0);
 	});
 
 	it('leaves a gap behind the ear and joins it to the head in front', () => {

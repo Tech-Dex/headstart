@@ -613,9 +613,12 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const EAR_TOP = EAR_WIDE / 2;
 	const EAR_LOBE = EAR_TOP / 2;
 	const EAR = { corner: EAR_BACK, rim: 0.05 };
-	const EAR_THICK = 0.09;
+	// the rim is this thick; from there the back slopes in to the head, so that the groove behind the ear is open
+	const EAR_THICK = 0.05;
+	const EAR_SLOPE = 0.8;
 	const EAR_BOWL = 0.035;
-	const EAR_ROUND = 0.015;
+	const EAR_SOFT = 0.03;
+	const EAR_ROUND = 0.022;
 	const [earX, earZ] = [EAR_OUT / EAR_WIDE, EAR_BACK[2] / EAR_WIDE];
 	// on the plate: back from its front edge, down from its top, out from its outer face
 	const onEar = (back: number, down: number, out: number): Vec3 => [
@@ -634,26 +637,30 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const EAR_MIDDLE = onEar(EAR_TOP, EAR_TALL / 2, -EAR_THICK / 2);
 	const EAR_REACH = EAR_TALL / 2 + EAR_LOBE;
 
+	// what two parts of the ear share, with a round edge
+	const carved = (a: number, b: number) => -soft(-a, -b, EAR_SOFT);
+
 	// the field of the mouth form with an ear on each side; inside gets the place on the plate and its distance to the edge
 	const withEars =
 		(inside: (plate: number, edge: number, at: Vec3) => number): Field =>
 		(p) => {
 			const base = mouthField(p);
 			const near: Vec3 = [Math.abs(p[0]), p[1], p[2]];
-			if (size(...plus(near, EAR_MIDDLE, -1)) - EAR_REACH > base) return base;
+			if (size(...plus(near, EAR_MIDDLE, -1)) - EAR_REACH > base + EAR_SOFT) return base;
 			const x = near[0] - SLICE_OUT;
 			const at: Vec3 = [x * earX + p[2] * earZ, -p[1], x * -earZ + p[2] * earX];
 			const edge = earEdge(at);
 			const side = edge + EAR_ROUND;
-			const face = Math.abs(at[2] + EAR_THICK / 2) - EAR_THICK / 2 + EAR_ROUND;
+			const back = (Math.min(0, edge) * EAR_SLOPE - at[2] - EAR_THICK) / size(1, EAR_SLOPE, 0);
+			const face = Math.max(at[2], back) + EAR_ROUND;
 			const plate =
 				size(Math.max(side, 0), Math.max(face, 0), 0) +
 				Math.min(0, Math.max(side, face)) -
 				EAR_ROUND;
-			return Math.min(base, inside(plate, edge, at));
+			return soft(base, inside(plate, edge, at), EAR_SOFT);
 		};
 	const earsField = withEars((plate, edge, [, , out]) =>
-		Math.max(plate, -Math.max(edge + EAR.rim, -out - EAR_BOWL))
+		carved(plate, -carved(edge + EAR.rim, -out - EAR_BOWL))
 	);
 
 	// Places on the plate, back from its front edge and down from its top. The marks of the ear are sixths of its height.
@@ -671,15 +678,14 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const EAR_HOLLOW = { centre: [0.12, 3.15 * EAR_SIXTH], wide: 0.075, tall: 0.12 } as const;
 	const HOLLOW_DEEP = 0.075;
 	const LOBE_TOP = 4.1 * EAR_SIXTH;
-	const EAR_SOFT = 0.02;
 
 	const earsInsideField = withEars((plate, edge, at) => {
 		const [back, down, out] = at;
 		const { centre, wide, tall } = EAR_HOLLOW;
 		const oval = (size((back - centre[0]) / wide, (down - centre[1]) / tall, 0) - 1) * wide;
 		const dish = -soft(-(edge + EAR.rim), LOBE_TOP - down, EAR_SOFT);
-		const cut = soft(Math.max(dish, -out - EAR_BOWL), Math.max(oval, -out - HOLLOW_DEEP), EAR_SOFT);
-		let ear = Math.max(plate, -cut);
+		const cut = soft(carved(dish, -out - EAR_BOWL), carved(oval, -out - HOLLOW_DEEP), EAR_SOFT);
+		let ear = carved(plate, -cut);
 		for (const { from, to, thick } of Object.values(EAR_INSIDE))
 			ear = soft(ear, bar(at, [...from, -thick], [...to, -thick], thick, thick), EAR_SOFT);
 		return ear;
