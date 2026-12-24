@@ -38,7 +38,7 @@ describe('mouth', () => {
 		}
 		expect(width.caption).toContain('0.28 R');
 		expect(line('far-mouth-bar').tag).toBe('0.28 R');
-		expect(width.numbers.map((n) => n.ref)).toEqual(['mouth-half', 'far-mouth-bar']);
+		expect(width.numbers.map((n) => n.ref)).toEqual(['far-mouth-bar']);
 	});
 
 	it('takes the lip heights from the gap between the nose base and the chin in six', () => {

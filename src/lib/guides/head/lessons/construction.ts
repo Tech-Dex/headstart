@@ -547,7 +547,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'mouth-width',
 			title: 'Width of the mouth',
 			caption:
-				'Find the corners of the mouth first. On the straight half of the mouth rule the standard place of each is at {mouth-corner}; you carried your own marks forward to the face. Join the two corners with a straight line through the head. It is parallel to the ear-to-ear axis, and the middle plane cuts it into two equal halves. Mark the middle: on each side of it lies a bar of {mouth-half}, measured on this head. Turn the head: in the flat view the two halves of this straight line stay equal on paper. The mouth itself will bend round the front of the face, so there the far half looks shorter.',
+				'Find the corners of the mouth first: the marks on the mouth rule that you carried forward to the face. Join the two corners with a straight line through the head. It is parallel to the ear-to-ear axis, and the middle plane cuts it into two equal halves. Mark the middle: on each side of it lies a bar of {mouth-half}, measured on this head. Turn the head: in the flat view the two halves of this straight line stay equal on paper. The mouth itself will bend round the front of the face, so there the far half looks shorter.',
 			onPaper:
 				'In the flat view, mark both corners and join them with a light straight line. Mark its middle.',
 			show: {

@@ -180,7 +180,7 @@ export const SIMPLE: LessonData = {
 			slug: 'heights',
 			title: 'Heights of the face',
 			caption:
-				'Draw two lines through each slice centre: one parallel to the up-down axis, one to the radius to F. The upright one ends at the hairline and the nose base, with the brow line halfway. The standard place of the chin is one more equal gap down. Beside the head draw the proportion line, parallel to the up-down axis, and tick each height. The bars to the nose base are equal; the standard bar to the chin is as long.',
+				'Draw two lines through each slice centre: one parallel to the up-down axis, one to the radius to F. The upright one ends at the hairline and the nose base, with the brow line halfway. The standard place of the chin is one more equal gap down. Beside the head draw the proportion line, parallel to the up-down axis, and tick each height. The bars to the nose base are equal; the standard gap to the chin is as long.',
 			onPaper:
 				'Draw the two lines through S and S′. Beside the head draw the proportion line, tick the hairline, the brow, the nose base and the chin. The standard chin is one more equal gap down.',
 			show: {

@@ -7,7 +7,6 @@ import {
 } from '#lib/guides/head/field.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import {
-	formatNumber,
 	kept,
 	type Line,
 	type NumberRecord,
@@ -129,13 +128,12 @@ const shareOut = (head: Head, { rule, out }: (typeof DOTS)[number]) =>
 	(100 * out(head)) / halfWidth(head, ruleLevel(head, rule));
 
 export const dotPercent = (head: Head, id: string) =>
-	formatNumber({
-		value: shareOut(
+	`${Math.round(
+		shareOut(
 			head,
 			DOTS.find((dot) => dot.id === id)!
-		),
-		unit: '%'
-	});
+		)
+	)}%`;
 
 // the straight measure behind the wrapped rules, on the side facing the learner
 function measureLines(head: Head): Line[] {

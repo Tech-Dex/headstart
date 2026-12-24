@@ -974,7 +974,7 @@ export function createStage(
 			// under both ticks, or beside the bold one
 			at: below ? new Vector3(x + LEVEL_TICK[0]!, Math.min(y, from), z) : new Vector3(end, y, z),
 			normal: new Vector3(),
-			keepIn: below,
+			keepIn: true,
 			translate: below ? CENTRED_BELOW : ''
 		});
 	}
