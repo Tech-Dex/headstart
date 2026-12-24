@@ -337,7 +337,7 @@ export function learnerView(
 		fadeIn: base.fadeIn,
 		chords,
 		nearOnly: base.nearOnly,
-		moved: base.moved
+		moved: base.moved.filter(({ standard }) => standard.points.every((id) => id in show))
 	};
 }
 

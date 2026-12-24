@@ -15,7 +15,7 @@ export const earPoints = (head: Head): Point[] => [
 		label: 'Back',
 		name: `Back corner of the ear, on the side of ${side === 1 ? 'E' : 'E′'}`,
 		at: mirrored(head.EAR.corner, side),
-		why: 'The furthest place of the ear from the head. Its standard place is halfway out to the ear point and halfway back to the edge of the flat side.',
+		why: 'As far out and as far back as the ear reaches, at the height of the brow line. Its standard place is halfway out to the ear point and halfway back to the edge of the flat side.',
 		faces: [side, 0, 0],
 		labelAt: 'above',
 		lines: ['ear-carry-back', 'ear-carry-out', 'ear-back']
@@ -28,7 +28,7 @@ export const earPoints = (head: Head): Point[] => [
 		why: 'The bottom of the lobe. Its standard place is at the height of the nose base.',
 		faces: [side, 0, 0],
 		labelAt: 'below',
-		lines: [side === 1 ? 'ear' : 'far-ear', 'ear-back']
+		lines: [side === 1 ? 'ear' : 'far-ear']
 	}))
 ];
 
@@ -190,7 +190,6 @@ export function earLines(head: Head): Line[] {
 }
 
 export const EAR_PLACES = ['ear-corner', 'ear-lobe'];
-export const LOBES = bothSides('ear-lobe');
 
 export const EAR_STEPS = [
 	'ear-out',
@@ -199,7 +198,7 @@ export const EAR_STEPS = [
 	'ear-carry-out',
 	bothSides('ear-corner'),
 	'ear-back',
-	LOBES,
+	bothSides('ear-lobe'),
 	bothSides('ear'),
 	bothSides('ear-rim')
 ];

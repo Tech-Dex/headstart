@@ -80,11 +80,12 @@ export function claimErrors(lesson: ResolvedLesson): string[] {
 }
 
 const MAX_MOVED = 3;
+// a direction that reads 0 R gets no bar, and two of them can be left out
 const SAME_PLACE = 0.005 * Math.sqrt(2);
 const gap = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 // the words of the note against the bars that the Stage draws
-function movedErrors({ standard, real, bars, note }: MovedMark, { points }: ResolvedLesson) {
+function movedErrors({ standard, real, bars, note, tag }: MovedMark, { points }: ResolvedLesson) {
 	const errors: string[] = [];
 	const drawn = bars.map(([a, b]) => {
 		const [out, up, front] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
@@ -97,6 +98,9 @@ function movedErrors({ standard, real, bars, note }: MovedMark, { points }: Reso
 	});
 	const said = `${standard.name}: ${drawn.join(' and ')} than the standard place.`;
 	if (note !== said) errors.push(`its note says "${note}" and its bars say "${said}"`);
+
+	const label = `${standard.name}: ${drawn.join(', ').replaceAll('further ', '')}`;
+	if (tag !== label) errors.push(`its label says "${tag}" and its bars say "${label}"`);
 
 	const ends = [standard.at, ...bars.flat(), real];
 	for (let i = 0; i < ends.length; i += 2)

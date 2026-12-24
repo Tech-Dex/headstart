@@ -49,7 +49,7 @@ When the learner's shape moves a mark off the place of its drawing rule, the Ste
 
 - A pale tick (`faint`) at the standard place, a bar for each direction (`normal`) and a bold tick at the learner's mark, all in `line-ink`. The bold tick replaces the dot of the mark.
 - A tick is 0.1 R long and stands at a right angle to its bar: upright on a level bar, level on an upright bar.
-- One label in `ui-strong` beside the bold tick: the name, then the distance and the direction of each bar ("Back corner: 0.06 R out, 0.03 R forward"). It stands clear of the head on the left; on the right it stands above the names on the head, because the proportion line is there.
+- One label in `ui-strong` beside the bold tick: the name, then the distance and the direction of each bar ("Back corner: 0.06 R out, 0.03 R forward"). It stands clear of the head on the left; on the right it stands above the names on the head, because the proportion line is there. The label of a mark at the bottom of a feature, such as the lobe, stands below it, on its outer side.
 - On the near side the marks lie on top of the form. On the far side they are thinner and lighter where the form covers them, without a label.
 - They draw in after the lines of the rule: standard tick, bar, learner's tick. A highlight does not make the pale tick bolder.
 - The Shape note says the same in words, one line for each mark. It stands under the On paper text, beside the caption, so it shows without scrolling the lesson bar.

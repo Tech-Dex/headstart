@@ -15,7 +15,6 @@
 		title: string;
 		caption: string;
 		onPaper: string;
-		// how far each mark of this Step is from its standard place
 		notes?: readonly string[];
 		pastel: `--tint-${string}`;
 	} = $props();

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { settingCases } from '#lib/guides/lesson.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
-import { close, step as neutralStep } from '#lib/guides/head/spec-helpers.ts';
+import { close, mix, step as neutralStep } from '#lib/guides/head/spec-helpers.ts';
 
 const resolved = (change: Partial<Shape>) => resolveHead({ ...NEUTRAL, ...change });
 const stepOf = (address: string, change: Partial<Shape>) => {
@@ -67,7 +68,22 @@ describe('the Shape note', () => {
 });
 
 describe('the Standard mark of the ear', () => {
-	it('is where the two halves meet, on every shape', () => {
+	it('is where the drawn lines of its rule put it, on every shape', () => {
+		for (const values of settingCases(SHAPE_SETTINGS)) {
+			const { records } = resolved(values);
+			const middle = (id: string) => {
+				const [a, b] = records.lines.find((line) => line.id === id)!.points!;
+				return mix(a!, b!, 0.5);
+			};
+			const noseBase = records.points.find(({ id }) => id === 'tick-nose')!.at[1];
+			const [corner, lobe] = records.standards!;
+			expect(corner!.at[0]).toBeCloseTo(middle('ear-out')[0], 9);
+			expect(corner!.at[2]).toBeCloseTo(middle('ear-wide')[2], 9);
+			expect(lobe!.at[1]).toBeCloseTo(noseBase, 9);
+		}
+	});
+
+	it('is where the two halves meet, with the back line at the real corner', () => {
 		const { moved, lines } = stepOf('construction/ears', { earsOut: 0.5 });
 		const { standard, real } = moved[0]!;
 		expect(close(standard.at, [0.875, 0, -0.330719], 1e-5)).toBe(true);

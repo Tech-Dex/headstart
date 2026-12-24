@@ -119,14 +119,11 @@ function labelPlace({ labelAt, at }: Point) {
 const RIGHT_BELOW = 'var(--space-2) var(--space-1)';
 const LEFT_BELOW = 'calc(-100% - var(--space-2)) var(--space-1)';
 const LEFT_RAISED = 'calc(-100% - var(--space-2)) calc(-100% - var(--space-5))';
-const movedPlace = ({ labelAt, at }: Point) =>
-	labelAt === 'below'
-		? at[0] < 0
-			? LEFT_BELOW
-			: RIGHT_BELOW
-		: at[0] < 0
-			? LEFT_ABOVE
-			: LEFT_RAISED;
+function movedPlace({ labelAt, at }: Point) {
+	const onLeft = at[0] < 0;
+	if (labelAt === 'below') return onLeft ? LEFT_BELOW : RIGHT_BELOW;
+	return onLeft ? LEFT_ABOVE : LEFT_RAISED;
+}
 const AXIS_TAG = {
 	major: { text: 'major (long)', translate: RIGHT_ABOVE },
 	minor: { text: 'minor (short)', translate: LEFT_ABOVE }
@@ -354,19 +351,19 @@ export function createStage(
 	const moves = (id: string) => !!drawn?.moved.some(({ standard }) => standard.points.includes(id));
 	const slides = (id: string) => !!drawn?.lines.find((line) => line.id === id)?.slide;
 
+	function slotsOf(ids: readonly string[]) {
+		if (ids.some(isCarry)) return CARRY.slots;
+		if (ids.some(slides)) return SLIDE_SLOTS;
+		return ids.some(moves) ? MOVED.slots : 1;
+	}
+
 	function play() {
 		stop();
 		if (!drawn) return;
 		let total = 0;
 		const items = drawn.drawIn.map((item) => {
 			const ids = [item].flat();
-			const slots = ids.some(isCarry)
-				? CARRY.slots
-				: ids.some(slides)
-					? SLIDE_SLOTS
-					: ids.some(moves)
-						? MOVED.slots
-						: 1;
+			const slots = slotsOf(ids);
 			total += slots;
 			return { reveals: ids.flatMap((id) => reveals.get(id) ?? []), from: total - slots, slots };
 		});
@@ -493,7 +490,7 @@ export function createStage(
 			// which part of the time of its item it is drawn in, of three
 			slot?: number;
 			// a highlight does not make it bolder
-			keepsWeight?: true;
+			keepsWeight?: boolean;
 		} = {}
 	) => {
 		const hidden = pass === 'hidden';
@@ -939,7 +936,6 @@ export function createStage(
 		});
 	}
 
-	// a pale tick at the standard place, a bar for each direction and a bold tick at the learner's mark
 	function addMoved({ standard, real, bars, tag }: MovedMark, view: View) {
 		const ink = token('--line-ink');
 		const tick = (at: Vec3, [from, to]: readonly [Vec3, Vec3]) => {
@@ -959,7 +955,9 @@ export function createStage(
 				holder.scale.x = side === 0 ? 1 : -1;
 				for (const pass of far ? (['hidden', 'visible'] as const) : (['top'] as const))
 					for (const [slot, [positions, show]] of strokes.entries())
-						holder.add(segments(id, positions, ink, show, pass, { slot, keepsWeight: true }));
+						holder.add(
+							segments(id, positions, ink, show, pass, { slot, keepsWeight: show === 'faint' })
+						);
 				lines.add(holder);
 				sided.push({ object: holder, at: point.at, far });
 			}

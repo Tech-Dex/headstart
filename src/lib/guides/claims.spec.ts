@@ -248,6 +248,12 @@ describe('Claim test', () => {
 				]);
 		});
 
+		it('fails when the label on the Stage says something else than its bars', () => {
+			expect(withMove({ tag: 'Mark: 0.1 R in, 0.2 R lower' })).toEqual([
+				expect.stringContaining('"two" moves "m", but its label says "Mark: 0.1 R in, 0.2 R lower"')
+			]);
+		});
+
 		it('fails when a bar does not run from the standard place to the real one', () => {
 			expect(
 				withMove({
