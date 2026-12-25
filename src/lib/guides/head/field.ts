@@ -100,6 +100,7 @@ const bar = (p: Vec3, from: Vec3, to: Vec3, start: number, end: number) => {
 	const t = clamp(dot(off, along) / dot(along, along), 0, 1);
 	return size(...plus(off, along, -t)) - start - t * (end - start);
 };
+const eased = (t: number) => t * t * (3 - 2 * t);
 const hill = (t: number) => (Math.abs(t) >= 1 ? 0 : (1 - t * t) ** 2);
 
 // Two marks, each a quarter of the upper half of the line through S from the top edge of the flat side: one down
@@ -202,10 +203,14 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 
 	// the standard chin is as far forward as F; J and the ends of the chin are this Guide's choice
 	const CHIN_FRONT = BALL_RADIUS + shape.chinForward;
-	const CHIN_END: Vec3 = [(BALL_RADIUS / 4) * (1 + shape.chinWidth), LEVELS.chin, BALL_RADIUS];
+	const STANDARD_CHIN_END: Vec3 = [
+		(BALL_RADIUS / 4) * (1 + shape.chinWidth),
+		LEVELS.chin,
+		BALL_RADIUS
+	];
 	const JAW = {
 		corner: [0.75 * SLICE_OUT * (1 + shape.jawWidth), 1.5 * LEVELS.nose, 0],
-		chinEnd: [CHIN_END[0], CHIN_END[1], CHIN_FRONT]
+		chinEnd: [STANDARD_CHIN_END[0], STANDARD_CHIN_END[1], CHIN_FRONT]
 	} as const satisfies Record<string, Vec3>;
 
 	// The corners are at a quarter and three quarters of the way out, the pupil halfway between them.
@@ -245,25 +250,26 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		const out = z / CHIN_FRONT;
 		const full = corner[1] + out * (LEVELS.chin + CHIN_RADIUS - corner[1]);
 		const t = clamp((MOUTH_LEVEL - y) / (MOUTH_LEVEL - full), 0, 1);
-		return shape.chinForward * out * t * t * (3 - 2 * t);
+		return shape.chinForward * out * eased(t);
 	};
 	// where a place of this head is on a head with the standard chin, and back
 	const onStandard = ([x, y, z]: Vec3): Vec3 => [x, y, z - takenAlong(y, z)];
 	const withChin = ([x, y, z]: Vec3): Vec3 => {
-		let out = z;
-		for (let i = 0; i < 20; i++) out = z + takenAlong(y, out);
-		return [x, y, out];
+		let moved = z;
+		// each round leaves at most a third of the error
+		for (let i = 0; i < 20; i++) moved = z + takenAlong(y, moved);
+		return [x, y, moved];
 	};
 
-	const chinFront = pulled(CHIN_END, flip(CHIN_END));
-	const jawSide = pulled(CHIN_END, corner);
+	const chinFront = pulled(STANDARD_CHIN_END, flip(STANDARD_CHIN_END));
+	const jawSide = pulled(STANDARD_CHIN_END, corner);
 	const jawBack = pulled(corner, flip(corner));
 	// the jaw form without its flat sides
 	const jawBody: Field = ([side, ...place]) => {
 		const p = onStandard([Math.abs(side), ...place]);
 		const ball = ballField(p);
 		// the skin leaves the ball where a mark of the jaw stands out past the plane that touches the ball there
-		const onBall = Math.max(dot(p, CHIN_END), dot(p, corner)) <= BALL_RADIUS * size(...p);
+		const onBall = Math.max(dot(p, STANDARD_CHIN_END), dot(p, corner)) <= BALL_RADIUS * size(...p);
 		// shortcut: deeper than 0.2 R only the sign is right, work out the jaw there too when something reads a depth
 		if (onBall || ball < -0.2) return ball;
 		return Math.min(chinFront(p), jawSide(p), jawBack(p));
@@ -300,7 +306,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		if (t === 0) return block;
 		const near = onStandard([Math.abs(p[0]), p[1], p[2]]);
 		const round = Math.min(roundFront(near), roundSide(near), roundBack(near));
-		return block + t * t * (3 - 2 * t) * (round - block);
+		return block + eased(t) * (round - block);
 	};
 	const jawShapeField: Field = (p) => roundJaw(jawField(p), p);
 
@@ -824,7 +830,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		// the ridge back from K stands out to the side the most
 		[CHEEK_K[0], CHEEK_K[1], CHEEK_K[2] / 2],
 		// its low end beside the nose stands out to the front the most
-		[CHIN_END[0] / 2, 1.5 * CHEEK_LEVEL, CHEEK_K[2]],
+		[STANDARD_CHIN_END[0] / 2, 1.5 * CHEEK_LEVEL, CHEEK_K[2]],
 		ridge[0]!.at,
 		ridgeMiddle,
 		NOSE_BALLS.tip.centre,
@@ -843,6 +849,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	return {
 		LEVELS,
 		JAW,
+		onStandard,
 		withChin,
 		EYE,
 		BROW,

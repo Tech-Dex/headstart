@@ -177,7 +177,7 @@ export function mouthLines(head: Head): Line[] {
 		},
 		{
 			id: 'lip-carry',
-			label: 'Forward from the chin',
+			label: 'Forward at the height of the chin',
 			colour: '--line-ink',
 			kind: 'straight',
 			family: 'front-back',

@@ -32,7 +32,6 @@ import { FACE_POINT } from './opening.ts';
 import { SLICE_CENTRE } from './slices.ts';
 
 export const chinPoint = ({ JAW }: Head): Vec3 => [0, JAW.chinEnd[1], JAW.chinEnd[2]];
-// straight down from F
 export const standardChin = ({ LEVELS }: Head): Vec3 => [0, LEVELS.chin, R];
 
 const QUARTER = R / 4;
@@ -85,7 +84,7 @@ function jawBlockLines(head: Head): Line[] {
 		},
 		{
 			id: 'chin-forward',
-			label: 'Forward to the chin',
+			label: 'Forward to the standard place of C',
 			colour: '--line-ink',
 			kind: 'straight',
 			family: 'front-back',
@@ -240,11 +239,11 @@ const onSliceEdge = (turn: number): Vec3 => [
 ];
 
 function jawSideLines(head: Head): Line[] {
-	const { JAW, withChin } = head;
+	const { JAW, onStandard, withChin } = head;
 	const onBlock = (p: Vec3) => onForm(head, 'jaw', CENTRE, p);
 	const chinEnd = onBlock(JAW.chinEnd);
 	const moved = JAW.chinEnd[2] !== R;
-	const standardEnd: Vec3 = [chinEnd[0], chinEnd[1], chinEnd[2] / JAW.chinEnd[2]];
+	const standardEnd = onStandard(chinEnd);
 	// this share of the way from a place on the skin to the end of the chin, on the skin of a chin that has moved too
 	const toChin = (from: Vec3, t: number) =>
 		t === 1 ? chinEnd : withChin(between(from, standardEnd, t));
