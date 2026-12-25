@@ -1149,7 +1149,6 @@ test('the Layers tab puts the lines of this Step first and hides or shows a line
 	expect(await stageInk(page)).toBeGreaterThan(inked);
 });
 
-// the picture that Save PNG downloads, as base64
 async function savedPng(page: Page) {
 	const waiting = page.waitForEvent('download');
 	await rail(page).getByRole('button', { name: 'Save PNG' }).click();

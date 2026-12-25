@@ -127,6 +127,13 @@
 			settings: demoSettings(onTab('shape'), (settings) => settings.startFrom('man'))
 		},
 		{
+			label: 'Shape, back on Neutral, the widest reset beside Undo',
+			settings: demoSettings(onTab('shape'), (settings) => {
+				settings.startFrom('man');
+				settings.startFrom('neutral');
+			})
+		},
+		{
 			label: 'Shape, Woman, part Eyes with moved sliders',
 			settings: demoSettings(onTab('shape'), (settings) => {
 				settings.startFrom('woman');

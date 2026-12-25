@@ -330,7 +330,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const FALL = CHEEK_LEVEL - LEVELS.nose;
 	// Towards the nose the hill sinks a little and towards the ear it gets lower and narrower, so its two ends
 	// run out into the skin.
-	// The shape between the three marks is set by eye: no source gives one.
+	// shortcut: the shape between the three marks is set by eye, take it from a source when one gives it
 	const EAR_SHARE = 0.4;
 	const EAR_NARROW = 0.4;
 	const NOSE_SINK = 0.12;

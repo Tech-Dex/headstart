@@ -78,8 +78,12 @@ export class HeadSettings {
 	#box: boolean;
 	#savedShape: Partial<Shape> | undefined;
 	#shape: Shape;
-	// what a change of Starting point replaced, for as long as the shape it made is the saved one
-	#replaced = $state.raw<{ start: StartingPoint['id']; shape: Shape; by: unknown }>();
+	// what a change of Starting point replaced; Undo lasts for as long as the shape it made is the saved one
+	#replaced = $state.raw<{
+		start: StartingPoint['id'];
+		shape: Shape;
+		madeShape: Partial<Shape> | undefined;
+	}>();
 
 	constructor(backend?: Backend) {
 		this.#saved = persisted('head', 2, DEFAULTS, backend);
@@ -164,11 +168,11 @@ export class HeadSettings {
 		const { shape } = STARTING_POINTS.find((each) => each.id === id)!;
 		const before = { start: this.start.id, shape: this.#shape };
 		this.#save({ start: id, shape: { ...shape } });
-		this.#replaced = { ...before, by: this.#savedShape };
+		this.#replaced = { ...before, madeShape: this.#savedShape };
 	}
 
 	get canUndo() {
-		return !!this.#replaced && this.#replaced.by === this.#savedShape;
+		return !!this.#replaced && this.#replaced.madeShape === this.#savedShape;
 	}
 
 	undoStart() {
@@ -186,7 +190,7 @@ export class HeadSettings {
 	}
 
 	get slidersChanged() {
-		return SHAPE_PARTS.some(({ id }) => this.partChanged(id));
+		return SHAPE_SETTINGS.some(({ id }) => this.sliderChanged(id));
 	}
 
 	reshape(change: Partial<Shape>) {
