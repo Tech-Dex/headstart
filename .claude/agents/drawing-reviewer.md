@@ -18,7 +18,7 @@ If one of these is missing, return only a list of what is missing.
 
 ## Rules
 
-Read the **Claim**, **Parallel family**, **Reference line**, **Middle plane** and **Centre line** entries in `GLOSSARY.md`, and the "Drawing rules" section of `CLAUDE.md`. They define a true Claim.
+Read the **Claim**, **Parallel family**, **Reference line**, **Middle plane** and **Centre line** entries in `GLOSSARY.md`, and all of `docs/drawing-rules.md`. They define a true Claim.
 
 ## Checks
 

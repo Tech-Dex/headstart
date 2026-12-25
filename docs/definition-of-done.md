@@ -27,11 +27,11 @@ Post it under `## Comments` in the ticket file. It holds:
 - for B, the local `pnpm preview` URL of each changed step, so the user can open the live Stage and rotate it;
 - for C, the caption table;
 - each open question, numbered, with a proposed answer, so the user can reply "all as proposed";
-- Budget: timings and size when the Stage, mesher or 3D bundle changed; any break announced with its cause and put to the user (numbers in [code-design.md](code-design.md#stage-budget)).
+- Budget: timings and size when the Stage, mesher or 3D bundle changed; any break announced with its cause and put to the user (numbers in [code-design.md](code-design.md#stage-budget)). Give the median of three runs, beside the value at the start of the phase. When a number is 15% over that start value, profile it before asking the user to accept.
 
 ## Acceptance
 
 - Do not set `Status: resolved` yourself. Set it only after the user accepts.
-- If the user rejects, turn the correction into a rule in a repo file (`CLAUDE.md`, `GLOSSARY.md` or `docs/adr/`). Show the exact line and ask before you write it. The ticket stays open.
+- If the user rejects, turn the correction into a rule in a repo file (`CLAUDE.md`, `GLOSSARY.md`, `docs/adr/` or a `docs/` topic file). Show the exact line and ask before you write it. The ticket stays open.
 
 Decided in the wayfinder ticket "AI proof of work" (private tracker), 2026-12-20.

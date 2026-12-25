@@ -32,25 +32,7 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 
 ## Drawing rules
 
-- Steps follow how a beginner draws on paper: start flat (a circle and its centre cross), then build the 3D form. Name lines in words a beginner can draw ("the radius to F"), never terms like "rod".
-- Every Lesson that builds a form sets up its construction before any feature: for the head, the circle, centre cross, F, radius to F, brow line and ear-to-ear axis, then the **Middle plane and Centre line**. From their Step on, the Middle plane and Centre line stay visible. Check each new or changed Lesson's Step list.
-- Only that opening construction may show before the Middle plane. The Lesson lists it in `allowedBefore`; the Claim test fails on anything else.
-- **Make a Claim (parallel, converging, vanishing point) only when it is true in the 3D form.** Say what each drawn line is parallel to.
-- Only straight lines can be parallel. Never call a curve (the Brow line, the Centre line) parallel.
-- The Claim test checks parallels and caption numbers in the lesson data. No test reads caption text: check it against the drawing by hand, in the Done report's caption table.
-- When a Step draws an ellipse, the Stage draws and labels its major axis (the long one) and minor axis (the short one) before the ellipse itself, and the caption names the drawn line each one lies on. Say when this holds (for example, only in the flat view), and check it with a projection test.
-- The rule about the major and minor axis does not apply to an oval drawn through marks, such as the edge of the eye hollow.
-- One idea per Step: a caption has at most 150 words and an On paper text at most 35, and the Stage labels only the marks that Step uses.
-- Shorten a text that is over its limit first. If it cannot be shortened without losing a Claim, it may go 8 words over, and the length test names that Step. If it is still longer, split the Step in two.
-- Give every number in a caption a drawn reference (bar, bracket, labelled line).
-- When a length is taken from another line, the Stage marks the same length on both lines and draws how it is carried across; the caption says which earlier line it comes from.
-- A Simplified Lesson may leave out the lines that only carry a length across; its marks are placed by eye, and the Full Lesson shows how each length is carried.
-- A Step never sets the angle, lens, size or any learner setting. It draws on the form the learner set up, including settings added later, and its caption numbers come from that form.
-- When a shape setting moves a mark away from the place its drawing rule gives, the caption teaches the rule and says "the standard place"; the Stage draws the Standard mark pale, the real mark and a labelled bar between them, and the Shape note gives the distance.
-- Explain a rounded form with marks and straight cuts the learner can draw, then soften them. Never only say "draw a ball and round it".
-- Read real tutorials (Drawabox, Proko and others) before building a Guide for a new topic. Each Guide lists its sources.
-- A rounded part of the form shows no corner, ridge or kink, on Neutral and at both ends of every slider: look at it close up from the front, the side and below, and let a test check how fast the skin turns.
-- When building or changing a body form, compare it with the MakeHuman base mesh (CC0, `makehumancommunity/makehuman`, `makehuman/data/3dobjs/base.obj`) in the same view. It is a checker, never the truth: it is an artist's average, so always compare with other references too (anatomy plates, photos, measured sources).
+Before writing or reviewing a Lesson, caption or body form, read [docs/drawing-rules.md](docs/drawing-rules.md).
 
 ## Revamp
 
@@ -81,7 +63,7 @@ Legacy code is on `master`; read it in the `.legacy/` worktree (`git worktree ad
 
 - Implementer: `/implement` (calls `tdd`, then `mattpocock-skills:code-review`). Researcher: the `research` skill as a subagent. Planning: the user with `wayfinder`, `/to-spec`, `/to-tickets`.
 - `drawing-reviewer` (`.claude/agents/`, read-only): checks every Claim and caption number of a changed Lesson against the drawing and drafts the Done report's caption table. It never fixes.
-- Code rules live in `docs/code-design.md`, visual rules in `docs/design.md`. The Standards review reads both.
+- Code rules live in `docs/code-design.md`, visual rules in `docs/design.md`, drawing rules in `docs/drawing-rules.md`. The Standards review reads all three.
 - Plugins: `.claude/settings.json` enables mattpocock skills and turns off superpowers and planning-with-files.
 
 ## Agent skills
