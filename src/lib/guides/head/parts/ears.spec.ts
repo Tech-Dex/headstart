@@ -1,4 +1,6 @@
 import { expect, describe, it } from 'vitest';
+import { headOf } from '#lib/guides/head/field.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import {
 	fieldOf,
 	line,
@@ -9,6 +11,7 @@ import {
 	both,
 	neutral
 } from '#lib/guides/head/spec-helpers.ts';
+import type { Vec3 } from '#lib/guides/lesson.ts';
 
 describe('inside of the ear', () => {
 	const inside = step('ear-inside');
@@ -103,15 +106,35 @@ describe('ears', () => {
 				expect(ear(neutral.onEar(back, down, inEar)), `${name} ${back}`).toBeLessThan(0);
 				expect(ear(neutral.onEar(back, down, inGap)), `${name} ${back}`).toBeGreaterThan(0);
 			}
-			expect(ear(neutral.onEar(0.13, 0.3, -0.055)), name).toBeLessThan(0);
+			// under the floor of the bowl
+			expect(ear(neutral.onEar(0.13, 0.3, -0.085)), name).toBeLessThan(0);
 		}
 	});
 
-	it('leaves the head behind the ear as it is without ears', () => {
-		for (const y of [-0.1, -0.3, -0.5])
-			for (const z of [-0.3, -0.36, -0.42])
-				expect(form([0.76, y, z])).toBeCloseTo(fieldOf('mouth')([0.76, y, z]), 3);
+	it.each([-0.5, 0, 0.5])('leaves the head behind the ear as it is: ears out %d', (earsOut) => {
+		const head = headOf({ ...NEUTRAL, earsOut });
+		for (const name of ['ears', 'ears-inside'])
+			for (const y of [-0.1, -0.3, -0.5])
+				for (const z of [-0.3, -0.36, -0.42]) {
+					const p: Vec3 = [0.72, y, z];
+					expect(head.fieldOf(name)(p), name).toBeCloseTo(head.fieldOf('mouth')(p), 3);
+				}
 	});
+
+	it.each([-0.5, 0, 0.5])(
+		'adds the inside and leaves the back as it is: ears out %d',
+		(earsOut) => {
+			const { fieldOf, onEar, EAR_TALL } = headOf({ ...NEUTRAL, earsOut });
+			const [plain, inside] = [fieldOf('ears'), fieldOf('ears-inside')];
+			for (let back = 0; back < 0.36; back += 0.02)
+				for (let down = 0; down < EAR_TALL; down += 0.02)
+					for (let deep = 0.1; deep < 0.3; deep += 0.01) {
+						const p = onEar(back, down, -deep);
+						if (Math.abs(plain(p)) > 0.004)
+							expect(inside(p) < 0, `${back} ${down} ${deep}`).toBe(plain(p) < 0);
+					}
+		}
+	);
 
 	it('leaves a gap behind the ear and joins it to the head in front', () => {
 		for (const side of [1, -1]) {
