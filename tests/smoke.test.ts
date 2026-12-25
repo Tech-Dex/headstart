@@ -736,6 +736,72 @@ test('a longer ear stays through the Lesson and a reload, with the Shape tab ope
 	await expect.poll(() => changedPixels(page, longer), settled).toBeLessThan(SAME);
 });
 
+test('the Starting point stays through Steps and a reload, and its change can be undone', async ({
+	page
+}) => {
+	test.setTimeout(90_000);
+	const controls = rail(page);
+	const note = page.getByRole('complementary', { name: 'Shape note' });
+	const start = (name: string) =>
+		controls
+			.getByRole('radiogroup', { name: 'Starting point' })
+			.getByRole('radio', { name, exact: true });
+	const readout = (name: string, text: string) =>
+		expect(controls.getByRole('slider', { name })).toHaveAttribute('aria-valuetext', text);
+	const undo = controls.getByRole('button', { name: 'Undo' });
+	const part = controls.getByRole('radio', { name: 'Ears' });
+	const tabDot = controls.getByRole('tab', { name: 'Shape' }).getByRole('img', { name: 'changed' });
+
+	await page.goto('/head/simple/ears/');
+	await stageInk(page);
+	await openPart(page, 'Ears');
+	await expect(start('Neutral')).toBeChecked();
+	await expect(controls.getByRole('button', { name: 'Reset sliders to Neutral' })).toBeDisabled();
+	await expect(undo).toHaveCount(0);
+
+	await start('Man').check();
+	await readout('Ear length', '+3%');
+	await expect(tabDot).toBeVisible();
+	await expect(part).toHaveAccessibleName('Ears');
+	await expect(controls.getByRole('button', { name: 'Reset Ear length' })).toHaveCount(0);
+	const row = (await undo.boundingBox())!;
+	const railBox = (await controls.boundingBox())!;
+	expect(row.x + row.width).toBeLessThanOrEqual(railBox.x + railBox.width);
+	await undo.click();
+	await expect(start('Neutral')).toBeChecked();
+	await readout('Ear length', '0%');
+	await expect(undo).toHaveCount(0);
+
+	await start('Man').check();
+	await controls.getByRole('slider', { name: 'Ear length' }).press('End');
+	await expect(start('Man')).toBeChecked();
+	await expect(undo).toHaveCount(0);
+	await expect(part).toHaveAccessibleName('Ears changed');
+	await expect(note).toContainText('Lobe: 0.1 R lower than the standard place.');
+
+	await page.getByRole('button', { name: 'Next' }).click();
+	await expect(page).toHaveURL('/head/simple/outline/');
+	await stageInk(page);
+	await expect(note).toHaveCount(0);
+	await page.reload();
+	await stageInk(page);
+	await expect(controls.getByRole('tab', { name: 'Shape' })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	await expect(part).toBeChecked();
+	await expect(start('Man')).toBeChecked();
+	await readout('Ear length', '+15%');
+	await readout('Ears stand out', '+12%');
+
+	await controls.getByRole('button', { name: 'Reset Ear length' }).click();
+	await readout('Ear length', '+3%');
+	await controls.getByRole('slider', { name: 'Ears stand out' }).press('Home');
+	await controls.getByRole('button', { name: 'Reset sliders to Man' }).click();
+	await readout('Ears stand out', '+12%');
+	await expect(controls.getByRole('button', { name: 'Reset sliders to Man' })).toBeDisabled();
+});
+
 test('a longer chin shows its Standard mark on the Steps that place it, and its part stays open', async ({
 	page
 }) => {
@@ -1083,14 +1149,18 @@ test('the Layers tab puts the lines of this Step first and hides or shows a line
 	expect(await stageInk(page)).toBeGreaterThan(inked);
 });
 
-test('Save PNG downloads the drawing', async ({ page }) => {
-	await page.goto('/head/');
-	await stageInk(page);
+async function savedPng(page: Page) {
 	const waiting = page.waitForEvent('download');
 	await rail(page).getByRole('button', { name: 'Save PNG' }).click();
 	const download = await waiting;
 	expect(download.suggestedFilename()).toBe('head.png');
-	const png = readFileSync(await download.path()).toString('base64');
+	return readFileSync(await download.path());
+}
+
+test('Save PNG downloads the drawing', async ({ page }) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const png = (await savedPng(page)).toString('base64');
 	const [corner, inked] = await page.evaluate(async (data) => {
 		const image = new Image();
 		image.src = `data:image/png;base64,${data}`;
@@ -1104,6 +1174,22 @@ test('Save PNG downloads the drawing', async ({ page }) => {
 	}, png);
 	expect(corner).toEqual([255, 255, 255, 255]);
 	expect(inked).toBeGreaterThan(0.05);
+});
+
+test("Save PNG saves the head with the learner's shape", async ({ page }) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const neutral = await savedPng(page);
+	expect((await savedPng(page)).equals(neutral)).toBe(true);
+	await openPart(page, 'Face');
+	await rail(page).getByRole('radio', { name: 'Man', exact: true }).check();
+	await expect
+		.poll(async () => (await savedPng(page)).equals(neutral), { timeout: 15_000 })
+		.toBe(false);
+	await rail(page).getByRole('radio', { name: 'Neutral' }).check();
+	await expect
+		.poll(async () => (await savedPng(page)).equals(neutral), { timeout: 15_000 })
+		.toBe(true);
 });
 
 test('the Stage keeps one size in the Free view and in every Step', async ({ page }) => {

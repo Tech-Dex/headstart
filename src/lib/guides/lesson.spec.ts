@@ -16,7 +16,7 @@ describe('setting cases', () => {
 		{ id: 'a', label: 'A', min: 0, max: 2, step: 0.5, default: 1 },
 		{ id: 'b', label: 'B', min: -1, max: 1, step: 0.1, default: 0 }
 	];
-	const cases = settingCases(settings);
+	const cases = settingCases({ settings });
 
 	it('are the defaults, each setting alone at both ends, all low and all high', () => {
 		expect(cases.slice(0, 7)).toEqual([
@@ -30,10 +30,15 @@ describe('setting cases', () => {
 		]);
 	});
 
+	it('end with the starting points', () => {
+		const start = { a: 0.5, b: 0.2 };
+		expect(settingCases({ settings, startingPoints: [start] })).toEqual([...cases, start]);
+	});
+
 	it('then 20 mixed ones, the same every time, all different and spread over each range', () => {
 		const mixed = cases.slice(7);
 		expect(mixed).toHaveLength(20);
-		expect(settingCases(settings).slice(7)).toEqual(mixed);
+		expect(settingCases({ settings }).slice(7)).toEqual(mixed);
 		expect(new Set(mixed.map(({ a, b }) => `${a} ${b}`)).size).toBe(20);
 		for (const { id, min, max } of settings) {
 			const values = mixed.map((values) => values[id]!);

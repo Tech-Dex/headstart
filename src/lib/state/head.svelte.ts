@@ -5,8 +5,10 @@ import {
 	NEUTRAL,
 	SHAPE_PARTS,
 	SHAPE_SETTINGS,
+	STARTING_POINTS,
 	type Shape,
-	type ShapePart
+	type ShapePart,
+	type StartingPoint
 } from '#lib/guides/head/shape.ts';
 import type { ChordDisplay, Layers } from '#lib/guides/lesson.ts';
 import { persisted, type Backend } from './persisted.svelte.ts';
@@ -25,6 +27,8 @@ type Values = HeadView & {
 	hover?: boolean;
 	// missing in settings saved before the Shape tab existed
 	shape?: Partial<Shape>;
+	// missing in settings saved before there were Starting points
+	start?: StartingPoint['id'];
 	tab?: Tab;
 	part?: ShapePart;
 };
@@ -74,6 +78,12 @@ export class HeadSettings {
 	#box: boolean;
 	#savedShape: Partial<Shape> | undefined;
 	#shape: Shape;
+	// what a change of Starting point replaced; Undo lasts for as long as the shape it made is the saved one
+	#replaced = $state.raw<{
+		start: StartingPoint['id'];
+		shape: Shape;
+		madeShape: Partial<Shape> | undefined;
+	}>();
 
 	constructor(backend?: Backend) {
 		this.#saved = persisted('head', 2, DEFAULTS, backend);
@@ -147,13 +157,40 @@ export class HeadSettings {
 	}
 
 	get shapeChanged() {
-		return SHAPE_PARTS.some(({ id }) => this.partChanged(id));
+		return SHAPE_SETTINGS.some(({ id }) => this.#shape[id] !== NEUTRAL[id]);
+	}
+
+	get start(): StartingPoint {
+		return STARTING_POINTS.find(({ id }) => id === this.#saved.value.start) ?? STARTING_POINTS[0];
+	}
+
+	startFrom(id: StartingPoint['id']) {
+		const { shape } = STARTING_POINTS.find((each) => each.id === id)!;
+		const before = { start: this.start.id, shape: this.#shape };
+		this.#save({ start: id, shape: { ...shape } });
+		this.#replaced = { ...before, madeShape: this.#savedShape };
+	}
+
+	get canUndo() {
+		return !!this.#replaced && this.#replaced.madeShape === this.#savedShape;
+	}
+
+	undoStart() {
+		if (!this.canUndo) return;
+		const { start, shape } = this.#replaced!;
+		this.#save({ start, shape });
+	}
+
+	sliderChanged(name: keyof Shape) {
+		return this.#shape[name] !== this.start.shape[name];
 	}
 
 	partChanged(part: ShapePart) {
-		return SHAPE_SETTINGS.some(
-			(each) => each.part === part && this.#shape[each.id] !== NEUTRAL[each.id]
-		);
+		return SHAPE_SETTINGS.some((each) => each.part === part && this.sliderChanged(each.id));
+	}
+
+	get slidersChanged() {
+		return SHAPE_SETTINGS.some(({ id }) => this.sliderChanged(id));
 	}
 
 	reshape(change: Partial<Shape>) {
@@ -161,7 +198,11 @@ export class HeadSettings {
 	}
 
 	resetShape(name: keyof Shape) {
-		this.reshape({ [name]: NEUTRAL[name] });
+		this.reshape({ [name]: this.start.shape[name] });
+	}
+
+	resetSliders() {
+		this.#save({ shape: { ...this.start.shape } });
 	}
 
 	get tab() {

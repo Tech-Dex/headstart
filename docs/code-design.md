@@ -47,6 +47,7 @@ Named as in the [refactoring.guru catalogue](https://refactoring.guru/design-pat
 | Composite (structural) | Components nest through `children` snippets (`Button.svelte`, the root layout), so a parent treats one child and a tree of children the same way. | Every component that wraps content. Pass content as a snippet, not as a string prop with markup in it. |
 | Proxy, virtual (structural) | `Stage.svelte` shows an empty frame and loads `#lib/guides/head/scene.ts` (which imports `three`) with `import()` in `onMount`; the 3D view fills the frame when the chunk arrives. | Anything heavy the first frame does not need. Keeps `three` out of the first-load bundle (Stage budget: 3D chunk at most 250 kB gzip, first frame within 2 s). |
 | Flyweight-style cache (structural) | `formQueue()` in `forms.ts` keeps the full meshes of the learner's current shape, one per form, so Back reuses the same geometry instead of meshing again. It drops them when the shape changes and never keeps a rough mesh. `headOf()` keeps the head of each shape value in a `WeakMap`, so the lines, the pointer and the Stage share one. | Any result that is costly to build and is asked for again with the same key. Stage budget: Back is instant. |
+| Memento (behavioural) | `HeadSettings` keeps the Starting point and the shape that a change of Starting point replaced, and `undoStart()` puts them back. It lasts until the shape changes again and is not saved. | One step back from a choice that replaces the learner's work. |
 
 ### Avoided
 

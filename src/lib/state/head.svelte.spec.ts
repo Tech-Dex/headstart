@@ -258,6 +258,131 @@ describe('HeadSettings shape', () => {
 	});
 });
 
+describe('HeadSettings Starting point', () => {
+	const visit = () => {
+		const backend = memoryBackend();
+		return { backend, settings: new HeadSettings(backend) };
+	};
+
+	it('is Neutral at first; another one replaces every slider value and stays for the next visit', () => {
+		const { backend, settings } = visit();
+		expect(settings.start.id).toBe('neutral');
+		settings.reshape({ noseOut: 0.1, chinLength: -0.02 });
+		settings.startFrom('man');
+		expect(settings.start.id).toBe('man');
+		expect(settings.shape).toMatchObject({ noseOut: 0, chinLength: 0.03, browThickness: 0.4 });
+		const later = new HeadSettings(backend);
+		expect(later.start.id).toBe('man');
+		expect(later.shape).toEqual(settings.shape);
+	});
+
+	it('stays selected when a slider moves', () => {
+		const { settings } = visit();
+		settings.startFrom('woman');
+		settings.reshape({ chinLength: 0.1 });
+		expect(settings.start.id).toBe('woman');
+	});
+
+	it('is where the reset of one slider and of all sliders goes', () => {
+		const { settings } = visit();
+		settings.startFrom('man');
+		settings.reshape({ chinLength: 0.1, jawWidth: 0 });
+		settings.resetShape('chinLength');
+		expect(settings.shape).toMatchObject({ chinLength: 0.03, jawWidth: 0 });
+		settings.reshape({ earLength: 0.1 });
+		settings.resetSliders();
+		expect(settings.start.id).toBe('man');
+		expect(settings.shape).toMatchObject({ chinLength: 0.03, jawWidth: 0.05, earLength: 0.03 });
+		expect(settings.slidersChanged).toBe(false);
+	});
+
+	it('is what the dots of a slider and a part compare with; the dot of the tab compares with Neutral', () => {
+		const { settings } = visit();
+		const dots = () => [
+			settings.sliderChanged('chinLength'),
+			settings.partChanged('face'),
+			settings.slidersChanged,
+			settings.shapeChanged
+		];
+		expect(dots()).toEqual([false, false, false, false]);
+		settings.startFrom('man');
+		expect(dots()).toEqual([false, false, false, true]);
+		settings.reshape({ chinLength: 0 });
+		expect(dots()).toEqual([true, true, true, true]);
+	});
+
+	it('is Neutral, with the sliders kept, for settings saved without one or with an unknown one', () => {
+		for (const start of [undefined, 'gone']) {
+			const { backend, settings } = visit();
+			settings.startFrom('man');
+			const [[key, text]] = [...backend.items] as [[string, string]];
+			backend.items.set(key, JSON.stringify({ ...JSON.parse(text), start }));
+			const loaded = new HeadSettings(backend);
+			expect(loaded.start.id).toBe('neutral');
+			expect(loaded.shape.chinLength).toBe(0.03);
+		}
+	});
+
+	it('is left alone by Reset view', () => {
+		const { settings } = visit();
+		settings.startFrom('man');
+		settings.resetView();
+		expect(settings.start.id).toBe('man');
+	});
+});
+
+describe('HeadSettings Undo', () => {
+	const changedStart = () => {
+		const backend = memoryBackend();
+		const settings = new HeadSettings(backend);
+		settings.startFrom('woman');
+		settings.reshape({ noseOut: 0.1 });
+		const { shape } = settings;
+		settings.startFrom('man');
+		return { backend, settings, shape };
+	};
+
+	it('gives back the Starting point and the sliders from before the change', () => {
+		const { settings, shape } = changedStart();
+		expect(settings.canUndo).toBe(true);
+		settings.undoStart();
+		expect(settings.start.id).toBe('woman');
+		expect(settings.shape).toEqual(shape);
+		expect(settings.canUndo).toBe(false);
+	});
+
+	it('is there only after a change of Starting point', () => {
+		const settings = new HeadSettings(memoryBackend());
+		expect(settings.canUndo).toBe(false);
+		settings.reshape({ noseOut: 0.1 });
+		expect(settings.canUndo).toBe(false);
+	});
+
+	it.each([
+		['a slider moves', (settings: HeadSettings) => settings.reshape({ noseOut: 0.1 })],
+		['one slider is reset', (settings: HeadSettings) => settings.resetShape('noseOut')],
+		['all sliders are reset', (settings: HeadSettings) => settings.resetSliders()]
+	])('ends when %s', (_, change) => {
+		const { settings } = changedStart();
+		change(settings);
+		expect(settings.canUndo).toBe(false);
+		const { shape } = settings;
+		settings.undoStart();
+		expect(settings.shape).toEqual(shape);
+	});
+
+	it('stays while the learner turns the head or opens another part', () => {
+		const { settings } = changedStart();
+		settings.rotate(10, 0);
+		settings.part = 'nose';
+		expect(settings.canUndo).toBe(true);
+	});
+
+	it('is gone after a reload', () => {
+		expect(new HeadSettings(changedStart().backend).canUndo).toBe(false);
+	});
+});
+
 describe('HeadSettings Shape part', () => {
 	it('is Face at first, then the one left open, also after a reload', () => {
 		const backend = memoryBackend();

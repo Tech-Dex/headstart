@@ -4,7 +4,12 @@
 	import { Tabs } from 'bits-ui';
 	import { LENSES } from '#lib/guides/head/lens.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
-	import { fromNeutral, SHAPE_PARTS, SHAPE_SETTINGS } from '#lib/guides/head/shape.ts';
+	import {
+		fromNeutral,
+		SHAPE_PARTS,
+		SHAPE_SETTINGS,
+		STARTING_POINTS
+	} from '#lib/guides/head/shape.ts';
 	import { boxReady, type Records, type View } from '#lib/guides/lesson.ts';
 	import {
 		getHeadSettings,
@@ -50,8 +55,8 @@
 		{ name: 'zoom', label: 'Zoom', readout: (value) => `${Math.round(value * 100)}%` }
 	];
 	const CHORDS = [
-		{ value: 'wrap', label: 'Wrap' },
-		{ value: 'straight', label: 'Straight' }
+		{ id: 'wrap', label: 'Wrap' },
+		{ id: 'straight', label: 'Straight' }
 	] as const;
 
 	const letGo = () => (settings.shaping = false);
@@ -70,6 +75,42 @@
 </script>
 
 <svelte:window onpointerup={letGo} onpointercancel={letGo} />
+
+{#snippet segments<Id extends string>({
+	id,
+	describedby,
+	options,
+	chosen,
+	onchoose,
+	changed,
+	disabled = false
+}: {
+	id: string;
+	describedby?: string;
+	options: readonly { id: Id; label: string }[];
+	chosen: Id;
+	onchoose: (id: Id) => void;
+	changed?: (id: Id) => boolean;
+	disabled?: boolean;
+})}
+	<div class="segments">
+		{#each options as option (option.id)}
+			<label class="ui">
+				<input
+					type="radio"
+					name={id}
+					value={option.id}
+					checked={chosen === option.id}
+					{disabled}
+					aria-describedby={describedby}
+					onchange={() => onchoose(option.id)}
+				/>
+				{option.label}
+				{#if changed?.(option.id)}<i class="dot" role="img" aria-label="changed"></i>{/if}
+			</label>
+		{/each}
+	</div>
+{/snippet}
 
 <aside class="rail" aria-label="Controls">
 	<div class="top">{@render top()}</div>
@@ -154,25 +195,38 @@
 				<Tabs.Content value="shape">
 					{#snippet child({ props })}
 						<div class="body" {...props}>
+							<Field
+								label="Starting point"
+								role="radiogroup"
+								hint="Man and Woman show tendencies, made stronger so you can see them. Real people differ more than this."
+							>
+								{#snippet children({ id, describedby }: { id: string; describedby?: string })}
+									{@render segments({
+										id,
+										describedby,
+										options: STARTING_POINTS,
+										chosen: settings.start.id,
+										onchoose: (start) => settings.startFrom(start)
+									})}
+								{/snippet}
+							</Field>
+							<div class="row">
+								<Button disabled={!settings.slidersChanged} onclick={() => settings.resetSliders()}>
+									Reset sliders to {settings.start.label}
+								</Button>
+								{#if settings.canUndo}
+									<Button variant="quiet" onclick={() => settings.undoStart()}>Undo</Button>
+								{/if}
+							</div>
 							<Field label="Part" role="radiogroup">
-								{#snippet children({ id })}
-									<div class="segments">
-										{#each SHAPE_PARTS as part (part.id)}
-											<label class="ui">
-												<input
-													type="radio"
-													name={id}
-													value={part.id}
-													checked={settings.part === part.id}
-													onchange={() => (settings.part = part.id)}
-												/>
-												{part.label}
-												{#if settings.partChanged(part.id)}
-													<i class="dot" role="img" aria-label="changed"></i>
-												{/if}
-											</label>
-										{/each}
-									</div>
+								{#snippet children({ id }: { id: string })}
+									{@render segments({
+										id,
+										options: SHAPE_PARTS,
+										chosen: settings.part,
+										onchoose: (part) => (settings.part = part),
+										changed: (part) => settings.partChanged(part)
+									})}
 								{/snippet}
 							</Field>
 							{#each SHAPE_SETTINGS.filter(({ part }) => part === settings.part) as setting (setting.id)}
@@ -182,7 +236,7 @@
 									range={setting}
 									value={settings.shape[setting.id]}
 									ends={setting.ends}
-									changed={settings.shape[setting.id] !== setting.default}
+									changed={settings.sliderChanged(setting.id)}
 									onvalue={(value: number) => settings.reshape({ [setting.id]: value })}
 									onreset={() => settings.resetShape(setting.id)}
 									onpointerdown={({ button }: PointerEvent) => (settings.shaping = button === 0)}
@@ -237,23 +291,15 @@
 								onreset={() => (settings.chords = 'wrap')}
 								hint={hasFaceChords ? undefined : 'No line across the face is drawn here yet.'}
 							>
-								{#snippet children({ id, describedby })}
-									<div class="segments">
-										{#each CHORDS as { value, label } (value)}
-											<label class="ui">
-												<input
-													type="radio"
-													name={id}
-													{value}
-													checked={settings.chords === value}
-													disabled={!hasFaceChords}
-													aria-describedby={describedby}
-													onchange={() => (settings.chords = value)}
-												/>
-												{label}
-											</label>
-										{/each}
-									</div>
+								{#snippet children({ id, describedby }: { id: string; describedby?: string })}
+									{@render segments({
+										id,
+										describedby,
+										options: CHORDS,
+										chosen: settings.chords,
+										onchoose: (chords) => (settings.chords = chords),
+										disabled: !hasFaceChords
+									})}
 								{/snippet}
 							</Field>
 							<section>

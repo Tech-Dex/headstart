@@ -243,6 +243,8 @@ export interface Setting {
 
 export interface GuideModel {
 	settings: readonly Setting[];
+	// named sets of values that the learner can start from, the defaults left out
+	startingPoints?: readonly SettingValues[];
 	resolve: (values: SettingValues) => ResolvedGuide;
 }
 
@@ -429,9 +431,12 @@ export const defaultValues = (settings: readonly Setting[]): Record<string, numb
 const MIXED = 20;
 const GOLDEN = (Math.sqrt(5) - 1) / 2;
 
-// the shapes a Claim is tested on: the defaults, each setting alone at both ends, all low, all high and
-// mixed ones, which multiples of the golden ratio spread over every range
-export function settingCases(settings: readonly Setting[]): Record<string, number>[] {
+// the shapes a Claim is tested on: the defaults, each setting alone at both ends, all low, all high, mixed
+// ones, which multiples of the golden ratio spread over every range, and the starting points
+export function settingCases({
+	settings,
+	startingPoints = []
+}: Pick<GuideModel, 'settings' | 'startingPoints'>): SettingValues[] {
 	const defaults = defaultValues(settings);
 	const all = (value: (setting: Setting, index: number) => number) =>
 		Object.fromEntries(settings.map((s, index) => [s.id, value(s, index)]));
@@ -445,6 +450,7 @@ export function settingCases(settings: readonly Setting[]): Record<string, numbe
 		all((s) => s.max),
 		...Array.from({ length: MIXED }, (_, i) =>
 			all((s, index) => s.min + (((i + 1) * (index + 1) * GOLDEN) % 1) * (s.max - s.min))
-		)
+		),
+		...startingPoints
 	];
 }
