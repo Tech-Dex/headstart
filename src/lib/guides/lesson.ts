@@ -271,12 +271,8 @@ function movedMark(standard: StandardMark, points: readonly Point[]): MovedMark 
 	};
 }
 
-// one line for each name: a mark can show its height in one place and its way out in another
 export const shapeNotes = (moved: readonly MovedMark[]) =>
-	[...new Set(moved.map(({ standard }) => standard.name))].map((name) => {
-		const said = moved.filter(({ standard }) => standard.name === name).map(({ said }) => said);
-		return `${name}: ${said.join(' and ')} than the standard place.`;
-	});
+	moved.map(({ standard, said }) => `${standard.name}: ${said} than the standard place.`);
 
 export const carrierOf = ({ middleOf, tickOn }: Point) => middleOf ?? tickOn;
 

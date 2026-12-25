@@ -204,14 +204,14 @@ describe('Claim test', () => {
 			at,
 			lines: []
 		});
-		const standard = (id: string, name = 'Mark'): StandardMark => ({
+		const standard = (id: string): StandardMark => ({
 			id,
-			name,
+			name: 'Mark',
 			points: [id, `far-${id}`],
 			at: [0.5, 1, 0],
 			level: [1, 0, 0]
 		});
-		const moving = (ids: string[], names: string[] = []) =>
+		const moving = (ids: string[]) =>
 			resolveLesson(
 				lesson([one, { ...two, places: ids }]),
 				records({
@@ -219,7 +219,7 @@ describe('Claim test', () => {
 						point(id, [0.6, 0.8, 0.004]),
 						point(`far-${id}`, [-0.6, 0.8, 0.004])
 					]),
-					standards: ids.map((id, i) => standard(id, names[i]))
+					standards: ids.map(standard)
 				})
 			);
 		const withMove = (change: Partial<MovedMark>) => {
@@ -273,20 +273,9 @@ describe('Claim test', () => {
 
 		it('fails when a Step has more than three', () => {
 			const ids = ['a', 'b', 'c', 'd'];
-			expect(claimErrors(moving(ids.slice(1), ids.slice(1)))).toEqual([]);
-			expect(claimErrors(moving(ids, ids))).toEqual([
+			expect(claimErrors(moving(ids.slice(1)))).toEqual([]);
+			expect(claimErrors(moving(ids))).toEqual([
 				'fixture: Step "two" has 4 moved marks, more than 3'
-			]);
-		});
-
-		it('counts a mark that is shown in two places once, with one line in the note', () => {
-			const all = moving(['a', 'b', 'c', 'd'], ['Eyes', 'Eyes', 'Wing', 'Mouth']);
-			expect(claimErrors(all)).toEqual([]);
-			const move = '0.1 R further out and 0.2 R lower';
-			expect(shapeNotes(all.steps[1]!.moved)).toEqual([
-				`Eyes: ${move} and ${move} than the standard place.`,
-				`Wing: ${move} than the standard place.`,
-				`Mouth: ${move} than the standard place.`
 			]);
 		});
 	});

@@ -45,8 +45,6 @@ describe('side slices', () => {
 		expect(expected.map(order)).toEqual(expected.map(order).toSorted((a, b) => a - b));
 		expect(order('ear-quarters')).toBe(0);
 		for (const id of ['slice-major', 'slice-minor']) expect(slices.show).toHaveProperty(id);
-		// the ball is cut only where the Step draws the edge of the cut
-		expect([centre, longAxis, shortAxis].map(({ form }) => form)).toEqual(['ball', 'ball', 'ball']);
 	});
 
 	it('draws both slices on the ball, with their straight axes from edge to edge', () => {

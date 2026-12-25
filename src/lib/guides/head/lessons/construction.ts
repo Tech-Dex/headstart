@@ -118,7 +118,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'slice-centre',
 			title: 'Slice centre',
 			caption:
-				'The sides of the head are flatter than the ball, so you will cut a slice off each side. First find where. Split the ear-to-ear axis, from the middle to the ear point nearer to you, into four equal parts. The third mark, {slice-out} out, is the slice centre: S on the side of E, S′ on the side of E′. Mark the other one just as far out on the other side. On paper do this in the flat view: with a lens the equal parts and the two sides look unequal. In a level side view the ear-to-ear axis is only a dot: turn the head a little first.',
+				'The sides of the head are flatter than the ball, so you will cut a flat side off each side. First find where. Split the ear-to-ear axis, from the middle to the ear point nearer to you, into four equal parts. The third mark, {slice-out} out, is the slice centre: S on the side of E, S′ on the side of E′. Mark the other one just as far out on the other side. On paper do this in the flat view: with a lens the equal parts and the two sides look unequal. In a level side view the ear-to-ear axis is only a dot: turn the head a little first.',
 			onPaper:
 				'In the flat view, split the ear-to-ear axis from the middle to the nearer ear point into four. The third mark is the slice centre. Mark the other one as far out.',
 			show: { ...axesDrawn, ...shownAs('bold', CENTRE_STEPS.flat()) },
@@ -160,7 +160,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'side-slices',
 			title: 'Side slices',
 			caption:
-				'Now cut the sides off. Draw the ellipse round both axes: it is the edge of the flat side. In the flat view its major axis crosses the slice centre, at a right angle on the paper to the ear-to-ear axis, and its minor axis lies on the ear-to-ear axis. With a lens the major axis moves off the slice centre. In the flat view the other slice is the same ellipse, drawn round the other slice centre. Last, draw two straight lines through each slice centre, from edge to edge of the flat side: one parallel to the up-down axis and one parallel to the radius to F.',
+				'Now cut the sides off. Draw the ellipse round both axes: it is the edge of the flat side. In the flat view its major axis is the line you ruled through the slice centre, at a right angle on the paper to the ear-to-ear axis, and its minor axis lies on the ear-to-ear axis. With a lens the major axis moves off the slice centre. In the flat view the other slice is the same ellipse, drawn round the other slice centre. Last, draw two straight lines through each slice centre, from edge to edge of the flat side: one parallel to the up-down axis and one parallel to the radius to F.',
 			onPaper:
 				'In the flat view, draw the ellipse round both axes and copy it to the other slice centre. Through each centre rule two lines, parallel to the up-down axis and the radius to F.',
 			show: {
@@ -207,7 +207,7 @@ export const CONSTRUCTION: LessonData = {
 			caption:
 				'Now find the jaw corner on the side nearer to you: J on the side of S, J′ on the side of S′. From the nearer slice centre go straight down, parallel to the up-down axis, {jaw-down}: split the way to the bottom of the slice into two equal parts and add one more. That height is halfway between the nose base and the standard place of the chin. From the end rule a line in to the up-down axis, parallel to the ear-to-ear axis, and split it into four equal parts. The first mark in is the standard jaw corner. Draw the jaw line: from the bottom of the slice to your jaw corner, then to your end of the chin. Measure in the flat view: with a lens equal parts look unequal.',
 			onPaper:
-				'In the flat view, go down from the slice centre to the edge and half as far again. Rule across to the up-down axis: a quarter in is the standard corner. Join edge, corner, chin.',
+				'In the flat view, go down from the slice centre to the edge and half again. Rule across to the up-down axis: a quarter in is the standard corner. Join edge, your corner, your chin.',
 			show: {
 				...jawShown,
 				...shownAs('normal', ['face-drop', 'chin-point']),
@@ -390,7 +390,7 @@ export const CONSTRUCTION: LessonData = {
 			caption:
 				'The standard place of the eyes is halfway from the top of the ball to the chin: split the up-down axis into the two equal halves marked ½ and take the place where they meet. The bars beside the head show the same two halves. The nose base has its tick. The mouth sits a third of the way from there to the chin, at the first mark. At the height of your eyes, the nose base and the mouth draw a rule from one side of the head to the other. The eye rule ends on the up-down lines through S and S′, the nose base rule at the bottoms of the side slices, the mouth rule on the jaw lines. Set Face chords to Straight in the Layers tab to see each as a straight line through the head, all parallel to the ear-to-ear axis.',
 			onPaper:
-				'In the flat view, mark the standard eyes halfway from top to chin and the mouth a third down from nose base to chin. There and at the nose base draw curves round the face.',
+				'In the flat view, mark the standard eyes halfway from top to chin, the mouth a third down from nose base to chin. Draw curves round the face at your eyes, nose base and mouth.',
 			show: {
 				...skinShown,
 				...shownAs('normal', [

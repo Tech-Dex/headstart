@@ -1,4 +1,4 @@
-import { shapeNotes, type MovedMark, type ResolvedLesson, type Vec3 } from '#lib/guides/lesson.ts';
+import { type MovedMark, type ResolvedLesson, type Vec3 } from '#lib/guides/lesson.ts';
 
 export function claimErrors(lesson: ResolvedLesson): string[] {
 	const errors: string[] = [];
@@ -19,7 +19,7 @@ export function claimErrors(lesson: ResolvedLesson): string[] {
 				at(
 					`Step "${step.slug}" uses number "${number.id}" but does not show its reference "${number.ref}"`
 				);
-		const marks = shapeNotes(step.moved).length;
+		const marks = step.moved.length;
 		if (marks > MAX_MOVED)
 			at(`Step "${step.slug}" has ${marks} moved marks, more than ${MAX_MOVED}`);
 		for (const mark of step.moved)
