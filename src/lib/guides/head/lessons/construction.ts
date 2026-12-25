@@ -14,10 +14,12 @@ import {
 	LID_EDGES,
 	LIDS
 } from '#lib/guides/head/parts/eyes.ts';
-import { RULE_STEPS, EYE_DOTS } from '#lib/guides/head/parts/face-rules.ts';
+import { RULE_STEPS, DOT_STEPS, EYE_DOTS } from '#lib/guides/head/parts/face-rules.ts';
 import {
-	JAW_PLACES,
+	CHIN_PLACES,
+	CORNER_PLACES,
 	JAW_SIDES,
+	CHIN_STEPS,
 	NEAR_JAW_STEPS,
 	FAR_JAW_STEPS,
 	JAW_BLOCK,
@@ -37,8 +39,9 @@ import { NOSE_STEPS, WEDGE, NOSE_SHAPE_STEPS, NOSE_CURVES } from '#lib/guides/he
 import {
 	SLICE_CENTRES,
 	SLICE_OUTLINES,
+	CENTRE_STEPS,
 	LONG_AXIS_STEPS,
-	SLICE_STEPS,
+	SHORT_AXIS_STEPS,
 	LEVEL_STEPS
 } from '#lib/guides/head/parts/slices.ts';
 import {
@@ -113,36 +116,66 @@ export const CONSTRUCTION: LessonData = {
 		...OPENING,
 		{
 			slug: 'slice-centre',
-			title: 'Slice centre and long axis',
+			title: 'Slice centre',
 			caption:
-				'The sides of the head are flatter than the ball, so you will cut a flat side off each side. First find where. Split the ear-to-ear axis, from the middle to the ear point nearer to you, into four equal parts. The third mark, {slice-out} out, is the slice centre: S on the side of E, S′ on the side of E′. Mark the other one just as far out. On paper do all this in the flat view: with a lens the equal parts and the two sides look unequal, and the long axis moves. The cut will leave a circle, seen as an ellipse. Find its major axis (the long one). R is the upper half of the square line, the major axis that gave you the centre line and the middle plane. Split R into three equal parts. Through the nearer slice centre rule a line parallel to R, so at a right angle on the paper to the ear-to-ear axis. From the second mark from the middle on R go across, parallel to the ear-to-ear axis: where you meet the new line, the major axis ends, {slice-radius} from the slice centre, about two parts of R. Make it as long the other way. The bars marked ⅔ R are the same length; with a lens the Stage hides them and the dashed line.',
+				'The sides of the head are flatter than the ball, so you will cut a slice off each side. First find where. Split the ear-to-ear axis, from the middle to the ear point nearer to you, into four equal parts. The third mark, {slice-out} out, is the slice centre: S on the side of E, S′ on the side of E′. Mark the other one just as far out on the other side. On paper do this in the flat view: with a lens the equal parts and the two sides look unequal. In a level side view the ear-to-ear axis is only a dot: turn the head a little first.',
 			onPaper:
-				'In the flat view, mark the slice centre three quarters of the way from the middle to the nearer ear point. Rule a line through it, parallel to the square line. Carry two thirds of R (the upper half of the square line) across to it and mark that length each way. In a level side view the ear-to-ear axis is only a dot: turn the head a little first.',
-			show: { ...axesDrawn, 'square-line': 'normal', ...shownAs('bold', LONG_AXIS_STEPS.flat()) },
-			drawIn: LONG_AXIS_STEPS,
+				'In the flat view, split the ear-to-ear axis from the middle to the nearer ear point into four. The third mark is the slice centre. Mark the other one as far out.',
+			show: { ...axesDrawn, ...shownAs('bold', CENTRE_STEPS.flat()) },
+			drawIn: CENTRE_STEPS,
 			proportionNote: true,
+			form: 'ball'
+		},
+		{
+			slug: 'slice-long-axis',
+			title: 'Long axis of the slice',
+			caption:
+				'The cut will leave a circle, seen as an ellipse. First find its major axis (the long one). Work in the flat view: with a lens the long axis moves, and the Stage hides the dashed line and the bars. R is the upper half of the square line, the major axis that gave you the centre line and the middle plane. Split R into three equal parts. Through the nearer slice centre rule a line parallel to R, so at a right angle on the paper to the ear-to-ear axis. From the second mark from the middle on R go across, parallel to the ear-to-ear axis. Where you meet the new line, the major axis ends: {slice-radius} from the slice centre, about two parts of R. Make it as long the other way. The bars marked ⅔ R are the same length.',
+			onPaper:
+				'In the flat view, rule a line through the nearer slice centre, parallel to the square line. Carry two thirds of R across to it and mark that length both ways.',
+			show: {
+				...axesDrawn,
+				...shownAs('normal', [...SLICE_CENTRES, 'square-line']),
+				...shownAs('bold', LONG_AXIS_STEPS)
+			},
+			drawIn: LONG_AXIS_STEPS,
+			form: 'ball'
+		},
+		{
+			slug: 'slice-short-axis',
+			title: 'Short axis of the slice',
+			caption:
+				'Now find the minor axis (the short one), again in the flat view. It lies on the ear-to-ear axis. Rule h: from the ear point nearer to you up to the circle, parallel to the major axis and to R. Split h into three equal parts. From the second mark from the ear point go across, parallel to the ear-to-ear axis, to the major axis. Put the compass point on the slice centre, open it to this meeting point and swing it onto the ear-to-ear axis both ways. The minor axis ends at these two points, as far back as forward: about two parts of h each way. If a swing passes the end of the ear-to-ear axis, make the axis longer. This holds however far you turn the head: h changes with it. The bars marked ⅔ h are the same length; with a lens the Stage hides them.',
+			onPaper:
+				'In the flat view, rule h from the ear point, parallel to the long axis. Carry two thirds of it across. Swing that height round the slice centre onto the ear-to-ear axis, both ways.',
+			show: {
+				...axesDrawn,
+				...shownAs('normal', [...SLICE_CENTRES, 'square-line', 'radius-thirds', 'slice-major']),
+				...shownAs('bold', SHORT_AXIS_STEPS)
+			},
+			drawIn: SHORT_AXIS_STEPS,
 			form: 'ball'
 		},
 		{
 			slug: 'side-slices',
 			title: 'Side slices',
 			caption:
-				'Now find the minor axis (the short one), again in the flat view. It lies on the ear-to-ear axis. Rule h: from the ear point nearer to you up to the circle, parallel to the major axis and to R. Split h into three equal parts. From the second mark from the ear point go across, parallel to the ear-to-ear axis, to the major axis. From the nearer slice centre up to that meeting point is two parts of h. Put the compass point on the slice centre, open it to the meeting point and swing it onto the ear-to-ear axis both ways: once towards the middle of the ball, once the other way. The minor axis ends at these two points, so the cut goes as far back as it goes forward, about two parts of h each way. This holds however far you turn the head, because h grows and shrinks with the turn. If the second swing lands past the end of the ear-to-ear axis, make the axis longer. The bars marked ⅔ h are the same length; with a lens the Stage hides them. Draw the ellipse round both axes: it is the edge of the flat side. In the flat view the other slice is the same ellipse, drawn round the other slice centre. Last, draw two straight lines through each slice centre, from edge to edge of the flat side: one parallel to the up-down axis and one parallel to the radius to F.',
+				'Now cut the sides off. Draw the ellipse round both axes: it is the edge of the flat side. In the flat view its major axis crosses the slice centre, at a right angle on the paper to the ear-to-ear axis, and its minor axis lies on the ear-to-ear axis. With a lens the major axis moves off the slice centre. In the flat view the other slice is the same ellipse, drawn round the other slice centre. Last, draw two straight lines through each slice centre, from edge to edge of the flat side: one parallel to the up-down axis and one parallel to the radius to F.',
 			onPaper:
-				'In the flat view, rule h from the ear point to the circle, parallel to the long axis. Carry two thirds of h across to the long axis, swing that height round the slice centre onto the ear-to-ear axis both ways, towards the middle of the ball and away from it. Draw the ellipse round both axes.',
+				'In the flat view, draw the ellipse round both axes and copy it to the other slice centre. Through each centre rule two lines, parallel to the up-down axis and the radius to F.',
 			show: {
 				...axesDrawn,
-				...shownAs('normal', [...SLICE_CENTRES, 'square-line', 'radius-thirds', 'slice-major']),
-				...shownAs('bold', SLICE_STEPS.flat())
+				...shownAs('normal', [...SLICE_CENTRES, 'slice-major', 'slice-minor']),
+				...shownAs('bold', SLICE_OUTLINES.flat())
 			},
-			drawIn: SLICE_STEPS,
+			drawIn: SLICE_OUTLINES,
 			form: 'sliced'
 		},
 		{
 			slug: 'levels',
 			title: 'Proportion line and levels',
 			caption:
-				'Draw the hairline: a ring round the ball through the tops of both side slices. Draw the nose base level the same way, through their bottoms. The standard place of the chin is as far below the nose base as the nose base is below the brow line. Copy the nose base ring straight down to your chin: the chin level. In the flat view the major axis of each ring is {ring-radius} each way, at a right angle on the paper to the up-down axis; the minor axis lies on that axis, which you carry on down. Beside the ball draw the proportion line, parallel to the up-down axis, from the top of the ball to the chin, and tick each level. On the head the gaps hairline to brow and brow to nose base are equal, {gap} each; the standard gap to the chin is as long.',
+				'Draw the hairline: a ring round the ball through the tops of both side slices. Draw the nose base level the same way, through their bottoms. The standard place of the chin is as far below the nose base as the nose base is below the brow line. Copy the nose base ring straight down to your chin: the chin level. In the flat view the major axis of each ring is {ring-radius} each way, at a right angle on the paper to the up-down axis; the minor axis lies on that axis, carried on down. Beside the ball draw the proportion line, parallel to the up-down axis, from the top of the ball to the chin, and tick each level. On the head the gaps hairline to brow and brow to nose base are equal, {gap} each; the standard gap to the chin is as long.',
 			onPaper:
 				'Draw rings through the tops and bottoms of the side slices. The standard chin is one equal gap down: copy the lower ring to your chin. Tick each level on a line beside the ball.',
 			show: {
@@ -156,20 +189,34 @@ export const CONSTRUCTION: LessonData = {
 			form: 'sliced'
 		},
 		{
+			slug: 'chin-point',
+			title: 'Chin point',
+			caption:
+				'You will pull the jaw and chin down from the ball. First find the middle of the chin, C. From F draw a straight line down, parallel to the up-down axis. From the middle of the chin ring draw a line forward, parallel to the radius to F. They meet at the standard place of C. The standard chin ends a quarter of R, {chin-half}, from there on the side nearer to you. Take that length from the ear-to-ear axis: the first of the four parts from the middle to the ear point. Carry it forward beside the radius to F, then down beside the line from F. The bars marked ¼ R are the same length on the head. If your chin is further forward or back, move C and its ends as far that way. Measure in the flat view: with a lens equal parts look unequal.',
+			onPaper:
+				'In the flat view, lines down from F and forward from the chin ring’s middle meet at the standard C. Beside it copy a quarter of the way from the middle to the ear point.',
+			show: { ...jawShown, 'ear-quarters': 'normal', ...drawnBold(CHIN_STEPS, ['chin-end']) },
+			drawIn: CHIN_STEPS,
+			places: CHIN_PLACES,
+			proportionNote: true,
+			form: 'sliced'
+		},
+		{
 			slug: 'jaw-near-side',
 			title: 'Jaw and chin, near side',
 			caption:
-				'Pull the jaw and chin down from the ball. First the chin point, C. From F draw a straight line down, parallel to the up-down axis. From the middle of the chin ring draw a line forward, parallel to the radius to F. They meet at the standard place of C. Next the jaw corner on the side nearer to you: J on the side of S, J′ on the side of S′. From the nearer slice centre go straight down, parallel to the up-down axis, {jaw-down}: split the way to the bottom of the slice into two equal parts and add one more. That height is halfway between the nose base and the standard place of the chin. From the end rule a line in to the up-down axis, parallel to the ear-to-ear axis, and split it into four equal parts. The first mark in is the standard jaw corner. The standard chin ends a quarter of R, {chin-half}, from there on the nearer side. Take it from the ear-to-ear axis: the first of the four parts from the middle to the ear point. Carry it forward beside the radius to F, then down beside the line from F. The bars marked ¼ R are the same length on the head. If your chin is further forward or back, move C and its ends as far that way. Draw the jaw line: from the bottom of the slice to your jaw corner, then to your end of the chin. Measure in the flat view: with a lens equal parts look unequal.',
+				'Now find the jaw corner on the side nearer to you: J on the side of S, J′ on the side of S′. From the nearer slice centre go straight down, parallel to the up-down axis, {jaw-down}: split the way to the bottom of the slice into two equal parts and add one more. That height is halfway between the nose base and the standard place of the chin. From the end rule a line in to the up-down axis, parallel to the ear-to-ear axis, and split it into four equal parts. The first mark in is the standard jaw corner. Draw the jaw line: from the bottom of the slice to your jaw corner, then to your end of the chin. Measure in the flat view: with a lens equal parts look unequal.',
 			onPaper:
-				'In the flat view, find the standard place of C. From the nearer slice centre drop a line one and a half times as long as the way to the bottom of the slice. From its end rule a line to the up-down axis, split it into four and mark the standard jaw corner one part in. Copy a quarter of the way from the middle to the ear point beside the standard place of C. Join the bottom of the slice, your jaw corner and your end of the chin.',
+				'In the flat view, go down from the slice centre to the edge and half as far again. Rule across to the up-down axis: a quarter in is the standard corner. Join edge, corner, chin.',
 			show: {
 				...jawShown,
-				'ear-quarters': 'normal',
-				...drawnBold(NEAR_JAW_STEPS, ['chin-end'])
+				...shownAs('normal', ['face-drop', 'chin-point']),
+				...shownAs('faint', bothSides('chin-end')),
+				...shownAs('bold', NEAR_JAW_STEPS.flat())
 			},
 			drawIn: NEAR_JAW_STEPS,
-			nearOnly: JAW_SIDES.flat(),
-			places: JAW_PLACES,
+			nearOnly: [...JAW_SIDES.flat(), ...bothSides('chin-end')],
+			places: CORNER_PLACES,
 			proportionNote: true,
 			form: 'jaw'
 		},
@@ -179,7 +226,7 @@ export const CONSTRUCTION: LessonData = {
 			caption:
 				'Copy the jaw across. From the jaw corner you have, draw a straight line through the up-down axis, parallel to the ear-to-ear axis. Carry it on past the axis, as far as the jaw corner is from it; the double marks show the two halves are equal. There is the other jaw corner, so the line runs from J to J′. Draw the front edge of the chin the same way: through C, parallel to the ear-to-ear axis, with two equal halves. Then draw the other jaw line, from the bottom of its slice to its jaw corner and on to the end of the chin. Most of it is behind the form when the head is turned, so draw it lightly. On paper measure in the flat view: with a lens the farther half of each line can look shorter.',
 			onPaper:
-				'Rule a line from the jaw corner across the up-down axis, parallel to the ear-to-ear axis, and mark the same length on the other side. Rule the same kind of line from the end of the chin through C, and as far again. Then draw the far jaw line lightly.',
+				'In the flat view, rule from the jaw corner across the up-down axis, parallel to the ear-to-ear axis, in two equal halves. Do the same through C. Draw the far jaw line lightly.',
 			show: {
 				...jawShown,
 				...shownAs('normal', ['face-drop', 'chin-point']),
@@ -341,9 +388,9 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'face-rules',
 			title: 'Face rules',
 			caption:
-				'The standard place of the eyes is halfway from the top of the ball to the chin: split the up-down axis into the two equal halves marked ½ and take the place where they meet. The bars beside the head show the same two halves. The nose base has its tick. The mouth sits a third of the way from there to the chin, at the first mark. At the height of your eyes, the nose base and the mouth draw a rule from one side of the head to the other. The eye rule ends on the up-down lines through S and S′, the nose base rule at the bottoms of the side slices, the mouth rule on the jaw lines. Mark dots out from the middle of each rule. Each number gives the standard place of a dot: how far it is from the middle of the rule towards its end, measured on the straight rule through the head, not round the curve. The Stage draws the straight half on the side nearer to you. From each mark on it go forward, parallel to the radius to F, to the curve: there is the dot. The other side is the same. Eye rule: pupil {eye-pupil}, inner corner {eye-inner}, outer corner {eye-outer}. Nose base rule: wing of the nose {nose-wing}. Mouth rule: corner of the mouth {mouth-corner}. Set Face chords to Straight in the Layers tab to see the whole straight rules, all parallel to the ear-to-ear axis.',
+				'The standard place of the eyes is halfway from the top of the ball to the chin: split the up-down axis into the two equal halves marked ½ and take the place where they meet. The bars beside the head show the same two halves. The nose base has its tick. The mouth sits a third of the way from there to the chin, at the first mark. At the height of your eyes, the nose base and the mouth draw a rule from one side of the head to the other. The eye rule ends on the up-down lines through S and S′, the nose base rule at the bottoms of the side slices, the mouth rule on the jaw lines. Set Face chords to Straight in the Layers tab to see each as a straight line through the head, all parallel to the ear-to-ear axis.',
 			onPaper:
-				'In the flat view, split the gap from the nose base to the chin into three: the first mark down is the mouth. Rule the eyes, nose base and mouth straight and draw the curve of each. Mark the parts out from each middle, then go forward, parallel to the radius to F, to the curve. From the front, mark and dot are one place.',
+				'In the flat view, mark the standard eyes halfway from top to chin and the mouth a third down from nose base to chin. There and at the nose base draw curves round the face.',
 			show: {
 				...skinShown,
 				...shownAs('normal', [
@@ -356,7 +403,24 @@ export const CONSTRUCTION: LessonData = {
 				...shownAs('bold', RULE_STEPS.flat())
 			},
 			drawIn: RULE_STEPS,
-			places: ['eyes', 'eye-pupil', 'nose-wing', 'mouth-corner'],
+			places: ['eyes'],
+			proportionNote: true,
+			form: FACE_FORM
+		},
+		{
+			slug: 'face-dots',
+			title: 'Dots on the face rules',
+			caption:
+				'Mark dots out from the middle of each rule. Each number gives the standard place of a dot: how far it is from the middle of the rule towards its end, measured on the straight rule through the head, not round the curve. The Stage draws the straight half on the side nearer to you. Eye rule: pupil {eye-pupil}, inner corner {eye-inner}, outer corner {eye-outer}. Nose base rule: wing of the nose {nose-wing}. Mouth rule: corner of the mouth {mouth-corner}. From each mark go forward, parallel to the radius to F, to the curve: there is the dot. Seen straight from the front, mark and dot are one place. The other side is the same. Measure in the flat view: with a lens equal parts look unequal.',
+			onPaper:
+				'In the flat view, rule each line straight from the middle to its end and mark the parts. From each mark go forward, parallel to the radius to F, to the curve. Copy them across.',
+			show: {
+				...ruledShown,
+				...shownAs('normal', ['eye-rule', 'nose-rule', 'mouth-rule']),
+				...shownAs('bold', DOT_STEPS.flat())
+			},
+			drawIn: DOT_STEPS,
+			places: ['eye-pupil', 'nose-wing', 'mouth-corner'],
 			proportionNote: true,
 			form: FACE_FORM
 		},

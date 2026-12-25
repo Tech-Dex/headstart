@@ -135,9 +135,9 @@ export const OPENING: readonly StepData[] = [
 		slug: 'centre-line',
 		title: 'Centre line and middle plane',
 		caption:
-			'Draw the square line: through the middle of the circle, at a right angle on the paper to the ear-to-ear axis (corner mark). Mark the two dots where it meets the circle. Draw the centre line: an ellipse from dot to dot through F. Its major axis lies on the square line, its minor axis on the ear-to-ear axis. This is exact in the flat view; with a lens the true dots can slide off the line or vanish. The centre line lies in the middle plane (faint), which is square to the ear-to-ear axis and halves the head, left and right. Last, draw a short straight line touching the centre line at F, and a parallel one through the middle of the ball: the up-down axis.',
+			'Draw the square line: through the middle of the circle, at a right angle on the paper to the ear-to-ear axis (corner mark). Mark the two dots where it meets the circle. Draw the centre line: an ellipse from dot to dot through F. Its major axis lies on the square line, its minor axis on the ear-to-ear axis. This is exact in the flat view; with a lens the true dots can slide off the line or vanish. The centre line lies in the middle plane (faint), which is square to the ear-to-ear axis and halves the head, left and right. Last, draw a short straight line touching the centre line at F, and a parallel one through the middle of the ball: the up-down axis. In a level side view the ear-to-ear axis is only a dot: turn the head a little first.',
 		onPaper:
-			'In the flat view, draw a line through the middle of the cross, square to the ear-to-ear axis, and mark two dots where it meets the circle. Draw an ellipse from dot to dot through F, then a short line touching it at F and a parallel line through the middle of the cross. In a level side view the ear-to-ear axis is only a dot: turn the head a little first.',
+			'In the flat view, rule the square line and mark its dots. Draw the ellipse from dot to dot through F. Rule a short line touching it at F and a parallel through the middle.',
 		show: {
 			...browShown,
 			'ear-to-ear-axis': 'normal',

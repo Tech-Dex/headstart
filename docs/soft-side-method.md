@@ -1,6 +1,6 @@
 # Soft side, cheekbone and cheek line
 
-Used by the head Lesson, Step 17 (`soft-side`), Step 18 (`cheekbone`) and Step 19 (`cheek-line`), after the [jaw and chin](jaw-method.md) and before the face rules.
+Used by the head Lesson, Step 20 (`soft-side`), Step 21 (`cheekbone`) and Step 22 (`cheek-line`), after the [jaw and chin](jaw-method.md) and before the face rules.
 
 ## Soft side: method
 
@@ -29,7 +29,7 @@ A first version narrowed the blend low down and ended it at the nose base. The b
 
 The two rings are square to the ear-to-ear axis, one through each mark. The inner one is a full circle on the flat side. The outer one is closed too: the softening is zero on it all the way round, and its lowest place is 0.11 R above the jaw corner (0.02 R with the widest Jaw width, 0.16 R with the narrowest). Above the brow line it is a circle on the ball; below it, at the front, the jaw stands out from the ball, so the ring follows the jaw.
 
-`FACE_FORM` and `faceField` name the form that the features are built on and the lines of the face are laid on. A Step that changes the bare head changes these two. The lines through S stay straight on the old flat side, because the levels and the ear are measured from them. At the edge they stand 0.028 R off the form, and from Step 18 on the ridge of the cheekbone covers part of the lower one. Step 17 still shows the old outline of the side slice. From Step 18 on a faint copy laid on the skin (`side-slice-on-skin`) takes its place.
+`FACE_FORM` and `faceField` name the form that the features are built on and the lines of the face are laid on. A Step that changes the bare head changes these two. The lines through S stay straight on the old flat side, because the levels and the ear are measured from them. At the edge they stand 0.028 R off the form, and from Step 21 on the ridge of the cheekbone covers part of the lower one. Step 20 still shows the old outline of the side slice. From Step 21 on a faint copy laid on the skin (`side-slice-on-skin`) takes its place.
 
 ## Cheekbone: method
 
@@ -59,7 +59,7 @@ The curve has no family and is drawn lightly, because the face rolls over it. Th
 
 ## The far cheek in the outline
 
-Step 35 says that when the head is turned a little less than halfway to the side and not tipped much, the far side of the face goes in from the cheekbone to the chin, and that on most heads the cheekbone stands out a little there. With the setting Cheekbones below about −45% it no longer stands out, but the face still goes in. `model.spec.ts` checks this on paper, in the flat view, at yaw 25, 30, 35 and 40 with the head tipped by -20, 0 and 20. Near the front view (yaw 5) the ear is what stands out there, and at yaw 15 with the head tipped by 45 or more the sentence is not true. Turned halfway (yaw 45) the outline at K is 1.024 R from the up-down axis, but it is about as far out at the brow. Turned further, the brow stands out more than the cheekbone and the nose starts to cross the outline, so the sentence does not hold there.
+Step 39 says that when the head is turned a little less than halfway to the side and not tipped much, the far side of the face goes in from the cheekbone to the chin, and that on most heads the cheekbone stands out a little there. With the setting Cheekbones below about −45% it no longer stands out, but the face still goes in. `model.spec.ts` checks this on paper, in the flat view, at yaw 25, 30, 35 and 40 with the head tipped by -20, 0 and 20. Near the front view (yaw 5) the ear is what stands out there, and at yaw 15 with the head tipped by 45 or more the sentence is not true. Turned halfway (yaw 45) the outline at K is 1.024 R from the up-down axis, but it is about as far out at the brow. Turned further, the brow stands out more than the cheekbone and the nose starts to cross the outline, so the sentence does not hold there.
 
 ## Where the numbers come from
 
@@ -79,4 +79,4 @@ The captions give no length in R, and no number is recorded as `loomis`.
 ## Where it holds
 
 - On the 3D form: the two lengths are equal at any lens.
-- On paper: the four parts of Step 17 and the two halves of Step 18 are equal in the flat view only. The two lengths marked ¼ usually look different, because they run in different directions, so the learner judges the second one by eye.
+- On paper: the four parts of Step 20 and the two halves of Step 21 are equal in the flat view only. The two lengths marked ¼ usually look different, because they run in different directions, so the learner judges the second one by eye.

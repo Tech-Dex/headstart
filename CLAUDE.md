@@ -41,6 +41,7 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 - When a Step draws an ellipse, the Stage draws and labels its major axis (the long one) and minor axis (the short one) before the ellipse itself, and the caption names the drawn line each one lies on. Say when this holds (for example, only in the flat view), and check it with a projection test.
 - The rule about the major and minor axis does not apply to an oval drawn through marks, such as the edge of the eye hollow.
 - One idea per Step: a caption has at most 150 words and an On paper text at most 35, and the Stage labels only the marks that Step uses.
+- Shorten a text that is over its limit first. If it cannot be shortened without losing a Claim, it may go 8 words over, and the length test names that Step. If it is still longer, split the Step in two.
 - Give every number in a caption a drawn reference (bar, bracket, labelled line).
 - When a length is taken from another line, the Stage marks the same length on both lines and draws how it is carried across; the caption says which earlier line it comes from.
 - A Simplified Lesson may leave out the lines that only carry a length across; its marks are placed by eye, and the Full Lesson shows how each length is carried.

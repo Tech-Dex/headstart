@@ -30,8 +30,11 @@ const STEPS = [
 	'ear-to-ear-axis',
 	'centre-line',
 	'slice-centre',
+	'slice-long-axis',
+	'slice-short-axis',
 	'side-slices',
 	'levels',
+	'chin-point',
 	'jaw-near-side',
 	'jaw-far-side',
 	'jaw-side',
@@ -42,6 +45,7 @@ const STEPS = [
 	'cheekbone',
 	'cheek-line',
 	'face-rules',
+	'face-dots',
 	'corner-line',
 	'eyeballs',
 	'eye-heights',
@@ -417,7 +421,7 @@ test('the head Free view offers both Lessons, the simplified one first', async (
 	const starts = page.getByRole('button', { name: /^Start/ });
 	await expect(starts).toHaveText(['Start simplified lesson', 'Start lesson']);
 	await expect(starts.nth(0)).toHaveAccessibleDescription(/^19 Steps\. The whole head/);
-	await expect(starts.nth(1)).toHaveAccessibleDescription(/^35 Steps\. The same head/);
+	await expect(starts.nth(1)).toHaveAccessibleDescription(/^39 Steps\. The same head/);
 	await expect(page.getByRole('note', { name: 'How to use these lessons' })).toBeVisible();
 	await expect(page.getByRole('button', { name: /^(Back|Next|Close)$/ })).toHaveCount(0);
 });
@@ -730,16 +734,13 @@ test('a longer chin shows its Standard mark on the Steps that place it, and its 
 	await page.goto('/head/construction/face-rules/');
 	await stageInk(page);
 	await expect(part('Face')).toBeChecked();
-	await expect(note).toHaveText([
-		'Eyes: 0.03 R higher than the standard place.',
-		'Corner of the mouth: 0.01 R further out than the standard place.'
-	]);
+	await expect(note).toHaveText(['Eyes: 0.03 R higher than the standard place.']);
 	await expect(mark('tick-eyes')).toHaveText('Eyes: 0.03 R higher');
 	// as for "Nose base", the ruler has no free place for the label and the learner can hide the drawer
 	if (wide)
-		expect(await coveredLabels(page, (id) => /^(tick-eyes|(far-)?mouth-corner)$/.test(id))).toEqual(
-			['tick-eyes lies under Where the eye is']
-		);
+		expect(await coveredLabels(page, (id) => id === 'tick-eyes')).toEqual([
+			'tick-eyes lies under Where the eye is'
+		]);
 
 	for (const [end, eyes] of [
 		['End', 'higher'],
@@ -751,22 +752,32 @@ test('a longer chin shows its Standard mark on the Steps that place it, and its 
 		expect(overMouth.filter((found) => found.includes('overlaps'))).toEqual([]);
 	}
 
+	await page.goto('/head/construction/face-dots/');
+	await stageInk(page);
+	await controls.getByRole('slider', { name: 'Chin length' }).press('End');
+	await expect(note).toHaveText([
+		'Corner of the mouth: 0.01 R further out than the standard place.'
+	]);
+	if (wide) expect(await coveredLabels(page, (id) => /^(far-)?mouth-corner$/.test(id))).toEqual([]);
+
 	await page.goto('/head/construction/jaw-near-side/');
 	await stageInk(page);
 	await expect(note).toHaveCount(0);
 	await expect(mark('tick-chin')).toHaveText('Chin');
 	for (const name of ['Chin width', 'Jaw width', 'Cheekbones'])
 		await controls.getByRole('slider', { name }).press('End');
-	await expect(note).toHaveText([
-		'End of the chin: 0.05 R further out than the standard place.',
-		'Jaw corner: 0.06 R further out than the standard place.'
-	]);
+	await expect(note).toHaveText(['Jaw corner: 0.06 R further out than the standard place.']);
 	const near = (id: string) =>
 		mark(id)
 			.or(mark(`far-${id}`))
 			.filter({ visible: true });
-	await expect(near('chin-end')).toHaveText('End of the chin: 0.05 R out');
 	await expect(near('jaw-corner')).toHaveText('Jaw corner: 0.06 R out');
+	await page.goto('/head/construction/chin-point/');
+	await stageInk(page);
+	await expect(note).toHaveText(['End of the chin: 0.05 R further out than the standard place.']);
+	await expect(near('chin-end')).toHaveText('End of the chin: 0.05 R out');
+	await controls.getByRole('slider', { name: 'Chin comes forward' }).press('End');
+	await expect(mark('chin-point')).toHaveText('Chin, C: 0.1 R forward');
 	await openPart(page, 'Ears');
 	await page.reload();
 	await expect(part('Ears')).toBeChecked();
@@ -809,7 +820,7 @@ test('the eye sliders move the marks of the eyes, each with its own label', asyn
 	if (wide) expect(await overlaps(/-lid-height$/)).toEqual([]);
 
 	await controls.getByRole('slider', { name: 'Eye spacing' }).press('End');
-	await page.goto('/head/construction/face-rules/');
+	await page.goto('/head/construction/face-dots/');
 	await stageInk(page);
 	await expect(note).toHaveText(['Eyes: 0.04 R further out than the standard place.']);
 	await expect(near('eye-pupil')).toHaveText('Eyes: 0.04 R out');
@@ -1245,7 +1256,7 @@ test('hover lights nothing until the learner switches it on; a click always does
 });
 
 test('a click on R names its parallels on the paper', async ({ page }) => {
-	await page.goto('/head/construction/slice-centre/');
+	await page.goto('/head/construction/slice-long-axis/');
 	await stageInk(page);
 	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
 	await canvas.scrollIntoViewIfNeeded();

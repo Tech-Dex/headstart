@@ -16,6 +16,7 @@ import {
 
 describe('face rules', () => {
 	const rules = step('face-rules');
+	const dots = step('face-dots');
 	const face = fieldOf(rules.form);
 	const record = (id: string) => lesson.points.find((p) => p.id === id)!;
 
@@ -68,10 +69,10 @@ describe('face rules', () => {
 			expect(dot.label).toBe(`${percent}%`);
 			expect(dot.wrap!.slice(0, 2)).toEqual(dot.at.slice(0, 2));
 			expect(distanceToPolyline(dot.wrap!, line(ruleId).wrap!)).toBeLessThan(0.006);
-			expect(rules.show[name]).toBe('bold');
+			expect(dots.show[name]).toBe('bold');
 		}
-		expect(rules.caption).toContain(`${percent}%`);
-		expect(rules.numbers.find((n) => n.id === id)?.ref).toBe(ruleId.replace('rule', 'half'));
+		expect(dots.caption).toContain(`${percent}%`);
+		expect(dots.numbers.find((n) => n.id === id)?.ref).toBe(ruleId.replace('rule', 'half'));
 	});
 
 	it.each([
@@ -90,19 +91,21 @@ describe('face rules', () => {
 			const forward = line(`${id}-forward`);
 			expect(forward).toMatchObject({ family: 'front-back', facing: true });
 			expect(forward.points).toEqual([record(id).at, record(id).wrap]);
-			expect(rules.show[forward.id]).toBe('bold');
+			expect(dots.show[forward.id]).toBe('bold');
 		}
 		for (const rule of ['eye', 'nose', 'mouth']) {
 			expect(line(`${rule}-half`).points![1]).toEqual(line(`${rule}-rule`).points![1]);
-			expect(rules.show[`${rule}-half`]).toBe('bold');
+			expect(dots.show[`${rule}-half`]).toBe('bold');
 		}
 	});
 
 	it('keeps the bar of every tick in the Steps after the levels and in the Free view', () => {
 		for (const { show } of [
+			step('chin-point'),
 			step('jaw-near-side'),
 			step('jaw-far-side'),
 			rules,
+			dots,
 			resolveHead(NEUTRAL).free
 		])
 			for (const name of ['hairline', 'brow', 'nose', 'chin']) {

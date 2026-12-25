@@ -13,8 +13,11 @@ describe('full construction', () => {
 			'ear-to-ear-axis',
 			'centre-line',
 			'slice-centre',
+			'slice-long-axis',
+			'slice-short-axis',
 			'side-slices',
 			'levels',
+			'chin-point',
 			'jaw-near-side',
 			'jaw-far-side',
 			'jaw-side',
@@ -25,6 +28,7 @@ describe('full construction', () => {
 			'cheekbone',
 			'cheek-line',
 			'face-rules',
+			'face-dots',
 			'corner-line',
 			'eyeballs',
 			'eye-heights',
@@ -43,7 +47,7 @@ describe('full construction', () => {
 		]);
 	});
 
-	it('starts flat: no form at Step 1, the bare ball from Step 2, no sides from Step 9, jaw and chin from Step 11, soft sides from Step 17, the cheekbone from Step 18, then one feature per Step', () => {
+	it('starts flat: no form at Step 1, the bare ball from Step 2, no sides from Step 11, jaw and chin from Step 14, soft sides from Step 20, the cheekbone from Step 21, then one feature per Step', () => {
 		expect(lesson.steps.map((s) => s.form)).toEqual([
 			'none',
 			'ball',
@@ -53,6 +57,9 @@ describe('full construction', () => {
 			'ball',
 			'ball',
 			'ball',
+			'ball',
+			'ball',
+			'sliced',
 			'sliced',
 			'sliced',
 			'jaw',
@@ -62,6 +69,7 @@ describe('full construction', () => {
 			'jaw-shape',
 			'jaw-shape',
 			'soft-side',
+			'cheekbone',
 			'cheekbone',
 			'cheekbone',
 			'cheekbone',
@@ -88,6 +96,7 @@ describe('full construction', () => {
 		expect(lesson.steps.filter((s) => s.proportionNote).map((s) => s.slug)).toEqual([
 			'slice-centre',
 			'levels',
+			'chin-point',
 			'jaw-near-side',
 			'jaw-far-side',
 			'jaw-side',
@@ -98,6 +107,7 @@ describe('full construction', () => {
 			'cheekbone',
 			'cheek-line',
 			'face-rules',
+			'face-dots',
 			'corner-line',
 			'eyeballs',
 			'eye-heights',

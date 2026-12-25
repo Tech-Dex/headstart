@@ -1,6 +1,6 @@
 # Side slices and levels with a ruler
 
-Used by the head Lesson, Step 8 (`slice-centre`, points 1 to 3), Step 9 (`side-slices`, points 4 and 5) and Step 10 (`levels`), after the [square-line method](centre-line-method.md).
+Used by the head Lesson, Step 8 (`slice-centre`, point 1), Step 9 (`slice-long-axis`, points 2 and 3), Step 10 (`slice-short-axis`, points 4 and 5), Step 11 (`side-slices`, the ellipses and the lines through S and S′) and Step 12 (`levels`), after the [square-line method](centre-line-method.md).
 
 ## Side slice
 

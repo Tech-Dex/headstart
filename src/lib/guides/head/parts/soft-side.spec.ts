@@ -119,10 +119,10 @@ describe('soft side', () => {
 				);
 	});
 
-	it('keeps the hard edge up to Step 16 and softens it in every Step after', () => {
+	it('keeps the hard edge up to Step 19 and softens it in every Step after', () => {
 		const from = lesson.steps.indexOf(soft);
 		for (const [i, { slug, form }] of lesson.steps.entries())
-			if (i >= 8) {
+			if (i >= 10) {
 				const off = fieldOf(form)(EDGE);
 				if (i < from) expect(off, slug).toBeCloseTo(0, 3);
 				else expect(off, slug).toBeCloseTo(0.028, 3);
