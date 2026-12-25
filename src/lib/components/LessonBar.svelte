@@ -82,7 +82,7 @@
 	}
 
 	b {
-		text-decoration: underline 3px var(--line, transparent);
+		text-decoration: underline var(--size-name-underline) var(--line, transparent);
 	}
 
 	.progress {

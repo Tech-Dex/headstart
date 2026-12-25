@@ -194,7 +194,7 @@ export const CONSTRUCTION: LessonData = {
 			caption:
 				'You will pull the jaw and chin down from the ball. First find the middle of the chin, C. From F draw a [line down](face-drop), parallel to the up-down axis. From the middle of the chin ring draw [one](chin-forward) forward, parallel to the radius to F.\n\nThey meet at your chin height: the standard place of C. The standard chin ends a [quarter of R](chin-half), {chin-half}, from there on the side nearer to you.\n\nTake that length from the ear-to-ear axis: the [first of the four parts](quarter) from the middle to the ear point. Carry it forward beside the radius to F, then down beside the line from F. The bars marked ¼ R are the same length on the head.\n\nIf yours is further forward or back, move C and its ends as far that way. Measure in the flat view: with a lens equal parts look unequal.',
 			onPaper:
-				'In the flat view, [lines down from F](face-drop) and forward from the chin ring’s middle meet at the standard C. Mark the near end of the standard chin beside it, [¼ R](chin-half) out.',
+				'In the flat view, lines [down from F](face-drop) and [forward from the chin ring’s middle](chin-forward) meet at the standard C. Mark the near end of the standard chin beside it, [¼ R](chin-half) out.',
 			show: { ...jawShown, 'ear-quarters': 'normal', ...drawnBold(CHIN_STEPS, ['chin-end']) },
 			drawIn: CHIN_STEPS,
 			places: CHIN_PLACES,
@@ -549,7 +549,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'brows',
 			title: 'Brows',
 			caption:
-				'Rule the [brow rule](brow-rule) at the first mark on the eye heights line. As a straight line it is parallel to the ear-to-ear axis; the Stage bends it round the face, unless you set Face chords to Straight in the Layers tab.\n\nThe standard start: from the inner corner go straight up to the height of the brow rule, then forward.\n\nThe standard peak: halve the way from behind the pupil to the outer corner, go up to the height of the brow line, then forward. The lines up are parallel to the up-down axis, the lines forward to the radius to F.\n\nThe standard tail: rule a [line](brow-reach) from the wing of the nose past the outer corner mark of the eye rule, until it is as high as the brow rule. This line is parallel to nothing. Join your marks with one [soft line](brow).',
+				'Rule the [brow rule](brow-rule) at the first mark on the eye heights line. As a straight line it is parallel to the ear-to-ear axis; the Stage bends it round the face, unless you set Face chords to Straight in the Layers tab.\n\nThe standard start: from the inner corner go straight up to the height of the brow rule, then forward.\n\nThe standard peak: halve the way from behind the pupil to the outer corner, go up to the height of the brow line, then forward. The [lines up](brow-start-up) are parallel to the up-down axis, the [lines forward](brow-start-forward) to the radius to F.\n\nThe standard tail: rule a [line](brow-reach) from the wing of the nose past the outer corner mark of the eye rule, until it is as high as the brow rule. This line is parallel to nothing. Join your marks with one [soft line](brow).',
 			onPaper:
 				'In the flat view, mark the standard start over the inner corner, the standard peak at the brow line, the standard tail on the [line from the wing](brow-reach). Join your marks with one [soft line](brow).',
 			show: {
@@ -658,7 +658,7 @@ export const CONSTRUCTION: LessonData = {
 			caption:
 				'Now the heights. The gap from the nose base to the chin has three equal parts; halve each, which makes six. Carry the gap forward, parallel to the radius to F, to the [line down](lip-heights) through the front of the mouth, so the marks lie at the lips.\n\nCount from the top. The mouth is at the second mark. The first is the standard height of the upper lip, the third that of the lower lip.\n\nDraw a [light curve](upper-lip-level) round the mouth at each of your two lip heights. Each keeps its height all the way round, so when you tip the head they bend on paper, and the lips still touch them.\n\nDraw the [line of the mouth](mouth-line) along its bend. The [upper lip](upper-lip-edge) rises to the upper curve in two peaks with a dip between. The [lower lip](lower-lip-edge) is one full curve down to the lower curve.',
 			onPaper:
-				'Rule the six parts down through the front of the mouth. Draw [light curves](upper-lip-level) round it at your two lip heights. Draw the [line of the mouth](mouth-line), then both [lips](upper-lip-edge) between the curves.',
+				'Rule the [six parts](lip-heights) down through the front of the mouth. Draw [light curves](upper-lip-level) round it at your two lip heights. Draw the [line of the mouth](mouth-line), then both [lips](upper-lip-edge) between the curves.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', [...FACE, 'nose-out-thirds']),

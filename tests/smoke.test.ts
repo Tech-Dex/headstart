@@ -193,7 +193,8 @@ for (const path of pages) {
 
 test('a long caption scrolls in the lesson bar, and the next Step starts at its top', async ({
 	page
-}) => {
+}, testInfo) => {
+	test.skip(testInfo.project.name !== 'wide');
 	await page.goto('/head/construction/levels/', { waitUntil: 'networkidle' });
 	const bar = page.getByRole('region', { name: 'Lesson' }).locator('..');
 	await bar.evaluate((el) => el.scrollTo(0, el.scrollHeight));

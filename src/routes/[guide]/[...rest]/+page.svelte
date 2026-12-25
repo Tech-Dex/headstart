@@ -132,7 +132,7 @@
 		{/if}
 	</div>
 
-	{#key step?.slug}
+	{#key data.rest}
 		<div class="bar">
 			{#if step && data.number}
 				<LessonBar

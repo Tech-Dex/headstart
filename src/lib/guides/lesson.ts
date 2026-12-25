@@ -381,7 +381,6 @@ function runsOf(text: string, lines: readonly Line[], slug: string): Paragraph {
 	return runs;
 }
 
-// the words the learner reads
 export const plainText = (paragraphs: readonly Paragraph[]) =>
 	paragraphs.map((runs) => runs.map(({ text }) => text).join('')).join(' ');
 

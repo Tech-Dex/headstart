@@ -253,7 +253,7 @@ export const SIMPLE: LessonData = {
 			caption:
 				'Draw three light rules round the face. The standard place of the eyes is halfway from the top of the ball to the chin, where the [bars marked ½](half-upper) meet.\n\nThe nose base has its tick. The mouth sits a third of the way from there to the chin, at the first mark.\n\nEach rule stands for a straight line through the head, parallel to the ear-to-ear axis. To see them, set Face chords to Straight in the Layers tab.',
 			onPaper:
-				'Mark the eyes and nose base. Split the gap from the nose base to the chin into three equal parts: the first mark down is the mouth. Draw a curve round the face at each.',
+				'Mark the eyes and nose base. Split the gap from the nose base to the chin into [three equal parts](mouth-thirds): the first mark down is the mouth. Draw a curve round the face at each.',
 			show: {
 				...simpleSkin,
 				...shownAs('normal', ['proportion-line', 'tick-nose', 'tick-chin']),
@@ -303,7 +303,7 @@ export const SIMPLE: LessonData = {
 			slug: 'nose',
 			title: 'Nose',
 			caption:
-				'Start with a wedge. The root is on the line down from F, level with the eyes. The base is below it, on the nose base rule.\n\nThe standard tip is a [quarter of R](nose-out) in front of the base; the bars marked ¼ R are equal. The standard wings are on the rule, as far out as the inner corners of the eyes. Join your marks. Then round the wedge: three [balls](tip-ball), [soft lines](bridge-top) and two [nostrils](nostril).',
+				'Start with a [wedge](bridge). The root is on the line down from F, level with the eyes. The base is below it, on the nose base rule.\n\nThe standard tip is a [quarter of R](nose-out) in front of the base; the bars marked ¼ R are equal. The standard wings are on the rule, as far out as the inner corners of the eyes. Join your marks. Then round the wedge: three [balls](tip-ball), [soft lines](bridge-top) and two [nostrils](nostril).',
 			onPaper:
 				'Mark root, base, tip and wings and join them lightly. Draw a [ball](tip-ball) for the tip and [one half as big](wing-ball) in each wing. Draw [soft lines](bridge-top) and [nostrils](nostril). Rub out the wedge and balls.',
 			show: {
