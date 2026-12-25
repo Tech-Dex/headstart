@@ -768,9 +768,16 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const EAR_MIDDLE = onEar(EAR_TOP, EAR_TALL / 2, -EAR_THICK.rim / 2);
 	const EAR_REACH = EAR_TALL / 2 + EAR_LOBE;
 
-	// the field of the mouth form with an ear on each side; inside gets the place on the plate and its distance to the edge
+	// the deep bowl, down from the outer face of the ear
+	const earBowlCut: Field = (at) => shared(earBowl(at), -at[2] - HOLLOW_DEEP, EAR_SOFT);
+
+	// the field of the mouth form with an ear on each side; inside gets the place on the plate and its distance
+	// to the edge, and opened gets the head there, so that the ear can be hollow below the flat side
 	const withEars =
-		(inside: (plate: number, edge: number, at: Vec3) => number): Field =>
+		(
+			inside: (plate: number, edge: number, at: Vec3) => number,
+			opened: (head: number, at: Vec3) => number = (head) => head
+		): Field =>
 		(p) => {
 			const base = mouthField(p);
 			const near: Vec3 = [Math.abs(p[0]), p[1], p[2]];
@@ -788,21 +795,27 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 			// a wide join would fill the gap, so it is wide only where the ear meets the head
 			const gap = at[0] * earX - thick;
 			const join = EAR_SOFT + (EAR_GAP_SOFT - EAR_SOFT) * clamp(gap / 0.03, 0, 1);
-			return soft(base, inside(plate, edge, at), join);
+			return soft(opened(base, at), inside(plate, edge, at), join);
 		};
 	// the hollow inside the rim, down to the lobe
 	const earDish = (edge: number, [, down, out]: Vec3) =>
 		shared(shared(edge + EAR.rim, down - LOBE_TOP, EAR_SOFT), -out - EAR_BOWL, EAR_SOFT);
 	const earsField = withEars((plate, edge, at) => shared(plate, -earDish(edge, at), EAR_SOFT));
 
-	const earsInsideField = withEars((plate, edge, at) => {
-		const bowl = shared(earBowl(at), -at[2] - HOLLOW_DEEP, EAR_SOFT);
-		const cut = soft(earDish(edge, at), bowl, EAR_SOFT);
-		let ear = shared(plate, -cut, EAR_SOFT);
-		for (const { from, to, thick } of Object.values(EAR_INSIDE))
-			ear = soft(ear, bar(at, [...from, -thick], [...to, -thick], thick, thick), EAR_SOFT);
-		return ear;
-	});
+	const earsInsideField = withEars(
+		(plate, edge, at) => {
+			const cut = soft(earDish(edge, at), earBowlCut(at), EAR_SOFT);
+			let ear = shared(plate, -cut, EAR_SOFT);
+			for (const { from, to, thick } of Object.values(EAR_INSIDE)) {
+				const part = (p: Vec3) => bar(p, [...from, -thick], [...to, -thick], thick, thick);
+				// straight down to the back of the ear, or there would be air under a part that crosses the bowl
+				const foot = Math.max(part([at[0], at[1], Math.max(at[2], -thick)]), plate);
+				ear = soft(ear, Math.min(part(at), foot), EAR_SOFT);
+			}
+			return ear;
+		},
+		(head, at) => shared(head, -earBowlCut(at), EAR_SOFT)
+	);
 
 	const FIELDS: Readonly<Record<string, Field>> = {
 		// no form is drawn yet, but the lines already follow the ball

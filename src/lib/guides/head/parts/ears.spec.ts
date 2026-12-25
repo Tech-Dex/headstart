@@ -9,6 +9,7 @@ import {
 	both,
 	neutral
 } from '#lib/guides/head/spec-helpers.ts';
+import type { Vec3 } from '#lib/guides/lesson.ts';
 
 describe('inside of the ear', () => {
 	const inside = step('ear-inside');
@@ -103,14 +104,18 @@ describe('ears', () => {
 				expect(ear(neutral.onEar(back, down, inEar)), `${name} ${back}`).toBeLessThan(0);
 				expect(ear(neutral.onEar(back, down, inGap)), `${name} ${back}`).toBeGreaterThan(0);
 			}
-			expect(ear(neutral.onEar(0.13, 0.3, -0.055)), name).toBeLessThan(0);
+			// under the floor of the bowl
+			expect(ear(neutral.onEar(0.13, 0.3, -0.085)), name).toBeLessThan(0);
 		}
 	});
 
 	it('leaves the head behind the ear as it is without ears', () => {
-		for (const y of [-0.1, -0.3, -0.5])
-			for (const z of [-0.3, -0.36, -0.42])
-				expect(form([0.76, y, z])).toBeCloseTo(fieldOf('mouth')([0.76, y, z]), 3);
+		for (const name of ['ears', 'ears-inside'])
+			for (const y of [-0.1, -0.3, -0.5])
+				for (const z of [-0.3, -0.36, -0.42]) {
+					const p: Vec3 = [0.76, y, z];
+					expect(fieldOf(name)(p), name).toBeCloseTo(fieldOf('mouth')(p), 3);
+				}
 	});
 
 	it('leaves a gap behind the ear and joins it to the head in front', () => {
