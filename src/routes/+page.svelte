@@ -16,10 +16,11 @@
 	<div class="notices">
 		<BeginnerNotice />
 		<Notice title="Not sure where to start?">
-			Start with the <a href="{resolve('/[guide]/[...rest]', { guide: 'head', rest: '' })}/">
-				head
-			</a>. It is the first guide: this app began as a way to learn to draw the head, and that is
-			where the name headstart comes from.
+			Many artists say perspective is the big one to learn, so you can start there. The
+			<a href="{resolve('/learn')}/">Learn page</a> shows the order I had in mind, but feel free to
+			go your own way. Just want to play around and see the cool features? Open the
+			<a href="{resolve('/[guide]/[...rest]', { guide: 'head', rest: '' })}/">head</a>: it is the
+			first guide I made, and headstart is named after it.
 		</Notice>
 	</div>
 

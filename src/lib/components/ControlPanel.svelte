@@ -2,6 +2,7 @@
 	// shortcut: head-only (head settings and their ranges); split per guide when a second guide gets a Rail.
 	import type { Snippet } from 'svelte';
 	import { Tabs } from 'bits-ui';
+	import { describeGaze, GAZE_REACH, type Gaze } from '#lib/guides/head/gaze.ts';
 	import { LENSES } from '#lib/guides/head/lens.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
 	import {
@@ -19,6 +20,7 @@
 		type Tab
 	} from '#lib/state/head.svelte.ts';
 	import Button from './Button.svelte';
+	import Dial from './Dial.svelte';
 	import Field from './Field.svelte';
 	import LayerList from './LayerList.svelte';
 	import RailCard from './RailCard.svelte';
@@ -29,6 +31,7 @@
 		base,
 		view,
 		inLesson,
+		gaze,
 		highlight,
 		top,
 		onsave,
@@ -39,6 +42,8 @@
 		base: View;
 		view: View;
 		inLesson: boolean;
+		// where the eyes look now, by the dial or at the viewer
+		gaze: Gaze;
 		highlight?: Highlight;
 		top: Snippet;
 		onsave?: () => void;
@@ -63,7 +68,7 @@
 
 	const tabs = $derived<{ value: Tab; label: string; changed: boolean }[]>([
 		{ value: 'pose', label: 'Pose', changed: settings.viewChanged },
-		{ value: 'shape', label: 'Shape', changed: settings.shapeChanged },
+		{ value: 'shape', label: 'Shape', changed: settings.shapeChanged || settings.gazeChanged },
 		{
 			value: 'layers',
 			label: 'Layers',
@@ -242,6 +247,37 @@
 									onpointerdown={({ button }: PointerEvent) => (settings.shaping = button === 0)}
 								/>
 							{/each}
+							{#if settings.part === 'eyes'}
+								<Field
+									label="Gaze"
+									role="group"
+									readout={describeGaze(gaze)}
+									changed={settings.gazeChanged}
+									onreset={() => settings.resetGaze()}
+									hint="The pupils move in the Free view and on the last Step; a lid can cover them. They turn up to 30°. All other marks are measured from eyes that look straight ahead."
+								>
+									{#snippet children({ describedby })}
+										<Dial
+											label="Gaze"
+											readout={describeGaze(gaze)}
+											x={gaze.right}
+											y={gaze.up}
+											reach={GAZE_REACH}
+											disabled={settings.lookAtViewer}
+											aria-describedby={describedby}
+											onaim={(right: number, up: number) => (settings.gaze = { right, up })}
+										/>
+										<label class="check ui">
+											<input
+												type="checkbox"
+												checked={settings.lookAtViewer}
+												onchange={(event) => (settings.lookAtViewer = event.currentTarget.checked)}
+											/>
+											Look at the viewer
+										</label>
+									{/snippet}
+								</Field>
+							{/if}
 						</div>
 					{/snippet}
 				</Tabs.Content>

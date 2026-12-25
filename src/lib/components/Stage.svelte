@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
+	import { aimed, STRAIGHT, type Gaze } from '#lib/guides/head/gaze.ts';
 	import { pick } from '#lib/guides/head/pick.ts';
 	import { readout } from '#lib/guides/head/projection.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
@@ -14,6 +15,7 @@
 	let {
 		view,
 		at,
+		gaze = STRAIGHT,
 		highlight,
 		highlighted = $bindable(),
 		ready = $bindable(false),
@@ -23,6 +25,7 @@
 	}: {
 		view: View;
 		at?: number;
+		gaze?: Gaze;
 		highlight?: Highlight;
 		highlighted?: string;
 		ready?: boolean;
@@ -101,7 +104,7 @@
 	});
 
 	$effect(() =>
-		stage?.draw(view, settings.pose, settings.camera, settings.view.zoom, highlight, read)
+		stage?.draw(view, settings.pose, settings.camera, settings.view.zoom, highlight, read, gaze)
 	);
 
 	$effect(() => stage?.reshape(settings.shape, settings.shaping));
@@ -146,7 +149,7 @@
 		const box = canvas.getBoundingClientRect();
 		return pick(
 			[event.clientX - box.left, event.clientY - box.top],
-			view,
+			aimed(view, gaze),
 			settings.pose,
 			settings.camera,
 			size,

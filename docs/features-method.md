@@ -13,6 +13,8 @@ Used by the head Lesson, Step 25 (`corner-line`), 26 (`eyeballs`), 27 (`eye-heig
 
 The setting Eye spacing moves the ball, its corners, the hollow, the lids and the brow together, out or in by up to 0.04 R, so 25, 50 and 75% and the three equal parts are only the standard places. The ball keeps its size and its two corners. The Shape note gives the height of the Eyes on `face-rules`, where the bar stands on the proportion line, and their way out on `face-dots`, at the pupil dot.
 
+The learner can aim the eyes (Shape tab, part Eyes). This turns the drawn pupils over their balls by the same angle, up to 30° from straight ahead, in the Free view and on `outline` only (`gaze.ts`). Every mark above and below is measured from eyes that look straight ahead, and no Step before `outline` moves the pupil. The lids do not follow the eyes: on a standard head the lower lid covers the middle of the pupil from about 12° down.
+
 ## Eye hollows
 
 The edge is an oval on the front of the face, given by four marks.

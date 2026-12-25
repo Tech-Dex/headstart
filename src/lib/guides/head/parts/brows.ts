@@ -101,7 +101,12 @@ export function browLines(head: Head): Line[] {
 	const legs = (
 		[
 			['start', 'Start of the brow', 'the inner corner of the eye', 'brow rule'],
-			['peak', 'Peak of the brow', 'the middle between pupil and outer corner', 'brow line']
+			[
+				'peak',
+				'Peak of the brow',
+				'halfway between the middle of the eye and its outer corner',
+				'brow line'
+			]
 		] as const
 	).flatMap(([name, label, from, to]): Line[] => {
 		const mark = places[name];
@@ -144,7 +149,7 @@ export function browLines(head: Head): Line[] {
 		),
 		{
 			id: 'eye-half-out',
-			label: 'Pupil to outer corner, in two',
+			label: 'Middle of the eye to outer corner, in two',
 			colour: '--line-ink',
 			kind: 'straight',
 			family: 'left-right',
@@ -152,7 +157,7 @@ export function browLines(head: Head): Line[] {
 			helper: true,
 			parts: 2,
 			points: [EYE.centre, eyeMarks(head).outer],
-			why: 'From straight behind the pupil to the outer corner, on the corner line. The peak of the brow is above its middle.'
+			why: 'From the middle of the eyeball to the outer corner, on the corner line. The peak of the brow is above its middle.'
 		},
 		...legs,
 		{

@@ -428,3 +428,89 @@ describe('HeadSettings tab', () => {
 		expect(new HeadSettings(backend).tab).toBe('pose');
 	});
 });
+
+describe('HeadSettings gaze', () => {
+	const visit = (saved?: object) => {
+		const backend = memoryBackend();
+		if (saved) {
+			new HeadSettings(backend).adjust({ yaw: -60 });
+			const [[key, value]] = [...backend.items] as [[string, string]];
+			backend.items.set(key, JSON.stringify({ ...JSON.parse(value), ...saved }));
+		}
+		return { backend, settings: new HeadSettings(backend) };
+	};
+
+	it('is straight ahead until the learner aims it, then stays for the next visit', () => {
+		const { backend, settings } = visit();
+		expect(settings.gaze).toEqual({ right: 0, up: 0 });
+		expect(settings.lookAtViewer).toBe(false);
+		expect(settings.gazeChanged).toBe(false);
+		settings.gaze = { right: 12, up: -5 };
+		expect(settings.gazeChanged).toBe(true);
+		expect(new HeadSettings(backend).gaze).toEqual({ right: 12, up: -5 });
+	});
+
+	it('looks at the viewer when ticked, also after a reload, and unticking brings the own aim back', () => {
+		const { backend, settings } = visit();
+		settings.gaze = { right: 12, up: -5 };
+		settings.lookAtViewer = true;
+		const later = new HeadSettings(backend);
+		expect(later.lookAtViewer).toBe(true);
+		expect(later.gazeChanged).toBe(true);
+		later.lookAtViewer = false;
+		expect(later.gaze).toEqual({ right: 12, up: -5 });
+	});
+
+	it('goes back to straight ahead with its own reset, the box too', () => {
+		const { settings } = visit();
+		settings.gaze = { right: 12, up: -5 };
+		settings.lookAtViewer = true;
+		settings.resetGaze();
+		expect(settings.gazeChanged).toBe(false);
+		expect(settings.gaze).toEqual({ right: 0, up: 0 });
+		expect(settings.lookAtViewer).toBe(false);
+	});
+
+	it('is left alone by a Starting point, its Undo, the sliders and Reset view', () => {
+		const { settings } = visit();
+		settings.gaze = { right: 12, up: -5 };
+		settings.lookAtViewer = true;
+		settings.startFrom('man');
+		settings.undoStart();
+		settings.reshape({ eyeOpening: 0.1 });
+		settings.resetShape('eyeOpening');
+		settings.resetSliders();
+		settings.resetView();
+		expect(settings.gaze).toEqual({ right: 12, up: -5 });
+		expect(settings.lookAtViewer).toBe(true);
+	});
+
+	it('shows the dot of the part Eyes, and is no change of the shape', () => {
+		const { settings } = visit();
+		settings.gaze = { right: 0, up: 8 };
+		expect(settings.partChanged('eyes')).toBe(true);
+		expect(settings.partChanged('face')).toBe(false);
+		expect(settings.shapeChanged).toBe(false);
+		expect(settings.slidersChanged).toBe(false);
+		settings.resetGaze();
+		settings.lookAtViewer = true;
+		expect(settings.partChanged('eyes')).toBe(true);
+	});
+
+	it('is straight ahead, with the view kept, for settings saved before it existed', () => {
+		const { settings } = visit({});
+		expect(settings.view.yaw).toBe(-60);
+		expect(settings.gaze).toEqual({ right: 0, up: 0 });
+		expect(settings.lookAtViewer).toBe(false);
+	});
+
+	it('is brought back into its reach, and a value that is no number counts as straight ahead', () => {
+		expect(visit({ gaze: { right: 90, up: 0 } }).settings.gaze).toEqual({ right: 30, up: 0 });
+		expect(visit({ gaze: { right: 'far', up: 10 } }).settings.gaze).toEqual({ right: 0, up: 10 });
+		expect(visit({ lookAtViewer: 'false' }).settings.lookAtViewer).toBe(false);
+		expect(visit({ gaze: null }).settings.gaze).toEqual({ right: 0, up: 0 });
+		const { settings } = visit();
+		settings.gaze = { right: 0, up: -45 };
+		expect(settings.gaze).toEqual({ right: 0, up: -30 });
+	});
+});

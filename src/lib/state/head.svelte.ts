@@ -1,4 +1,5 @@
 import { createContext } from 'svelte';
+import { isStraight, STRAIGHT, withinReach, type Gaze } from '#lib/guides/head/gaze.ts';
 import { cameraOf } from '#lib/guides/head/lens.ts';
 import type { Camera, Pose } from '#lib/guides/head/projection.ts';
 import {
@@ -29,6 +30,9 @@ type Values = HeadView & {
 	shape?: Partial<Shape>;
 	// missing in settings saved before there were Starting points
 	start?: StartingPoint['id'];
+	// missing in settings saved before the eyes could be aimed
+	gaze?: Gaze;
+	lookAtViewer?: boolean;
 	tab?: Tab;
 	part?: ShapePart;
 };
@@ -67,6 +71,11 @@ const inRange = (saved: Partial<Record<string, unknown>> | null | undefined): Sh
 		})
 	)
 });
+
+const inReach = (saved: Partial<Record<keyof Gaze, unknown>> | null | undefined): Gaze => {
+	const degrees = (value: unknown) => (Number.isFinite(value) ? (value as number) : 0);
+	return withinReach({ right: degrees(saved?.right), up: degrees(saved?.up) });
+};
 
 export class HeadSettings {
 	// a Shape slider is held, so a rough form will do
@@ -186,7 +195,10 @@ export class HeadSettings {
 	}
 
 	partChanged(part: ShapePart) {
-		return SHAPE_SETTINGS.some((each) => each.part === part && this.sliderChanged(each.id));
+		return (
+			(part === 'eyes' && this.gazeChanged) ||
+			SHAPE_SETTINGS.some((each) => each.part === part && this.sliderChanged(each.id))
+		);
 	}
 
 	get slidersChanged() {
@@ -203,6 +215,31 @@ export class HeadSettings {
 
 	resetSliders() {
 		this.#save({ shape: { ...this.start.shape } });
+	}
+
+	// where the learner aimed the eyes, also while they look at the viewer
+	get gaze(): Gaze {
+		return inReach(this.#saved.value.gaze);
+	}
+
+	set gaze(gaze: Gaze) {
+		this.#save({ gaze: withinReach(gaze) });
+	}
+
+	get lookAtViewer() {
+		return this.#saved.value.lookAtViewer === true;
+	}
+
+	set lookAtViewer(lookAtViewer: boolean) {
+		this.#save({ lookAtViewer });
+	}
+
+	get gazeChanged() {
+		return this.lookAtViewer || !isStraight(this.gaze);
+	}
+
+	resetGaze() {
+		this.#save({ gaze: STRAIGHT, lookAtViewer: false });
 	}
 
 	get tab() {

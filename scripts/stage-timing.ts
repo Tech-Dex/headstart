@@ -86,28 +86,32 @@ for (let n = 2; n <= count; n++) {
 
 const box = (await stage.boundingBox())!;
 const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-await page.evaluate(() => {
-	const w = window as unknown as { stageFrames: number; counting: boolean };
-	w.stageFrames = 0;
-	w.counting = true;
-	const tick = () => {
-		w.stageFrames++;
-		if (w.counting) requestAnimationFrame(tick);
-	};
-	requestAnimationFrame(tick);
-});
-const started = Date.now();
-await page.mouse.move(x, y);
-await page.mouse.down();
-for (let i = 0; i < 180; i++)
-	await page.mouse.move(x + 200 * Math.sin(i / 20), y + 60 * Math.cos(i / 30));
-await page.mouse.up();
-const seconds = (Date.now() - started) / 1000;
-const frames = await page.evaluate(() => {
-	const w = window as unknown as { stageFrames: number; counting: boolean };
-	w.counting = false;
-	return w.stageFrames;
-});
+async function turnHead() {
+	await page.evaluate(() => {
+		const w = window as unknown as { stageFrames: number; counting: boolean };
+		w.stageFrames = 0;
+		w.counting = true;
+		const tick = () => {
+			w.stageFrames++;
+			if (w.counting) requestAnimationFrame(tick);
+		};
+		requestAnimationFrame(tick);
+	});
+	const started = Date.now();
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	for (let i = 0; i < 180; i++)
+		await page.mouse.move(x + 200 * Math.sin(i / 20), y + 60 * Math.cos(i / 30));
+	await page.mouse.up();
+	const seconds = (Date.now() - started) / 1000;
+	const frames = await page.evaluate(() => {
+		const w = window as unknown as { stageFrames: number; counting: boolean };
+		w.counting = false;
+		return w.stageFrames;
+	});
+	return `${(frames / seconds).toFixed(0)} fps over ${seconds.toFixed(1)} s`;
+}
+const drag = await turnHead();
 
 const measured = () =>
 	page.evaluate(() =>
@@ -115,8 +119,15 @@ const measured = () =>
 	);
 const measures = await measured();
 
-// the last Step shows every line that the Free view has, so it is the slowest one to reshape
 await page.getByRole('tab', { name: 'Shape' }).click();
+await page.getByRole('radio', { name: 'Eyes' }).check();
+const atViewer = page.getByRole('checkbox', { name: 'Look at the viewer' });
+await atViewer.check();
+const gazeDrag = await turnHead();
+await atViewer.uncheck();
+const built = (await measured()).length - measures.length;
+
+// the last Step shows every line that the Free view has, so it is the slowest one to reshape
 await page.getByRole('radio', { name: 'Ears' }).check();
 const slider = (await page.getByRole('slider', { name: 'Ear length' }).boundingBox())!;
 const SLIDE = { ms: 6000, every: 50 };
@@ -141,7 +152,8 @@ const untilFull = Date.now() - released;
 const reshaped = (await measured()).slice(measures.length);
 
 for (const [name, ms] of measures) console.log(`${name}: ${ms.toFixed(0)} ms`);
-console.log(`drag: ${(frames / seconds).toFixed(0)} fps over ${seconds.toFixed(1)} s`);
+console.log(`drag: ${drag}`);
+console.log(`drag, eyes on the viewer: ${gazeDrag}, ${built} forms or lines built`);
 
 const spread = (name: string, from: typeof measures) => {
 	const all = from

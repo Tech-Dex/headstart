@@ -177,7 +177,7 @@ function hollowLines(head: Head): Line[] {
 				[x, 0, front],
 				[x, low, front]
 			],
-			why: 'From the height of the brow line down past the front of the eyeball, and as far again, and halved three times. The pupil is at the middle mark.'
+			why: 'From the height of the brow line down past the front of the eyeball, and as far again, and halved three times. The pupil of an eye that looks straight ahead is at the middle mark.'
 		},
 		...halvings,
 		...sides,
@@ -317,13 +317,13 @@ export function eyeLines(head: Head): Line[] {
 					'upper-lid',
 					'Upper lid',
 					LID.up,
-					'highest above the pupil; the second mark of the eye heights line is its standard height'
+					'highest above the middle of the eye; the second mark of the eye heights line is its standard height'
 				],
 				[
 					'lower-lid',
 					'Lower lid',
 					-LID.down,
-					'lowest under the pupil; the fifth mark of the eye heights line is its standard height'
+					'lowest under the middle of the eye; the fifth mark of the eye heights line is its standard height'
 				]
 			] as const
 		).flatMap(([id, label, rise, where]) => {
@@ -425,7 +425,7 @@ export function eyePoints(head: Head): Point[] {
 			label: 'Pupil',
 			name: 'Pupil',
 			at: pupil,
-			why: 'The front of the eyeball, halfway between the two corners.',
+			why: 'On the front of the eyeball. While the eyes look straight ahead it is halfway between the two corners. In the Free view and on the last Step you can aim the eyes, and it moves over the ball.',
 			lines: ['eye-heights']
 		},
 		...(

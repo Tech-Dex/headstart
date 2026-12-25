@@ -167,7 +167,7 @@ function measureLines(head: Head): Line[] {
 			facing: true,
 			helper: true,
 			points: [at, wrap],
-			why: 'From the mark on the straight rule forward to the curve round the face. The dot sits where it arrives.'
+			why: 'From the mark on the straight rule forward to the curve round the face.'
 		};
 	});
 	return [...halves, ...forwards];

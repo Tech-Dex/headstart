@@ -39,8 +39,10 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 ## States
 
 - Focus: a solid 2px `focus` ring with a 2px offset on every interactive element.
+- A scrollbar is a round `rule-strong` bar without a track or arrows, `ink-muted` on hover. The rules stand in the reset of `tokens.css`; Firefox takes the thin bar it offers, in the same colour.
 - Hover is `sunk`. Disabled is 45% opacity and has no hover.
 - A setting that differs from its default shows an `ink` dot and a reset arrow. A Shape slider compares with the value of the Starting point, the Shape tab with Neutral; the choice of Starting point itself has no dot and no arrow. Its tab shows the dot at its top right corner, so four tabs with a dot fit the Rail. In the part switch of the Shape tab a part with a moved slider shows the dot in the same corner, in the colour of its text, so it also shows on the chosen part.
+- A dial sets two values in one movement: straight ahead or zero in the middle, the furthest at the edge. Its four ends carry the words up, down, left and right, its readout gives both values, and the arrow keys move it one step. While another control sets its values it is disabled and shows them.
 - A slider whose two directions need a name has a word under each end: Nose tip (down, up), Nose bridge (dip, bump) and Chin comes forward (back, forward).
 - A highlight draws its lines bold and dims everything else to 0.2 opacity; dashes to a vanishing point use `line-perspective`.
 - No decorative motion. Menus and tabs switch instantly. The lens drawer slides to and from the edge of the Stage, and its compare panel fades in, so the learner sees where they went. The Stage draws a Step's new lines in, one after another, on load, `Next` and a forward jump, whatever the system motion setting; `Back` and a backward jump show the Step at once. Everything else respects `prefers-reduced-motion`.
@@ -80,7 +82,7 @@ Every Guide page uses the same frame. The head phase builds it.
 - The lesson bar is docked under the Stage.
 - The Stage keeps one size in the Free view and every Step. The lesson bar has a fixed height (`size-lesson-bar`) and scrolls inside itself when a caption is longer.
 - At 1080px tall the page does not scroll; the tab body and the Stage do.
-- The Rail has the same five tabs on every page: Pose, Shape, Layers, Light, Reference. One tab open at a time, one feature at a time. A tab shows at most six settings before it scrolls inside itself.
+- The Rail has the same five tabs on every page: Pose, Shape, Layers, Light, Reference. One tab open at a time, one feature at a time. A tab shows at most six settings before it scrolls inside itself. The part Eyes of the Shape tab goes past this limit and scrolls: six sliders, then the Gaze with its dial and the box "Look at the viewer".
 - "How to use these lessons" (generic numbers, can look robotic) shows only in the Free view of Guides in the Face and Body groups. Never on Home, and never in a Guide whose construction is exact, such as boxes or light.
 - The mobile layout is not decided yet.
 
