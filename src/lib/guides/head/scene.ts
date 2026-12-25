@@ -35,6 +35,7 @@ import {
 	type View
 } from '#lib/guides/lesson.ts';
 import { headIn, normal, SLICE_OUT, type Head } from './field.ts';
+import { isPupil, pupilsAt, STRAIGHT, type Gaze } from './gaze.ts';
 import { grow, slid } from './grow.ts';
 import { formQueue } from './forms.ts';
 import type { Mesh as Built } from './mesher.ts';
@@ -280,6 +281,7 @@ export function createStage(
 		| undefined;
 	// far: drawn only while it is on the side away from the learner
 	const sided: { object: Object3D; at: Vec3; far?: boolean }[] = [];
+	const pupils: { id: keyof ReturnType<typeof pupilsAt>; dot: Object3D }[] = [];
 	const tags: HTMLElement[] = [];
 	const weighs: { id: string; weigh: (weight: Weight) => void }[] = [];
 	let highlight: Highlight | undefined;
@@ -479,6 +481,7 @@ export function createStage(
 		places = [];
 		outline = undefined;
 		sided.length = 0;
+		pupils.length = 0;
 	}
 
 	type Pass = 'top' | 'hidden' | 'visible';
@@ -1184,6 +1187,7 @@ export function createStage(
 					translate: labelPlace(point)
 				});
 			if (nearOnly) sided.push({ object: dot, at });
+			if (isPupil(point.id)) pupils.push({ id: point.id, dot });
 		}
 	}
 
@@ -1234,12 +1238,18 @@ export function createStage(
 
 	function render() {
 		if (!last) return;
-		const [view, pose, camera, zoom, , readout] = last;
+		const [view, pose, camera, zoom, , readout, gaze = STRAIGHT] = last;
 		head.rotation.set(-rad(pose.up), rad(pose.yaw), rad(pose.roll), 'ZXY');
 		near.scale.x = facingSide(pose);
 		beside.rotation.y = -rad(pose.yaw);
 		beside.scale.x = besideSide(pose);
 		for (const { object, at, far = false } of sided) object.visible = onNearSide(at, pose) !== far;
+		const looking = pupilsAt(headIn(view), gaze);
+		for (const { id, dot } of pupils) {
+			dot.position.set(...looking[id]);
+			// its pale copy for hidden marks would look like a pupil on the lid
+			for (const pale of dot.children) pale.visible = !gaze.right && !gaze.up;
+		}
 		head.updateMatrixWorld();
 		const seen: Seen = [pose, camera, size, zoom];
 		placeOutline(...seen);
@@ -1287,9 +1297,10 @@ export function createStage(
 		camera: Camera,
 		zoom: number,
 		next?: Highlight,
-		readout?: Readout
+		readout?: Readout,
+		gaze?: Gaze
 	) {
-		last = [view, pose, camera, zoom, next, readout];
+		last = [view, pose, camera, zoom, next, readout, gaze];
 		if (next !== highlight) setHighlight(next);
 		if (view !== drawn) {
 			// a new shape can arrive before the draw-in of this Step has begun

@@ -1,10 +1,5 @@
 import { headIn, type Head } from '#lib/guides/head/field.ts';
-import {
-	towardEye,
-	type Camera,
-	type Pose,
-	type StageSize
-} from '#lib/guides/head/projection.ts';
+import { towardEye, type Camera, type Pose, type StageSize } from '#lib/guides/head/projection.ts';
 import type { Vec3, View } from '#lib/guides/lesson.ts';
 import { mirrored } from './parts/marks.ts';
 
@@ -54,6 +49,15 @@ export function atViewer({ EYE }: Head, pose: Pose, camera: Camera, size: StageS
 		right: (right / (aside || 1)) * angle,
 		up: (up / (aside || 1)) * angle
 	});
+}
+
+export function describeGaze(gaze: Gaze) {
+	const [right, up] = [Math.round(gaze.right), Math.round(gaze.up)];
+	const words = [
+		...(right ? [`${right > 0 ? 'right' : 'left'} ${Math.abs(right)}°`] : []),
+		...(up ? [`${up > 0 ? 'up' : 'down'} ${Math.abs(up)}°`] : [])
+	];
+	return words.join(', ') || 'straight ahead';
 }
 
 // every other Step measures from pupils that look straight ahead

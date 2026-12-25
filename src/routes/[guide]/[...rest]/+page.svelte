@@ -13,6 +13,8 @@
 	import LongLessonNote from '#lib/components/LongLessonNote.svelte';
 	import ProportionNote from '#lib/components/ProportionNote.svelte';
 	import Stage from '#lib/components/Stage.svelte';
+	import { headOf } from '#lib/guides/head/field.ts';
+	import { atViewer, showsGaze, STRAIGHT } from '#lib/guides/head/gaze.ts';
 	import type { Shape } from '#lib/guides/head/shape.ts';
 	import { highlightOf } from '#lib/guides/highlight.ts';
 	import { groupOf, type Source } from '#lib/guides/index.ts';
@@ -38,6 +40,12 @@
 	const step = $derived(stepAt(lessons, data.rest)?.step);
 	const base = $derived(step ?? free);
 	const view = $derived(learnerView(base, records, settings));
+
+	const gaze = $derived(
+		settings.lookAtViewer
+			? atViewer(headOf(shape), settings.pose, settings.camera, { width, height })
+			: settings.gaze
+	);
 
 	const highlight = $derived(highlightOf(view, highlighted));
 
@@ -86,6 +94,7 @@
 			{base}
 			{view}
 			inLesson={!!step}
+			{gaze}
 			{highlight}
 			{top}
 			onsave={ready ? () => stage?.savePng(`${data.guide.id}.png`) : undefined}
@@ -105,6 +114,7 @@
 					bind:this={stage}
 					{view}
 					at={data.number}
+					gaze={showsGaze(step) ? gaze : STRAIGHT}
 					{highlight}
 					bind:highlighted
 					bind:ready

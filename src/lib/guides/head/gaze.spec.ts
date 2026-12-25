@@ -3,6 +3,7 @@ import { headOf } from '#lib/guides/head/field.ts';
 import {
 	aimed,
 	atViewer,
+	describeGaze,
 	pupilsAt,
 	showsGaze,
 	STRAIGHT,
@@ -77,8 +78,17 @@ describe('the reach of the gaze', () => {
 	});
 });
 
+describe('the words for the gaze', () => {
+	it.each<[Gaze, string]>([
+		[{ right: 0, up: 0 }, 'straight ahead'],
+		[{ right: 12, up: 5 }, 'right 12°, up 5°'],
+		[{ right: -30, up: 0 }, 'left 30°'],
+		[{ right: 0.3, up: -7.6 }, 'down 8°']
+	])('%o is %s', (gaze, words) => expect(describeGaze(gaze)).toBe(words));
+});
+
 describe('the aim at the viewer', () => {
-	const look = (pose: Partial<Pose>, camera = flat) =>
+	const look = (pose: Partial<Pose>, camera: Camera = flat) =>
 		atViewer(neutral, { yaw: 0, up: 0, roll: 0, ...pose }, camera, size);
 
 	it('is straight ahead for a head that faces the viewer in the flat view', () => {

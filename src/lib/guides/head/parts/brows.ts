@@ -144,7 +144,7 @@ export function browLines(head: Head): Line[] {
 		),
 		{
 			id: 'eye-half-out',
-			label: 'Pupil to outer corner, in two',
+			label: 'Middle of the eye to outer corner, in two',
 			colour: '--line-ink',
 			kind: 'straight',
 			family: 'left-right',
@@ -152,7 +152,7 @@ export function browLines(head: Head): Line[] {
 			helper: true,
 			parts: 2,
 			points: [EYE.centre, eyeMarks(head).outer],
-			why: 'From straight behind the pupil to the outer corner, on the corner line. The peak of the brow is above its middle.'
+			why: 'From the middle of the eyeball to the outer corner, on the corner line. The peak of the brow is above its middle.'
 		},
 		...legs,
 		{

@@ -3,6 +3,7 @@
 	import type { Attachment } from 'svelte/attachments';
 	import Button from '#lib/components/Button.svelte';
 	import ControlPanel from '#lib/components/ControlPanel.svelte';
+	import Dial from '#lib/components/Dial.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import Field from '#lib/components/Field.svelte';
 	import GuideCard from '#lib/components/GuideCard.svelte';
@@ -24,6 +25,8 @@
 	import RangeField from '#lib/components/RangeField.svelte';
 	import Stage from '#lib/components/Stage.svelte';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
+	import { headOf } from '#lib/guides/head/field.ts';
+	import { atViewer } from '#lib/guides/head/gaze.ts';
 	import { resolveHead } from '#lib/guides/head/model.ts';
 	import { NEUTRAL } from '#lib/guides/head/shape.ts';
 	import { highlightOf } from '#lib/guides/highlight.ts';
@@ -95,6 +98,10 @@
 		settings.part = 'ears';
 		settings.reshape({ earLength: 0.08 });
 	};
+	const aimEyes = (settings: HeadSettings) => {
+		settings.part = 'eyes';
+		settings.gaze = { right: -18, up: 12 };
+	};
 	const asFound = demoSettings();
 	const changed = demoSettings(change);
 	const boxed = demoSettings(boxOn);
@@ -139,6 +146,16 @@
 				settings.startFrom('woman');
 				settings.reshape({ eyeSpacing: 0.05, browArch: 0 });
 				settings.part = 'eyes';
+			})
+		},
+		{
+			label: 'Shape, part Eyes, the gaze aimed with the dial',
+			settings: demoSettings(onTab('shape'), aimEyes)
+		},
+		{
+			label: 'Shape, part Eyes, looking at the viewer',
+			settings: demoSettings(onTab('shape'), aimEyes, (settings) => {
+				settings.lookAtViewer = true;
 			})
 		},
 		{
@@ -399,6 +416,17 @@
 	</div>
 {/snippet}
 
+{#snippet dialStates()}
+	<div class="states narrow">
+		{#each [{ label: 'Default' }, { label: 'Changed: dot and reset arrow', x: 12, y: 5, readout: 'right 12°, up 5°', changed: true }, { label: 'Hover', class: 'is-hover' }, { label: 'Focus', class: 'is-focus' }, { label: 'Disabled', x: -30, readout: 'left 30°', disabled: true }] as { label, changed, x = 0, y = 0, readout = 'straight ahead', ...rest } (label)}
+			<p class="small muted">{label}</p>
+			<Field label="Gaze" role="group" {readout} {changed} onreset={() => {}}>
+				<Dial label="Gaze" {readout} {x} {y} reach={30} onaim={() => {}} {...rest} />
+			</Field>
+		{/each}
+	</div>
+{/snippet}
+
 {#snippet panelStates()}
 	<div class="cards">
 		{#each panels as { label, settings, forced, from = records, loading, lit } (label)}
@@ -411,6 +439,9 @@
 						{base}
 						view={learnerView(base, from, settings)}
 						inLesson={!loading}
+						gaze={settings.lookAtViewer
+							? atViewer(headOf(settings.shape), settings.pose, settings.camera, demoStage)
+							: settings.gaze}
 						highlight={highlightOf(base, lit)}
 						{forced}
 						{settings}
@@ -605,6 +636,16 @@
 			</span>
 		</p>
 		{@render themes(fieldStates)}
+		<h3 class="heading">Dial</h3>
+		<p class="body muted">
+			Two values in one movement, from the middle to the edge. The four ends are named, the readout
+			stands in the Field. The arrow keys move the puck one degree.
+			<span class="readout">
+				ink ink-muted raised sunk rule-strong focus radius-round size-dial space-1 space-2 space-4
+				type-small
+			</span>
+		</p>
+		{@render themes(dialStates)}
 		<h3 class="heading">ControlPanel</h3>
 		<p class="body muted">
 			The Rail. Lesson buttons on top, one tab open at a time, Reset view and Save PNG at the foot.

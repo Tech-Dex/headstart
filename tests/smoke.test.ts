@@ -736,6 +736,76 @@ test('a longer ear stays through the Lesson and a reload, with the Shape tab ope
 	await expect.poll(() => changedPixels(page, longer), settled).toBeLessThan(SAME);
 });
 
+test('the dial and the box aim the eyes in the Free view, on no earlier Step, and stay after a reload', async ({
+	page
+}) => {
+	test.setTimeout(90_000);
+	const SAME = 100;
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const picture = () => stage.locator('canvas').screenshot();
+	const controls = rail(page);
+	const dial = controls.getByRole('slider', { name: 'Gaze' });
+	const box = controls.getByRole('checkbox', { name: 'Look at the viewer' });
+	const dots = controls.getByRole('tabpanel').getByRole('img', { name: 'changed' });
+	const tabDot = controls.getByRole('tab', { name: 'Shape' }).getByRole('img', { name: 'changed' });
+	const meshes = () =>
+		page.evaluate(
+			() =>
+				performance.getEntriesByType('measure').filter(({ name }) => /mesh|rough/.test(name)).length
+		);
+
+	await page.goto('/head/');
+	await stageInk(page);
+	await page.evaluate(() => document.fonts.ready);
+	await controls.getByRole('slider', { name: 'Zoom' }).fill('2');
+	await openPart(page, 'Eyes');
+	await expect(dial).toHaveAttribute('aria-valuetext', 'straight ahead');
+	await expect(tabDot).toHaveCount(0);
+	const straight = await picture();
+
+	await dial.scrollIntoViewIfNeeded();
+	const { width, height } = (await dial.boundingBox())!;
+	await dial.click({ position: { x: width / 4, y: height / 2 } });
+	await expect(dial).toHaveAttribute('aria-valuetext', /^left 1\d°/);
+	for (let i = 0; i < 3; i++) await dial.press('ArrowUp');
+	await expect(dial).toHaveAttribute('aria-valuetext', /^left 1\d°, up [2-4]°$/);
+	const aim = (await dial.getAttribute('aria-valuetext'))!;
+	expect(await changedPixels(page, straight)).toBeGreaterThan(SAME);
+	await expect(dots).toHaveCount(1);
+	await expect(tabDot).toBeVisible();
+
+	await page.goto('/head/simple/ears/');
+	await stageInk(page);
+	await page.evaluate(() => document.fonts.ready);
+	await expect(dial).toHaveAttribute('aria-valuetext', aim);
+	const aimedStep = await picture();
+	await controls.getByRole('button', { name: 'Reset Gaze' }).click();
+	await expect(dial).toHaveAttribute('aria-valuetext', 'straight ahead');
+	expect(await changedPixels(page, aimedStep)).toBe(0);
+
+	await page.goto('/head/');
+	await stageInk(page);
+	await dial.press('ArrowRight');
+	await box.check();
+	await expect(dial).toBeDisabled();
+	// the head is turned to the right and tipped down
+	await expect(dial).toHaveAttribute('aria-valuetext', /^left \d+°, up \d+°$/);
+	const built = await meshes();
+	const before = await dial.getAttribute('aria-valuetext');
+	await stage.locator('canvas').press('ArrowLeft');
+	await stage.locator('canvas').press('ArrowLeft');
+	await expect(dial).not.toHaveAttribute('aria-valuetext', before!);
+	expect(await meshes()).toBe(built);
+	const turned = (await dial.getAttribute('aria-valuetext'))!;
+
+	await page.reload();
+	await stageInk(page);
+	await expect(box).toBeChecked();
+	await expect(dial).toHaveAttribute('aria-valuetext', turned);
+	await box.uncheck();
+	await expect(dial).toHaveAttribute('aria-valuetext', 'right 1°');
+});
+
 test('the Starting point stays through Steps and a reload, and its change can be undone', async ({
 	page
 }) => {
