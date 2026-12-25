@@ -507,6 +507,7 @@ describe('HeadSettings gaze', () => {
 	it('is brought back into its reach, and a value that is no number counts as straight ahead', () => {
 		expect(visit({ gaze: { right: 90, up: 0 } }).settings.gaze).toEqual({ right: 30, up: 0 });
 		expect(visit({ gaze: { right: 'far', up: 10 } }).settings.gaze).toEqual({ right: 0, up: 10 });
+		expect(visit({ lookAtViewer: 'false' }).settings.lookAtViewer).toBe(false);
 		expect(visit({ gaze: null }).settings.gaze).toEqual({ right: 0, up: 0 });
 		const { settings } = visit();
 		settings.gaze = { right: 0, up: -45 };

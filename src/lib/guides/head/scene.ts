@@ -35,7 +35,7 @@ import {
 	type View
 } from '#lib/guides/lesson.ts';
 import { headIn, normal, SLICE_OUT, type Head } from './field.ts';
-import { isPupil, pupilsAt, STRAIGHT, type Gaze } from './gaze.ts';
+import { DOT as SMALL_DOT, isPupil, isStraight, pupilsAt, STRAIGHT, type Gaze } from './gaze.ts';
 import { grow, slid } from './grow.ts';
 import { formQueue } from './forms.ts';
 import type { Mesh as Built } from './mesher.ts';
@@ -1127,7 +1127,7 @@ export function createStage(
 			const at = pointAt(point, view.chords);
 			const nearOnly = view.nearOnly.includes(point.id);
 			const inside = field(at) < -0.01;
-			const radius = show === 'bold' ? 0.035 : 0.025;
+			const radius = show === 'bold' ? 0.035 : SMALL_DOT;
 			const dot = new Mesh(
 				new SphereGeometry(radius, 12, 8),
 				new MeshBasicMaterial({
@@ -1248,7 +1248,7 @@ export function createStage(
 		for (const { id, dot } of pupils) {
 			dot.position.set(...looking[id]);
 			// its pale copy for hidden marks would look like a pupil on the lid
-			for (const pale of dot.children) pale.visible = !gaze.right && !gaze.up;
+			for (const pale of dot.children) pale.visible = isStraight(gaze);
 		}
 		head.updateMatrixWorld();
 		const seen: Seen = [pose, camera, size, zoom];

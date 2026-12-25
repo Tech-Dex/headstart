@@ -101,7 +101,12 @@ export function browLines(head: Head): Line[] {
 	const legs = (
 		[
 			['start', 'Start of the brow', 'the inner corner of the eye', 'brow rule'],
-			['peak', 'Peak of the brow', 'the middle between pupil and outer corner', 'brow line']
+			[
+				'peak',
+				'Peak of the brow',
+				'halfway between the middle of the eye and its outer corner',
+				'brow line'
+			]
 		] as const
 	).flatMap(([name, label, from, to]): Line[] => {
 		const mark = places[name];

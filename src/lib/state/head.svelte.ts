@@ -1,5 +1,5 @@
 import { createContext } from 'svelte';
-import { STRAIGHT, withinReach, type Gaze } from '#lib/guides/head/gaze.ts';
+import { isStraight, STRAIGHT, withinReach, type Gaze } from '#lib/guides/head/gaze.ts';
 import { cameraOf } from '#lib/guides/head/lens.ts';
 import type { Camera, Pose } from '#lib/guides/head/projection.ts';
 import {
@@ -73,7 +73,7 @@ const inRange = (saved: Partial<Record<string, unknown>> | null | undefined): Sh
 });
 
 const inReach = (saved: Partial<Record<keyof Gaze, unknown>> | null | undefined): Gaze => {
-	const degrees = (value: unknown) => (typeof value === 'number' ? value : 0);
+	const degrees = (value: unknown) => (Number.isFinite(value) ? (value as number) : 0);
 	return withinReach({ right: degrees(saved?.right), up: degrees(saved?.up) });
 };
 
@@ -227,7 +227,7 @@ export class HeadSettings {
 	}
 
 	get lookAtViewer() {
-		return this.#saved.value.lookAtViewer ?? false;
+		return this.#saved.value.lookAtViewer === true;
 	}
 
 	set lookAtViewer(lookAtViewer: boolean) {
@@ -235,8 +235,7 @@ export class HeadSettings {
 	}
 
 	get gazeChanged() {
-		const { right, up } = this.gaze;
-		return this.lookAtViewer || right !== 0 || up !== 0;
+		return this.lookAtViewer || !isStraight(this.gaze);
 	}
 
 	resetGaze() {

@@ -1,7 +1,7 @@
 import { headIn, type Head } from '#lib/guides/head/field.ts';
 import { towardEye, type Camera, type Pose, type StageSize } from '#lib/guides/head/projection.ts';
 import type { Vec3, View } from '#lib/guides/lesson.ts';
-import { mirrored } from './parts/marks.ts';
+import { mirrored } from '#lib/guides/head/parts/marks.ts';
 
 // degrees from straight ahead, as seen on the Stage from the front
 export type Gaze = Readonly<{ right: number; up: number }>;
@@ -9,8 +9,10 @@ export type Gaze = Readonly<{ right: number; up: number }>;
 export const STRAIGHT: Gaze = { right: 0, up: 0 };
 export const GAZE_REACH = 30;
 
-// how far the drawn dot of a pupil stands out of the eyeball
-const DOT = 0.025;
+// the radius of a dot that is not bold; half of a pupil's dot stands out of the eyeball
+export const DOT = 0.025;
+
+export const isStraight = ({ right, up }: Gaze) => right === 0 && up === 0;
 
 export function withinReach({ right, up }: Gaze): Gaze {
 	const shrink = Math.min(1, GAZE_REACH / (Math.hypot(right, up) || 1));
@@ -63,9 +65,11 @@ export function describeGaze(gaze: Gaze) {
 // every other Step measures from pupils that look straight ahead
 export const showsGaze = (step: { slug: string } | undefined) => !step || step.slug === 'outline';
 
+// shortcut: the lids stay open the same way for every gaze, let them follow the eyes when a covered pupil is a problem
+// shortcut: tests the middle of the dot only, so one that a lid covers halfway may not light, test its edge when learners miss it
 // what the pointer can find: the pupils where they look, without one that a lid covers
 export function aimed(view: View, gaze: Gaze): View {
-	if (!gaze.right && !gaze.up) return view;
+	if (isStraight(gaze)) return view;
 	const head = headIn(view);
 	const field = head.fieldOf(view.form);
 	const pupils = pupilsAt(head, gaze);

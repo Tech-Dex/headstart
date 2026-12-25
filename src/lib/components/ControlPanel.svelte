@@ -254,7 +254,7 @@
 									readout={describeGaze(gaze)}
 									changed={settings.gazeChanged}
 									onreset={() => settings.resetGaze()}
-									hint="The pupils move in the Free view and on the last Step; a lid can cover them. All other marks are measured from eyes that look straight ahead."
+									hint="The pupils move in the Free view and on the last Step; a lid can cover them. They turn up to 30°. All other marks are measured from eyes that look straight ahead."
 								>
 									{#snippet children({ describedby })}
 										<Dial

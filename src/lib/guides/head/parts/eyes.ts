@@ -425,7 +425,7 @@ export function eyePoints(head: Head): Point[] {
 			label: 'Pupil',
 			name: 'Pupil',
 			at: pupil,
-			why: 'On the front of the eyeball. While the eyes look straight ahead it is halfway between the two corners; the dial in the Shape tab, part Eyes, moves it over the ball.',
+			why: 'On the front of the eyeball. While the eyes look straight ahead it is halfway between the two corners. In the Free view and on the last Step you can aim the eyes, and it moves over the ball.',
 			lines: ['eye-heights']
 		},
 		...(
