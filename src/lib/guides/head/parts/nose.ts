@@ -129,8 +129,8 @@ function wedgeLines(head: Head): Line[] {
 function noseShapeLines({ NOSE_BALLS, noseBodyField, NOSTRIL, turnedWithTip }: Head): Line[] {
 	const { tip, wing } = NOSE_BALLS;
 	// from inside the rounded nose to its surface
-	const onNose = (from: Vec3, way: Vec3): Vec3 => {
-		const reach = surfaceDistance(noseBodyField, from, way, 1) + LIFT;
+	const onNose = (from: Vec3, way: Vec3, far = 1): Vec3 => {
+		const reach = surfaceDistance(noseBodyField, from, way, far) + LIFT;
 		const length = Math.hypot(...way);
 		return [0, 1, 2].map((i) => from[i]! + (way[i]! * reach) / length) as unknown as Vec3;
 	};
@@ -209,7 +209,9 @@ function noseShapeLines({ NOSE_BALLS, noseBodyField, NOSTRIL, turnedWithTip }: H
 							(back[1] + front[1]) / 2 + (along * (front[1] - back[1])) / long + 0.04,
 							(back[2] + front[2]) / 2 + (along * wayZ + across * wayX) / long
 						],
-						[0, -1, 0]
+						[0, -1, 0],
+						// no further, or it ends on a chin that comes forward
+						0.3
 					);
 				});
 			},

@@ -201,9 +201,9 @@ export const SIMPLE: LessonData = {
 			slug: 'jaw',
 			title: 'Jaw and chin',
 			caption:
-				'Go straight down from F, parallel to the up-down axis, to chin height: the chin point, C. The standard chin reaches a quarter of R to each side; the bars marked ¼ R are equal. From the nearer slice centre go straight down to the bottom of the flat side and half as far again. A quarter of the way in to the up-down axis is the standard jaw corner. Join side, your corner (J or J′) and chin.',
+				'Go straight down from F, parallel to the up-down axis, to chin height: the standard chin point, C. The standard chin reaches a quarter of R to each side; the bars marked ¼ R are equal. From the nearer slice centre go straight down to the bottom of the flat side and half as far again. A quarter of the way in to the up-down axis is the standard jaw corner. Join side, your corner (J or J′) and chin.',
 			onPaper:
-				'Mark C under F and the two ends of the chin. Mark both jaw corners by eye. On each side join flat side, jaw corner and chin with straight lines.',
+				'Mark C and the two ends of the chin: the standard C is straight below F. Mark both jaw corners by eye. On each side join flat side, jaw corner and chin with straight lines.',
 			show: {
 				...simpleSliced,
 				...shownAs('normal', ['face-point', ...SLICE_CENTRES, 'proportion-line', 'tick-chin']),
@@ -218,7 +218,7 @@ export const SIMPLE: LessonData = {
 			slug: 'jaw-side',
 			title: 'Side of the jaw',
 			caption:
-				'Show where the front of the face turns to the side. The line through the slice centre, parallel to the radius to F, ends at the front edge of the flat side. From that end rule a straight line to the end of the chin. Shade the jaw below it lightly. Rule a second line from halfway down that edge. Move its start halfway down the rest of the edge and shade below it darker. Then blend.',
+				'Show where the face turns to the side. The line through the slice centre, parallel to the radius to F, ends at the front edge of the flat side. From that end rule a line to the end of the chin; a chin moved forward or back bends it. Shade the jaw below it lightly. Rule a second line from halfway down that edge. Move its start halfway down the rest and shade below it darker. Then blend.',
 			onPaper:
 				'Rule both lines. Shade lightly below the first and darker below the second, then blend. Do the same on the other side. Every face differs, so look at your model.',
 			show: {

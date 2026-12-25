@@ -7,7 +7,7 @@ import {
 	type StandardMark,
 	type Vec3
 } from '#lib/guides/lesson.ts';
-import { chinPoint } from './jaw.ts';
+import { standardChin } from './jaw.ts';
 import {
 	CENTRE,
 	inR,
@@ -182,8 +182,8 @@ export function mouthLines(head: Head): Line[] {
 			kind: 'straight',
 			family: 'front-back',
 			helper: true,
-			points: [chinPoint(head), [0, LEVELS.chin, MOUTH.front[2]]],
-			why: 'Carries the height of the chin forward, as far as the front of the mouth stands out.'
+			points: [standardChin(head), [0, LEVELS.chin, MOUTH.front[2]]],
+			why: 'Carries the height of the chin forward from straight below F, as far as the front of the mouth stands out.'
 		},
 		...(
 			[

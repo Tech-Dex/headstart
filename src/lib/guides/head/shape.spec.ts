@@ -26,6 +26,7 @@ const head = (change: Partial<Shape>) => headOf({ ...NEUTRAL, ...change });
 const HIGH: Shape = {
 	chinLength: 0.1,
 	chinWidth: 0.2,
+	chinForward: 0.1,
 	jawWidth: 0.1,
 	cheekbones: 1,
 	eyeOpening: 0.25,
@@ -157,6 +158,7 @@ describe('a changed shape', () => {
 	it.each([
 		['chinLength', 0.1, 'LEVELS', { hairline: 0.6614, nose: -0.6614, chin: -1.389 }],
 		['chinWidth', 0.2, 'JAW', { corner: [0.5625, -0.9922, 0], chinEnd: [0.3, -1.3229, 1] }],
+		['chinForward', 0.1, 'JAW', { corner: [0.5625, -0.9922, 0], chinEnd: [0.25, -1.3229, 1.1] }],
 		['jawWidth', 0.1, 'JAW', { corner: [0.6188, -0.9922, 0], chinEnd: [0.25, -1.3229, 1] }],
 		['eyeOpening', 0.25, 'LID', { up: 0.1009, down: 0.0504, thick: 0.0469 }],
 		['eyeSpacing', 0.1, 'EYE', { centre: [0.4125, -0.1614, 0.75], radius: 0.1875 }]
@@ -262,7 +264,9 @@ describe('the lines of a changed shape', () => {
 			})
 		);
 	};
-	const expected = linesOn(neutral);
+	// the line down from F ends at the standard place of C, off the form when the chin has moved, and the bars of
+	// the mouth run through the head, near the skin on some shapes only
+	const expected = linesOn(neutral).filter((line) => !/ (face-drop|(far-)?mouth-bar)$/.test(line));
 
 	it.each([
 		...Object.entries(HIGH).flatMap(([name, most]) =>
@@ -324,6 +328,17 @@ describe('a slider', () => {
 				/^(far-)?(side-slice-on-skin|eye-(inner|pupil|outer)-forward|outer-mark|hollow-.*|brow|brow-.*|nose-(wing-forward|side|edge)|wing|wing-(chord|curve)|nostril|tip-curve|bridge-(top|curve))$/,
 				0.005
 			]
+		]
+	};
+	const CHIN_FORWARD: Own = {
+		records:
+			/^(far-)?(chin-(point|edge|end|cut|roll|half-parts|side-parts)|jaw-(line|curve)|jaw-(side|turn|low)-(line|tone)|cheek-(line|jaw-in|jaw-mark)|soft-ball-ring)$/,
+		// from the mouth down, in front of the jaw corners
+		form: ([, y, z]) => y < -0.88 && z > 0,
+		// the skin under the lower lip bends towards the chin
+		onSkin: [
+			[/^lower-lip-level$/, 0.045],
+			[/^lower-lip-edge$/, 0.025]
 		]
 	};
 	const JAW_WIDTH: Own = {
@@ -445,6 +460,7 @@ describe('a slider', () => {
 		eyeSpacing: EYE_SPACING,
 		chinLength: CHIN,
 		chinWidth: CHIN_WIDTH,
+		chinForward: CHIN_FORWARD,
 		jawWidth: JAW_WIDTH,
 		cheekbones: CHEEKBONES,
 		earLength: EARS,
@@ -496,6 +512,12 @@ describe('what the jaw Steps say', () => {
 		return {
 			fieldOf: headOf(shape).fieldOf,
 			line,
+			along: (id: string, t: number) => {
+				const points = line(id).points!;
+				const at = t * (points.length - 1);
+				const from = Math.min(Math.floor(at), points.length - 2);
+				return mix(points[from]!, points[from + 1]!, at - from);
+			},
 			ends: (id: string) => [line(id).points![0]!, line(id).points!.at(-1)!] as const,
 			at: (id: string) => records.points.find((point) => point.id === id)!.at
 		};
@@ -504,15 +526,15 @@ describe('what the jaw Steps say', () => {
 	it.each(LEARNER_SHAPES)(
 		'turns halfway to the side, halfway again and almost to the side: %s',
 		(_, values) => {
-			const { fieldOf, ends } = read(values);
+			const { fieldOf, along } = read(values);
 			const block = fieldOf('jaw');
 			for (const [id, least, most] of [
-				['jaw-side-line', 44, 48],
-				['jaw-turn-line', 66, 70],
+				['jaw-side-line', 42, 50],
+				['jaw-turn-line', 64, 71],
 				['jaw-low-line', 78, 87]
 			] as const)
 				for (const t of [0.1, 0.5, 0.9]) {
-					const p = mix(...ends(id), t);
+					const p = along(id, t);
 					expect(Math.abs(block(p)), id).toBeLessThan(0.006);
 					expect(turned(block, p), id).toBeGreaterThan(least);
 					expect(turned(block, p), id).toBeLessThan(most);
@@ -707,6 +729,67 @@ describe('the lips', () => {
 					`${lip} ${i}`
 				).toBeLessThan(i <= 35 ? 3 : 7);
 		}
+	});
+});
+
+describe('the chin', () => {
+	const MOST_TURN = 12;
+	it.each([-0.1, 0.1])('takes the whole front of the round chin along: %d', (chinForward) => {
+		const front = (change: Partial<Shape>, y: number) =>
+			surfaceDistance(head(change).fieldOf('ears-inside'), [0, y, 0.3], [0, 0, 1]);
+		for (const y of [-1.16, -1.2])
+			expect(front({ chinForward }, y) - front({}, y)).toBeCloseTo(chinForward, 2);
+	});
+
+	it('leaves the fold under the lower lip when it comes forward', () => {
+		const { fieldOf, MOUTH_LEVEL } = head({ chinForward: 0.1 });
+		const out = (y: number) => surfaceDistance(fieldOf('ears-inside'), [0, y, 0], [0, 0, 1]);
+		const fold = Math.min(...Array.from({ length: 30 }, (_, i) => out(MOUTH_LEVEL - i / 100)));
+		const [lip, chin] = [out(MOUTH_LEVEL - 0.055), out(-1.16)];
+		expect(Math.min(lip, chin) - fold).toBeGreaterThan(0.02);
+	});
+
+	it.each([
+		...[-0.1, 0.1].map((chinForward) => [`${chinForward}`, { chinForward }] as const),
+		...LEARNER_SHAPES
+	])('runs from the lower lip round into the underside with no ridge or kink: %s', (_, values) => {
+		const { fieldOf, lipEdges, MOUTH_LEVEL, JAW_ROUND } = head(values);
+		const [, middle, out] = JAW_ROUND.chin;
+		for (const form of ['cheekbone', 'ears-inside'])
+			for (const x of [0, 0.08, 0.16, 0.24]) {
+				const skin = fieldOf(form);
+				// clear of the soft join under the lip
+				const under = MOUTH_LEVEL - lipEdges(x).lower - 0.02;
+				const ways: [Vec3, Vec3][] = [
+					...Array.from({ length: 40 }, (_, i): [Vec3, Vec3] => [
+						[x, under + (i / 40) * (middle - under), out],
+						[0, 0, 1]
+					]),
+					...Array.from({ length: 28 }, (_, i): [Vec3, Vec3] => {
+						const turn = ((i / 27) * Math.PI) / 2;
+						return [
+							[x, middle, out],
+							[0, -Math.sin(turn), Math.cos(turn)]
+						];
+					})
+				];
+				const facing = ways.map(([from, way]) => {
+					const far = surfaceDistance(skin, from, way, 1);
+					const p: Vec3 = [x, from[1] + way[1] * far, from[2] + way[2] * far];
+					return { p, up: normal(skin, p, 0.002) };
+				});
+				for (let i = 1; i < facing.length; i++) {
+					const [a, b] = [facing[i - 1]!, facing[i]!];
+					const dot = a.up[0] * b.up[0] + a.up[1] * b.up[1] + a.up[2] * b.up[2];
+					const turn = (Math.acos(Math.min(1, dot)) * 180) / Math.PI;
+					expect(turn, `${form} ${x} ${i}`).toBeLessThan(MOST_TURN);
+					// up or down: a ledge faces almost straight down
+					if (i < 40)
+						expect(b.up[2] / Math.hypot(b.up[1], b.up[2]), `${form} ${x} ${i}`).toBeGreaterThan(
+							0.5
+						);
+				}
+			}
 	});
 });
 

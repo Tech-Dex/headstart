@@ -14,7 +14,7 @@ import {
 	type StandardMark,
 	type Vec3
 } from '#lib/guides/lesson.ts';
-import { chinPoint, halfWidth } from './jaw.ts';
+import { halfWidth, standardChin } from './jaw.ts';
 import { R, type Sign, LIFT, FORWARD, bothSides, standardMark } from './marks.ts';
 import { RULE_X } from './slices.ts';
 
@@ -241,7 +241,7 @@ function ruleLines(head: Head): Line[] {
 			kind: 'straight',
 			family: 'up-down',
 			parts: 3,
-			points: [[0, LEVELS.nose, R], chinPoint(head)],
+			points: [[0, LEVELS.nose, R], standardChin(head)],
 			why: 'The gap from the nose base to the chin, in three equal parts. The mouth sits at the first mark down.'
 		},
 		{
