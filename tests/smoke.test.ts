@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { COVERED_LABELS, exceptedAt } from '#lib/guides/head/exceptions.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
@@ -805,6 +805,18 @@ test('a longer chin shows its Standard mark on the Steps that place it, and its 
 	await expect(near('chin-end')).toHaveText('End of the chin: 0.05 R out');
 	await controls.getByRole('slider', { name: 'Chin comes forward' }).press('End');
 	await expect(mark('chin-point')).toHaveText('Chin, C: 0.1 R forward');
+	await expect(near('chin-end')).toHaveText('End of the chin: 0.05 R out, 0.1 R forward');
+	const bottomOf = async (locator: Locator) => {
+		const box = (await locator.boundingBox())!;
+		return box.y + box.height;
+	};
+	expect(await bottomOf(near('chin-end'))).toBeLessThanOrEqual(
+		(await bottomOf(page.getByRole('region', { name: 'Stage' }).locator('canvas').first())) + 0.5
+	);
+	if (wide)
+		expect(await coveredLabels(page, (id) => /^((far-)?chin-end|chin-point)$/.test(id))).toEqual(
+			[]
+		);
 	await openPart(page, 'Ears');
 	await page.reload();
 	await expect(part('Ears')).toBeChecked();
