@@ -132,9 +132,9 @@
 		{/if}
 	</div>
 
-	<div class="bar">
-		{#if step && data.number}
-			{#key step.slug}
+	{#key step?.slug}
+		<div class="bar">
+			{#if step && data.number}
 				<LessonBar
 					number={data.number}
 					count={data.count}
@@ -144,21 +144,21 @@
 					notes={shapeNotes(step.moved)}
 					pastel={groupOf(data.guide).pastel}
 				/>
-			{/key}
-		{:else}
-			<section class="free" aria-label="Free view">
-				<div>
-					<h2 class="heading">Free view</h2>
-					<p class="body">
-						Drag the head to turn it. Click a line to see why it is there. Start a lesson to build
-						the head step by step.
-					</p>
-				</div>
-				{@render sources('Drawing sources', data.guide.drawingSources)}
-				{@render sources('Technical sources and 3D model', data.guide.technicalSources)}
-			</section>
-		{/if}
-	</div>
+			{:else}
+				<section class="free" aria-label="Free view">
+					<div>
+						<h2 class="heading">Free view</h2>
+						<p class="body">
+							Drag the head to turn it. Click a line to see why it is there. Start a lesson to build
+							the head step by step.
+						</p>
+					</div>
+					{@render sources('Drawing sources', data.guide.drawingSources)}
+					{@render sources('Technical sources and 3D model', data.guide.technicalSources)}
+				</section>
+			{/if}
+		</div>
+	{/key}
 </main>
 
 <style>

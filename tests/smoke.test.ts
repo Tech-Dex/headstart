@@ -191,6 +191,19 @@ for (const path of pages) {
 	});
 }
 
+test('a long caption scrolls in the lesson bar, and the next Step starts at its top', async ({
+	page
+}) => {
+	await page.goto('/head/construction/levels/', { waitUntil: 'networkidle' });
+	const bar = page.getByRole('region', { name: 'Lesson' }).locator('..');
+	await bar.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+	expect(await bar.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+	await page.getByRole('button', { name: /next/i }).first().click();
+	await expect(page).toHaveURL('/head/construction/chin-point/');
+	await expect(bar.getByRole('heading')).toHaveText('Chin point');
+	expect(await bar.evaluate((el) => el.scrollTop)).toBe(0);
+});
+
 test('the label check finds a label at the edge', async ({ page }, testInfo) => {
 	test.skip(testInfo.project.name !== 'wide');
 	await page.goto('/head/simple/face-point/');
