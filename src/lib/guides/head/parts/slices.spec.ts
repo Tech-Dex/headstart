@@ -10,13 +10,15 @@ import {
 } from '#lib/guides/head/spec-helpers.ts';
 
 describe('side slices', () => {
-	const longAxis = step('slice-centre');
+	const centre = step('slice-centre');
+	const longAxis = step('slice-long-axis');
+	const shortAxis = step('slice-short-axis');
 	const slices = step('side-slices');
 
 	it('puts S and S′ three quarters of the way to E and E′', () => {
 		expect(point('slice-centre')).toEqual([0.75, 0, 0]);
 		expect(point('far-slice-centre')).toEqual([-0.75, 0, 0]);
-		expect(longAxis.caption).toContain('0.75 R');
+		expect(centre.caption).toContain('0.75 R');
 		expect(line('ear-quarters')).toMatchObject({ parts: 4, facing: true });
 	});
 
@@ -27,7 +29,7 @@ describe('side slices', () => {
 	});
 
 	it('draws the axes of the ellipse before the ellipse', () => {
-		const drawn = [...longAxis.drawIn, ...slices.drawIn];
+		const drawn = [centre, longAxis, shortAxis, slices].flatMap(({ drawIn }) => drawIn);
 		const order = (id: string) => drawn.findIndex((item) => [item].flat().includes(id));
 		expect(slices.drawIn).toContainEqual(['side-slice', 'far-side-slice']);
 		const expected = [
@@ -42,7 +44,7 @@ describe('side slices', () => {
 		];
 		expect(expected.map(order)).toEqual(expected.map(order).toSorted((a, b) => a - b));
 		expect(order('ear-quarters')).toBe(0);
-		expect(slices.show).toHaveProperty('slice-major');
+		for (const id of ['slice-major', 'slice-minor']) expect(slices.show).toHaveProperty(id);
 	});
 
 	it('draws both slices on the ball, with their straight axes from edge to edge', () => {

@@ -17,6 +17,7 @@ import {
 } from '#lib/guides/head/spec-helpers.ts';
 
 describe('jaw and chin', () => {
+	const chinStep = step('chin-point');
 	const near = step('jaw-near-side');
 	const far = step('jaw-far-side');
 	const jaw = fieldOf('jaw');
@@ -32,7 +33,7 @@ describe('jaw and chin', () => {
 		] as const) {
 			expect(line(id).family).toBe(family);
 			expect(touch(id, start) && touch(id, chin)).toBe(true);
-			expect(near.show).toHaveProperty(id);
+			expect(chinStep.show).toHaveProperty(id);
 		}
 	});
 
@@ -52,15 +53,17 @@ describe('jaw and chin', () => {
 		for (const id of ['quarter', 'quarter-at-f', 'chin-half']) {
 			expect(line(id)).toMatchObject({ family: 'left-right', tag: '¼ R' });
 			expect(Math.hypot(...ends(line(id)))).toBeCloseTo(0.25, 6);
-			expect(near.show[id]).toBe('bold');
+			expect(chinStep.show[id]).toBe('bold');
 		}
 		expect(line('quarter-forward').family).toBe('front-back');
 		expect(line('quarter-down').family).toBe('up-down');
 		expect(touch('quarter-down', line('chin-half').points![1]!)).toBe(true);
 	});
 
-	it('draws the near side in Step 11 and both sides in Step 12', () => {
+	it('draws the near side first and both sides in the Step after', () => {
 		expect([...near.nearOnly].sort()).toEqual([
+			'chin-end',
+			'far-chin-end',
 			'far-jaw-corner',
 			'far-jaw-line',
 			'jaw-corner',

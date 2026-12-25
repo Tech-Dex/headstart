@@ -5,7 +5,15 @@ import { mesh } from '#lib/guides/head/mesher.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
-import { fieldOf, lesson, line, point, step, close } from '#lib/guides/head/spec-helpers.ts';
+import {
+	fieldOf,
+	lesson,
+	lessons,
+	line,
+	point,
+	step,
+	close
+} from '#lib/guides/head/spec-helpers.ts';
 
 describe('head model', () => {
 	it('shows the finished construction in the Free view', () => {
@@ -127,17 +135,13 @@ describe('outline', () => {
 });
 
 describe('caption length', () => {
-	it.each(
-		lesson.steps
-			.filter(
-				(s, i) =>
-					i > lesson.steps.indexOf(step('face-rules')) ||
-					['jaw-side', 'jaw-turn', 'soft-side', 'cheekbone', 'cheek-line'].includes(s.slug) ||
-					s.slug.startsWith('chin-')
-			)
-			.map((s) => [s.slug, s] as const)
-	)('keeps %s short enough to follow', (_, { caption, onPaper }) => {
-		expect(caption.split(' ').length).toBeLessThanOrEqual(150);
-		expect(onPaper.split(' ').length).toBeLessThanOrEqual(35);
-	});
+	const words = (text: string) => text.split(' ').length;
+
+	it.each(lessons.flatMap(({ id, steps }) => steps.map((s) => [`${id}/${s.slug}`, s] as const)))(
+		'keeps %s short enough to follow',
+		(_, { caption, onPaper }) => {
+			expect(words(caption), 'caption').toBeLessThanOrEqual(150);
+			expect(words(onPaper), 'on paper').toBeLessThanOrEqual(35);
+		}
+	);
 });

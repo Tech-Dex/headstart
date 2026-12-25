@@ -1,6 +1,6 @@
 # Eyes, brows, nose, mouth and ears with a ruler
 
-Used by the head Lesson, Step 21 (`corner-line`), 22 (`eyeballs`), 23 (`eye-heights`), 24 (`eye-hollows`), 25 (`eyelids`), 26 (`lid-thickness`), 27 (`brows`), 28 (`nose`), 29 (`nose-shape`), 30 (`mouth-width`), 31 (`mouth-depth`), 32 (`mouth`), 33 (`ears`), 34 (`ear-inside`) and 35 (`outline`), after the [jaw and face rules](jaw-method.md). Each Step teaches one thing, shows only the marks it needs, and marks points before it joins them.
+Used by the head Lesson, Step 25 (`corner-line`), 26 (`eyeballs`), 27 (`eye-heights`), 28 (`eye-hollows`), 29 (`eyelids`), 30 (`lid-thickness`), 31 (`brows`), 32 (`nose`), 33 (`nose-shape`), 34 (`mouth-width`), 35 (`mouth-depth`), 36 (`mouth`), 37 (`ears`), 38 (`ear-inside`) and 39 (`outline`), after the [jaw and face rules](jaw-method.md). Each Step teaches one thing, shows only the marks it needs, and marks points before it joins them.
 
 ## Corner line and eyeballs
 
@@ -11,7 +11,7 @@ Used by the head Lesson, Step 21 (`corner-line`), 22 (`eyeballs`), 23 (`eye-heig
 5. In the flat view the outline is a circle of that radius from every side, but the marks on the corner line move closer together on paper when the head turns. So the size comes from R, the radius of the circle, which does not change either: split R into four, take three parts as one length and split it into four again. One of these is the radius of the ball, 3/16 R. With a lens this length on paper is wrong, so the Stage hides the ruler.
 6. The front of the ball is about 0.01 R or less from the pupil dot on the face, where the line from the middle mark arrives.
 
-The setting Eye spacing moves the ball, its corners, the hollow, the lids and the brow together, out or in by up to 0.04 R, so 25, 50 and 75% and the three equal parts are only the standard places. The ball keeps its size and its two corners. On `face-rules` the Eyes then have two bars and one line in the Shape note: their height shows on the proportion line, their way out at the pupil dot.
+The setting Eye spacing moves the ball, its corners, the hollow, the lids and the brow together, out or in by up to 0.04 R, so 25, 50 and 75% and the three equal parts are only the standard places. The ball keeps its size and its two corners. The Shape note gives the height of the Eyes on `face-rules`, where the bar stands on the proportion line, and their way out on `face-dots`, at the pupil dot.
 
 ## Eye hollows
 
@@ -125,7 +125,7 @@ The outline is where the surface turns away from the eye, so it is a Paper line 
 
 ## Face chords set to Straight
 
-The rules and their percentage dots then move to straight lines inside the head. Steps 27 and 28 build on the front of the face, so they show their own marks there (`wing`, `outer-mark`), which do not move.
+The rules and their percentage dots then move to straight lines inside the head. Steps 31 and 32 build on the front of the face, so they show their own marks there (`wing`, `outer-mark`), which do not move.
 
 ## The form
 

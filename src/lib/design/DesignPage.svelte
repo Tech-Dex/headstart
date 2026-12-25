@@ -538,7 +538,7 @@
 		<BeginnerNotice forced="hover" />
 		<p class="small muted">Links focus</p>
 		<BeginnerNotice forced="focus" />
-		<p class="small muted">How to use the lessons</p>
+		<p class="small muted">How to use the lessons, collapsible</p>
 		<HowToUseNotice />
 		<p class="small muted">Any other title and text</p>
 		<Notice title="What PhotoCraft is">PhotoCraft is a free, open-source image editor.</Notice>
@@ -759,9 +759,9 @@
 		{@render themes(pathItemStates)}
 		<h3 class="heading">Notice</h3>
 		<p class="body muted">
-			A titled aside: the honest beginner notice on Home (BeginnerNotice), how to use the lessons on
-			Home and in every Free view (HowToUseNotice) and what PhotoCraft is on Resources. A pencil
-			underline in ink sits under its heading.
+			A titled aside: the honest beginner notice on Home (BeginnerNotice), how to use the lessons,
+			collapsed until pressed, at the top of the Rail in the head Free view (HowToUseNotice) and
+			what PhotoCraft is on Resources. A pencil underline in ink sits under its heading.
 			<span class="readout">
 				sunk rule-strong ink radius-md space-3 space-4 size-measure type-label type-ui
 			</span>

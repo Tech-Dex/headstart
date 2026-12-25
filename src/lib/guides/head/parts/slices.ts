@@ -393,15 +393,11 @@ export const SLICE_OUTLINES = [
 	['slice-front-back', 'far-slice-front-back']
 ];
 
-export const LONG_AXIS_STEPS = [
-	'ear-quarters',
-	SLICE_CENTRES,
-	'radius-thirds',
-	'carry-r',
-	'slice-major'
-];
+export const CENTRE_STEPS = ['ear-quarters', SLICE_CENTRES];
 
-export const SLICE_STEPS = ['h', 'carry-h', 'slice-minor', ...SLICE_OUTLINES];
+export const LONG_AXIS_STEPS = ['radius-thirds', 'carry-r', 'slice-major'];
+
+export const SHORT_AXIS_STEPS = ['h', 'carry-h', 'slice-minor'];
 
 export const LEVEL_STEPS = [
 	'up-down-drop',

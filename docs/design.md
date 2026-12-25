@@ -52,7 +52,7 @@ When the learner's shape moves a mark off the place of its drawing rule, the Ste
 - A tick is 0.1 R long and stands at a right angle to its bar: upright on a level bar, level on an upright bar.
 - One label in `ui-strong` beside the bold tick: the name, then the distance and the direction of each bar ("Back corner: 0.06 R out, 0.03 R forward"). It stands clear of the head on the left; on the right it stands above the names on the head, because the proportion line is there. The label of a mark at the bottom of a feature, such as the lobe, stands below it, on its outer side; that of the lower lip, in the middle plane, below it to the left. A label that would leave the Stage on the left moves in as far as it must. Where the labels of moved marks would meet each other or the names beside them, one stands a line further off, and a third two lines (`labelClear`).
 - On the near side the marks lie on top of the form. On the far side they are thinner and lighter where the form covers them, without a label. A mark in the middle plane, such as the tip of the nose, has no far side, so it always lies on top with its label.
-- A mark on the proportion line has level ticks across the ruler, which reach past the bars of the gaps, and its bar stands there. The label of the chin stands under the ruler, that of the eyes to the right of it. The way out of the eyes shows on the face; both bars share one line in the Shape note. The pupil stands for the whole eye there: its two corners move by the same length and get no bar of their own.
+- A mark on the proportion line has level ticks across the ruler, which reach past the bars of the gaps, and its bar stands there. The label of the chin stands under the ruler, that of the eyes to the right of it. The way out of the eyes shows on the face, on the Step that places the dots. The pupil stands for the whole eye there: its two corners move by the same length and get no bar of their own.
 - They draw in after the lines of the rule: standard tick, bar, learner's tick. A highlight does not make the pale tick bolder.
 - The Shape note says the same in words, one line for each mark. It stands under the On paper text, beside the caption, so it shows without scrolling the lesson bar.
 - A move under 0.005 R shows nothing. The Free view never shows any of this.
@@ -77,9 +77,10 @@ Every Guide page uses the same frame. The head phase builds it.
 - The Rail on the left, `size-rail` wide; it never grows.
 - The Stage takes the rest of the width and gets every pixel the header and Rail do not need.
 - The lesson bar is docked under the Stage.
-- The Stage keeps one size in the Free view and every Step. The lesson bar has a fixed height (`size-lesson-bar`) and scrolls inside itself when a caption is longer.
+- The Stage keeps one size in the Free view and every Step. The lesson bar has a fixed height (`size-lesson-bar`) that fits the text of every Step without scrolling, from 1280x800 up; on a smaller window it scrolls inside itself.
 - At 1080px tall the page does not scroll; the tab body and the Stage do.
 - The Rail has the same five tabs on every page: Pose, Shape, Layers, Light, Reference. One tab open at a time, one feature at a time. A tab shows at most six settings before it scrolls inside itself.
+- "How to use these lessons" (generic numbers, can look robotic) shows only in the Free view of Guides in the Face and Body groups. Never on Home, and never in a Guide whose construction is exact, such as boxes or light.
 - The mobile layout is not decided yet.
 
 ## Hand-drawn touch

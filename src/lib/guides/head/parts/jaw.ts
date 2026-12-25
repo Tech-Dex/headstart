@@ -490,12 +490,16 @@ export const jawPoints = (head: Head): Point[] => [
 ];
 
 export const jawStandards = (head: Head): StandardMark[] => [
-	middleMark('chin-point', 'Chin', standardChin(head)),
+	middleMark('chin-point', 'Chin, C', standardChin(head)),
 	standardMark('chin-end', 'End of the chin', [QUARTER, head.LEVELS.chin, R]),
 	standardMark('jaw-corner', 'Jaw corner', [0.75 * SLICE_OUT, head.JAW.corner[1], 0])
 ];
 
-export const JAW_PLACES = ['chin-point', 'chin-end', 'jaw-corner'];
+export const CHIN_PLACES = ['chin-point', 'chin-end'];
+
+export const CORNER_PLACES = ['jaw-corner'];
+
+export const JAW_PLACES = [...CHIN_PLACES, ...CORNER_PLACES];
 
 export const jawNumbers = ({ JAW, fieldOf }: Head): NumberRecord[] => [
 	{
@@ -525,21 +529,19 @@ export const JAW_SIDES = [
 	['jaw-line', 'far-jaw-line']
 ];
 
-const CHIN_STEPS = ['chin-forward', 'face-drop', 'chin-point'];
-
-export const NEAR_JAW_STEPS = [
-	...CHIN_STEPS,
-	'jaw-drop',
-	'jaw-in',
-	JAW_SIDES[0]!,
+export const CHIN_STEPS = [
+	'chin-forward',
+	'face-drop',
+	'chin-point',
 	'quarter',
 	'quarter-forward',
 	'quarter-at-f',
 	'quarter-down',
 	'chin-half',
-	bothSides('chin-end'),
-	JAW_SIDES[1]!
+	bothSides('chin-end')
 ];
+
+export const NEAR_JAW_STEPS = ['jaw-drop', 'jaw-in', ...JAW_SIDES];
 
 export const FAR_JAW_STEPS = ['jaw-corners', JAW_SIDES[0]!, 'chin-edge', JAW_SIDES[1]!];
 

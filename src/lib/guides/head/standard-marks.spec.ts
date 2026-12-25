@@ -17,13 +17,14 @@ const notes = (address: string, change: Partial<Shape>) =>
 // each Step that places a mark, and the settings that move it off its standard place
 const ROWS: readonly [address: string, name: string, movedBy: readonly (keyof Shape)[]][] = [
 	['construction/levels', 'Chin', ['chinLength']],
-	['construction/jaw-near-side', 'Chin', ['chinForward']],
-	['construction/jaw-near-side', 'End of the chin', ['chinWidth', 'chinForward']],
+	['construction/chin-point', 'Chin, C', ['chinForward']],
+	['construction/chin-point', 'End of the chin', ['chinWidth', 'chinForward']],
 	['construction/jaw-near-side', 'Jaw corner', ['jawWidth']],
-	['construction/face-rules', 'Eyes', ['chinLength', 'eyeSpacing']],
+	['construction/face-rules', 'Eyes', ['chinLength']],
+	['construction/face-dots', 'Eyes', ['eyeSpacing']],
 	// not Chin width: the mouth rule ends above the jaw corners, on the part of the jaw line that Chin width leaves alone
-	['construction/face-rules', 'Corner of the mouth', ['chinLength', 'jawWidth', 'mouthWidth']],
-	['construction/face-rules', 'Wing of the nose', ['noseWidth']],
+	['construction/face-dots', 'Corner of the mouth', ['chinLength', 'jawWidth', 'mouthWidth']],
+	['construction/face-dots', 'Wing of the nose', ['noseWidth']],
 	['construction/eye-hollows', 'Inner side', ['hollowSize', 'eyeSpacing']],
 	['construction/eye-hollows', 'Outer side', ['hollowSize', 'eyeSpacing']],
 	['construction/eye-hollows', 'Bottom', ['hollowSize']],
@@ -37,7 +38,7 @@ const ROWS: readonly [address: string, name: string, movedBy: readonly (keyof Sh
 	['construction/mouth', 'Upper lip', ['upperLip']],
 	['construction/mouth', 'Lower lip', ['lowerLip']],
 	['simple/heights', 'Chin', ['chinLength']],
-	['simple/jaw', 'Chin', ['chinForward']],
+	['simple/jaw', 'Chin, C', ['chinForward']],
 	['simple/jaw', 'End of the chin', ['chinWidth', 'chinForward']],
 	['simple/jaw', 'Jaw corner', ['jawWidth']],
 	['simple/face-rules', 'Eyes', ['chinLength']],
@@ -97,40 +98,40 @@ describe('the Shape note', () => {
 					`Chin: 0.07 R ${chin} than the standard place.`
 				]);
 			const height = `Eyes: 0.03 R ${eyes} than the standard place.`;
-			expect(notes('simple/face-rules', { chinLength })).toEqual([height]);
-			expect(notes('construction/face-rules', { chinLength })).toEqual([
-				height,
+			for (const address of ['construction/face-rules', 'simple/face-rules'])
+				expect(notes(address, { chinLength })).toEqual([height]);
+			expect(notes('construction/face-dots', { chinLength })).toEqual([
 				`Corner of the mouth: 0.01 R further ${corner} than the standard place.`
 			]);
 		}
 	});
 
 	it('says how far a wider or narrower chin and jaw are from their quarters', () => {
-		for (const address of ['construction/jaw-near-side', 'simple/jaw']) {
-			expect(notes(address, { chinWidth: 0.2, jawWidth: -0.1 })).toEqual([
-				'End of the chin: 0.05 R further out than the standard place.',
-				'Jaw corner: 0.06 R further in than the standard place.'
-			]);
-			expect(notes(address, { chinWidth: -0.2, jawWidth: 0.1 })).toEqual([
-				'End of the chin: 0.05 R further in than the standard place.',
-				'Jaw corner: 0.06 R further out than the standard place.'
-			]);
+		for (const [chinWidth, jawWidth, chin, jaw] of [
+			[0.2, -0.1, 'out', 'in'],
+			[-0.2, 0.1, 'in', 'out']
+		] as const) {
+			const end = `End of the chin: 0.05 R further ${chin} than the standard place.`;
+			const corner = `Jaw corner: 0.06 R further ${jaw} than the standard place.`;
+			expect(notes('construction/chin-point', { chinWidth, jawWidth })).toEqual([end]);
+			expect(notes('construction/jaw-near-side', { chinWidth, jawWidth })).toEqual([corner]);
+			expect(notes('simple/jaw', { chinWidth, jawWidth })).toEqual([end, corner]);
 		}
 		// the mouth keeps its width while its rule gets longer or shorter
-		expect(notes('construction/face-rules', { jawWidth: 0.1 })).toEqual([
+		expect(notes('construction/face-dots', { jawWidth: 0.1 })).toEqual([
 			'Corner of the mouth: 0.02 R further in than the standard place.'
 		]);
-		expect(notes('construction/face-rules', { jawWidth: -0.1 })).toEqual([
+		expect(notes('construction/face-dots', { jawWidth: -0.1 })).toEqual([
 			'Corner of the mouth: 0.02 R further out than the standard place.'
 		]);
 	});
 
-	it('says how far the eyes are from their quarters, and gives both their moves in one line', () => {
+	it('says how far the eyes are from their quarters, and their height on the Step before', () => {
 		for (const [eyeSpacing, eyes, back] of [
 			[0.1, 'out', 'in'],
 			[-0.1, 'in', 'out']
 		] as const) {
-			for (const address of ['construction/face-rules', 'simple/eyes'])
+			for (const address of ['construction/face-dots', 'simple/eyes'])
 				expect(notes(address, { eyeSpacing })).toEqual([
 					`Eyes: 0.04 R further ${eyes} than the standard place.`
 				]);
@@ -146,8 +147,12 @@ describe('the Shape note', () => {
 				`Outer side: 0.02 R further ${eyes} than the standard place.`
 			]);
 		}
-		expect(notes('construction/face-rules', { eyeSpacing: 0.1, chinLength: 0.1 })).toEqual([
-			'Eyes: 0.03 R higher and 0.04 R further out than the standard place.',
+		const both = { eyeSpacing: 0.1, chinLength: 0.1 };
+		expect(notes('construction/face-rules', both)).toEqual([
+			'Eyes: 0.03 R higher than the standard place.'
+		]);
+		expect(notes('construction/face-dots', both)).toEqual([
+			'Eyes: 0.04 R further out than the standard place.',
 			'Corner of the mouth: 0.01 R further out than the standard place.'
 		]);
 	});
@@ -192,7 +197,7 @@ describe('the Shape note', () => {
 			[0.15, 'out'],
 			[-0.15, 'in']
 		] as const) {
-			for (const address of ['construction/face-rules', 'simple/nose'])
+			for (const address of ['construction/face-dots', 'simple/nose'])
 				expect(notes(address, { noseWidth })).toEqual([
 					`Wing of the nose: 0.03 R further ${way} than the standard place.`
 				]);
@@ -231,10 +236,10 @@ describe('the Shape note', () => {
 	});
 
 	it('says how far a wider mouth is from its mark on the mouth rule', () => {
-		expect(notes('construction/face-rules', { mouthWidth: 0.15 })).toEqual([
+		expect(notes('construction/face-dots', { mouthWidth: 0.15 })).toEqual([
 			'Corner of the mouth: 0.04 R further out than the standard place.'
 		]);
-		expect(notes('construction/face-rules', { mouthWidth: -0.15 })).toEqual([
+		expect(notes('construction/face-dots', { mouthWidth: -0.15 })).toEqual([
 			'Corner of the mouth: 0.04 R further in than the standard place.'
 		]);
 	});
@@ -403,24 +408,30 @@ describe('the Standard marks of the jaw', () => {
 	});
 
 	it('say how far forward the chin and its two ends are', () => {
-		for (const address of ['construction/jaw-near-side', 'simple/jaw']) {
+		for (const address of ['construction/chin-point', 'simple/jaw']) {
 			expect(notes(address, { chinForward: 0.1, chinWidth: 0.2 })).toEqual([
-				'Chin: 0.1 R further forward than the standard place.',
+				'Chin, C: 0.1 R further forward than the standard place.',
 				'End of the chin: 0.05 R further out and 0.1 R further forward than the standard place.'
 			]);
 			expect(notes(address, { chinForward: -0.1 })).toEqual([
-				'Chin: 0.1 R further back than the standard place.',
+				'Chin, C: 0.1 R further back than the standard place.',
 				'End of the chin: 0.1 R further back than the standard place.'
 			]);
 		}
 	});
 
 	it('show on both sides, after their rules and before the jaw line that runs to the real marks', () => {
-		for (const address of ['construction/jaw-near-side', 'simple/jaw']) {
-			const step = stepOf(address, { chinWidth: 0.2, chinForward: 0.1, jawWidth: 0.1 });
+		const change = { chinWidth: 0.2, chinForward: 0.1, jawWidth: 0.1 };
+		for (const addresses of [
+			['construction/chin-point', 'construction/jaw-near-side'],
+			['simple/jaw']
+		]) {
+			const steps = addresses.map((address) => stepOf(address, change));
+			const step = steps.at(-1)!;
 			for (const id of ['chin-end', 'far-chin-end', 'jaw-corner', 'far-jaw-corner'])
-				expect(step.show[id]).toBe('bold');
-			const at = (id: string) => step.drawIn.findIndex((item) => [item].flat().includes(id));
+				expect(steps.map(({ show }) => show[id])).toContain('bold');
+			const drawn = steps.flatMap(({ drawIn }) => drawIn);
+			const at = (id: string) => drawn.findIndex((item) => [item].flat().includes(id));
 			expect(at('jaw-in')).toBeLessThan(at('jaw-corner'));
 			expect(at('chin-half')).toBeLessThan(at('chin-end'));
 			for (const id of ['chin-end', 'jaw-corner']) {
@@ -428,7 +439,7 @@ describe('the Standard marks of the jaw', () => {
 				expect(at(id)).toBeLessThan(at('jaw-line'));
 			}
 			const line = step.lines.find(({ id }) => id === 'jaw-line')!.points!;
-			for (const { real, standard } of step.moved)
+			for (const { real, standard } of steps.flatMap(({ moved }) => moved))
 				if (standard.id !== 'chin-point') expect(line).toContainEqual(real);
 			const edge = stepOf('construction/jaw-far-side', { chinForward: 0.1 });
 			const [far, near] = edge.lines.find(({ id }) => id === 'chin-edge')!.points!;
@@ -440,8 +451,10 @@ describe('the Standard marks of the jaw', () => {
 
 	it('are no tick on Neutral: a dot at the jaw corner and nothing at the end of the chin', () => {
 		for (const address of ['construction/jaw-near-side', 'simple/jaw']) {
+			expect(stepOf(address, {}).show['jaw-corner']).toBe('bold');
+		}
+		for (const address of ['construction/chin-point', 'simple/jaw']) {
 			const { show, drawIn } = stepOf(address, {});
-			expect(show['jaw-corner']).toBe('bold');
 			expect(show).not.toHaveProperty('chin-end');
 			expect(drawIn.flat()).not.toContain('chin-end');
 		}
@@ -494,7 +507,7 @@ describe('the Standard marks of the eyes', () => {
 
 	it('draw in after their rules and before the lines that run to the real marks', () => {
 		for (const [address, change, order] of [
-			['construction/face-rules', { eyeSpacing: 0.1 }, ['eye-half', 'eye-pupil']],
+			['construction/face-dots', { eyeSpacing: 0.1 }, ['eye-half', 'eye-pupil']],
 			[
 				'construction/eye-hollows',
 				{ hollowSize: 0.1 },
@@ -574,7 +587,7 @@ describe('the Standard marks of the nose', () => {
 
 	it('draw in after their rules and before the lines that run to the real marks', () => {
 		for (const [address, change, order] of [
-			['construction/face-rules', { noseWidth: 0.15 }, ['nose-half', 'nose-wing']],
+			['construction/face-dots', { noseWidth: 0.15 }, ['nose-half', 'nose-wing']],
 			['construction/nose', { noseOut: 0.15 }, ['nose-out', 'nose-tip', 'bridge']],
 			['simple/nose', { noseOut: 0.15 }, ['nose-out', 'nose-tip', 'bridge']],
 			['construction/mouth-depth', { noseOut: 0.15 }, ['mouth-drop', 'mouth-front', 'mouth-bend']],

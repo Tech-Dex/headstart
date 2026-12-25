@@ -22,6 +22,7 @@
 
 <section aria-label="Lesson">
 	<div class="progress">
+		<h2 class="heading">{title}</h2>
 		<p class="readout muted">Step {number} of {count}</p>
 		<div class="ticks" aria-hidden="true" style:--now="var({pastel})">
 			{#each Array(count).keys() as i (i)}
@@ -29,7 +30,6 @@
 			{/each}
 		</div>
 	</div>
-	<h2 class="heading">{title}</h2>
 	<div class="text">
 		<p class="body">{caption}</p>
 		<div>
@@ -65,13 +65,14 @@
 	}
 
 	.text > :first-child {
-		flex-grow: 2;
+		flex-grow: 3;
 	}
 
 	.progress {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--space-4);
+		gap: var(--space-2) var(--space-4);
 	}
 
 	.muted {
@@ -80,7 +81,7 @@
 
 	.ticks {
 		display: flex;
-		flex: 1;
+		flex: 1 1 var(--size-card-min);
 		gap: 2px;
 	}
 

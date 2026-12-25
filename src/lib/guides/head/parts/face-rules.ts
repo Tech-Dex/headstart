@@ -335,15 +335,13 @@ export function faceStandards(head: Head): StandardMark[] {
 			at: [RULE_X, (R + head.LEVELS.chin) / 2, 0],
 			level: [1, 0, 0]
 		},
-		// one line in the Shape note with their height, which shows on the proportion line
 		onRule('eye-pupil', 'Eyes'),
 		onRule('nose-wing'),
 		onRule('mouth-corner')
 	];
 }
 
-const ruleSteps = (rule: Rule) => [
-	`${rule}-rule`,
+const dotSteps = (rule: Rule) => [
 	`${rule}-half`,
 	...DOTS.filter((dot) => dot.rule === rule).flatMap(({ id }) => [`${id}-forward`, bothSides(id)])
 ];
@@ -357,10 +355,12 @@ export const RULE_STEPS = [
 	['half-upper', 'half-lower'],
 	'tick-eyes',
 	['head-upper', 'head-lower'],
-	...ruleSteps('eye'),
-	...ruleSteps('nose'),
+	'eye-rule',
+	'nose-rule',
 	...MOUTH_HEIGHT_STEPS,
-	...ruleSteps('mouth')
+	'mouth-rule'
 ];
+
+export const DOT_STEPS = (Object.keys(RULES) as Rule[]).flatMap(dotSteps);
 
 export const EYE_DOTS = DOTS.filter(({ rule }) => rule === 'eye').map(({ id }) => id);
