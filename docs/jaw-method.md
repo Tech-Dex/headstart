@@ -6,7 +6,9 @@ Used by the head Lesson, Step 11 (`jaw-near-side`), Step 12 (`jaw-far-side`), St
 
 1. From F go straight down, parallel to the up-down axis.
 2. From the middle of the chin ring (the end of the up-down axis, carried on down) go forward, parallel to the radius to F.
-3. They meet at C, two gaps below F and as far forward as F.
+3. They meet at the standard place of C, two gaps below F and as far forward as F.
+
+The setting Chin comes forward moves C and both ends of the chin forward or back together by up to 0.1 R, and the skin bends between the mouth and the chin; this range is set by eye, no measured source was read.
 
 Loomis (*Drawing the Head and Hands*, Plate 1): "We drop the middle line straight down off the ball" and mark the nose base and the chin on it, in spaces equal to the forehead.
 
@@ -20,9 +22,9 @@ The setting Jaw width moves J and J′ out or in at the same height, by up to 0.
 
 ## Ends of the chin
 
-A quarter of R each side of C: the first of the four parts of the ear-to-ear axis, carried forward beside the radius to F, then down beside the line from F. Every leg belongs to a Parallel family, so the length stays the same.
+A quarter of R each side of the standard place of C: the first of the four parts of the ear-to-ear axis, carried forward beside the radius to F, then down beside the line from F. Every leg belongs to a Parallel family, so the length stays the same.
 
-The setting Chin width moves both ends by up to 0.05 R, so a quarter of R is only their standard place. `jawStandards` in `parts/jaw.ts` holds the places of the rules for J and for the ends of the chin.
+The setting Chin width moves both ends by up to 0.05 R, so a quarter of R is only their standard place. `jawStandards` in `parts/jaw.ts` holds the places of the rules for C, for J and for the ends of the chin.
 
 ## Side of the jaw
 
@@ -33,7 +35,7 @@ The setting Chin width moves both ends by up to 0.05 R, so a quarter of R is onl
 
 Where the dark part starts differs a lot from face to face; the caption says that this is one example.
 
-The skin turns slowly here, so none of the lines is an edge. On `jawField` it has turned 46° from straight ahead along the first line, 68° along the second, 84° along the moved one, and 85° on the flat part above the jaw line. `parts/jaw.spec.ts` checks these numbers. The settings Chin length, Chin width and Jaw width change the last two to between 80° and 85°, and the first two by 1°. `shape.spec.ts` checks the three lines on every tested shape, with 2° to spare.
+The skin turns slowly here, so none of the lines is an edge. On `jawField` it has turned 46° from straight ahead along the first line, 68° along the second, 84° along the moved one, and 85° on the flat part above the jaw line. `parts/jaw.spec.ts` checks these numbers. The settings Chin length, Chin width and Jaw width change the last two to between 80° and 85°, and the first two by 1°. With Chin comes forward the three lines bend with the skin below the mouth, by up to 0.07 R off the straight line, and the first two can change by up to 4°. `shape.spec.ts` checks the three lines on every tested shape.
 
 All lines lie on the form. The flat side runs up to 0.064 R past the edge of the slice there (0.04 to 0.09 R on the shapes a learner can set), so the second line and the moved one start just past the edge; from the edge itself a straight line would sink into the form.
 
@@ -76,7 +78,7 @@ Sources: Andrew Loomis, [Drawing the Head and Hands](https://archive.org/details
 
 ## The form
 
-`jawField` in `field.ts` is the tightest skin round the ball, both jaw corners and the front edge of the chin, cut by the two flat sides. So the line from F to C, the line from J to the chin and the front edge of the chin lie exactly on it. `field.spec.ts` checks this. The skin leaves the ball where the direction from the middle points past the plane that touches the ball and holds a mark of the jaw, so that place follows the jaw. `jawShapeField` rounds that skin below the mouth; from the mouth up it is the same, so that rounding does not move the face rules and their marks. Step 17 softens its sides and Step 18 adds the cheekbone, and every later form is built on that one (`faceField`): the wraps of the face rules lie on it, and their straight chords still end on the lines of the block. The nose rule ends on the edge that Step 17 softens, so there its wrap ends 0.019 R inside the chord.
+`jawField` in `field.ts` is the tightest skin round the ball, both jaw corners and the front edge of the chin, cut by the two flat sides. So the line from F to the standard place of C, the line from J to the chin and the front edge of the chin lie exactly on it. A chin that comes forward takes the skin along (`takenAlong` in `field.ts`): not at all from the mouth up and at the jaw corners, fully at the front of the round chin, and evenly along the line from J, which stays straight. The line from F to the standard place of C then leaves the skin below the mouth. `field.spec.ts` checks this. The skin leaves the ball where the direction from the middle points past the plane that touches the ball and holds a mark of the jaw, so that place follows the jaw. `jawShapeField` rounds that skin below the mouth; from the mouth up it is the same, so that rounding does not move the face rules and their marks. Step 17 softens its sides and Step 18 adds the cheekbone, and every later form is built on that one (`faceField`): the wraps of the face rules lie on it, and their straight chords still end on the lines of the block. The nose rule ends on the edge that Step 17 softens, so there its wrap ends 0.019 R inside the chord.
 
 ## Where it holds
 

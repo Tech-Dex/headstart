@@ -918,11 +918,13 @@ export function createStage(
 
 	function addSpaceLine(points: readonly Vec3[], line: Line, show: Show) {
 		const { id, colour } = line;
-		const places = line.slide?.map((place) => pairsOf(place.points));
 		const holder = new Group();
+		homeOf(line).add(holder);
+		// a pencil tone has no outline of its own, and its strips would show
+		if (line.tone) return holder;
+		const places = line.slide?.map((place) => pairsOf(place.points));
 		for (const pass of ['hidden', 'visible'] as const)
 			holder.add(segments(id, pairsOf(points), token(colour), show, pass, { places }));
-		homeOf(line).add(holder);
 		return holder;
 	}
 

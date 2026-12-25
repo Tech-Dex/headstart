@@ -25,12 +25,14 @@ import {
 	onBothSides,
 	sweep,
 	bothSides,
-	standardMark
+	standardMark,
+	middleMark
 } from './marks.ts';
 import { FACE_POINT } from './opening.ts';
 import { SLICE_CENTRE } from './slices.ts';
 
-export const chinPoint = ({ LEVELS }: Head): Vec3 => [0, LEVELS.chin, R];
+export const chinPoint = ({ JAW }: Head): Vec3 => [0, JAW.chinEnd[1], JAW.chinEnd[2]];
+export const standardChin = ({ LEVELS }: Head): Vec3 => [0, LEVELS.chin, R];
 
 const QUARTER = R / 4;
 
@@ -39,7 +41,7 @@ export const halfWidth = ({ fieldOf }: Head, y: number) =>
 
 function jawBlockLines(head: Head): Line[] {
 	const { JAW, LEVELS } = head;
-	const chin = chinPoint(head);
+	const chin = standardChin(head);
 	const [cornerX, cornerY] = JAW.corner;
 	const profile = Array.from({ length: 13 }, (_, i): Vec3 => {
 		const y = LEVELS.nose + (i / 12) * (cornerY - LEVELS.nose);
@@ -63,10 +65,10 @@ function jawBlockLines(head: Head): Line[] {
 		],
 		[
 			'chin-half',
-			'A quarter of R, at C',
+			'A quarter of R, at the standard place of C',
 			QUARTER,
 			chin,
-			'From C to the standard end of the chin: the first part of the ear-to-ear axis, carried forward and then down.'
+			'From the standard place of C to the standard end of the chin: the first part of the ear-to-ear axis, carried forward and then down.'
 		]
 	];
 	return [
@@ -78,17 +80,17 @@ function jawBlockLines(head: Head): Line[] {
 			family: 'up-down',
 			parts: 2,
 			points: [FACE_POINT, chin],
-			why: 'Straight down from F to the chin, down the middle of the face. With the chin at its standard place, the mark halfway is at the height of the nose base.'
+			why: 'Straight down from F to the standard place of C. With the chin at its standard height, the mark halfway is at the height of the nose base.'
 		},
 		{
 			id: 'chin-forward',
-			label: 'Forward to the chin',
+			label: 'Forward to the standard place of C',
 			colour: '--line-ink',
 			kind: 'straight',
 			family: 'front-back',
 			helper: true,
 			points: [[0, LEVELS.chin, 0], chin],
-			why: 'From the middle of the chin ring, parallel to the radius to F. It meets the line down from F at C, so the chin is as far forward as F.'
+			why: 'From the middle of the chin ring, parallel to the radius to F. It meets the line down from F at the standard place of C, as far forward as F.'
 		},
 		{
 			id: 'jaw-drop',
@@ -150,7 +152,7 @@ function jawBlockLines(head: Head): Line[] {
 				[QUARTER, 0, R],
 				[QUARTER, LEVELS.chin, R]
 			],
-			why: 'Runs beside the line down from F and is as long, so the quarter of R stays the same length at C. It ends at the standard end of the chin.'
+			why: 'Runs beside the line down from F and is as long, so the quarter of R stays the same length down there. It ends at the standard end of the chin.'
 		},
 		{
 			id: 'jaw-corners',
@@ -237,9 +239,16 @@ const onSliceEdge = (turn: number): Vec3 => [
 ];
 
 function jawSideLines(head: Head): Line[] {
-	const { JAW } = head;
+	const { JAW, onStandard, withChin } = head;
 	const onBlock = (p: Vec3) => onForm(head, 'jaw', CENTRE, p);
 	const chinEnd = onBlock(JAW.chinEnd);
+	const moved = JAW.chinEnd[2] !== R;
+	const standardEnd = onStandard(chinEnd);
+	// this share of the way from a place on the skin to the end of the chin, on the skin of a chin that has moved too
+	const toChin = (from: Vec3, t: number) =>
+		t === 1 ? chinEnd : withChin(between(from, standardEnd, t));
+	const ruledFrom = (from: Vec3) => sweep(0, 1, moved ? 24 : 1, (t) => toChin(from, t));
+	const bends = moved ? 'curve' : 'straight';
 	const frontEnd: Vec3 = [SLICE_OUT, 0, SLICE_RADIUS];
 	const middle = Math.PI / 4;
 	const bottom: Vec3 = [SLICE_OUT, -SLICE_RADIUS, 0];
@@ -252,14 +261,25 @@ function jawSideLines(head: Head): Line[] {
 		const [, y, z] = flatEdge(turn);
 		return [SLICE_OUT, y, z];
 	};
-	// a strip of the flat side, then a strip from there to the end of the chin; the shared pair joins them without a gap
+	// an odd number, so that the last strip runs down to the jaw corner
+	const STRIPS = moved ? 9 : 1;
+	// a strip of the flat side, then strips from there to the end of the chin; the shared pair joins them without a gap
 	const tone = (from: number) => {
 		const flat = sweep(from, Math.PI / 2, 24, flatEdge);
 		const down = sweep(0, 1, 12, (t) => onBlock(between(flat.at(-1)!, JAW.corner, t))).slice(1);
 		const edge = sweep(Math.PI / 2, from, 24, (turn) => onBlock(onSliceEdge(turn)));
+		const side = [...flat, ...down];
+		// there and back, so that each strip starts where the one before it ends
+		const strip = (n: number, t: number) =>
+			(n % 2 ? side.toReversed() : side).map((from) => toChin(from, t));
+		const strips = Array.from({ length: STRIPS }, (_, n) => n);
 		return {
-			points: [...edge, flat[0]!, ...[...flat, ...down].map(() => chinEnd)],
-			band: [...flat.toReversed(), flat[0]!, ...flat, ...down]
+			points: [...edge, flat[0]!, ...strips.flatMap((n) => strip(n, (n + 1) / STRIPS))],
+			band: [
+				...flat.toReversed(),
+				flat[0]!,
+				...strips.flatMap((n) => (n ? strip(n, n / STRIPS) : side))
+			]
 		};
 	};
 	const tones = kept({
@@ -277,9 +297,9 @@ function jawSideLines(head: Head): Line[] {
 		...onBothSides({
 			...ruled,
 			id: 'jaw-side-line',
-			kind: 'straight',
+			kind: bends,
 			label: 'Front of the face to side of the jaw',
-			points: [onBlock(frontEnd), chinEnd],
+			points: ruledFrom(onBlock(frontEnd)),
 			why: 'From the front end of the front-back line through S to the end of the chin. Here the face has turned about halfway from the front to the side.'
 		}),
 		...onBothSides({
@@ -312,10 +332,10 @@ function jawSideLines(head: Head): Line[] {
 		...onBothSides({
 			...ruled,
 			id: 'jaw-turn-line',
-			kind: 'straight',
+			kind: bends,
 			label: 'Second line, from halfway down the edge',
 			helper: true,
-			points: [flatEdge(middle), chinEnd],
+			points: ruledFrom(flatEdge(middle)),
 			why: 'From just past the middle of the slice edge, where the flat side ends, to the end of the chin. Here the face has turned about halfway again, from the first line to the jaw line.'
 		}),
 		{
@@ -328,13 +348,13 @@ function jawSideLines(head: Head): Line[] {
 		...onBothSides({
 			...ruled,
 			id: 'jaw-low-line',
-			kind: 'straight',
+			kind: bends,
 			label: 'Second line, moved down',
 			get points() {
-				return [flatEdge(low), chinEnd];
+				return ruledFrom(flatEdge(low));
 			},
 			get slide() {
-				return turns.map((turn) => ({ points: [flatEdge(turn), chinEnd] }));
+				return turns.map((turn) => ({ points: ruledFrom(flatEdge(turn)) }));
 			},
 			why: 'The second line, moved down to where this head gets darkest. On a real face the place differs a lot.'
 		}),
@@ -434,7 +454,7 @@ export const jawPoints = (head: Head): Point[] => [
 		id: 'chin-point',
 		label: 'C',
 		name: 'Chin point',
-		why: 'The middle of the chin. The line straight down from F and the line forward from the middle of the chin ring meet here.',
+		why: 'The middle of the chin. Its standard place is where the line straight down from F and the line forward from the middle of the chin ring meet.',
 		at: chinPoint(head),
 		faces: [0, 0, 1],
 		lines: ['face-drop', 'chin-forward']
@@ -461,7 +481,7 @@ export const jawPoints = (head: Head): Point[] => [
 		id: side === 1 ? 'chin-end' : 'far-chin-end',
 		label: 'Chin',
 		name: `End of the chin, on the side of ${side === 1 ? 'E' : 'E′'}`,
-		why: 'Where the front edge of the chin meets the jaw line. Its standard place is a quarter of R from C.',
+		why: 'Where the front edge of the chin meets the jaw line. Its standard place is a quarter of R from the standard place of C.',
 		at: mirrored(head.JAW.chinEnd, side),
 		faces: [side, 0, 1],
 		labelAt: 'below',
@@ -469,12 +489,13 @@ export const jawPoints = (head: Head): Point[] => [
 	}))
 ];
 
-export const jawStandards = ({ JAW, LEVELS }: Head): StandardMark[] => [
-	standardMark('chin-end', 'End of the chin', [QUARTER, LEVELS.chin, R]),
-	standardMark('jaw-corner', 'Jaw corner', [0.75 * SLICE_OUT, JAW.corner[1], 0])
+export const jawStandards = (head: Head): StandardMark[] => [
+	middleMark('chin-point', 'Chin', standardChin(head)),
+	standardMark('chin-end', 'End of the chin', [QUARTER, head.LEVELS.chin, R]),
+	standardMark('jaw-corner', 'Jaw corner', [0.75 * SLICE_OUT, head.JAW.corner[1], 0])
 ];
 
-export const JAW_PLACES = ['chin-end', 'jaw-corner'];
+export const JAW_PLACES = ['chin-point', 'chin-end', 'jaw-corner'];
 
 export const jawNumbers = ({ JAW, fieldOf }: Head): NumberRecord[] => [
 	{

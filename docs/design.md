@@ -40,7 +40,7 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 - Focus: a solid 2px `focus` ring with a 2px offset on every interactive element.
 - Hover is `sunk`. Disabled is 45% opacity and has no hover.
 - A setting that differs from its default shows an `ink` dot and a reset arrow. Its tab shows the dot at its top right corner, so four tabs with a dot fit the Rail. In the part switch of the Shape tab a part with a moved slider shows the dot in the same corner, in the colour of its text, so it also shows on the chosen part.
-- A slider whose two directions need a name has a word under each end: Nose tip (down, up) and Nose bridge (dip, bump).
+- A slider whose two directions need a name has a word under each end: Nose tip (down, up), Nose bridge (dip, bump) and Chin comes forward (back, forward).
 - A highlight draws its lines bold and dims everything else to 0.2 opacity; dashes to a vanishing point use `line-perspective`.
 - No decorative motion. Menus and tabs switch instantly. The lens drawer slides to and from the edge of the Stage, and its compare panel fades in, so the learner sees where they went. The Stage draws a Step's new lines in, one after another, on load, `Next` and a forward jump, whatever the system motion setting; `Back` and a backward jump show the Step at once. Everything else respects `prefers-reduced-motion`.
 

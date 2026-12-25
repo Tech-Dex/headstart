@@ -17,7 +17,8 @@ const notes = (address: string, change: Partial<Shape>) =>
 // each Step that places a mark, and the settings that move it off its standard place
 const ROWS: readonly [address: string, name: string, movedBy: readonly (keyof Shape)[]][] = [
 	['construction/levels', 'Chin', ['chinLength']],
-	['construction/jaw-near-side', 'End of the chin', ['chinWidth']],
+	['construction/jaw-near-side', 'Chin', ['chinForward']],
+	['construction/jaw-near-side', 'End of the chin', ['chinWidth', 'chinForward']],
 	['construction/jaw-near-side', 'Jaw corner', ['jawWidth']],
 	['construction/face-rules', 'Eyes', ['chinLength', 'eyeSpacing']],
 	// not Chin width: the mouth rule ends above the jaw corners, on the part of the jaw line that Chin width leaves alone
@@ -36,7 +37,8 @@ const ROWS: readonly [address: string, name: string, movedBy: readonly (keyof Sh
 	['construction/mouth', 'Upper lip', ['upperLip']],
 	['construction/mouth', 'Lower lip', ['lowerLip']],
 	['simple/heights', 'Chin', ['chinLength']],
-	['simple/jaw', 'End of the chin', ['chinWidth']],
+	['simple/jaw', 'Chin', ['chinForward']],
+	['simple/jaw', 'End of the chin', ['chinWidth', 'chinForward']],
 	['simple/jaw', 'Jaw corner', ['jawWidth']],
 	['simple/face-rules', 'Eyes', ['chinLength']],
 	['simple/eyes', 'Eyes', ['eyeSpacing']],
@@ -391,15 +393,31 @@ describe('the Standard marks of the jaw', () => {
 			const ends = (id: string) => records.lines.find((line) => line.id === id)!.points!;
 			const standard = (id: string) => records.standards!.find((each) => each.id === id)!.at;
 			const [axis, foot] = ends('jaw-in');
+			for (const met of ['face-drop', 'chin-forward', 'nose-to-chin'])
+				expect(close(standard('chin-point'), ends(met)[1]!, 1e-9), met).toBe(true);
+			expect(close(standard('chin-point'), ends('chin-half')[0]!, 1e-9)).toBe(true);
 			expect(close(standard('jaw-corner'), mix(axis!, foot!, 3 / 4), 1e-9)).toBe(true);
 			for (const carried of ['chin-half', 'quarter-down'])
 				expect(close(standard('chin-end'), ends(carried)[1]!, 1e-9)).toBe(true);
 		}
 	});
 
+	it('say how far forward the chin and its two ends are', () => {
+		for (const address of ['construction/jaw-near-side', 'simple/jaw']) {
+			expect(notes(address, { chinForward: 0.1, chinWidth: 0.2 })).toEqual([
+				'Chin: 0.1 R further forward than the standard place.',
+				'End of the chin: 0.05 R further out and 0.1 R further forward than the standard place.'
+			]);
+			expect(notes(address, { chinForward: -0.1 })).toEqual([
+				'Chin: 0.1 R further back than the standard place.',
+				'End of the chin: 0.1 R further back than the standard place.'
+			]);
+		}
+	});
+
 	it('show on both sides, after their rules and before the jaw line that runs to the real marks', () => {
 		for (const address of ['construction/jaw-near-side', 'simple/jaw']) {
-			const step = stepOf(address, { chinWidth: 0.2, jawWidth: 0.1 });
+			const step = stepOf(address, { chinWidth: 0.2, chinForward: 0.1, jawWidth: 0.1 });
 			for (const id of ['chin-end', 'far-chin-end', 'jaw-corner', 'far-jaw-corner'])
 				expect(step.show[id]).toBe('bold');
 			const at = (id: string) => step.drawIn.findIndex((item) => [item].flat().includes(id));
@@ -410,7 +428,13 @@ describe('the Standard marks of the jaw', () => {
 				expect(at(id)).toBeLessThan(at('jaw-line'));
 			}
 			const line = step.lines.find(({ id }) => id === 'jaw-line')!.points!;
-			for (const { real } of step.moved) expect(line).toContainEqual(real);
+			for (const { real, standard } of step.moved)
+				if (standard.id !== 'chin-point') expect(line).toContainEqual(real);
+			const edge = stepOf('construction/jaw-far-side', { chinForward: 0.1 });
+			const [far, near] = edge.lines.find(({ id }) => id === 'chin-edge')!.points!;
+			const c = edge.points.find(({ id }) => id === 'chin-point')!.at;
+			expect(close(mix(far!, near!, 1 / 2), c, 1e-9)).toBe(true);
+			expect(at('face-drop')).toBeLessThan(at('chin-point'));
 		}
 	});
 

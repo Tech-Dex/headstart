@@ -1,9 +1,10 @@
 import type { Setting } from '#lib/guides/lesson.ts';
 
-// change from Neutral, as a share; noseTip in degrees, noseBridge in R
+// change from Neutral, as a share; noseTip in degrees, noseBridge and chinForward in R
 export const NEUTRAL = {
 	chinLength: 0,
 	chinWidth: 0,
+	chinForward: 0,
 	jawWidth: 0,
 	cheekbones: 0,
 	eyeOpening: 0,
@@ -46,6 +47,16 @@ type ShapeSetting = Setting & {
 export const SHAPE_SETTINGS: readonly ShapeSetting[] = [
 	{ id: 'chinLength', part: 'face', label: 'Chin length', min: -0.1, max: 0.1, ...share },
 	{ id: 'chinWidth', part: 'face', label: 'Chin width', min: -0.2, max: 0.2, ...share },
+	{
+		id: 'chinForward',
+		part: 'face',
+		label: 'Chin comes forward',
+		min: -0.1,
+		max: 0.1,
+		...share,
+		unit: 'R',
+		ends: ['back', 'forward']
+	},
 	{ id: 'jawWidth', part: 'face', label: 'Jaw width', min: -0.1, max: 0.1, ...share },
 	{ id: 'cheekbones', part: 'face', label: 'Cheekbones', min: -1, max: 1, ...share },
 	{ id: 'eyeOpening', part: 'eyes', label: 'Eye opening', min: -0.25, max: 0.25, ...share },
