@@ -56,7 +56,7 @@ const expectPlaces = (real: object, expected: object, digits = 5) => {
 	a.forEach((n, i) => expect(n).toBeCloseTo(b[i]!, digits));
 };
 
-const LEARNER_SHAPES = settingCases(HEAD_MODEL.settings).map(
+const LEARNER_SHAPES = settingCases(HEAD_MODEL).map(
 	(values) => [JSON.stringify(values), values] as const
 );
 

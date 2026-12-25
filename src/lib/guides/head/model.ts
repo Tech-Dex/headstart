@@ -46,7 +46,7 @@ import {
 	sliceNumbers
 } from '#lib/guides/head/parts/slices.ts';
 import { SOFT_AXES, softSideLines, softSidePoints } from '#lib/guides/head/parts/soft-side.ts';
-import { NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
+import { NEUTRAL, SHAPE_SETTINGS, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
 import {
 	resolveLesson,
 	view,
@@ -152,5 +152,6 @@ export function resolveHead(shape: Shape): ResolvedGuide {
 
 export const HEAD_MODEL: GuideModel = {
 	settings: SHAPE_SETTINGS,
+	startingPoints: STARTING_POINTS.filter(({ id }) => id !== 'neutral').map(({ shape }) => shape),
 	resolve: (values) => resolveHead({ ...NEUTRAL, ...values })
 };

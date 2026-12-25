@@ -26,6 +26,48 @@ export const NEUTRAL = {
 };
 export type Shape = Readonly<typeof NEUTRAL>;
 
+const MAN: Shape = {
+	...NEUTRAL,
+	chinLength: 0.03,
+	chinWidth: 0.07,
+	jawWidth: 0.05,
+	cheekbones: -0.4,
+	eyeOpening: -0.09,
+	browHeight: -0.35,
+	browArch: -0.3,
+	browThickness: 0.4,
+	noseWidth: 0.06,
+	noseTip: -5,
+	upperLip: -0.06,
+	lowerLip: -0.06,
+	earLength: 0.03,
+	earsOut: 0.12
+};
+const WOMAN: Shape = {
+	...NEUTRAL,
+	chinLength: -0.03,
+	chinWidth: -0.07,
+	jawWidth: -0.05,
+	cheekbones: 0.4,
+	eyeOpening: 0.09,
+	browHeight: 0.35,
+	browArch: 0.3,
+	browThickness: -0.3,
+	noseWidth: -0.06,
+	noseTip: 5,
+	upperLip: 0.06,
+	lowerLip: 0.06,
+	earLength: -0.03,
+	earsOut: -0.12
+};
+
+export const STARTING_POINTS = [
+	{ id: 'neutral', label: 'Neutral', shape: NEUTRAL },
+	{ id: 'man', label: 'Man', shape: MAN },
+	{ id: 'woman', label: 'Woman', shape: WOMAN }
+] as const satisfies readonly { id: string; label: string; shape: Shape }[];
+export type StartingPoint = (typeof STARTING_POINTS)[number];
+
 export const SHAPE_PARTS = [
 	{ id: 'face', label: 'Face' },
 	{ id: 'eyes', label: 'Eyes' },

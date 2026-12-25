@@ -2,9 +2,9 @@ import { expect, describe, it } from 'vitest';
 import { project } from '#lib/guides/head/projection.ts';
 import { headOf, surfaceDistance } from '#lib/guides/head/field.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
-import { resolveHead } from '#lib/guides/head/model.ts';
-import { NEUTRAL } from '#lib/guides/head/shape.ts';
-import { plainText, type Paragraph, type Vec3 } from '#lib/guides/lesson.ts';
+import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
+import { NEUTRAL, SHAPE_SETTINGS, STARTING_POINTS } from '#lib/guides/head/shape.ts';
+import { plainText, settingCases, type Paragraph, type Vec3 } from '#lib/guides/lesson.ts';
 import {
 	fieldOf,
 	lesson,
@@ -14,6 +14,22 @@ import {
 	step,
 	close
 } from '#lib/guides/head/spec-helpers.ts';
+
+describe('Starting points', () => {
+	it('are among the 67 shapes of the Claim test', () => {
+		const cases = settingCases(HEAD_MODEL);
+		expect(cases).toHaveLength(67);
+		for (const { shape } of STARTING_POINTS) expect(cases).toContainEqual(shape);
+	});
+
+	it.each(STARTING_POINTS)('$label is on a step of every slider', ({ shape }) => {
+		for (const { id, min, max, step } of SHAPE_SETTINGS) {
+			expect(shape[id], id).toBeGreaterThanOrEqual(min);
+			expect(shape[id], id).toBeLessThanOrEqual(max);
+			expect(shape[id] / step, id).toBeCloseTo(Math.round(shape[id] / step), 6);
+		}
+	});
+});
 
 describe('head model', () => {
 	it('shows the finished construction in the Free view', () => {

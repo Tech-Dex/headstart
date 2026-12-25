@@ -4,7 +4,12 @@
 	import { Tabs } from 'bits-ui';
 	import { LENSES } from '#lib/guides/head/lens.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
-	import { fromNeutral, SHAPE_PARTS, SHAPE_SETTINGS } from '#lib/guides/head/shape.ts';
+	import {
+		fromNeutral,
+		SHAPE_PARTS,
+		SHAPE_SETTINGS,
+		STARTING_POINTS
+	} from '#lib/guides/head/shape.ts';
 	import { boxReady, type Records, type View } from '#lib/guides/lesson.ts';
 	import {
 		getHeadSettings,
@@ -154,6 +159,37 @@
 				<Tabs.Content value="shape">
 					{#snippet child({ props })}
 						<div class="body" {...props}>
+							<Field
+								label="Starting point"
+								role="radiogroup"
+								hint="Man and Woman show tendencies, made stronger so you can see them. Real people differ more than this."
+							>
+								{#snippet children({ id, describedby })}
+									<div class="segments">
+										{#each STARTING_POINTS as start (start.id)}
+											<label class="ui">
+												<input
+													type="radio"
+													name={id}
+													value={start.id}
+													checked={settings.start.id === start.id}
+													aria-describedby={describedby}
+													onchange={() => settings.startFrom(start.id)}
+												/>
+												{start.label}
+											</label>
+										{/each}
+									</div>
+								{/snippet}
+							</Field>
+							<div class="row">
+								<Button disabled={!settings.slidersChanged} onclick={() => settings.resetSliders()}>
+									Reset sliders to {settings.start.label}
+								</Button>
+								{#if settings.canUndo}
+									<Button variant="quiet" onclick={() => settings.undoStart()}>Undo</Button>
+								{/if}
+							</div>
 							<Field label="Part" role="radiogroup">
 								{#snippet children({ id })}
 									<div class="segments">
@@ -182,7 +218,7 @@
 									range={setting}
 									value={settings.shape[setting.id]}
 									ends={setting.ends}
-									changed={settings.shape[setting.id] !== setting.default}
+									changed={settings.sliderChanged(setting.id)}
 									onvalue={(value: number) => settings.reshape({ [setting.id]: value })}
 									onreset={() => settings.resetShape(setting.id)}
 									onpointerdown={({ button }: PointerEvent) => (settings.shaping = button === 0)}

@@ -123,6 +123,18 @@
 			settings: demoSettings(onTab('shape'), longerEar)
 		},
 		{
+			label: 'Shape, Man, right after the change',
+			settings: demoSettings(onTab('shape'), (settings) => settings.startFrom('man'))
+		},
+		{
+			label: 'Shape, Woman, part Eyes with moved sliders',
+			settings: demoSettings(onTab('shape'), (settings) => {
+				settings.startFrom('woman');
+				settings.reshape({ eyeSpacing: 0.05, browArch: 0 });
+				settings.part = 'eyes';
+			})
+		},
+		{
 			label: 'Shape, every tab and part changed',
 			settings: demoSettings(onTab('shape'), change, (settings) =>
 				settings.reshape({

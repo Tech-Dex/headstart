@@ -310,7 +310,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	};
 	const jawShapeField: Field = (p) => roundJaw(jawField(p), p);
 
-	// shortcut: matched by hand to SOFT_MARK, so that the edge is soft from mark to mark; work it out from the marks when a setting can move them
+	// matched by hand to SOFT_MARK, which no setting moves, so that the edge is soft from mark to mark
 	const SOFT_WIDE = 0.112;
 
 	// the field of the jaw shape form with a soft edge all round the flat side
@@ -330,7 +330,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const FALL = CHEEK_LEVEL - LEVELS.nose;
 	// Towards the nose the hill sinks a little and towards the ear it gets lower and narrower, so its two ends
 	// run out into the skin.
-	// shortcut: the shape between the three marks is set by eye; work it out from the marks when a setting can move them
+	// The shape between the three marks is set by eye: no source gives one.
 	const EAR_SHARE = 0.4;
 	const EAR_NARROW = 0.4;
 	const NOSE_SINK = 0.12;

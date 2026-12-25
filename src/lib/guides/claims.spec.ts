@@ -338,7 +338,7 @@ describe('every Guide model', () => {
 	});
 
 	for (const [id, model] of models)
-		for (const values of settingCases(model.settings))
+		for (const values of settingCases(model))
 			it(`${id} makes only true Claims at ${JSON.stringify(values)}`, () => {
 				expect(model.resolve(values).lessons.flatMap(claimErrors)).toEqual([]);
 			});
