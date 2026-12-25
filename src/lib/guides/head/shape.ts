@@ -28,12 +28,21 @@ export type Shape = Readonly<typeof NEUTRAL>;
 export const SHAPE_PARTS = [
 	{ id: 'face', label: 'Face' },
 	{ id: 'eyes', label: 'Eyes' },
+	{ id: 'nose', label: 'Nose' },
 	{ id: 'ears', label: 'Ears' }
 ] as const;
 export type ShapePart = (typeof SHAPE_PARTS)[number]['id'];
 
 const share = { step: 0.01, default: 0 };
-export const SHAPE_SETTINGS: readonly (Setting & { id: keyof Shape; part: ShapePart })[] = [
+type ShapeSetting = Setting & {
+	id: keyof Shape;
+	part: ShapePart;
+	// a share unless given
+	unit?: '°' | 'R';
+	// the words at its low and its high end
+	ends?: readonly [string, string];
+};
+export const SHAPE_SETTINGS: readonly ShapeSetting[] = [
 	{ id: 'chinLength', part: 'face', label: 'Chin length', min: -0.1, max: 0.1, ...share },
 	{ id: 'chinWidth', part: 'face', label: 'Chin width', min: -0.2, max: 0.2, ...share },
 	{ id: 'jawWidth', part: 'face', label: 'Jaw width', min: -0.1, max: 0.1, ...share },
@@ -44,8 +53,39 @@ export const SHAPE_SETTINGS: readonly (Setting & { id: keyof Shape; part: ShapeP
 	{ id: 'browHeight', part: 'eyes', label: 'Brow height', min: -0.5, max: 0.5, ...share },
 	{ id: 'browArch', part: 'eyes', label: 'Brow arch', min: -1, max: 1, ...share },
 	{ id: 'browThickness', part: 'eyes', label: 'Brow thickness', min: -0.5, max: 0.5, ...share },
+	{ id: 'noseWidth', part: 'nose', label: 'Nose width', min: -0.15, max: 0.15, ...share },
+	{ id: 'noseOut', part: 'nose', label: 'Nose stands out', min: -0.15, max: 0.15, ...share },
+	{
+		id: 'noseTip',
+		part: 'nose',
+		label: 'Nose tip',
+		min: -15,
+		max: 15,
+		step: 1,
+		default: 0,
+		unit: '°',
+		ends: ['down', 'up']
+	},
+	{
+		id: 'noseBridge',
+		part: 'nose',
+		label: 'Nose bridge',
+		min: -0.04,
+		max: 0.04,
+		step: 0.005,
+		default: 0,
+		unit: 'R',
+		ends: ['dip', 'bump']
+	},
 	{ id: 'earLength', part: 'ears', label: 'Ear length', min: -0.15, max: 0.15, ...share },
 	{ id: 'earsOut', part: 'ears', label: 'Ears stand out', min: -0.5, max: 0.5, ...share }
 ];
+
+export function fromNeutral(value: number, unit: ShapeSetting['unit']) {
+	const sign = value > 0 ? '+' : '';
+	if (unit === 'R') return `${sign}${Number(value.toFixed(3))} R`;
+	if (unit === '°') return `${sign}${Math.round(value)}°`;
+	return `${sign}${Math.round(value * 100)}%`;
+}
 
 export const shapeKey = (shape: Shape) => Object.values(shape).join(' ');

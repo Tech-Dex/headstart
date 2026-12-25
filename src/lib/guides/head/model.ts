@@ -15,7 +15,13 @@ import {
 } from '#lib/guides/head/parts/face-rules.ts';
 import { jawPoints, jawNumbers, jawLines, jawStandards } from '#lib/guides/head/parts/jaw.ts';
 import { shownAs } from '#lib/guides/head/parts/marks.ts';
-import { mouthPoints, mouthFront, mouthLines, mouthNumber } from '#lib/guides/head/parts/mouth.ts';
+import {
+	mouthPoints,
+	mouthFront,
+	mouthLines,
+	mouthNumber,
+	mouthStandards
+} from '#lib/guides/head/parts/mouth.ts';
 import {
 	nosePoints,
 	WEDGE,
@@ -115,6 +121,7 @@ function records(shape: Shape): Records {
 			...eyeStandards(head),
 			...browStandards(head),
 			...noseStandards(head),
+			...mouthStandards(head),
 			...earStandards(head)
 		]
 	};

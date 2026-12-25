@@ -355,7 +355,7 @@ export const CONSTRUCTION: LessonData = {
 				...shownAs('bold', RULE_STEPS.flat())
 			},
 			drawIn: RULE_STEPS,
-			places: ['eyes', 'eye-pupil', 'mouth-corner'],
+			places: ['eyes', 'eye-pupil', 'nose-wing', 'mouth-corner'],
 			proportionNote: true,
 			form: FACE_FORM
 		},
@@ -510,9 +510,9 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'nose',
 			title: 'Nose',
 			caption:
-				'Build the nose as a wedge. The root is on the line down from F, level with the eyes. The base is on the same line, level with the nose base rule. The wings are your marks on that rule. The tip is straight in front of the base, a quarter of R, {nose-out}. To find it, rule a line from the up-down axis to the base, parallel to the radius to F and as long. Split it into four and carry it on by one part: there is the tip. Join wing to wing, parallel to the ear-to-ear axis. Then join root to tip, root to each wing and tip to each wing. These lines are parallel to nothing. The underside is flat. A real nose is rounder; soften the wedge later.',
+				'Build the nose as a wedge. The root is on the line down from F, level with the eyes. The base is on the same line, level with the nose base rule. The wings are your marks on that rule. The standard tip is straight in front of the base, a quarter of R, {nose-out}. To find it, rule a line from the up-down axis to the base, parallel to the radius to F and as long. Split it into four and carry it on by one part: there is the standard tip. Join wing to wing, parallel to the ear-to-ear axis. Then join root to your tip, root to each wing and your tip to each wing. These lines are parallel to nothing. The underside is flat. A real nose is rounder; soften the wedge later.',
 			onPaper:
-				'In the flat view, mark the root, the base, the wings and the tip, then join them with straight lines.',
+				'In the flat view, mark the root, the base, the wings and the standard tip, then your tip. Join your marks with straight lines.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', [
@@ -525,6 +525,7 @@ export const CONSTRUCTION: LessonData = {
 				...shownAs('bold', NOSE_STEPS.flat())
 			},
 			drawIn: NOSE_STEPS,
+			places: ['nose-tip'],
 			proportionNote: true,
 			form: 'nose'
 		},
@@ -572,9 +573,9 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'mouth-depth',
 			title: 'The mouth comes forward',
 			caption:
-				'The mouth is not flat. The teeth stand in a curve, like the front of a barrel, and the lips lie over them. So the middle of the mouth is further forward than the corners. On this head it comes forward half as far as the nose. Halve the straight line from the nose base to the tip. From the middle mark rule a line down, parallel to the up-down axis, to the height of the mouth: there is the front of the mouth. Now draw the bend: one curve from corner to corner through the front mark. The corners stay back on the face. Turn the head to the side: the mouth stands out under the nose, then the face goes back in above the chin. On real people it stands out more or less.',
+				'The mouth is not flat. The teeth stand in a curve, like the front of a barrel, and the lips lie over them. So the middle of the mouth is further forward than the corners: the standard front of the mouth comes forward half as far as the nose. From the nose base, rule a line straight forward, parallel to the radius to F, as far as your tip. Halve it. From the middle mark rule a line down, parallel to the up-down axis, to the height of the mouth: there is the standard front. Now draw the bend: one curve from corner to corner through your front mark. The corners stay back on the face. Turn the head to the side: the mouth stands out under the nose, then the face goes back in above the chin. On real people it stands out more or less.',
 			onPaper:
-				'Halve the length of the nose, rule down from the middle to the height of the mouth, and mark the front. Draw a curve from corner to corner through it.',
+				'From the nose base go forward as far as the tip, halve that line and rule down to mouth height: the standard front. Draw a curve from corner to corner through your front.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', [...FACE, 'mouth-chord']),
@@ -582,6 +583,7 @@ export const CONSTRUCTION: LessonData = {
 				...shownAs('bold', MOUTH_DEPTH_STEPS.flat())
 			},
 			drawIn: MOUTH_DEPTH_STEPS,
+			places: ['mouth-front'],
 			proportionNote: true,
 			form: 'mouth-bend'
 		},

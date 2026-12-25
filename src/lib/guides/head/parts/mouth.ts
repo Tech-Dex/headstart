@@ -1,5 +1,12 @@
 import { surfaceDistance, type Head } from '#lib/guides/head/field.ts';
-import { kept, type Line, type NumberRecord, type Point, type Vec3 } from '#lib/guides/lesson.ts';
+import {
+	kept,
+	type Line,
+	type NumberRecord,
+	type Point,
+	type StandardMark,
+	type Vec3
+} from '#lib/guides/lesson.ts';
 import { chinPoint } from './jaw.ts';
 import {
 	CENTRE,
@@ -11,7 +18,8 @@ import {
 	FORWARD,
 	featurePoints,
 	sweep,
-	bothSides
+	bothSides,
+	middleMark
 } from './marks.ts';
 
 export const mouthPoints = ({ MOUTH }: Head): Point[] =>
@@ -32,10 +40,21 @@ export const mouthFront = ({ MOUTH }: Head): Point => ({
 	label: 'Front',
 	name: 'Front of the mouth',
 	at: MOUTH.front,
-	why: 'Half as far forward as the tip of the nose, at the height of the mouth.',
+	why: 'At the height of the mouth. Its standard place is half as far forward as the tip of the nose.',
 	faces: FORWARD,
 	lines: ['mouth-drop', 'mouth-bend']
 });
+
+// half as far forward as the tip of the nose
+const standardFront = ({ MOUTH_LEVEL, NOSE }: Head): Vec3 => [
+	0,
+	MOUTH_LEVEL,
+	(NOSE.base[2] + NOSE.tip[2]) / 2
+];
+
+export const mouthStandards = (head: Head): StandardMark[] => [
+	middleMark('mouth-front', 'Front', standardFront(head))
+];
 
 const LIP_CURVE = 48;
 
@@ -48,6 +67,7 @@ export function mouthLines(head: Head): Line[] {
 		});
 	const curve = { colour: '--line-ink', kind: 'curve' } as const;
 	const middle: Vec3 = [0, MOUTH_LEVEL, MOUTH.corner[2]];
+	const ruled = standardFront(head);
 	return [
 		{
 			id: 'mouth-chord',
@@ -80,17 +100,17 @@ export function mouthLines(head: Head): Line[] {
 			family: 'front-back',
 			parts: 2,
 			points: [NOSE.base, [0, NOSE.base[1], NOSE.tip[2]]],
-			why: 'From the nose base to the tip. The mouth comes forward as far as its middle.'
+			why: 'From the nose base straight forward, as far as the tip. The standard front of the mouth is straight below its middle.'
 		},
 		{
 			id: 'mouth-drop',
-			label: 'Down to the front of the mouth',
+			label: 'Down to the standard front of the mouth',
 			colour: '--line-ink',
 			kind: 'straight',
 			family: 'up-down',
 			helper: true,
-			points: [[0, LEVELS.nose, MOUTH.front[2]], MOUTH.front],
-			why: 'From the middle of the nose length straight down to the height of the mouth.'
+			points: [[0, LEVELS.nose, ruled[2]], ruled],
+			why: 'Straight down to the height of the mouth, from the middle of the line that runs forward from the nose base as far as the tip.'
 		},
 		kept({
 			...curve,

@@ -4,7 +4,7 @@
 	import { Tabs } from 'bits-ui';
 	import { LENSES } from '#lib/guides/head/lens.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
-	import { SHAPE_PARTS, SHAPE_SETTINGS } from '#lib/guides/head/shape.ts';
+	import { fromNeutral, SHAPE_PARTS, SHAPE_SETTINGS } from '#lib/guides/head/shape.ts';
 	import { boxReady, type Records, type View } from '#lib/guides/lesson.ts';
 	import {
 		getHeadSettings,
@@ -54,7 +54,6 @@
 		{ value: 'straight', label: 'Straight' }
 	] as const;
 
-	const fromNeutral = (value: number) => `${value > 0 ? '+' : ''}${Math.round(value * 100)}%`;
 	const letGo = () => (settings.shaping = false);
 
 	const tabs = $derived<{ value: Tab; label: string; changed: boolean }[]>([
@@ -179,9 +178,10 @@
 							{#each SHAPE_SETTINGS.filter(({ part }) => part === settings.part) as setting (setting.id)}
 								<RangeField
 									label={setting.label}
-									readout={fromNeutral(settings.shape[setting.id])}
+									readout={fromNeutral(settings.shape[setting.id], setting.unit)}
 									range={setting}
 									value={settings.shape[setting.id]}
+									ends={setting.ends}
 									changed={settings.shape[setting.id] !== setting.default}
 									onvalue={(value: number) => settings.reshape({ [setting.id]: value })}
 									onreset={() => settings.resetShape(setting.id)}

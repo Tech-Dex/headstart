@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { claimErrors } from '#lib/guides/claims.ts';
-import { headOf, normal, SLICE_OUT, surfaceDistance, type Field } from '#lib/guides/head/field.ts';
+import {
+	EYE_LEVEL,
+	headOf,
+	normal,
+	SLICE_OUT,
+	surfaceDistance,
+	type Field
+} from '#lib/guides/head/field.ts';
 import { formMesh, GRID } from '#lib/guides/head/form-mesh.ts';
 import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { pick } from '#lib/guides/head/pick.ts';
 import { ballsOf, ellipsesOf, project, type Seen } from '#lib/guides/head/projection.ts';
-import { NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
+import { fromNeutral, NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
 import { close, mix, foldedNear, openEdges, sub } from '#lib/guides/head/spec-helpers.ts';
 import {
 	drawnPoints,
@@ -124,10 +131,24 @@ describe('Neutral', () => {
 		const reach = ([0, 1, 2] as const).flatMap((axis) =>
 			([1, -1] as const).map((side) => neutral.reachOf('ears-inside', axis, side))
 		);
-		// the box of 2026-12-24, before the form followed a shape
-		[0.87038, 0.87038, 1, 1.32288, 1.25559, 1].forEach((n, i) =>
+		// the box of 2026-12-24, before the form followed a shape, with the round tip of the nose of 2026-12-25
+		[0.87038, 0.87038, 1, 1.32288, 1.2505, 1].forEach((n, i) =>
 			expect(Math.abs(reach[i]! - n)).toBeLessThan(0.0005)
 		);
+	});
+});
+
+describe('the readout of a slider', () => {
+	it.each([
+		[0, undefined, '0%'],
+		[0.07, undefined, '+7%'],
+		[-0.15, undefined, '-15%'],
+		[15, '°', '+15°'],
+		[-4, '°', '-4°'],
+		[0.005, 'R', '+0.005 R'],
+		[-0.04, 'R', '-0.04 R']
+	] as const)('gives the change from Neutral in its own unit: %d %s', (value, unit, text) => {
+		expect(fromNeutral(value, unit)).toBe(text);
 	});
 });
 
@@ -249,18 +270,13 @@ describe('the lines of a changed shape', () => {
 		['all high', HIGH] as const,
 		['all low', LOW] as const,
 		...LEARNER_SHAPES
-	])(
-		'lie on that form where they lie on Neutral, and make only true Claims: %s',
-		(name, change) => {
-			const changed = resolveHead({ ...NEUTRAL, ...change });
-			const lying = new Set(linesOn(changed));
-			const off = expected.filter((line) => !lying.has(line));
-			// shortcut: the nostril of a tip turned far up cuts into the curve under the tip; drop this when the nose gets its sliders
-			const known = name === 'noseTip 15' ? / tip-curve$/ : /^$/;
-			expect(off.filter((line) => !known.test(line))).toEqual([]);
-			expect(changed.lessons.flatMap(claimErrors)).toEqual([]);
-		}
-	);
+	])('lie on that form where they lie on Neutral, and make only true Claims: %s', (_, change) => {
+		const changed = resolveHead({ ...NEUTRAL, ...change });
+		const lying = new Set(linesOn(changed));
+		const off = expected.filter((line) => !lying.has(line));
+		expect(off).toEqual([]);
+		expect(changed.lessons.flatMap(claimErrors)).toEqual([]);
+	});
 
 	it('leaves out nothing that a learner sees on the finished head', () => {
 		for (const id of ['brow', 'bridge-top', 'nostril', 'mouth-line', 'ear', 'upper-lid'])
@@ -357,7 +373,37 @@ describe('a slider', () => {
 		// the end of the ridge turns with the arch
 		onSkin: [[/^(far-)?brow-(start|tail|start-forward|reach)$/, 0.002]]
 	};
+	const NOSE_FORM: Own['form'] = ([x, y, z]) =>
+		Math.abs(x) < 0.4 && y < EYE_LEVEL && y > -0.8 && z > 0.85;
+	const NOSE_WIDTH: Own = {
+		records:
+			/^(far-)?(nose-(wing|wing-forward|side|edge)|wing|wing-(chord|curve)|nostril|brow-reach)$/,
+		form: NOSE_FORM,
+		// the soft joins with the wings
+		onSkin: [[/^(tip-curve|bridge-top|(far-)?bridge-curve)$/, 0.002]]
+	};
+	const NOSE_OUT: Own = {
+		records:
+			/^(far-)?(nose-(tip|edge|out-half)|bridge|bridge-(top|curve)|tip-curve|wing-curve|nostril|mouth-drop)$/,
+		form: NOSE_FORM,
+		onSkin: []
+	};
+	const NOSE_TIP: Own = {
+		records:
+			/^(far-)?(nose-(tip|edge|out-half)|bridge|bridge-(top|curve)|tip-curve|nostril|mouth-drop)$/,
+		form: NOSE_FORM,
+		onSkin: [[/^(far-)?wing-curve$/, 0.004]]
+	};
+	const NOSE_BRIDGE: Own = {
+		records: /^(bridge-top|(far-)?bridge-curve)$/,
+		form: NOSE_FORM,
+		onSkin: []
+	};
 	const OWN: Partial<Record<keyof Shape, Own>> = {
+		noseWidth: NOSE_WIDTH,
+		noseOut: NOSE_OUT,
+		noseTip: NOSE_TIP,
+		noseBridge: NOSE_BRIDGE,
 		browHeight: BROW_HEIGHT,
 		browArch: BROW_ARCH,
 		browThickness: BROW_HEIGHT,
@@ -547,6 +593,72 @@ describe('the eyes of every shape a learner can set', () => {
 		expect(Math.max(...across)).toBeLessThan(SLICE_OUT - 0.015);
 		// the skin between them stays
 		for (const y of [-0.1, -0.2, -0.3]) expect(fieldOf('eyes')([0, y, 0.97])).toBeLessThan(0);
+	});
+});
+
+describe('the nose of every shape a learner can set', () => {
+	it.each(LEARNER_SHAPES)('keeps each nostril in its underside: %s', (_, values) => {
+		const { NOSTRIL, NOSE, LEVELS } = head(values);
+		const { records } = resolveHead({ ...NEUTRAL, ...values });
+		// a wall stays between the two
+		expect(NOSTRIL.front[0] - NOSTRIL.radius).toBeGreaterThan(0.01);
+		const [, up, out] = sub(NOSE.tip, NOSE.base);
+		const long = Math.hypot(up, out);
+		// on Neutral the edge goes up to 0.036 R above the flat underside of the wedge
+		for (const [, y, z] of records.lines.find(({ id }) => id === 'nostril')!.points!)
+			expect(((y - LEVELS.nose) * out - (z - 1) * up) / long).toBeLessThan(0.04);
+	});
+
+	it.each(LEARNER_SHAPES)(
+		'keeps each nostril clear of the curve under the tip: %s',
+		(_, values) => {
+			const { records } = resolveHead({ ...NEUTRAL, ...values });
+			const { fieldOf, noseBodyField } = head(values);
+			const curve = records.lines.find(({ id }) => id === 'tip-curve')!.points!;
+			for (const p of curve)
+				expect(Math.abs(fieldOf('nose-shape')(p) - noseBodyField(p))).toBeLessThan(1e-9);
+		}
+	);
+});
+
+describe('the tip of the nose', () => {
+	it.each(LEARNER_SHAPES)('is round, with no corner or crease: %s', (_, values) => {
+		const { fieldOf, NOSE_BALLS } = head(values);
+		const { centre } = NOSE_BALLS.tip;
+		const skin = fieldOf('nose-shape');
+		const step = Math.PI / 45;
+		const wayOf = {
+			down: (a: number): Vec3 => [0, Math.sin(a), Math.cos(a)],
+			across: (a: number): Vec3 => [Math.sin(a), 0, Math.cos(a)]
+		};
+		for (const [name, way] of Object.entries(wayOf)) {
+			const facing = Array.from({ length: 21 }, (_, i) => {
+				const to = way((i - 11) * step);
+				const far = surfaceDistance(skin, centre, to, 1);
+				return normal(skin, [
+					centre[0] + to[0] * far,
+					centre[1] + to[1] * far,
+					centre[2] + to[2] * far
+				]);
+			});
+			// a ball turns 4° from one place to the next
+			for (let i = 1; i < facing.length; i++) {
+				const [a, b] = [facing[i - 1]!, facing[i]!];
+				const turn = (Math.acos(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) * 180) / Math.PI;
+				expect(turn, `${name} ${i}`).toBeLessThan(10);
+			}
+		}
+	});
+});
+
+describe('the skin above the nose', () => {
+	it.each(LEARNER_SHAPES)('runs on into the forehead without a step: %s', (_, values) => {
+		const skin = head(values).fieldOf('nose-shape');
+		const depths = Array.from({ length: 200 }, (_, i) =>
+			surfaceDistance(skin, [0, 0.002 * i - 0.1, 0.5], [0, 0, 1], 1)
+		);
+		for (let i = 2; i < depths.length; i++)
+			expect(Math.abs(depths[i]! - 2 * depths[i - 1]! + depths[i - 2]!)).toBeLessThan(0.002);
 	});
 });
 

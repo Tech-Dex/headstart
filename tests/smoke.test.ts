@@ -573,7 +573,7 @@ test('Next and Replay draw the new lines in; Back shows the Step at once', async
 
 const rail = (page: Page) => page.getByRole('complementary', { name: 'Controls' });
 
-async function openPart(page: Page, name: 'Face' | 'Eyes' | 'Ears') {
+async function openPart(page: Page, name: 'Face' | 'Eyes' | 'Nose' | 'Ears') {
 	await rail(page).getByRole('tab', { name: 'Shape' }).click();
 	await rail(page).getByRole('radio', { name }).check();
 }
@@ -848,6 +848,57 @@ test('the brow sliders move the three marks of the brow, each with its own label
 				)
 			).toEqual([]);
 	}
+});
+
+test('the nose sliders move the tip, the wings and the front of the mouth', async ({ page }) => {
+	const controls = rail(page);
+	const slider = (name: string) => controls.getByRole('slider', { name });
+	const note = page.getByRole('complementary', { name: 'Shape note' }).getByRole('listitem');
+	const mark = (id: string) =>
+		page.getByRole('region', { name: 'Stage' }).locator(`[data-mark="${id}"]`);
+	const wide = page.viewportSize()!.width >= 1280;
+
+	await page.goto('/head/construction/nose/');
+	await stageInk(page);
+	await openPart(page, 'Nose');
+	await slider('Nose bridge').press('End');
+	await expect(slider('Nose bridge')).toHaveAttribute('aria-valuetext', '+0.04 R');
+	await expect(controls.getByText('dip', { exact: true })).toBeVisible();
+	await expect(controls.getByText('bump', { exact: true })).toBeVisible();
+	await expect(note).toHaveCount(0);
+	await slider('Nose stands out').press('End');
+	await slider('Nose tip').press('Home');
+	await expect(slider('Nose tip')).toHaveAttribute('aria-valuetext', '-15°');
+	await expect(note).toHaveText([
+		'Tip: 0.07 R lower and 0.03 R further forward than the standard place.'
+	]);
+	await expect(mark('nose-tip')).toHaveText('Tip: 0.07 R lower, 0.03 R forward');
+	await expect(mark('nose-tip')).toBeVisible();
+	const tipIsClear = async () => {
+		if (wide) expect(await coveredLabels(page, (id) => id === 'nose-tip')).toEqual([]);
+	};
+	await tipIsClear();
+	await slider('Nose tip').press('End');
+	await expect(mark('nose-tip')).toHaveText('Tip: 0.07 R higher, 0.03 R forward');
+	await stageInk(page);
+	await tipIsClear();
+	await slider('Nose tip').press('Home');
+
+	await slider('Nose width').press('End');
+	await page.goto('/head/construction/mouth-depth/');
+	await stageInk(page);
+	await expect(note).toHaveText(['Front: 0.01 R further back than the standard place.']);
+	await expect(mark('mouth-front')).toBeVisible();
+	if (wide) expect(await coveredLabels(page, (id) => id === 'mouth-front')).toEqual([]);
+
+	await page.goto('/head/simple/nose/');
+	await stageInk(page);
+	await expect(note).toHaveText([
+		'Tip: 0.07 R lower and 0.03 R further forward than the standard place.',
+		'Wing of the nose: 0.03 R further out than the standard place.'
+	]);
+	if (wide)
+		expect(await coveredLabels(page, (id) => /^(nose-tip|(far-)?wing)$/.test(id))).toEqual([]);
 });
 
 test('Next still draws the new lines in while a new shape is being built', async ({ page }) => {

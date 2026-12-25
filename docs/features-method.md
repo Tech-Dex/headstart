@@ -49,7 +49,7 @@ The setting Eye opening moves the upper lid by up to 0.02 R and the lower by up 
 
 From the line through the eye corners go up, then forward: both legs belong to a Parallel family. The tail line belongs to none. It passes the outer corner dot at less than 0.01 R in 3D, so it holds at any angle. Chin width and Cheekbones move the skin under the dot a little, so there it can be 0.013 R.
 
-Eye spacing moves the brow with the eye, but not the wing. Seen from the front the line from the wing then reaches the height of the brow rule up to 0.01 R beside the real tail, so that is its standard place (`browStandards` in `parts/brows.ts`). It is taken as far forward as the real tail.
+Eye spacing moves the brow with the eye, but not the wing. Seen from the front the line from the wing then reaches the height of the brow rule up to 0.01 R beside the real tail, so that is its standard place (`browStandards` in `parts/brows.ts`). It is taken as far forward as the real tail. Nose width moves the wing and not the brow, with the same effect: up to 0.01 R.
 
 The setting Brow height moves the whole brow up or down by up to 0.04 R, and Brow arch moves only the peak, by up to 0.04 R; at its low end the brow is flat. So the brow rule, the brow line and the lines up and forward give only the standard places. Those are as far forward as the learner's marks, up to 0.07 R in front of the skin, so that the bars run straight up and down. Brow thickness makes the ridge up to half as thick again or half as thick and moves no mark up, down or sideways.
 
@@ -60,8 +60,10 @@ From the `brows` Step on, the hollow and the ball of the lids stop at a low brow
 A wedge with a flat underside.
 
 1. Root: where the eye rule crosses the line down from F. Base: where the nose base rule crosses it. Wings: the 25% dots of the nose base rule. The simple Lesson places them as far out as the inner corners of the eyes; Eye spacing moves the corners and not the wings, so there it is only their standard place (`noseStandards` in `parts/nose.ts`).
-2. Tip: carry the radius to F down to the nose base, split it into four and go one part further. The nose sticks out ¼ R, half of its length.
+2. Tip: carry the radius to F down to the nose base, split it into four and go one part further. On a standard head the nose sticks out ¼ R, half of its length.
 3. Wing to wing is parallel to the ear-to-ear axis. The bridge, the sides and the lower edges are parallel to nothing.
+
+The setting Nose width moves both wings out or in by up to 0.03 R, so 25% and the inner corners of the eyes are only their standard place. Nose stands out moves the tip forward or back by up to 0.04 R. Nose tip turns the tip and the flat underside about the nose base by up to 15°, so the tip goes up or down by up to 0.07 R and a little back. The quarter of R in front of the base is then only the standard place of the tip (`standardTip` in `parts/nose.ts`), and the Stage shows one bar forward or back and one up or down.
 
 ## Shape the nose
 
@@ -72,12 +74,14 @@ The wedge gives size and place; this Step makes it look like a nose.
    The middle line takes the place of the straight top line of the wedge and gives the shape from the side; from the front it is no edge. The side lines show where the front turns into the side, which helps with shading.
 3. The wedge and the balls are rubbed out; the Free view leaves them out too.
 
+The balls follow the learner's tip and wings, and the nostrils and the curve under the tip turn with the tip. So the edge of a nostril stays within 0.04 R of the flat underside, as on a standard head. The setting Nose bridge bends the middle line in or out by up to 0.04 R between the root and the tip. It moves no mark, and the straight bridge of the wedge stays. The bend runs out softly at the root and the tip. Inside the rounded nose the wedge ends under the centre of the ball (`shapeSide` in `field.ts`), so the tip is as round as the ball and shows no corner. The wedge stops at the brow line, so the soft join of the nose does not run up the forehead.
+
 The order (wedge, tip, wings, nostrils, choose the lines to keep) follows Proko, [How to Draw a Nose](https://www.proko.com/course-lesson/how-to-draw-a-nose-anatomy-and-structure/notes), and the Tuts+ page below. Neither gives sizes: the balls, the nostrils and the curves are this Guide's choice, and the caption says that real noses differ.
 
 ## Mouth
 
 1. Width: the 45% marks of the mouth rule, carried forward to the face, are the standard place of the corners; Chin length moves the real ones up to 0.01 R away and Jaw width up to 0.02 R. The straight line between them is parallel to the ear-to-ear axis and the middle plane halves it. Each half is 0.28 R; the bars and the caption take this number from the head.
-2. Depth: the teeth stand in a curve, like the front of a barrel, and the lips lie over them. The mouth comes forward half as far as the nose: halve the line from the nose base to the tip, go straight down to the height of the mouth, and draw the bend from corner to corner through that mark. The corners stay on the face.
+2. Depth: the teeth stand in a curve, like the front of a barrel, and the lips lie over them. On a standard head the mouth comes forward half as far as the nose: go straight forward from the nose base as far as the tip, halve that line, go straight down to the height of the mouth, and draw the bend from corner to corner through that mark. The corners stay on the face. The setting Nose stands out does not move the mouth, so there this is only the standard place of its front, up to 0.02 R away (`mouthStandards` in `parts/mouth.ts`).
 3. Heights: halve the three parts between the nose base and the chin, which makes six. The marks go on the line through the front of the mouth, not on the face behind it, and a light curve round the mouth at the first and the third mark keeps its height all the way round. With the head tipped, marks on the face or straight marks no longer meet the lips on paper; these curves do. The upper lip reaches the first mark, the mouth is at the second, a third of the way down as on the face rules, the lower lip reaches the third, halfway to the chin. The setting Chin length moves the chin and with it all six marks, so the lips get a little higher or lower too.
 4. The line of the mouth first, along the bend, then the upper lip with two peaks and a dip, then the lower lip. The upper lip stands a little in front of the lower one.
 
