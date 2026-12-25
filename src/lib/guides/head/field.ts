@@ -467,12 +467,13 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const NOSE_OUT = 0.25 * BALL_RADIUS * (1 + shape.noseOut);
 	const TILT = (shape.noseTip * Math.PI) / 180;
 	const [TILT_COS, TILT_SIN] = [Math.cos(TILT), Math.sin(TILT)];
-	// this far up and out from the nose base, turned about it with the tip
-	const tilted = (up: number, out: number): Vec3 => [
-		0,
-		LEVELS.nose + up * TILT_COS + out * TILT_SIN,
-		BALL_RADIUS + out * TILT_COS - up * TILT_SIN
-	];
+	// a way up and out, turned with the tip of the nose
+	const turnedWithTip = (up: number, out: number) =>
+		[up * TILT_COS + out * TILT_SIN, out * TILT_COS - up * TILT_SIN] as const;
+	const tilted = (up: number, out: number): Vec3 => {
+		const [y, z] = turnedWithTip(up, out);
+		return [0, LEVELS.nose + y, BALL_RADIUS + z];
+	};
 	const wingZ = surfaceDistance(faceField, [WING_X, LEVELS.nose, 0], [0, 0, 1]);
 	const NOSE = {
 		root: [0, EYE_LEVEL, BALL_RADIUS],
@@ -810,7 +811,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		NOSE_BALLS,
 		NOSTRIL,
 		noseBodyField,
-		TILT,
+		turnedWithTip,
 		MOUTH,
 		lipEdges,
 		EAR,

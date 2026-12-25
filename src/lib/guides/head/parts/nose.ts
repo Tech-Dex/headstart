@@ -126,7 +126,7 @@ function wedgeLines(head: Head): Line[] {
 	];
 }
 
-function noseShapeLines({ NOSE_BALLS, noseBodyField, NOSTRIL, TILT }: Head): Line[] {
+function noseShapeLines({ NOSE_BALLS, noseBodyField, NOSTRIL, turnedWithTip }: Head): Line[] {
 	const { tip, wing } = NOSE_BALLS;
 	// from inside the rounded nose to its surface
 	const onNose = (from: Vec3, way: Vec3): Vec3 => {
@@ -158,12 +158,7 @@ function noseShapeLines({ NOSE_BALLS, noseBodyField, NOSTRIL, TILT }: Head): Lin
 			label: 'Under the tip',
 			get points() {
 				return sweep(-0.78 * Math.PI, -0.22 * Math.PI, 24, (t) =>
-					// turned up or down with the tip
-					onNose(tip.centre, [
-						Math.cos(t),
-						Math.sin(t) * Math.cos(TILT) + 0.6 * Math.sin(TILT),
-						0.6 * Math.cos(TILT) - Math.sin(t) * Math.sin(TILT)
-					])
+					onNose(tip.centre, [Math.cos(t), ...turnedWithTip(Math.sin(t), 0.6)])
 				);
 			},
 			why: 'The lower half of the ball of the tip.'

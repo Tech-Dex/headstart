@@ -575,7 +575,7 @@ export const CONSTRUCTION: LessonData = {
 			caption:
 				'The mouth is not flat. The teeth stand in a curve, like the front of a barrel, and the lips lie over them. So the middle of the mouth is further forward than the corners: the standard front of the mouth comes forward half as far as the nose. From the nose base rule a line straight forward, parallel to the radius to F, as far as your tip. Halve it. From the middle mark rule a line down, parallel to the up-down axis, to the height of the mouth: there is the standard front. Now draw the bend: one curve from corner to corner through your front mark. The corners stay back on the face. Turn the head to the side: the mouth stands out under the nose, then the face goes back in above the chin. On real people it stands out more or less.',
 			onPaper:
-				'Halve the length of the nose and rule down from the middle to the height of the mouth: the standard front. Draw a curve from corner to corner through your front.',
+				'From the nose base go forward as far as the tip, halve that line and rule down to mouth height: the standard front. Draw a curve from corner to corner through your front.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', [...FACE, 'mouth-chord']),

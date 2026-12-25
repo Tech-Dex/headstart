@@ -4,7 +4,7 @@
 	import { Tabs } from 'bits-ui';
 	import { LENSES } from '#lib/guides/head/lens.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
-	import { SHAPE_PARTS, SHAPE_SETTINGS } from '#lib/guides/head/shape.ts';
+	import { fromNeutral, SHAPE_PARTS, SHAPE_SETTINGS } from '#lib/guides/head/shape.ts';
 	import { boxReady, type Records, type View } from '#lib/guides/lesson.ts';
 	import {
 		getHeadSettings,
@@ -54,13 +54,6 @@
 		{ value: 'straight', label: 'Straight' }
 	] as const;
 
-	const fromNeutral = (value: number, unit?: '°' | 'R') => {
-		const size =
-			unit === 'R'
-				? `${Number(value.toFixed(3))} R`
-				: `${Math.round(unit ? value : value * 100)}${unit ?? '%'}`;
-		return `${value > 0 ? '+' : ''}${size}`;
-	};
 	const letGo = () => (settings.shaping = false);
 
 	const tabs = $derived<{ value: Tab; label: string; changed: boolean }[]>([

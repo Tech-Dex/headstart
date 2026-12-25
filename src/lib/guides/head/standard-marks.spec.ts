@@ -520,7 +520,11 @@ describe('the Standard marks of the nose', () => {
 			['construction/nose', { noseOut: 0.15 }, ['nose-out', 'nose-tip', 'bridge']],
 			['simple/nose', { noseOut: 0.15 }, ['nose-out', 'nose-tip', 'bridge']],
 			['construction/mouth-depth', { noseOut: 0.15 }, ['mouth-drop', 'mouth-front', 'mouth-bend']],
-			['simple/mouth', { noseOut: 0.15 }, ['nose-out-half', 'mouth-front', 'mouth-line']]
+			[
+				'simple/mouth',
+				{ noseOut: 0.15 },
+				['nose-out-half', 'mouth-front', 'lip-heights', 'mouth-line']
+			]
 		] as const) {
 			const { drawIn, show } = stepOf(address, change);
 			const at = order.map((id) => drawIn.findIndex((item) => [item].flat().includes(id)));

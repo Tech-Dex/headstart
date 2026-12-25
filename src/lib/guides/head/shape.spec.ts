@@ -12,7 +12,7 @@ import { formMesh, GRID } from '#lib/guides/head/form-mesh.ts';
 import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { pick } from '#lib/guides/head/pick.ts';
 import { ballsOf, ellipsesOf, project, type Seen } from '#lib/guides/head/projection.ts';
-import { NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
+import { fromNeutral, NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
 import { close, mix, foldedNear, openEdges, sub } from '#lib/guides/head/spec-helpers.ts';
 import {
 	drawnPoints,
@@ -135,6 +135,20 @@ describe('Neutral', () => {
 		[0.87038, 0.87038, 1, 1.32288, 1.25559, 1].forEach((n, i) =>
 			expect(Math.abs(reach[i]! - n)).toBeLessThan(0.0005)
 		);
+	});
+});
+
+describe('the readout of a slider', () => {
+	it.each([
+		[0, undefined, '0%'],
+		[0.07, undefined, '+7%'],
+		[-0.15, undefined, '-15%'],
+		[15, '°', '+15°'],
+		[-4, '°', '-4°'],
+		[0.005, 'R', '+0.005 R'],
+		[-0.04, 'R', '-0.04 R']
+	] as const)('gives the change from Neutral in its own unit: %d %s', (value, unit, text) => {
+		expect(fromNeutral(value, unit)).toBe(text);
 	});
 });
 

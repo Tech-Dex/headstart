@@ -81,4 +81,11 @@ export const SHAPE_SETTINGS: readonly ShapeSetting[] = [
 	{ id: 'earsOut', part: 'ears', label: 'Ears stand out', min: -0.5, max: 0.5, ...share }
 ];
 
+export function fromNeutral(value: number, unit: ShapeSetting['unit']) {
+	const sign = value > 0 ? '+' : '';
+	if (unit === 'R') return `${sign}${Number(value.toFixed(3))} R`;
+	if (unit === '°') return `${sign}${Math.round(value)}°`;
+	return `${sign}${Math.round(value * 100)}%`;
+}
+
 export const shapeKey = (shape: Shape) => Object.values(shape).join(' ');

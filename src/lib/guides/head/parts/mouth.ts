@@ -45,8 +45,15 @@ export const mouthFront = ({ MOUTH }: Head): Point => ({
 	lines: ['mouth-drop', 'mouth-bend']
 });
 
-export const mouthStandards = ({ MOUTH_LEVEL, NOSE }: Head): StandardMark[] => [
-	middleMark('mouth-front', 'Front', [0, MOUTH_LEVEL, (NOSE.base[2] + NOSE.tip[2]) / 2])
+// half as far forward as the tip of the nose
+const standardFront = ({ MOUTH_LEVEL, NOSE }: Head): Vec3 => [
+	0,
+	MOUTH_LEVEL,
+	(NOSE.base[2] + NOSE.tip[2]) / 2
+];
+
+export const mouthStandards = (head: Head): StandardMark[] => [
+	middleMark('mouth-front', 'Front', standardFront(head))
 ];
 
 const LIP_CURVE = 48;
@@ -60,7 +67,7 @@ export function mouthLines(head: Head): Line[] {
 		});
 	const curve = { colour: '--line-ink', kind: 'curve' } as const;
 	const middle: Vec3 = [0, MOUTH_LEVEL, MOUTH.corner[2]];
-	const standardFront = mouthStandards(head)[0]!.at;
+	const ruled = standardFront(head);
 	return [
 		{
 			id: 'mouth-chord',
@@ -102,8 +109,8 @@ export function mouthLines(head: Head): Line[] {
 			kind: 'straight',
 			family: 'up-down',
 			helper: true,
-			points: [[0, LEVELS.nose, standardFront[2]], standardFront],
-			why: 'From the middle of the nose length straight down to the height of the mouth.'
+			points: [[0, LEVELS.nose, ruled[2]], ruled],
+			why: 'From the middle of the line from the nose base forward to the tip, straight down to the height of the mouth.'
 		},
 		kept({
 			...curve,
