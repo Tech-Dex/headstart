@@ -325,7 +325,7 @@
 								{/snippet}
 							</Field>
 							<details>
-								<summary class="label">Points</summary>
+								<summary><h3 class="label">Points</h3></summary>
 								<dl class="ui">
 									{#each records.points as point (point.id)}
 										<dt>{point.label}</dt>
@@ -538,6 +538,10 @@
 
 	summary {
 		cursor: pointer;
+	}
+
+	summary h3 {
+		display: inline;
 	}
 
 	dl {

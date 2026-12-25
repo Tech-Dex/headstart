@@ -1228,23 +1228,48 @@ test('the Layers tab puts the lines of this Step first and hides or shows a line
 
 test('the Layers tab shows Box, Face chords and Points without scrolling', async ({ page }) => {
 	test.skip(page.viewportSize()!.width < 1280, 'the mobile layout is not decided yet');
-	for (const path of ['/head/', '/head/construction/centre-line/']) {
+	for (const path of ['/head/', '/head/construction/circle/', '/head/construction/centre-line/']) {
 		await page.goto(path);
 		const controls = rail(page);
 		await controls.getByRole('tab', { name: 'Layers' }).click();
-		const points = controls.getByText('Points', { exact: true });
-		for (const control of [
+		const points = controls.getByRole('heading', { name: 'Points' });
+		const inOrder = [
 			controls.getByRole('checkbox', { name: 'Show the box' }),
 			controls.getByRole('radio', { name: 'Straight' }),
 			points
-		])
-			await expect(control).toBeInViewport({ ratio: 1 });
+		];
+		for (const control of inOrder) await expect(control).toBeInViewport({ ratio: 1 });
+		const tops = await Promise.all(
+			[...inOrder, controls.getByRole('group', { name: 'Show' })].map(
+				async (control) => (await control.boundingBox())!.y
+			)
+		);
+		expect(tops).toEqual(tops.toSorted((a, b) => a - b));
 
 		const facePoint = controls.getByRole('definition').filter({ hasText: /^Face point$/ });
 		await expect(facePoint).toBeHidden();
 		await points.click();
 		await expect(facePoint).toBeVisible();
 	}
+});
+
+test('Box and Face chords each show a dot on the Layers tab and reset', async ({ page }) => {
+	await page.goto('/head/');
+	const controls = rail(page);
+	const tab = controls.getByRole('tab', { name: 'Layers' });
+	await tab.click();
+	const box = controls.getByRole('checkbox', { name: 'Show the box' });
+	await box.check();
+	await expect(tab).toHaveAccessibleName('Layers changed');
+	await controls.getByRole('button', { name: 'Reset Box' }).click();
+	await expect(box).not.toBeChecked();
+	await expect(tab).toHaveAccessibleName('Layers');
+
+	await controls.getByRole('radio', { name: 'Straight' }).check();
+	await expect(tab).toHaveAccessibleName('Layers changed');
+	await controls.getByRole('button', { name: 'Reset Face chords' }).click();
+	await expect(controls.getByRole('radio', { name: 'Wrap' })).toBeChecked();
+	await expect(tab).toHaveAccessibleName('Layers');
 });
 
 async function savedPng(page: Page) {
