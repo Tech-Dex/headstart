@@ -192,9 +192,9 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'chin-point',
 			title: 'Chin point',
 			caption:
-				'You will pull the jaw and chin down from the ball. First find the middle of the chin, C. From F draw a straight line down, parallel to the up-down axis. From the middle of the chin ring draw a line forward, parallel to the radius to F. They meet at the standard place of C. The standard chin ends a quarter of R, {chin-half}, from there on the side nearer to you. Take that length from the ear-to-ear axis: the first of the four parts from the middle to the ear point. Carry it forward beside the radius to F, then down beside the line from F. The bars marked ¼ R are the same length on the head. If your chin is further forward or back, move C and its ends as far that way. Measure in the flat view: with a lens equal parts look unequal.',
+				'You will pull the jaw and chin down from the ball. First find the middle of the chin, C. From F draw a line down, parallel to the up-down axis. From the middle of the chin ring draw one forward, parallel to the radius to F. They meet at your chin height: the standard place of C. The standard chin ends a quarter of R, {chin-half}, from there on the side nearer to you. Take that length from the ear-to-ear axis: the first of the four parts from the middle to the ear point. Carry it forward beside the radius to F, then down beside the line from F. The bars marked ¼ R are the same length on the head. If yours is further forward or back, move C and its ends as far that way. Measure in the flat view: with a lens equal parts look unequal.',
 			onPaper:
-				'In the flat view, lines down from F and forward from the chin ring’s middle meet at the standard C. Beside it copy a quarter of the way from the middle to the ear point.',
+				'In the flat view, lines down from F and forward from the chin ring’s middle meet at the standard C. Mark the near end of the standard chin beside it, ¼ R out.',
 			show: { ...jawShown, 'ear-quarters': 'normal', ...drawnBold(CHIN_STEPS, ['chin-end']) },
 			drawIn: CHIN_STEPS,
 			places: CHIN_PLACES,
@@ -413,7 +413,7 @@ export const CONSTRUCTION: LessonData = {
 			caption:
 				'Mark dots out from the middle of each rule. Each number gives the standard place of a dot: how far it is from the middle of the rule towards its end, measured on the straight rule through the head, not round the curve. The Stage draws the straight half on the side nearer to you. Eye rule: pupil {eye-pupil}, inner corner {eye-inner}, outer corner {eye-outer}. Nose base rule: wing of the nose {nose-wing}. Mouth rule: corner of the mouth {mouth-corner}. From each mark go forward, parallel to the radius to F, to the curve: there is the dot. Seen straight from the front, mark and dot are one place. The other side is the same. Measure in the flat view: with a lens equal parts look unequal.',
 			onPaper:
-				'In the flat view, rule each line straight from the middle to its end and mark the parts. From each mark go forward, parallel to the radius to F, to the curve. Copy them across.',
+				'In the flat view, rule straight, middle to end. Standard marks in quarters: eyes 1, 2, 3; nose 1; mouth just under 2. Go forward, parallel to the radius to F, to the curve.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', ['eye-rule', 'nose-rule', 'mouth-rule']),

@@ -270,7 +270,7 @@ export function createStage(
 		// the label sits on the side the face points to
 		ahead?: boolean;
 		nearOnly?: boolean;
-		// moves in from the left edge of the Stage when it does not fit there
+		// moves in from the sides and the bottom of the Stage when it does not fit there
 		keepIn?: boolean;
 		translate?: string;
 	}[] = [];
@@ -1269,13 +1269,15 @@ export function createStage(
 			}
 			p.project(eye);
 			el.style.left = `${((p.x + 1) / 2) * size.width}px`;
+			el.style.top = `${((1 - p.y) / 2) * size.height}px`;
 			if (keepIn) {
-				el.style.marginLeft = '';
+				el.style.margin = '';
 				const [stage, label] = [canvas.getBoundingClientRect(), el.getBoundingClientRect()];
 				const out = Math.max(0, stage.left - label.left) - Math.max(0, label.right - stage.right);
 				if (!el.hidden && out !== 0) el.style.marginLeft = `${out}px`;
+				const below = label.bottom - stage.bottom;
+				if (!el.hidden && below > 0) el.style.marginTop = `${-below}px`;
 			}
-			el.style.top = `${((1 - p.y) / 2) * size.height}px`;
 		}
 	}
 
