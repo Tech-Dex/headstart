@@ -1,9 +1,9 @@
 import { headOf } from '#lib/guides/head/field.ts';
 import type { Mesh } from '#lib/guides/head/mesher.ts';
-import { resolveHead } from '#lib/guides/head/model.ts';
+import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { ballsOf, ellipsesOf } from '#lib/guides/head/projection.ts';
-import { NEUTRAL } from '#lib/guides/head/shape.ts';
-import type { Line, Vec3 } from '#lib/guides/lesson.ts';
+import { NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
+import { settingCases, type Line, type Vec3 } from '#lib/guides/lesson.ts';
 
 export const neutral = headOf(NEUTRAL);
 export const { fieldOf } = neutral;
@@ -16,6 +16,38 @@ export const lesson = lessonOf('construction');
 export const line = (id: string) => lesson.lines.find((l) => l.id === id)!;
 export const point = (id: string) => lesson.points.find((p) => p.id === id)!.at;
 export const step = (slug: string) => lesson.steps.find((s) => s.slug === slug)!;
+
+export const head = (change: Partial<Shape>) => headOf({ ...NEUTRAL, ...change });
+export const HIGH: Shape = {
+	chinLength: 0.1,
+	chinWidth: 0.2,
+	chinForward: 0.1,
+	jawWidth: 0.1,
+	cheekbones: 1,
+	eyeOpening: 0.25,
+	hollowSize: 0.1,
+	eyeSpacing: 0.1,
+	browHeight: 0.5,
+	browArch: 1,
+	browThickness: 0.5,
+	noseWidth: 0.15,
+	noseOut: 0.15,
+	noseTip: 15,
+	noseBridge: 0.04,
+	mouthWidth: 0.15,
+	upperLip: 0.25,
+	lowerLip: 0.25,
+	mouthForward: 0.25,
+	earLength: 0.15,
+	earsOut: 0.5
+};
+export const LOW = Object.fromEntries(
+	Object.entries(HIGH).map(([name, most]) => [name, -most])
+) as Shape;
+
+export const LEARNER_SHAPES = settingCases(HEAD_MODEL).map(
+	(values) => [JSON.stringify(values), values] as const
+);
 
 export const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

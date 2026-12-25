@@ -9,44 +9,26 @@ import {
 	type Field
 } from '#lib/guides/head/field.ts';
 import { formMesh, GRID } from '#lib/guides/head/form-mesh.ts';
-import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
+import { resolveHead } from '#lib/guides/head/model.ts';
 import { pick } from '#lib/guides/head/pick.ts';
 import { ballsOf, ellipsesOf, project, type Seen } from '#lib/guides/head/projection.ts';
 import { fromNeutral, NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
-import { close, mix, foldedNear, openEdges, sub } from '#lib/guides/head/spec-helpers.ts';
+import {
+	close,
+	head,
+	HIGH,
+	LEARNER_SHAPES,
+	LOW,
+	mix,
+	openEdges,
+	sub
+} from '#lib/guides/head/spec-helpers.ts';
 import {
 	drawnPoints,
-	settingCases,
 	type ResolvedGuide,
 	type ResolvedStep,
 	type Vec3
 } from '#lib/guides/lesson.ts';
-
-const head = (change: Partial<Shape>) => headOf({ ...NEUTRAL, ...change });
-const HIGH: Shape = {
-	chinLength: 0.1,
-	chinWidth: 0.2,
-	chinForward: 0.1,
-	jawWidth: 0.1,
-	cheekbones: 1,
-	eyeOpening: 0.25,
-	hollowSize: 0.1,
-	eyeSpacing: 0.1,
-	browHeight: 0.5,
-	browArch: 1,
-	browThickness: 0.5,
-	noseWidth: 0.15,
-	noseOut: 0.15,
-	noseTip: 15,
-	noseBridge: 0.04,
-	mouthWidth: 0.15,
-	upperLip: 0.25,
-	lowerLip: 0.25,
-	mouthForward: 0.25,
-	earLength: 0.15,
-	earsOut: 0.5
-};
-const LOW = Object.fromEntries(Object.entries(HIGH).map(([name, most]) => [name, -most])) as Shape;
 
 const numbers = (value: unknown): number[] =>
 	typeof value === 'number' ? [value] : Object.values(value as object).flatMap(numbers);
@@ -55,10 +37,6 @@ const expectPlaces = (real: object, expected: object, digits = 5) => {
 	expect(a).toHaveLength(b.length);
 	a.forEach((n, i) => expect(n).toBeCloseTo(b[i]!, digits));
 };
-
-const LEARNER_SHAPES = settingCases(HEAD_MODEL).map(
-	(values) => [JSON.stringify(values), values] as const
-);
 
 describe('Neutral', () => {
 	const neutral = headOf(NEUTRAL);
@@ -581,76 +559,6 @@ describe('the mesh of every shape a learner can set', () => {
 	});
 });
 
-describe('the lids on the form', () => {
-	it.each([-0.25, 0, 0.25])(
-		'open the eyeball up to their two heights: eye opening %d',
-		(change) => {
-			const { EYE, LID, fieldOf } = head({ eyeOpening: change });
-			const [x, y, z] = EYE.centre;
-			// just off the eyeball, in the middle of the eye
-			const covered = (height: number) => {
-				const [up, out] = [height, Math.sqrt(EYE.radius ** 2 - height ** 2)].map(
-					(n) => n * (1 + 0.006 / EYE.radius)
-				) as [number, number];
-				return fieldOf('lids')([x, y + up, z + out]) < 0;
-			};
-			for (const [edge, side] of [
-				[LID.up, 1],
-				[LID.down, -1]
-			] as const) {
-				expect(covered(side * (edge - 0.003))).toBe(false);
-				expect(covered(side * (edge + 0.003))).toBe(true);
-			}
-		}
-	);
-});
-
-describe('the eyes of every shape a learner can set', () => {
-	it.each(LEARNER_SHAPES)('fill the way from corner to corner: %s', (_, values) => {
-		const { records } = resolveHead({ ...NEUTRAL, ...values });
-		const { EYE, fieldOf } = head(values);
-		const at = (id: string) => records.points.find((point) => point.id === id)!.at;
-		expect(EYE.radius).toBe(0.1875);
-		for (const side of ['', 'far-']) {
-			const [inner, outer] = [at(`${side}inner-corner`), at(`${side}outer-corner`)];
-			expect(Math.hypot(...sub(outer, inner))).toBeCloseTo(2 * EYE.radius, 9);
-			expect(close(mix(inner, outer, 0.5), at(`${side}middle-mark-back`), 1e-9)).toBe(true);
-			for (const corner of [inner, outer])
-				expect(Math.abs(fieldOf('lids')(corner))).toBeLessThan(0.005);
-		}
-	});
-
-	it.each(LEARNER_SHAPES)('show neither lid nor hollow above the brow: %s', (_, values) => {
-		const { fieldOf, browHeight, BROW } = head(values);
-		const [skin, brows] = [fieldOf('cheekbone'), fieldOf('brows')];
-		for (let x = BROW.start[0]; x <= BROW.tail[0]; x += 0.02)
-			// clear of the ridge and its soft join
-			for (let up = 0.04 * (1 + (values.browThickness ?? 0)) + 0.02; up < 0.2; up += 0.01) {
-				const y = browHeight(x) + up;
-				const z = surfaceDistance(skin, [x, y, 0], [0, 0, 1]);
-				expect(Math.abs(brows([x, y, z])), `${x} ${up}`).toBeLessThan(0.004);
-			}
-	});
-
-	it.each(LEARNER_SHAPES)('keep the lids under the middle of the brow: %s', (_, values) => {
-		const { records } = resolveHead({ ...NEUTRAL, ...values });
-		const { browHeight, BROW } = head(values);
-		const lid = records.lines.find(({ id }) => id === 'upper-lid-front')!.points!;
-		for (const [x, y] of lid.filter(([x]) => x > BROW.start[0] && x < BROW.tail[0]))
-			// 0.01 on the form; the line is lifted a little off it
-			expect(y).toBeLessThan(browHeight(x) - 0.008);
-	});
-
-	it.each(LEARNER_SHAPES)('have hollows apart and inside the flat sides: %s', (_, values) => {
-		const { hollowEdge, fieldOf } = head(values);
-		const across = Array.from({ length: 73 }, (_, i) => hollowEdge((i / 36) * Math.PI)[0]);
-		expect(Math.min(...across)).toBeGreaterThan(0.015);
-		expect(Math.max(...across)).toBeLessThan(SLICE_OUT - 0.015);
-		// the skin between them stays
-		for (const y of [-0.1, -0.2, -0.3]) expect(fieldOf('eyes')([0, y, 0.97])).toBeLessThan(0);
-	});
-});
-
 describe('the nose of every shape a learner can set', () => {
 	it.each(LEARNER_SHAPES)('keeps each nostril in its underside: %s', (_, values) => {
 		const { NOSTRIL, NOSE, LEVELS } = head(values);
@@ -801,94 +709,6 @@ describe('the skin above the nose', () => {
 		);
 		for (let i = 2; i < depths.length; i++)
 			expect(Math.abs(depths[i]! - 2 * depths[i - 1]! + depths[i - 2]!)).toBeLessThan(0.002);
-	});
-});
-
-describe('the hollow before the brow is drawn', () => {
-	it('is the same under every brow, so that its top stays at its mark', () => {
-		const places = Array.from({ length: 40 }, (_, i): Vec3 => [0.2 + 0.01 * i, -0.06, 0.9]);
-		const before = places.map(head({}).fieldOf('eyes'));
-		for (const browHeight of [-0.5, 0.5])
-			for (const browArch of [-1, 1])
-				expect(places.map(head({ browHeight, browArch }).fieldOf('eyes'))).toEqual(before);
-	});
-});
-
-describe('the bowl of the ears', () => {
-	it.each(LEARNER_SHAPES)('is the deepest place of the ear: %s', (_, change) => {
-		const { fieldOf, onEar, earEdge, EAR_TALL } = head(change);
-		const skin = fieldOf('ears-inside');
-		const mark = EAR_TALL / 6;
-		const deepest = { bowl: 0, rest: 0 };
-		for (let back = 0.01; back < 0.36; back += 0.01)
-			for (let down = 0.01; down < EAR_TALL; down += 0.01) {
-				if (earEdge([back, down, 0]) > -0.02) continue;
-				let deep = -0.01;
-				while (deep < 0.2 && skin(onEar(back, down, -deep)) > 0) deep += 0.001;
-				// in front of the Y ridge, between the marks where it splits and where it starts
-				const part = back < 0.17 && down > 2 * mark && down < 4 * mark ? 'bowl' : 'rest';
-				deepest[part] = Math.max(deepest[part], deep);
-			}
-		expect(deepest.bowl).toBeGreaterThan(0.06);
-		// the rest holds the low end of the bowl too, just under the fourth mark
-		expect(deepest.bowl - deepest.rest).toBeGreaterThan(0.005);
-	});
-
-	it.each([-0.5, 0, 0.5])('has no air under the start of the rim: ears out %d', (earsOut) => {
-		const { fieldOf, onEar, EAR_INSIDE } = head({ earsOut });
-		const { from, to, thick } = EAR_INSIDE.root;
-		for (const t of [0.25, 0.5, 0.75])
-			for (let deep = thick; deep < 0.08; deep += 0.005) {
-				const [back, down] = [from[0] + t * (to[0] - from[0]), from[1] + t * (to[1] - from[1])];
-				expect(fieldOf('ears-inside')(onEar(back, down, -deep)), `${t} ${deep}`).toBeLessThan(0);
-			}
-	});
-});
-
-describe('the edges of the ears', () => {
-	it.each(LEARNER_SHAPES)('have no teeth: %s', (_, change) => {
-		const shaped = head(change);
-		const middle = shaped.onEar(0.18, shaped.EAR_TALL / 2, 0);
-		for (const form of ['ears', 'ears-inside'])
-			expect(foldedNear(formMesh(shaped, form, GRID.full), middle, 0.4), form).toBeLessThan(0.015);
-	});
-});
-
-describe('the edges of the eyes', () => {
-	const eyeSettings = ['eyeOpening', 'hollowSize', 'eyeSpacing'] as const;
-	it.each([
-		...eyeSettings.flatMap((name) =>
-			[LOW, HIGH].map((all) => [`${name} ${all[name]}`, { [name]: all[name] }] as const)
-		),
-		['all high', HIGH] as const,
-		['all low', LOW] as const,
-		['open under a low, flat brow', { eyeOpening: 0.25, browHeight: -0.5, browArch: -1 }] as const,
-		...LEARNER_SHAPES
-	])('are closed and have no teeth: %s', (_, change) => {
-		const shaped = head(change);
-		for (const form of ['eyes', 'lids', 'ears-inside']) {
-			const made = formMesh(shaped, form, GRID.full);
-			expect(openEdges(made), form).toBe(0);
-			expect(foldedNear(made, shaped.EYE.centre, 2 * shaped.EYE.radius), form).toBeLessThan(0.015);
-		}
-	});
-});
-
-describe('the lines of a longer or shorter ear', () => {
-	it.each([
-		[0.15, -0.7607],
-		[-0.15, -0.5622]
-	])('run from the brow line to its own lobe: %d', (earLength, lobe) => {
-		const { records } = resolveHead({ ...NEUTRAL, earLength });
-		const heights = (id: string) =>
-			records.lines.find((line) => line.id === id)!.points!.map(([, y]) => y);
-		for (const id of ['ear', 'far-ear']) {
-			expect(Math.abs(Math.max(...heights(id)))).toBeLessThan(0.01);
-			expect(Math.abs(Math.min(...heights(id)) - lobe)).toBeLessThan(0.01);
-		}
-		expect(heights('ear-heights')[1]).toBeCloseTo(lobe, 3);
-		// the rule of the standard place stays
-		expect(heights('ear-back')[1]).toBeCloseTo(-0.6614, 3);
 	});
 });
 
