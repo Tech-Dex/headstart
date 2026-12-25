@@ -4,6 +4,7 @@ import {
 	drawnPoints,
 	learnerView,
 	resolveLesson,
+	plainText,
 	settingCases,
 	view,
 	type Line,
@@ -99,6 +100,54 @@ describe('resolveLesson', () => {
 		expect(() => resolveLesson({ ...named, steps: [step] }, records)).toThrow(
 			'Step s: caption has a bare number; refer to a number by id'
 		);
+	});
+
+	describe('texts', () => {
+		const records: Records = {
+			values: {},
+			lines: [straight('axis', { colour: '--line-axes' }), straight('chord')],
+			points: [],
+			families: [],
+			numbers: [{ id: 'far', value: 0.5, unit: 'R', ref: 'axis', source: 'loomis' }]
+		};
+		const texts = (caption: string, onPaper = '') =>
+			resolveLesson(
+				{
+					...named,
+					steps: [{ slug: 's', title: '', caption, onPaper, show: {}, drawIn: [], form: 'f' }]
+				},
+				records
+			).steps[0]!;
+
+		it('splits a caption into paragraphs and gives a marked name the colour of its line', () => {
+			expect(texts('Draw [the axis](axis), {far} long.\n\nStop.').caption).toEqual([
+				[
+					{ text: 'Draw ' },
+					{ text: 'the axis', line: { id: 'axis', colour: '--line-axes' } },
+					{ text: ', 0.5 R long.' }
+				],
+				[{ text: 'Stop.' }]
+			]);
+		});
+
+		it('marks a name in an On paper text, which is one paragraph', () => {
+			expect(texts('', '[Chord](chord) first.').onPaper).toEqual([
+				{ text: 'Chord', line: { id: 'chord', colour: '--line-ink' } },
+				{ text: ' first.' }
+			]);
+			expect(() => texts('', 'One.\n\nTwo.')).toThrow('Step s: On paper is one paragraph');
+		});
+
+		it('refuses a name marked for no line, and a bare number inside a marked name', () => {
+			expect(() => texts('The [bow](bow).')).toThrow('Step s: no line bow');
+			expect(() => texts('The [2 halves](axis).')).toThrow('caption has a bare number');
+		});
+
+		it('gives the words the learner reads, without the markup', () => {
+			const { caption, onPaper } = texts('Draw [the axis](axis).\n\nStop.', 'A [chord](chord).');
+			expect(plainText(caption)).toBe('Draw the axis. Stop.');
+			expect(plainText([onPaper])).toBe('A chord.');
+		});
 	});
 });
 

@@ -1,5 +1,6 @@
 import { expect, describe, it } from 'vitest';
 import { lesson, line, step } from '#lib/guides/head/spec-helpers.ts';
+import { plainText } from '#lib/guides/lesson.ts';
 
 describe('opening Steps', () => {
 	it('lets only the opening construction show before the middle plane', () => {
@@ -26,7 +27,7 @@ describe('opening Steps', () => {
 
 	it('gives the radius to F as 1 R and names its drawn reference', () => {
 		const radius = step('radius-to-f');
-		expect(radius.caption).toContain('1 R');
+		expect(plainText(radius.caption)).toContain('1 R');
 		expect(radius.numbers).toMatchObject([
 			{ id: 'radius', source: 'measured', ref: 'radius-to-f' }
 		]);
@@ -55,11 +56,11 @@ describe('opening Steps', () => {
 	});
 
 	it('says the square line is exact in the flat view and what a lens does', () => {
-		expect(step('centre-line').caption).toMatch(/exact in the flat view.*with a lens/);
+		expect(plainText(step('centre-line').caption)).toMatch(/exact in the flat view.*with a lens/);
 	});
 
 	it('says the chord method is exact in the flat view and close with a mild lens', () => {
-		expect(step('ear-to-ear-axis').caption).toMatch(
+		expect(plainText(step('ear-to-ear-axis').caption)).toMatch(
 			/exact in the flat view.*close with a mild lens/
 		);
 	});

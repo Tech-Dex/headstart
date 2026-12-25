@@ -449,7 +449,7 @@
 				pastel="--tint-face"
 			/>
 		{/each}
-		{#each [['First Step', 0], ['Middle Step', 4], ['Last Step', steps.length - 1]] as const as [label, index] (label)}
+		{#each [['First Step', 0], ['Middle Step, a line-ink name and a coloured one', 5], ['Last Step', steps.length - 1]] as const as [label, index] (label)}
 			<p class="small muted">{label}</p>
 			<LessonBar
 				number={index + 1}
@@ -726,8 +726,10 @@
 		<h3 class="heading">LessonBar</h3>
 		<p class="body muted">
 			Docked under the Stage: one tick per Step (done in ink, the current one in the group's
-			pastel), the title, the caption and the On paper sentence. When the learner's shape moves a
-			mark of the Step, the Shape note stands beside the caption, where it shows without scrolling.
+			pastel), the title, the caption in paragraphs and the On paper sentence. The name of a line
+			the Step newly draws is bold with an underline in the colour of the line; a line-ink name is
+			bold only. When the learner's shape moves a mark of the Step, the Shape note stands beside the
+			caption, where it shows without scrolling.
 			<span class="readout">
 				rule sunk ink ink-muted tint-* size-measure space-2 space-4 type-readout type-heading
 				type-body

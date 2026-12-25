@@ -6,6 +6,9 @@ export function claimErrors(lesson: ResolvedLesson): string[] {
 
 	const ids = new Set([...lesson.lines, ...lesson.points].map((record) => record.id));
 	const slugs = new Set<string>();
+	const shownBefore = new Set<string>();
+	// lines shown before, but only on the side of the learner: the other one of the pair is still to draw
+	const nearBefore = new Set<string>();
 	for (const step of lesson.steps) {
 		if (slugs.has(step.slug)) at(`Step slug "${step.slug}" is not unique`);
 		slugs.add(step.slug);
@@ -19,6 +22,25 @@ export function claimErrors(lesson: ResolvedLesson): string[] {
 				at(
 					`Step "${step.slug}" uses number "${number.id}" but does not show its reference "${number.ref}"`
 				);
+		for (const [name, paragraphs] of [
+			['caption', step.caption],
+			['On paper text', [step.onPaper]]
+		] as const) {
+			const named = paragraphs.flat().flatMap(({ line }) => line?.id ?? []);
+			const drawn = step.drawIn
+				.flat()
+				.filter(
+					(id) => !shownBefore.has(id) && !(nearBefore.has(id) && step.nearOnly.includes(id))
+				);
+			for (const id of new Set(named)) {
+				if (!drawn.includes(id))
+					at(`Step "${step.slug}" marks "${id}" in its ${name}, but does not newly draw it`);
+				if (named.indexOf(id) !== named.lastIndexOf(id))
+					at(`Step "${step.slug}" marks "${id}" twice in its ${name}`);
+			}
+		}
+		for (const id of Object.keys(step.show))
+			(step.nearOnly.includes(id) ? nearBefore : shownBefore).add(id);
 		const marks = step.moved.length;
 		if (marks > MAX_MOVED)
 			at(`Step "${step.slug}" has ${marks} moved marks, more than ${MAX_MOVED}`);

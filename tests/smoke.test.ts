@@ -183,19 +183,27 @@ for (const path of pages) {
 		const address = path.slice('/head/'.length, -1);
 		const step = stepAt(LESSONS, address)?.step;
 		// shortcut: labels are checked at 1280x800 only, check the narrow size too when the mobile layout is decided
-		if (step && testInfo.project.name === 'wide') {
-			const bar = page.getByRole('region', { name: 'Lesson' }).locator('..');
-			expect(
-				await bar.evaluate((el) => el.scrollHeight - el.clientHeight),
-				'the text fits the lesson bar'
-			).toBe(0);
+		if (step && testInfo.project.name === 'wide')
 			expect(await coveredLabels(page, (id) => step.show[id] === 'bold')).toEqual(
 				exceptedAt(COVERED_LABELS, address)
 			);
-		}
 		expect(errors).toEqual([]);
 	});
 }
+
+test('a long caption scrolls in the lesson bar, and the next Step starts at its top', async ({
+	page
+}, testInfo) => {
+	test.skip(testInfo.project.name !== 'wide');
+	await page.goto('/head/construction/levels/', { waitUntil: 'networkidle' });
+	const bar = page.getByRole('region', { name: 'Lesson' }).locator('..');
+	await bar.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+	expect(await bar.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+	await page.getByRole('button', { name: /next/i }).first().click();
+	await expect(page).toHaveURL('/head/construction/chin-point/');
+	await expect(bar.getByRole('heading')).toHaveText('Chin point');
+	expect(await bar.evaluate((el) => el.scrollTop)).toBe(0);
+});
 
 test('the label check finds a label at the edge', async ({ page }, testInfo) => {
 	test.skip(testInfo.project.name !== 'wide');
@@ -298,13 +306,6 @@ test('the header of the only ready Guide has no Jump or prev/next', async ({ pag
 test('the head Free view lists its sources, Loomis first, then Proko', async ({ page }) => {
 	await page.goto('/head/');
 	const sources = page.getByRole('list', { name: 'Drawing sources' }).getByRole('listitem');
-	if (page.viewportSize()!.width >= 1280)
-		expect(
-			await page
-				.getByRole('region', { name: 'Free view' })
-				.evaluate(({ parentElement: bar }) => bar!.scrollHeight - bar!.clientHeight),
-			'the text fits the lesson bar'
-		).toBe(0);
 	await expect(sources).toHaveCount(10);
 	await expect(sources.nth(0)).toHaveText('Andrew Loomis, Drawing the Head and Hands');
 	await expect(sources.nth(1)).toHaveText('Proko, How to Draw the Head from Any Angle');

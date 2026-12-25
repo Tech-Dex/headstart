@@ -94,6 +94,40 @@ describe('Claim test', () => {
 		]);
 	});
 
+	it('passes a name marked once in each text, for a line the Step newly draws', () => {
+		const marked = { ...two, caption: 'The [member](member).', onPaper: 'A [member](member).' };
+		expect(errors(lesson([one, marked]))).toEqual([]);
+	});
+
+	it.each([
+		['of an earlier Step, drawn in again', { ...two, drawIn: ['axis', 'member'] }],
+		['the Step only shows', { ...two, drawIn: ['member'] }]
+	])('fails when a marked name belongs to a line %s', (_, step) => {
+		const show = { ...two.show, axis: 'bold' } as const;
+		expect(errors(lesson([one, { ...step, show, caption: 'The [axis](axis).' }]))).toEqual([
+			'fixture: Step "two" marks "axis" in its caption, but does not newly draw it'
+		]);
+	});
+
+	it('passes a name marked for the far line of a pair that an earlier Step drew on one side only', () => {
+		const near = { ...one, nearOnly: ['axis'] };
+		const across = {
+			...two,
+			show: { ...two.show, axis: 'bold' },
+			drawIn: ['axis', 'member'],
+			caption: 'The [axis](axis).'
+		} as const;
+		expect(errors(lesson([near, across]))).toEqual([]);
+		expect(errors(lesson([near, { ...across, nearOnly: ['axis'] }]))).toHaveLength(1);
+	});
+
+	it('fails when a line is marked twice in one text', () => {
+		const twice = { ...two, onPaper: 'A [member](member), the [member](member).' };
+		expect(errors(lesson([one, twice]))).toEqual([
+			'fixture: Step "two" marks "member" twice in its On paper text'
+		]);
+	});
+
 	it('fails when a family member is more than 0.5° from its Reference line', () => {
 		const bent = (degrees: number) => {
 			const t = Math.tan((degrees * Math.PI) / 180);

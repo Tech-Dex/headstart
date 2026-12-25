@@ -145,10 +145,19 @@ export interface LensNote {
 // the lines of a group draw in together
 export type DrawIn = readonly (string | readonly string[])[];
 
+export interface TextRun {
+	text: string;
+	// the line it names, when the Step marks the name in the colour of that line
+	line?: Pick<LineBase, 'id' | 'colour'>;
+}
+export type Paragraph = readonly TextRun[];
+
 export interface StepData {
 	slug: string;
 	title: string;
+	// an empty line starts a new paragraph, {id} is a number and [name](id) marks the name of a line
 	caption: string;
+	// one paragraph, with marked names but no numbers by id
 	onPaper: string;
 	show: ShowMap;
 	drawIn: DrawIn;
@@ -178,7 +187,9 @@ export interface View {
 	moved: readonly MovedMark[];
 }
 
-export interface ResolvedStep extends Omit<StepData, 'nearOnly'>, View {
+export interface ResolvedStep extends Omit<StepData, 'nearOnly' | 'caption' | 'onPaper'>, View {
+	caption: readonly Paragraph[];
+	onPaper: Paragraph;
 	numbers: NumberRecord[];
 }
 
@@ -353,17 +364,40 @@ export const drawnPoints = (line: Exclude<Line, { kind: 'paper' }>, chords: Chor
 export const pointAt = (point: Point, chords: ChordDisplay) =>
 	chords === 'wrap' && point.wrap ? point.wrap : point.at;
 
+const MARKED_NAME = /\[([^\]]+)\]\(([\w-]+)\)/;
+
+function runsOf(text: string, lines: readonly Line[], slug: string): Paragraph {
+	// text, name, id, text, name, id, ... text
+	const parts = text.split(MARKED_NAME);
+	const runs: TextRun[] = [];
+	for (let i = 0; i < parts.length; i += 3) {
+		if (parts[i]) runs.push({ text: parts[i]! });
+		const id = parts[i + 2];
+		if (!id) continue;
+		const line = lines.find((l) => l.id === id);
+		if (!line) throw new Error(`Step ${slug}: no line ${id}`);
+		runs.push({ text: parts[i + 1]!, line: { id, colour: line.colour } });
+	}
+	return runs;
+}
+
+export const plainText = (paragraphs: readonly Paragraph[]) =>
+	paragraphs.map((runs) => runs.map(({ text }) => text).join('')).join(' ');
+
 export function resolveLesson(data: LessonData, records: Records): ResolvedLesson {
 	const steps = data.steps.map((step, index) => {
-		if (/\d/.test(step.caption.replace(/\{[\w-]+\}/g, '')))
+		if (/\d/.test(step.caption.replace(/\{[\w-]+\}|\]\([\w-]+\)/g, '')))
 			throw new Error(`Step ${step.slug}: caption has a bare number; refer to a number by id`);
+		if (step.onPaper.includes('\n'))
+			throw new Error(`Step ${step.slug}: On paper is one paragraph`);
 		const numbers: NumberRecord[] = [];
-		const caption = step.caption.replace(/\{([\w-]+)\}/g, (_, id: string) => {
+		const withNumbers = step.caption.replace(/\{([\w-]+)\}/g, (_, id: string) => {
 			const number = records.numbers.find((n) => n.id === id);
 			if (!number) throw new Error(`Step ${step.slug}: no number ${id}`);
 			numbers.push(number);
 			return formatNumber(number);
 		});
+		const runs = (text: string) => runsOf(text, records.lines, step.slug);
 		const before = data.steps[index - 1]?.form ?? 'none';
 		const placed = (records.standards ?? []).filter(({ id }) => step.places?.includes(id));
 		const moved = placed.flatMap((standard) => movedMark(standard, records.points) ?? []);
@@ -381,7 +415,8 @@ export function resolveLesson(data: LessonData, records: Records): ResolvedLesso
 			nearOnly: (step.nearOnly ?? []).filter((id) => !ticks.includes(id)),
 			moved,
 			fadeIn: before === 'none' && step.form !== 'none',
-			caption,
+			caption: withNumbers.split('\n\n').map(runs),
+			onPaper: runs(step.onPaper),
 			numbers
 		});
 	});

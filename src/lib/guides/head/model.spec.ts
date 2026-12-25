@@ -4,7 +4,7 @@ import { headOf, surfaceDistance } from '#lib/guides/head/field.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
-import type { Vec3 } from '#lib/guides/lesson.ts';
+import { plainText, type Paragraph, type Vec3 } from '#lib/guides/lesson.ts';
 import {
 	fieldOf,
 	lesson,
@@ -135,13 +135,15 @@ describe('outline', () => {
 });
 
 describe('caption length', () => {
-	const words = (text: string) => text.split(' ').length;
+	const words = (paragraphs: readonly Paragraph[]) => plainText(paragraphs).split(' ').length;
 
 	it.each(lessons.flatMap(({ id, steps }) => steps.map((s) => [`${id}/${s.slug}`, s] as const)))(
 		'keeps %s short enough to follow',
 		(_, { caption, onPaper }) => {
 			expect(words(caption), 'caption').toBeLessThanOrEqual(150);
-			expect(words(onPaper), 'on paper').toBeLessThanOrEqual(35);
+			for (const paragraph of caption)
+				expect(words([paragraph]), 'paragraph').toBeLessThanOrEqual(55);
+			expect(words([onPaper]), 'on paper').toBeLessThanOrEqual(35);
 		}
 	);
 });

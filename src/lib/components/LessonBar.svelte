@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Paragraph } from '#lib/guides/lesson.ts';
 	import ShapeNote from './ShapeNote.svelte';
 
 	let {
@@ -13,12 +14,20 @@
 		number: number;
 		count: number;
 		title: string;
-		caption: string;
-		onPaper: string;
+		caption: readonly Paragraph[];
+		onPaper: Paragraph;
 		notes?: readonly string[];
 		pastel: `--tint-${string}`;
 	} = $props();
 </script>
+
+{#snippet runs(paragraph: Paragraph)}
+	{#each paragraph as { text, line }, i (i)}
+		{#if line}
+			<b style:--line={line.colour === '--line-ink' ? null : `var(${line.colour})`}>{text}</b>
+		{:else}{text}{/if}
+	{/each}
+{/snippet}
 
 <section aria-label="Lesson">
 	<div class="progress">
@@ -31,9 +40,13 @@
 		</div>
 	</div>
 	<div class="text">
-		<p class="body">{caption}</p>
 		<div>
-			<p class="body"><b>On paper:</b> {onPaper}</p>
+			{#each caption as paragraph, i (i)}
+				<p class="body">{@render runs(paragraph)}</p>
+			{/each}
+		</div>
+		<div>
+			<p class="body"><b>On paper:</b> {@render runs(onPaper)}</p>
 			{#if notes.length > 0}<ShapeNote lines={notes} />{/if}
 		</div>
 	</div>
@@ -66,6 +79,10 @@
 
 	.text > :first-child {
 		flex-grow: 3;
+	}
+
+	b {
+		text-decoration: underline var(--size-name-underline) var(--line, transparent);
 	}
 
 	.progress {
