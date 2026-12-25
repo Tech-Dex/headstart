@@ -373,6 +373,13 @@ test('Home shows every Guide by group; only the Head card is a link', async ({ p
 		.getByRole('link', { name: 'head' })
 		.click();
 	await expect(page).toHaveURL('/head/');
+
+	await page.goto('/');
+	await main
+		.getByRole('note', { name: 'Not sure where to start?' })
+		.getByRole('link', { name: 'Learn page' })
+		.click();
+	await expect(page).toHaveURL('/learn/');
 });
 
 test('Learn lists every Guide in path order with a heading where the group changes', async ({
