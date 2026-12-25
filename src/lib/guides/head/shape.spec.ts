@@ -131,8 +131,8 @@ describe('Neutral', () => {
 		const reach = ([0, 1, 2] as const).flatMap((axis) =>
 			([1, -1] as const).map((side) => neutral.reachOf('ears-inside', axis, side))
 		);
-		// the box of 2026-12-24, before the form followed a shape
-		[0.87038, 0.87038, 1, 1.32288, 1.25559, 1].forEach((n, i) =>
+		// the box of 2026-12-24, before the form followed a shape, with the round tip of the nose of 2026-12-25
+		[0.87038, 0.87038, 1, 1.32288, 1.2505, 1].forEach((n, i) =>
 			expect(Math.abs(reach[i]! - n)).toBeLessThan(0.0005)
 		);
 	});
@@ -621,6 +621,36 @@ describe('the nose of every shape a learner can set', () => {
 	);
 });
 
+describe('the tip of the nose', () => {
+	it.each(LEARNER_SHAPES)('is round, with no corner or crease: %s', (_, values) => {
+		const { fieldOf, NOSE_BALLS } = head(values);
+		const { centre } = NOSE_BALLS.tip;
+		const skin = fieldOf('nose-shape');
+		const step = Math.PI / 45;
+		const wayOf = {
+			down: (a: number): Vec3 => [0, Math.sin(a), Math.cos(a)],
+			across: (a: number): Vec3 => [Math.sin(a), 0, Math.cos(a)]
+		};
+		for (const [name, way] of Object.entries(wayOf)) {
+			const facing = Array.from({ length: 21 }, (_, i) => {
+				const to = way((i - 11) * step);
+				const far = surfaceDistance(skin, centre, to, 1);
+				return normal(skin, [
+					centre[0] + to[0] * far,
+					centre[1] + to[1] * far,
+					centre[2] + to[2] * far
+				]);
+			});
+			// a ball turns 4° from one place to the next
+			for (let i = 1; i < facing.length; i++) {
+				const [a, b] = [facing[i - 1]!, facing[i]!];
+				const turn = (Math.acos(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) * 180) / Math.PI;
+				expect(turn, `${name} ${i}`).toBeLessThan(10);
+			}
+		}
+	});
+});
+
 describe('the skin above the nose', () => {
 	it.each(LEARNER_SHAPES)('runs on into the forehead without a step: %s', (_, values) => {
 		const skin = head(values).fieldOf('nose-shape');
@@ -628,7 +658,7 @@ describe('the skin above the nose', () => {
 			surfaceDistance(skin, [0, 0.002 * i - 0.1, 0.5], [0, 0, 1], 1)
 		);
 		for (let i = 2; i < depths.length; i++)
-			expect(Math.abs(depths[i]! - 2 * depths[i - 1]! + depths[i - 2]!)).toBeLessThan(0.006);
+			expect(Math.abs(depths[i]! - 2 * depths[i - 1]! + depths[i - 2]!)).toBeLessThan(0.002);
 	});
 });
 

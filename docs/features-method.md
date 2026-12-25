@@ -74,7 +74,7 @@ The wedge gives size and place; this Step makes it look like a nose.
    The middle line takes the place of the straight top line of the wedge and gives the shape from the side; from the front it is no edge. The side lines show where the front turns into the side, which helps with shading.
 3. The wedge and the balls are rubbed out; the Free view leaves them out too.
 
-The balls follow the learner's tip and wings, and the nostrils and the curve under the tip turn with the tip. So the edge of a nostril stays within 0.04 R of the flat underside, as on a standard head. The setting Nose bridge bends the middle line in or out by up to 0.04 R between the root and the tip. It moves no mark, and the straight bridge of the wedge stays.
+The balls follow the learner's tip and wings, and the nostrils and the curve under the tip turn with the tip. So the edge of a nostril stays within 0.04 R of the flat underside, as on a standard head. The setting Nose bridge bends the middle line in or out by up to 0.04 R between the root and the tip. It moves no mark, and the straight bridge of the wedge stays. The bend runs out softly at the root and the tip. Inside the rounded nose the wedge ends under the centre of the ball (`shapeSide` in `field.ts`), so the tip is as round as the ball and shows no corner. The wedge stops at the brow line, so the soft join of the nose does not run up the forehead.
 
 The order (wedge, tip, wings, nostrils, choose the lines to keep) follows Proko, [How to Draw a Nose](https://www.proko.com/course-lesson/how-to-draw-a-nose-anatomy-and-structure/notes), and the Tuts+ page below. Neither gives sizes: the balls, the nostrils and the curves are this Guide's choice, and the caption says that real noses differ.
 

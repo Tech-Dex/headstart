@@ -513,8 +513,9 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const BRIDGE = { root: 0.055, tip: 0.085 };
 	const BRIDGE_TOP: Vec3 = [0, EYE_LEVEL, BALL_RADIUS - BRIDGE.root];
 	const SHAPE_SIDE = 0.6 * WING_X;
+	// the wedge ends under the centre of the ball, so that its corner stays inside the round tip
 	const shapeSide = cross(
-		plus(NOSE.tip, NOSE.root, -1),
+		plus(tilted(0, TIP_RADIUS), NOSE.root, -1),
 		plus([SHAPE_SIDE, LEVELS.nose, wingZ], NOSE.root, -1)
 	);
 	const shapeSideLength = size(...shapeSide);
@@ -548,12 +549,15 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		if (size(...plus(near, SHAPE_MIDDLE, -1)) - SHAPE_REACH > base + SOFT.face) return base;
 		if (shape.noseBridge) {
 			const t = clamp((p[1] - EYE_LEVEL) / (NOSE_BALLS.tip.centre[1] - EYE_LEVEL), 0, 1);
-			near[2] -= shape.noseBridge * 4 * t * (1 - t);
+			// squared, so that the bend runs out softly at the root and at the tip
+			near[2] -= shape.noseBridge * (4 * t * (1 - t)) ** 2;
 		}
 		const wedge = Math.max(
 			dot(plus(near, NOSE.root, -1), shapeSide) / shapeSideLength,
 			noseUnder(p) + SOFT.balls / 2,
-			NOSE_BACK - p[2]
+			NOSE_BACK - p[2],
+			// the brow line; without a top the soft join would run up the forehead
+			p[1]
 		);
 		const { tip, wing } = NOSE_BALLS;
 		const bridge = bar(near, BRIDGE_TOP, tip.centre, BRIDGE.root, BRIDGE.tip);
