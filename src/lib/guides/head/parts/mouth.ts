@@ -45,14 +45,12 @@ export const mouthFront = ({ MOUTH }: Head): Point => ({
 	lines: ['mouth-drop', 'mouth-bend']
 });
 
-// a third as far forward as the tip of the nose
 const standardFront = ({ MOUTH_LEVEL, NOSE }: Head): Vec3 => [
 	0,
 	MOUTH_LEVEL,
 	NOSE.base[2] + (NOSE.tip[2] - NOSE.base[2]) / 3
 ];
 
-// at the first and the third mark of the line in six through the front of the mouth
 export const mouthStandards = (head: Head): StandardMark[] => {
 	const { LEVELS, MOUTH } = head;
 	const sixth = (n: number): Vec3 => [
@@ -67,15 +65,8 @@ export const mouthStandards = (head: Head): StandardMark[] => {
 	];
 };
 
-// how high the upper lip and how low the lower lip reaches, from the line of the mouth
-const lipReach = ({ lipEdges, MOUTH }: Head) => ({
-	upper: lipEdges(MOUTH.half / 4).upper,
-	lower: lipEdges(0).lower
-});
-
-export function lipPoints(head: Head): Point[] {
-	const { MOUTH, MOUTH_LEVEL } = head;
-	const { upper, lower } = lipReach(head);
+export function lipPoints({ MOUTH, MOUTH_LEVEL }: Head): Point[] {
+	const { upper, lower } = MOUTH.lips;
 	return (
 		[
 			['upper', 'Upper lip', upper, 'highest', 'first', 'above'],
@@ -107,9 +98,9 @@ export function mouthLines(head: Head): Line[] {
 	const curve = { colour: '--line-ink', kind: 'curve' } as const;
 	const middle: Vec3 = [0, MOUTH_LEVEL, MOUTH.corner[2]];
 	const ruled = standardFront(head);
-	const { upper, lower } = lipReach(head);
+	const { upper, lower } = MOUTH.lips;
 	// a lip that moved shows its distance there
-	const countOf = (reach: number, mark: string) =>
+	const markTag = (reach: number, mark: string) =>
 		inR(Math.abs(reach - MOUTH.lip)) === inR(0) ? mark : undefined;
 	return [
 		{
@@ -196,8 +187,8 @@ export function mouthLines(head: Head): Line[] {
 		},
 		...(
 			[
-				['upper-lip-level', 'upper lip', 'first', upper, countOf(upper, '1')],
-				['lower-lip-level', 'lower lip', 'third', -lower, countOf(lower, '3')]
+				['upper-lip-level', 'upper lip', 'first', upper, markTag(upper, '1')],
+				['lower-lip-level', 'lower lip', 'third', -lower, markTag(lower, '3')]
 			] as const
 		).map(([id, lip, mark, height, tag]): Line =>
 			kept({

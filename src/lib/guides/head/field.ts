@@ -594,8 +594,17 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		],
 		// on Neutral a third as far forward as the nose
 		front: [0, MOUTH_LEVEL, BALL_RADIUS * (1 + (0.25 / 3) * (1 + shape.mouthForward))],
-		lip: LIP
-	} as const satisfies { percent: number; half: number; corner: Vec3; front: Vec3; lip: number };
+		lip: LIP,
+		// how high the upper lip and how low the lower lip reaches, from the line of the mouth
+		lips: { upper: LIP * (1 + shape.upperLip), lower: LIP * (1 + shape.lowerLip) }
+	} as const satisfies {
+		percent: number;
+		half: number;
+		corner: Vec3;
+		front: Vec3;
+		lip: number;
+		lips: { upper: number; lower: number };
+	};
 	// from the nose base down to as far below the mouth
 	const BEND_TALL = 2 * LIP;
 	const BEND_DEEP = MOUTH.front[2] - MOUTH.corner[2];
@@ -610,7 +619,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	};
 
 	const LIP_PEAK = MOUTH_HALF / 4;
-	const LIP_DIP = 0.8 * LIP;
+	const LIP_DIP = 0.8;
 	// how high the upper lip and how low the lower lip reaches, this far out from the middle
 	function lipEdges(x: number) {
 		const out = Math.abs(x);
@@ -618,11 +627,9 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		const u = (out - LIP_PEAK) / (MOUTH_HALF - LIP_PEAK);
 		return {
 			upper:
-				(1 + shape.upperLip) *
-				(t < 1
-					? LIP_DIP + (LIP - LIP_DIP) * t ** 2 * (2 - t ** 2)
-					: LIP * (1 - 2.2 * u ** 2 + 1.2 * u ** 3)),
-			lower: (1 + shape.lowerLip) * LIP * (1 - (out / MOUTH_HALF) ** 2)
+				MOUTH.lips.upper *
+				(t < 1 ? LIP_DIP + (1 - LIP_DIP) * t ** 2 * (2 - t ** 2) : 1 - 2.2 * u ** 2 + 1.2 * u ** 3),
+			lower: MOUTH.lips.lower * (1 - (out / MOUTH_HALF) ** 2)
 		};
 	}
 	// how far forward the bend stands, this far out from the middle, with no corner between two places
@@ -642,12 +649,12 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		return (a * (0.5 - t) ** 2 + c * (0.5 + t) ** 2) / 2 + b * (0.75 - t * t);
 	};
 	// How deep the middle of a lip is in the bend, as a share of half its height, so that both run out into the corner.
-	// The upper lip stands a little in front of the lower one.
+	// Lips of the same height: the upper one stands a little in front.
 	const LIP_SUNK = { upper: 0.27, lower: 0.63 };
 	// the ends go a little deeper, or they would stand out at the corners as a beak
 	const LIP_END = 0.025;
 	const LIPS_MIDDLE = MOUTH.front;
-	const LIPS_REACH = MOUTH_HALF + LIP * (1 + Math.max(0, shape.upperLip, shape.lowerLip));
+	const LIPS_REACH = MOUTH_HALF + Math.max(LIP, MOUTH.lips.upper, MOUTH.lips.lower);
 	const LIP_SOFT = 0.02;
 	const LIP_FOLD = 0.025;
 

@@ -99,7 +99,8 @@ describe('Neutral', () => {
 				half: 0.283772,
 				corner: [0.283772, -0.881917, 0.97881],
 				front: [0, -0.881917, 1.083333],
-				lip: 0.11024
+				lip: 0.11024,
+				lips: { upper: 0.11024, lower: 0.11024 }
 			}
 		],
 		['EAR', { corner: [0.875, 0, -0.330719], rim: 0.05 }],
@@ -691,7 +692,7 @@ describe('the lips', () => {
 			['upper', 1],
 			['lower', -1]
 		] as const) {
-			const facing = Array.from({ length: 36 }, (_, i) => {
+			const facing = Array.from({ length: 51 }, (_, i) => {
 				const x = 0.02 * i * MOUTH.half;
 				const y = MOUTH_LEVEL + (side * lipEdges(x)[lip]) / 2;
 				const z = 0.5 + surfaceDistance(skin, [x, y, 0.5], [0, 0, 1], 1);
@@ -699,11 +700,12 @@ describe('the lips', () => {
 				return (Math.atan2(out, ahead) * 180) / Math.PI;
 			});
 			// a ridge turns the skin fast in one place and slowly beside it: 7° to 23° on lips made of straight pieces
+			// at the corner the lips end in a soft crease
 			for (let i = 2; i < facing.length; i++)
 				expect(
 					Math.abs(facing[i]! - 2 * facing[i - 1]! + facing[i - 2]!),
 					`${lip} ${i}`
-				).toBeLessThan(3);
+				).toBeLessThan(i <= 35 ? 3 : 7);
 		}
 	});
 });
