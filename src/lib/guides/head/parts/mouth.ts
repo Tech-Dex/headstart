@@ -110,7 +110,7 @@ export function mouthLines(head: Head): Line[] {
 			family: 'up-down',
 			helper: true,
 			points: [[0, LEVELS.nose, ruled[2]], ruled],
-			why: 'From the middle of the line from the nose base forward to the tip, straight down to the height of the mouth.'
+			why: 'Straight down to the height of the mouth, from the middle of the line that runs forward from the nose base as far as the tip.'
 		},
 		kept({
 			...curve,
