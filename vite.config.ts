@@ -16,8 +16,8 @@ export default defineConfig({
 		})
 	],
 	test: {
-		// More processes slow each other down until a sound test hits its 5 s limit.
-		maxWorkers: Math.min(8, availableParallelism()),
+		// More processes, or none left for lint and svelte-check beside them, push a sound test over its 5 s limit.
+		maxWorkers: Math.max(1, Math.min(8, availableParallelism() - 2)),
 		expect: { requireAssertions: true },
 		projects: [
 			{
