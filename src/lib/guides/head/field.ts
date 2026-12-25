@@ -772,11 +772,11 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const earBowlCut: Field = (at) => shared(earBowl(at), -at[2] - HOLLOW_DEEP, EAR_SOFT);
 
 	// the field of the mouth form with an ear on each side; inside gets the place on the plate and its distance
-	// to the edge, and opened gets the head there, so that the ear can be hollow below the flat side
+	// to the edge, and cutHead gets the head there, so that the ear can be hollow below the flat side
 	const withEars =
 		(
 			inside: (plate: number, edge: number, at: Vec3) => number,
-			opened: (head: number, at: Vec3) => number = (head) => head
+			cutHead: (head: number, at: Vec3) => number = (head) => head
 		): Field =>
 		(p) => {
 			const base = mouthField(p);
@@ -795,7 +795,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 			// a wide join would fill the gap, so it is wide only where the ear meets the head
 			const gap = at[0] * earX - thick;
 			const join = EAR_SOFT + (EAR_GAP_SOFT - EAR_SOFT) * clamp(gap / 0.03, 0, 1);
-			return soft(opened(base, at), inside(plate, edge, at), join);
+			return soft(cutHead(base, at), inside(plate, edge, at), join);
 		};
 	// the hollow inside the rim, down to the lobe
 	const earDish = (edge: number, [, down, out]: Vec3) =>
@@ -807,9 +807,10 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 			const cut = soft(earDish(edge, at), earBowlCut(at), EAR_SOFT);
 			let ear = shared(plate, -cut, EAR_SOFT);
 			for (const { from, to, thick } of Object.values(EAR_INSIDE)) {
-				const part = (p: Vec3) => bar(p, [...from, -thick], [...to, -thick], thick, thick);
-				// straight down to the back of the ear, or there would be air under a part that crosses the bowl
-				const foot = Math.max(part([at[0], at[1], Math.max(at[2], -thick)]), plate);
+				const part = (place: Vec3) => bar(place, [...from, -thick], [...to, -thick], thick, thick);
+				// straight down, or there would be air under a part that crosses the bowl; it stops inside the ear,
+				// so that the join does not push the back out
+				const foot = Math.max(part([at[0], at[1], Math.max(at[2], -thick)]), plate + EAR_ROUND);
 				ear = soft(ear, Math.min(part(at), foot), EAR_SOFT);
 			}
 			return ear;

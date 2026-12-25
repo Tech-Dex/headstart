@@ -1,4 +1,6 @@
 import { expect, describe, it } from 'vitest';
+import { headOf } from '#lib/guides/head/field.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import {
 	fieldOf,
 	line,
@@ -109,14 +111,30 @@ describe('ears', () => {
 		}
 	});
 
-	it('leaves the head behind the ear as it is without ears', () => {
+	it.each([-0.5, 0, 0.5])('leaves the head behind the ear as it is: ears out %d', (earsOut) => {
+		const head = headOf({ ...NEUTRAL, earsOut });
 		for (const name of ['ears', 'ears-inside'])
 			for (const y of [-0.1, -0.3, -0.5])
 				for (const z of [-0.3, -0.36, -0.42]) {
-					const p: Vec3 = [0.76, y, z];
-					expect(fieldOf(name)(p), name).toBeCloseTo(fieldOf('mouth')(p), 3);
+					const p: Vec3 = [0.72, y, z];
+					expect(head.fieldOf(name)(p), name).toBeCloseTo(head.fieldOf('mouth')(p), 3);
 				}
 	});
+
+	it.each([-0.5, 0, 0.5])(
+		'adds the inside and leaves the back as it is: ears out %d',
+		(earsOut) => {
+			const { fieldOf, onEar, EAR_TALL } = headOf({ ...NEUTRAL, earsOut });
+			const [plain, inside] = [fieldOf('ears'), fieldOf('ears-inside')];
+			for (let back = 0; back < 0.36; back += 0.02)
+				for (let down = 0; down < EAR_TALL; down += 0.02)
+					for (let deep = 0.1; deep < 0.3; deep += 0.01) {
+						const p = onEar(back, down, -deep);
+						if (Math.abs(plain(p)) > 0.004)
+							expect(inside(p) < 0, `${back} ${down} ${deep}`).toBe(plain(p) < 0);
+					}
+		}
+	);
 
 	it('leaves a gap behind the ear and joins it to the head in front', () => {
 		for (const side of [1, -1]) {
