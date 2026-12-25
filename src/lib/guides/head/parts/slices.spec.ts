@@ -8,6 +8,7 @@ import {
 	ends,
 	distanceToPolyline
 } from '#lib/guides/head/spec-helpers.ts';
+import { plainText } from '#lib/guides/lesson.ts';
 
 describe('side slices', () => {
 	const centre = step('slice-centre');
@@ -18,12 +19,12 @@ describe('side slices', () => {
 	it('puts S and S′ three quarters of the way to E and E′', () => {
 		expect(point('slice-centre')).toEqual([0.75, 0, 0]);
 		expect(point('far-slice-centre')).toEqual([-0.75, 0, 0]);
-		expect(centre.caption).toContain('0.75 R');
+		expect(plainText(centre.caption)).toContain('0.75 R');
 		expect(line('ear-quarters')).toMatchObject({ parts: 4, facing: true });
 	});
 
 	it('gives the size of the slice with R and h each in three parts', () => {
-		expect(longAxis.caption).toContain('0.66 R');
+		expect(plainText(longAxis.caption)).toContain('0.66 R');
 		for (const id of ['radius-thirds', 'h'])
 			expect(line(id)).toMatchObject({ kind: 'paper', parts: 3 });
 	});
@@ -108,7 +109,7 @@ describe('levels', () => {
 		expect(length('gap-hairline')).toBeCloseTo(0.339, 3);
 		expect(line('gap-hairline').tag).toBe('0.34 R');
 		expect(line('gap-nose').tag).toBe('0.66 R');
-		expect(levels.caption).toContain('0.66 R');
+		expect(plainText(levels.caption)).toContain('0.66 R');
 	});
 
 	it('carries the up-down axis on down to the middle of the chin ring', () => {

@@ -13,6 +13,7 @@ import {
 	distanceToPolyline,
 	tickHeight
 } from '#lib/guides/head/spec-helpers.ts';
+import { plainText } from '#lib/guides/lesson.ts';
 
 describe('face rules', () => {
 	const rules = step('face-rules');
@@ -71,7 +72,7 @@ describe('face rules', () => {
 			expect(distanceToPolyline(dot.wrap!, line(ruleId).wrap!)).toBeLessThan(0.006);
 			expect(dots.show[name]).toBe('bold');
 		}
-		expect(dots.caption).toContain(`${percent}%`);
+		expect(plainText(dots.caption)).toContain(`${percent}%`);
 		expect(dots.numbers.find((n) => n.id === id)?.ref).toBe(ruleId.replace('rule', 'half'));
 	});
 

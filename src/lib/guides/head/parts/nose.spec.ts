@@ -1,7 +1,7 @@
 import { expect, describe, it } from 'vitest';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
-import type { Vec3 } from '#lib/guides/lesson.ts';
+import { plainText, type Vec3 } from '#lib/guides/lesson.ts';
 import {
 	fieldOf,
 	BALLS,
@@ -37,7 +37,7 @@ describe('nose', () => {
 		expect(depth.points![1]).toEqual(point('nose-base'));
 		expect(out.points).toEqual([point('nose-base'), point('nose-tip')]);
 		expect(distanceToPolyline(point('nose-base'), line('face-drop').points!)).toBeLessThan(1e-6);
-		expect(nose.caption).toContain('0.25 R');
+		expect(plainText(nose.caption)).toContain('0.25 R');
 		expect(nose.numbers.map((n) => n.ref)).toEqual(['nose-out']);
 	});
 
@@ -129,7 +129,7 @@ describe('nose shape', () => {
 	});
 
 	it('says that this is one nose and not a rule', () => {
-		expect(shape.caption).toMatch(/one simple nose, not a rule/);
+		expect(plainText(shape.caption)).toMatch(/one simple nose, not a rule/);
 		expect(shape.proportionNote).toBe(true);
 	});
 });

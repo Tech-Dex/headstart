@@ -2,7 +2,7 @@ import { expect, describe, it } from 'vitest';
 import { surfaceDistance } from '#lib/guides/head/field.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
-import type { Vec3 } from '#lib/guides/lesson.ts';
+import { plainText, type Vec3 } from '#lib/guides/lesson.ts';
 import {
 	fieldOf,
 	lesson,
@@ -36,7 +36,7 @@ describe('mouth', () => {
 			expect(ends(line(id))[0]).toBeCloseTo(side * 0.2838, 3);
 			expect(width.show[id]).toBe('bold');
 		}
-		expect(width.caption).toContain('0.28 R');
+		expect(plainText(width.caption)).toContain('0.28 R');
 		expect(line('far-mouth-bar').tag).toBe('0.28 R');
 		expect(width.numbers.map((n) => n.ref)).toEqual(['far-mouth-bar']);
 	});

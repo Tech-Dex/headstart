@@ -15,6 +15,7 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 - One sans, Atkinson Hyperlegible (400 and 700), does all text. Titles are the same face at 700 (`display`, `title`, `heading`).
 - IBM Plex Mono only for numbers that change (`readout`: `-35°`, `Step 7 of 25`). Never for labels.
 - `body` for captions, `ui` for controls, `small` for hints (12px is the floor). Group labels use `label`: sentence case and bold, never uppercase, never tracked.
+- A caption is split into short paragraphs, one for each thing the learner draws, of about 50 words at most. An On paper text is one paragraph.
 - `lead` for the intro paragraph under a page title. `ui-strong` for control text, row titles and the EmptyState title.
 - Sentence case everywhere: `Store this view`, not `Store This View`. The one exception is `◀ prev` and `next ▶` in the header.
 
@@ -23,11 +24,11 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 - Chrome is cool and neutral: page `ground`; Rail and menus `panel`; inputs, buttons and cards `raised`; wells, hover and pressed states `sunk`. Text is `ink`, secondary text `ink-muted`.
 - Every control edge is `rule-strong`. `rule` is only for dividers and card borders.
 - `ink` with `on-ink` text for every "on" state: the primary button, a selected segment, a pressed toggle, the current item. Every "on" state looks the same.
-- Each Guide group owns one pastel (`tint-forms`, `tint-colour`, `tint-face`, `tint-body`, `tint-beyond`). It marks which group you are in, in four places only: the group chip in the header crumb, the group chip on a card, the current Guide in the menu, the active tick of a Lesson. `tint-colour` also marks the new term in a caption. Never a page background, a button or a decoration. Text on a pastel is `ink`.
+- Each Guide group owns one pastel (`tint-forms`, `tint-colour`, `tint-face`, `tint-body`, `tint-beyond`). It marks which group you are in, in four places only: the group chip in the header crumb, the group chip on a card, the current Guide in the menu, the active tick of a Lesson. Never a page background, a button or a decoration. Text on a pastel is `ink`.
 - `tint-alert` is for a failed state and always comes with a word.
 - `done` and `danger` have no use yet; the first component that uses one adds its rule here. `canvas-paper` is the Stage background, white in both themes.
 - A control never gets a colour to draw attention to it. Its place and its words do that.
-- The 18 `line-*` colours are for drawn lines only: on the Stage, and as swatches next to the layer they name. Never an accent, a button, a link, text or a decoration. A `line-*` colour never changes meaning.
+- The 18 `line-*` colours are for drawn lines only: on the Stage, and as swatches next to the layer they name. In a caption and an On paper text, the first mention of each line the Step newly draws is bold, with a 3px underline in the colour of that line; a `line-ink` line is bold only. Never an accent, a button, a link, the colour of text or a decoration. A `line-*` colour never changes meaning.
 
 ## Shape and depth
 
@@ -77,7 +78,7 @@ Every Guide page uses the same frame. The head phase builds it.
 - The Rail on the left, `size-rail` wide; it never grows.
 - The Stage takes the rest of the width and gets every pixel the header and Rail do not need.
 - The lesson bar is docked under the Stage.
-- The Stage keeps one size in the Free view and every Step. The lesson bar has a fixed height (`size-lesson-bar`) that fits the text of every Step without scrolling, from 1280x800 up; on a smaller window it scrolls inside itself.
+- The Stage keeps one size in the Free view and every Step. The lesson bar has a fixed height (`size-lesson-bar`) and scrolls inside itself when a caption is longer.
 - At 1080px tall the page does not scroll; the tab body and the Stage do.
 - The Rail has the same five tabs on every page: Pose, Shape, Layers, Light, Reference. One tab open at a time, one feature at a time. A tab shows at most six settings before it scrolls inside itself.
 - "How to use these lessons" (generic numbers, can look robotic) shows only in the Free view of Guides in the Face and Body groups. Never on Home, and never in a Guide whose construction is exact, such as boxes or light.
