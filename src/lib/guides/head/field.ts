@@ -810,7 +810,8 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 				const part = (place: Vec3) => bar(place, [...from, -thick], [...to, -thick], thick, thick);
 				// straight down, or there would be air under a part that crosses the bowl; it stops inside the ear,
 				// so that the join does not push the back out
-				const foot = Math.max(part([at[0], at[1], Math.max(at[2], -thick)]), plate + EAR_ROUND);
+				const foot =
+					at[2] < -thick ? Math.max(part([at[0], at[1], -thick]), plate + EAR_ROUND) : Infinity;
 				ear = soft(ear, Math.min(part(at), foot), EAR_SOFT);
 			}
 			return ear;
