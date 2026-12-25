@@ -874,7 +874,15 @@ test('the nose sliders move the tip, the wings and the front of the mouth', asyn
 	]);
 	await expect(mark('nose-tip')).toHaveText('Tip: 0.07 R lower, 0.03 R forward');
 	await expect(mark('nose-tip')).toBeVisible();
-	if (wide) expect(await coveredLabels(page, (id) => id === 'nose-tip')).toEqual([]);
+	const tipIsClear = async () => {
+		if (wide) expect(await coveredLabels(page, (id) => id === 'nose-tip')).toEqual([]);
+	};
+	await tipIsClear();
+	await slider('Nose tip').press('End');
+	await expect(mark('nose-tip')).toHaveText('Tip: 0.07 R higher, 0.03 R forward');
+	await stageInk(page);
+	await tipIsClear();
+	await slider('Nose tip').press('Home');
 
 	await slider('Nose width').press('End');
 	await page.goto('/head/construction/mouth-depth/');

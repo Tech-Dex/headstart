@@ -44,8 +44,8 @@ const standardTip = ({ NOSE: { base } }: Head): Vec3 => [0, base[1], base[2] + R
 export const noseStandards = (head: Head): StandardMark[] => {
 	const [, y, z] = head.NOSE.wing;
 	return [
-		standardMark('wing', 'Wing of the nose', [eyeMarks(head).inner[0], y, z]),
-		middleMark('nose-tip', 'Tip', standardTip(head))
+		middleMark('nose-tip', 'Tip', standardTip(head)),
+		standardMark('wing', 'Wing of the nose', [eyeMarks(head).inner[0], y, z])
 	];
 };
 
@@ -252,6 +252,8 @@ export const nosePoints = ({ NOSE }: Head): Point[] => [
 		at: NOSE.tip,
 		why: 'Its standard place is a quarter of R straight in front of the nose base.',
 		faces: FORWARD,
+		// clear of the names at the wing
+		...(NOSE.tip[1] <= NOSE.base[1] && { labelClear: 1 as const }),
 		lines: ['nose-out', 'bridge', 'nose-edge', 'far-nose-edge']
 	}
 ];
