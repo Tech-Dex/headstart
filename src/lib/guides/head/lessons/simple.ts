@@ -4,7 +4,7 @@ import { LID_EDGES, LIDS } from '#lib/guides/head/parts/eyes.ts';
 import { MOUTH_HEIGHT_STEPS } from '#lib/guides/head/parts/face-rules.ts';
 import { JAW_PLACES, JAW_SIDES, JAW_BLOCK, JAW_SIDE_STEPS } from '#lib/guides/head/parts/jaw.ts';
 import { shownAs, drawnBold, bothSides } from '#lib/guides/head/parts/marks.ts';
-import { LIPS } from '#lib/guides/head/parts/mouth.ts';
+import { LIP_PLACES, LIPS } from '#lib/guides/head/parts/mouth.ts';
 import { WEDGE, NOSE_SHAPE_STEPS, NOSE_CURVES } from '#lib/guides/head/parts/nose.ts';
 import { SLICE_CENTRES, SLICE_OUTLINES } from '#lib/guides/head/parts/slices.ts';
 import type { LessonData } from '#lib/guides/lesson.ts';
@@ -109,9 +109,10 @@ const SIMPLE_NOSE_STEPS = [
 
 const SIMPLE_MOUTH_STEPS = [
 	bothSides('mouth-end'),
-	'nose-out-half',
+	'nose-out-thirds',
 	'mouth-front',
 	'lip-heights',
+	...LIP_PLACES,
 	...LIPS
 ];
 
@@ -325,7 +326,7 @@ export const SIMPLE: LessonData = {
 			slug: 'mouth',
 			title: 'Mouth',
 			caption:
-				'The mouth rule is a third down from nose base to chin. Mark the corners on it, a little outside the wings. Rule a line forward from nose base as far as the tip. The standard front is straight below the middle of that line, at mouth height. Through your front rule a line from nose base to chin height, parallel to the up-down axis, in six equal parts. The lips reach from the first mark down to the third.',
+				'The mouth rule is a third down from nose base to chin. Mark the corners on it, outside the wings. Rule a line forward from nose base as far as the tip, in three equal parts. The standard front is straight below its first mark, at mouth height. Through your front rule a line from nose base to chin height, parallel to the up-down axis, in six equal parts. The standard lips reach from its first mark to its third.',
 			onPaper:
 				'Mark both corners and the front, and draw the line of the mouth through them. Give the upper lip two peaks with a dip between, the lower lip one full curve.',
 			show: {
@@ -340,10 +341,10 @@ export const SIMPLE: LessonData = {
 					'mouth-thirds'
 				]),
 				...shownAs('faint', ['nose-base', ...bothSides('wing')]),
-				...shownAs('bold', SIMPLE_MOUTH_STEPS.flat())
+				...drawnBold(SIMPLE_MOUTH_STEPS, LIP_PLACES)
 			},
 			drawIn: SIMPLE_MOUTH_STEPS,
-			places: ['mouth-front'],
+			places: ['mouth-front', ...LIP_PLACES],
 			proportionNote: true,
 			form: 'mouth'
 		},

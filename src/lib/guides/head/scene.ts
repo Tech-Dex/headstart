@@ -121,8 +121,9 @@ function labelPlace({ labelAt, at }: Point) {
 const TO_LEFT = 'calc(-100% - var(--space-2))';
 function movedPlace({ labelAt, at, labelClear }: Point) {
 	const onLeft = at[0] < 0;
+	// a mark in the middle plane has the names of the proportion line on its right
 	if (labelAt === 'below')
-		return `${onLeft ? TO_LEFT : 'var(--space-2)'} var(--space-${labelClear ? 5 : 1})`;
+		return `${at[0] <= 0 ? TO_LEFT : 'var(--space-2)'} var(--space-${labelClear ? 5 : 1})`;
 	return `${TO_LEFT} calc(${-100 * (1 + (labelClear ?? 0))}% - ${onLeft ? '0px' : 'var(--space-5)'})`;
 }
 const AXIS_TAG = {

@@ -100,7 +100,7 @@ export const DOTS: readonly {
 		rule: 'mouth',
 		percent: 45,
 		out: ({ MOUTH }) => MOUTH.half,
-		why: 'Between the inner corner of the eye and the pupil.'
+		why: 'Its standard place is 45% of the way from the middle of the rule to its end, between the inner corner of the eye and the pupil.'
 	}
 ];
 

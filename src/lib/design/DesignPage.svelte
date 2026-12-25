@@ -125,7 +125,13 @@
 		{
 			label: 'Shape, every tab and part changed',
 			settings: demoSettings(onTab('shape'), change, (settings) =>
-				settings.reshape({ chinLength: 0.05, eyeSpacing: 0.05, earLength: -0.15 })
+				settings.reshape({
+					chinLength: 0.05,
+					eyeSpacing: 0.05,
+					noseOut: 0.05,
+					earLength: -0.15,
+					mouthWidth: 0.05
+				})
 			)
 		},
 		{ label: 'Layers, defaults, in a Lesson', settings: demoSettings(onTab('layers')) },

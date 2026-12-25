@@ -29,6 +29,7 @@ import { shownAs, drawnBold, bothSides } from '#lib/guides/head/parts/marks.ts';
 import {
 	MOUTH_WIDTH_STEPS,
 	MOUTH_DEPTH_STEPS,
+	LIP_PLACES,
 	LIP_STEPS,
 	LIPS
 } from '#lib/guides/head/parts/mouth.ts';
@@ -573,9 +574,9 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'mouth-depth',
 			title: 'The mouth comes forward',
 			caption:
-				'The mouth is not flat. The teeth stand in a curve, like the front of a barrel, and the lips lie over them. So the middle of the mouth is further forward than the corners: the standard front of the mouth comes forward half as far as the nose. From the nose base, rule a line straight forward, parallel to the radius to F, as far as your tip. Halve it. From the middle mark rule a line down, parallel to the up-down axis, to the height of the mouth: there is the standard front. Now draw the bend: one curve from corner to corner through your front mark. The corners stay back on the face. Turn the head to the side: the mouth stands out under the nose, then the face goes back in above the chin. On real people it stands out more or less.',
+				'The mouth is not flat. The teeth stand in a curve, like the front of a barrel, and the lips lie over them. So the middle of the mouth is further forward than the corners: the standard front of the mouth comes forward a third as far as the nose. From the nose base, rule a line straight forward, parallel to the radius to F, as far as your tip. Split it in three. From the first mark rule a line down, parallel to the up-down axis, to the height of the mouth: there is the standard front. Now draw the bend: one curve from corner to corner through your front mark. The corners stay back on the face. Turn the head to the side: the mouth stands out under the nose, then the face goes back in above the chin. On real people it stands out more or less.',
 			onPaper:
-				'From the nose base go forward as far as the tip, halve that line and rule down to mouth height: the standard front. Draw a curve from corner to corner through your front.',
+				'From the nose base go forward as far as the tip. Rule down from the first third to mouth height: the standard front. Draw a curve from corner to corner through your front.',
 			show: {
 				...ruledShown,
 				...shownAs('normal', [...FACE, 'mouth-chord']),
@@ -591,16 +592,17 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'mouth',
 			title: 'Mouth',
 			caption:
-				'Now the heights. The gap from the nose base to the chin has three equal parts; halve each, which makes six. Carry the gap forward, parallel to the radius to F, to the line down through the front of the mouth, so the marks lie at the lips, not behind them. Count from the top. The mouth is at the second mark: still a third of the way down. Draw a light curve round the mouth at the first mark and one at the third. Each keeps its height all the way round, so when you tip the head they bend on paper, and the lips still touch them. Draw the line of the mouth along its bend. The upper lip rises to the first curve in two peaks with a dip between. The lower lip is one full curve down to the third. Real lips are thinner or fuller.',
+				'Now the heights. The gap from the nose base to the chin has three equal parts; halve each, which makes six. Carry the gap forward, parallel to the radius to F, to the line down through the front of the mouth, so the marks lie at the lips. Count from the top. The mouth is at the second mark. The first is the standard height of the upper lip, the third that of the lower lip. Draw a light curve round the mouth at each of your two lip heights. Each keeps its height all the way round, so when you tip the head they bend on paper, and the lips still touch them. Draw the line of the mouth along its bend. The upper lip rises to the upper curve in two peaks with a dip between. The lower lip is one full curve down to the lower curve.',
 			onPaper:
-				'Rule the six parts down through the front of the mouth. Draw light curves round it at the first and third marks. Draw the line of the mouth, then both lips between the curves.',
+				'Rule the six parts down through the front of the mouth. Draw light curves round it at your two lip heights. Draw the line of the mouth, then both lips between the curves.',
 			show: {
 				...ruledShown,
-				...shownAs('normal', [...FACE, 'nose-out-half']),
+				...shownAs('normal', [...FACE, 'nose-out-thirds']),
 				...shownAs('faint', ['mouth-bend', ...bothSides('pupil')]),
-				...shownAs('bold', LIP_STEPS.flat())
+				...drawnBold(LIP_STEPS, LIP_PLACES)
 			},
 			drawIn: LIP_STEPS,
+			places: LIP_PLACES,
 			proportionNote: true,
 			form: 'mouth'
 		},
