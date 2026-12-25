@@ -687,12 +687,20 @@ describe('placed', () => {
 		{ yaw: -120, up: 40, roll: 30 }
 	];
 
-	it('keeps a line beside the head at one distance to the right, whatever the yaw', () => {
-		for (const pose of poses) {
+	it.each([
+		[-180, 1.2],
+		[-90, 1.2],
+		[-51, 1.2],
+		[50, 1.2],
+		[51, -1.2],
+		[90, -1.2],
+		[180, -1.2]
+	])('keeps a line beside the head on the side the face does not point to: yaw %i', (yaw, x) => {
+		for (const pose of poses.map((each) => ({ ...each, yaw }))) {
 			const turned = { ...pose, yaw: 0 };
 			for (const y of [-1, 0.5]) {
 				const [x1, y1] = project(placed([1.2, y, 0], { beside: true }, pose), pose, mild, size, 1);
-				const [x2, y2] = project([1.2, y, 0], turned, mild, size, 1);
+				const [x2, y2] = project([x, y, 0], turned, mild, size, 1);
 				expect(x1).toBeCloseTo(x2, 6);
 				expect(y1).toBeCloseTo(y2, 6);
 			}

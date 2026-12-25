@@ -937,6 +937,35 @@ for (const [address, placesFront] of [
 		}
 	});
 
+test('the proportion line stands behind the head, with its names on the outside', async ({
+	page
+}) => {
+	await page.goto('/head/construction/outline/');
+	await stageInk(page);
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const yaw = rail(page).getByRole('slider', { name: 'Yaw' });
+	const edges = async () => {
+		const [name, gap] = await Promise.all(
+			['tick-chin', 'gap-chin'].map((id) => stage.locator(`[data-mark="${id}"]`).boundingBox())
+		);
+		const { x, width } = (await stage.boundingBox())!;
+		return { middle: x + width / 2, name: name!, gap: gap! };
+	};
+
+	await yaw.press('Home');
+	await expect(async () => {
+		const { middle, name, gap } = await edges();
+		expect(Math.min(name.x, gap.x)).toBeGreaterThan(middle);
+	}).toPass();
+	await yaw.press('End');
+	await expect(async () => {
+		const { middle, name, gap } = await edges();
+		// the names end at their ticks, so they stay off the line
+		expect(Math.max(name.x + name.width, gap.x + gap.width)).toBeLessThan(middle);
+		expect(Math.abs(name.x + name.width - gap.x - gap.width)).toBeLessThan(12);
+	}).toPass();
+});
+
 test('Next still draws the new lines in while a new shape is being built', async ({ page }) => {
 	await page.goto('/head/simple/nose/');
 	await stageInk(page);

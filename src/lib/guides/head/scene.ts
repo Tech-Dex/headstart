@@ -48,6 +48,7 @@ import {
 	endDots,
 	ballsOf,
 	ballOutline,
+	besideSide,
 	extension,
 	eyeDistance,
 	facingSide,
@@ -109,6 +110,8 @@ const TAG_AT: Readonly<Record<string, number | 'top'>> = {
 	'chin-minor': 'top'
 };
 const LEFT_ABOVE = 'calc(-100% - var(--space-2)) -100%';
+// the same place on the other side of its mark; '' is the place in the stylesheet, on the right
+const MIRRORED: Readonly<Record<string, string>> = { '': LEFT_ABOVE, [LEFT_ABOVE]: '' };
 const CENTRED_BELOW = '-50% var(--space-1)';
 const CENTRED_ABOVE = '-50% calc(-100% - var(--space-1))';
 const RIGHT_ABOVE = 'var(--space-2) -100%';
@@ -269,6 +272,7 @@ export function createStage(
 		nearOnly?: boolean;
 		// moves in from the left edge of the Stage when it does not fit there
 		keepIn?: boolean;
+		translate?: string;
 	}[] = [];
 	let places: Place[] = [];
 	let outline:
@@ -821,10 +825,8 @@ export function createStage(
 		className: string,
 		place: Pick<
 			(typeof marks)[number],
-			'home' | 'inside' | 'at' | 'normal' | 'ahead' | 'nearOnly' | 'keepIn'
-		> & {
-			translate?: string;
-		}
+			'home' | 'inside' | 'at' | 'normal' | 'ahead' | 'nearOnly' | 'keepIn' | 'translate'
+		>
 	) {
 		const el = document.createElement('span');
 		el.textContent = text;
@@ -1234,6 +1236,7 @@ export function createStage(
 		head.rotation.set(-rad(pose.up), rad(pose.yaw), rad(pose.roll), 'ZXY');
 		near.scale.x = facingSide(pose);
 		beside.rotation.y = -rad(pose.yaw);
+		beside.scale.x = besideSide(pose);
 		for (const { object, at, far = false } of sided) object.visible = onNearSide(at, pose) !== far;
 		head.updateMatrixWorld();
 		const seen: Seen = [pose, camera, size, zoom];
@@ -1246,7 +1249,8 @@ export function createStage(
 		renderer.render(paper, flat);
 		placeExtensions(seen, readout);
 		if (overlay.visible) renderer.render(overlay, flat);
-		for (const { el, revealed, home, inside, at, normal, ahead, nearOnly, keepIn } of marks) {
+		for (const mark of marks) {
+			const { el, revealed, home, inside, at, normal, ahead, nearOnly, keepIn } = mark;
 			const p = at.clone().applyMatrix4(home.matrixWorld);
 			const n = normal.clone().transformDirection(home.matrixWorld);
 			const toEye =
@@ -1256,6 +1260,11 @@ export function createStage(
 				(!inside && n.dot(toEye) <= 0) ||
 				(!!nearOnly && !onNearSide(at.toArray(), pose));
 			if (ahead) el.style.translate = facingSide(pose) === 1 ? LEFT_ABOVE : '';
+			else if (home === beside) {
+				const { translate = '' } = mark;
+				el.style.translate =
+					besideSide(pose) === 1 ? translate : (MIRRORED[translate] ?? translate);
+			}
 			p.project(eye);
 			el.style.left = `${((p.x + 1) / 2) * size.width}px`;
 			if (keepIn) {
