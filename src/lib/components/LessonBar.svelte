@@ -1,23 +1,37 @@
 <script lang="ts">
+	import type { Paragraph } from '#lib/guides/lesson.ts';
+	import ShapeNote from './ShapeNote.svelte';
+
 	let {
 		number,
 		count,
 		title,
 		caption,
 		onPaper,
+		notes = [],
 		pastel
 	}: {
 		number: number;
 		count: number;
 		title: string;
-		caption: string;
-		onPaper: string;
+		caption: readonly Paragraph[];
+		onPaper: Paragraph;
+		notes?: readonly string[];
 		pastel: `--tint-${string}`;
 	} = $props();
 </script>
 
+{#snippet runs(paragraph: Paragraph)}
+	{#each paragraph as { text, line }, i (i)}
+		{#if line}
+			<b style:--line={line.colour === '--line-ink' ? null : `var(${line.colour})`}>{text}</b>
+		{:else}{text}{/if}
+	{/each}
+{/snippet}
+
 <section aria-label="Lesson">
 	<div class="progress">
+		<h2 class="heading">{title}</h2>
 		<p class="readout muted">Step {number} of {count}</p>
 		<div class="ticks" aria-hidden="true" style:--now="var({pastel})">
 			{#each Array(count).keys() as i (i)}
@@ -25,10 +39,16 @@
 			{/each}
 		</div>
 	</div>
-	<h2 class="heading">{title}</h2>
 	<div class="text">
-		<p class="body">{caption}</p>
-		<p class="body"><b>On paper:</b> {onPaper}</p>
+		<div>
+			{#each caption as paragraph, i (i)}
+				<p class="body">{@render runs(paragraph)}</p>
+			{/each}
+		</div>
+		<div>
+			<p class="body"><b>On paper:</b> {@render runs(onPaper)}</p>
+			{#if notes.length > 0}<ShapeNote lines={notes} />{/if}
+		</div>
 	</div>
 </section>
 
@@ -46,19 +66,30 @@
 		gap: var(--space-2) var(--space-6);
 	}
 
-	.text p {
+	.text > * {
 		flex: 1 1 var(--size-card-min);
 		max-width: var(--size-measure);
 	}
 
-	.text p:first-child {
-		flex-grow: 2;
+	.text > div {
+		display: grid;
+		align-content: start;
+		gap: var(--space-2);
+	}
+
+	.text > :first-child {
+		flex-grow: 3;
+	}
+
+	b {
+		text-decoration: underline var(--size-name-underline) var(--line, transparent);
 	}
 
 	.progress {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--space-4);
+		gap: var(--space-2) var(--space-4);
 	}
 
 	.muted {
@@ -67,7 +98,7 @@
 
 	.ticks {
 		display: flex;
-		flex: 1;
+		flex: 1 1 var(--size-card-min);
 		gap: 2px;
 	}
 

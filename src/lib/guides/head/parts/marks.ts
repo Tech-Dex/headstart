@@ -1,10 +1,13 @@
-import { BALL_RADIUS, fieldOf, surfaceDistance } from '#lib/guides/head/field.ts';
+import { BALL_RADIUS, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
 import {
 	formatNumber,
+	kept,
+	type DrawIn,
 	type Line,
 	type Point,
 	type Show,
 	type ShowMap,
+	type StandardMark,
 	type Vec3
 } from '#lib/guides/lesson.ts';
 
@@ -34,7 +37,7 @@ export const between = (a: Vec3, b: Vec3, t: number): Vec3 => [
 ];
 
 // from inside the form out to its surface
-export const onForm = (form: string, from: Vec3, towards: Vec3): Vec3 => {
+export const onForm = ({ fieldOf }: Head, form: string, from: Vec3, towards: Vec3): Vec3 => {
 	const size = Math.hypot(...towards);
 	const way: Vec3 = [towards[0] / size, towards[1] / size, towards[2] / size];
 	const reach = surfaceDistance(fieldOf(form), from, way) + LIFT;
@@ -44,25 +47,35 @@ export const onForm = (form: string, from: Vec3, towards: Vec3): Vec3 => {
 // the same line or point on both sides of the middle plane
 export const mirrored = ([x, y, z]: Vec3, side: Sign): Vec3 => [side * x, y, z];
 
-export const onBothSides = (line: Line & { points: readonly Vec3[] }): Line[] => [
-	line,
-	{
-		...line,
-		id: `far-${line.id}`,
-		label: `${line.label}, on the side of E′`,
-		points: line.points.map((p) => mirrored(p, -1)),
-		...(line.band && { band: line.band.map((p) => mirrored(p, -1)) }),
-		...(line.slide && {
-			slide: line.slide.map(({ points, band }) => ({
-				points: points.map((p) => mirrored(p, -1)),
-				...(band && { band: band.map((p) => mirrored(p, -1)) })
-			}))
-		})
-	}
-];
+const farPlaces = (points: readonly Vec3[]) => points.map((p) => mirrored(p, -1));
+
+// `line` may have getters for its places, which are then worked out only when the line is drawn
+export function onBothSides(line: Line & { points: readonly Vec3[] }): Line[] {
+	const far = Object.defineProperties({}, Object.getOwnPropertyDescriptors(line)) as typeof line;
+	return [
+		kept(line),
+		kept(
+			Object.defineProperties(far, {
+				id: { value: `far-${line.id}` },
+				label: { value: `${line.label}, on the side of E′` },
+				points: { get: () => farPlaces(line.points) },
+				...('band' in line && { band: { get: () => farPlaces(line.band!) } }),
+				...('slide' in line && {
+					slide: {
+						get: () =>
+							line.slide!.map(({ points, band }) => ({
+								points: farPlaces(points),
+								...(band && { band: farPlaces(band) })
+							}))
+					}
+				})
+			})
+		)
+	];
+}
 
 // straight ahead from inside the form to its surface
-export const ahead = (form: string, [x, y, z]: Vec3): Vec3 => [
+export const ahead = ({ fieldOf }: Head, form: string, [x, y, z]: Vec3): Vec3 => [
 	x,
 	y,
 	z + surfaceDistance(fieldOf(form), [x, y, z], [0, 0, 1]) + LIFT
@@ -70,7 +83,7 @@ export const ahead = (form: string, [x, y, z]: Vec3): Vec3 => [
 
 type FeaturePoint = Pick<
 	Point,
-	'id' | 'label' | 'name' | 'at' | 'why' | 'labelAt' | 'unwritten'
+	'id' | 'label' | 'name' | 'at' | 'why' | 'labelAt' | 'labelClear' | 'unwritten'
 > & {
 	lines: readonly string[];
 	// each side has its own copy of these lines
@@ -96,4 +109,26 @@ export const featurePoints = (points: readonly FeaturePoint[]): Point[] =>
 export const shownAs = (show: Show, ids: readonly string[]): ShowMap =>
 	Object.fromEntries(ids.map((id) => [id, show]));
 
+// all that a Step draws in, but not the marks that show only when the learner's shape moves them
+export const drawnBold = (steps: DrawIn, onlyMoved: readonly string[]) =>
+	shownAs(
+		'bold',
+		steps.flat().filter((id) => !onlyMoved.flatMap(bothSides).includes(id))
+	);
+
 export const bothSides = (id: string) => [id, `far-${id}`];
+
+// a mark on both sides of the face, with level ticks
+export const standardMark = (id: string, name: string, at: Vec3): StandardMark => ({
+	id,
+	name,
+	points: bothSides(id),
+	at,
+	level: [1, 0, 0]
+});
+
+// the same for a mark in the middle plane
+export const middleMark = (id: string, name: string, at: Vec3): StandardMark => ({
+	...standardMark(id, name, at),
+	points: [id]
+});

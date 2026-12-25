@@ -15,6 +15,7 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 - One sans, Atkinson Hyperlegible (400 and 700), does all text. Titles are the same face at 700 (`display`, `title`, `heading`).
 - IBM Plex Mono only for numbers that change (`readout`: `-35°`, `Step 7 of 25`). Never for labels.
 - `body` for captions, `ui` for controls, `small` for hints (12px is the floor). Group labels use `label`: sentence case and bold, never uppercase, never tracked.
+- A caption is split into short paragraphs, one for each thing the learner draws, of about 50 words at most. An On paper text is one paragraph.
 - `lead` for the intro paragraph under a page title. `ui-strong` for control text, row titles and the EmptyState title.
 - Sentence case everywhere: `Store this view`, not `Store This View`. The one exception is `◀ prev` and `next ▶` in the header.
 
@@ -23,11 +24,11 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 - Chrome is cool and neutral: page `ground`; Rail and menus `panel`; inputs, buttons and cards `raised`; wells, hover and pressed states `sunk`. Text is `ink`, secondary text `ink-muted`.
 - Every control edge is `rule-strong`. `rule` is only for dividers and card borders.
 - `ink` with `on-ink` text for every "on" state: the primary button, a selected segment, a pressed toggle, the current item. Every "on" state looks the same.
-- Each Guide group owns one pastel (`tint-forms`, `tint-colour`, `tint-face`, `tint-body`, `tint-beyond`). It marks which group you are in, in four places only: the group chip in the header crumb, the group chip on a card, the current Guide in the menu, the active tick of a Lesson. `tint-colour` also marks the new term in a caption. Never a page background, a button or a decoration. Text on a pastel is `ink`.
+- Each Guide group owns one pastel (`tint-forms`, `tint-colour`, `tint-face`, `tint-body`, `tint-beyond`). It marks which group you are in, in four places only: the group chip in the header crumb, the group chip on a card, the current Guide in the menu, the active tick of a Lesson. Never a page background, a button or a decoration. Text on a pastel is `ink`.
 - `tint-alert` is for a failed state and always comes with a word.
 - `done` and `danger` have no use yet; the first component that uses one adds its rule here. `canvas-paper` is the Stage background, white in both themes.
 - A control never gets a colour to draw attention to it. Its place and its words do that.
-- The 18 `line-*` colours are for drawn lines only: on the Stage, and as swatches next to the layer they name. Never an accent, a button, a link, text or a decoration. A `line-*` colour never changes meaning.
+- The 18 `line-*` colours are for drawn lines only: on the Stage, and as swatches next to the layer they name. In a caption and an On paper text, the first mention of each line the Step newly draws is bold, with a 3px underline in the colour of that line; a `line-ink` line is bold only. Never an accent, a button, a link, the colour of text or a decoration. A `line-*` colour never changes meaning.
 
 ## Shape and depth
 
@@ -38,10 +39,26 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 ## States
 
 - Focus: a solid 2px `focus` ring with a 2px offset on every interactive element.
+- A scrollbar is a round `rule-strong` bar without a track or arrows, `ink-muted` on hover. The rules stand in the reset of `tokens.css`; Firefox takes the thin bar it offers, in the same colour.
 - Hover is `sunk`. Disabled is 45% opacity and has no hover.
-- A setting that differs from its default shows an `ink` dot and a reset arrow, and so does its tab.
+- A setting that differs from its default shows an `ink` dot and a reset arrow. A Shape slider compares with the value of the Starting point, the Shape tab with Neutral; the choice of Starting point itself has no dot and no arrow. Its tab shows the dot at its top right corner, so four tabs with a dot fit the Rail. In the part switch of the Shape tab a part with a moved slider shows the dot in the same corner, in the colour of its text, so it also shows on the chosen part.
+- A dial sets two values in one movement: straight ahead or zero in the middle, the furthest at the edge. Its four ends carry the words up, down, left and right, its readout gives both values, and the arrow keys move it one step. While another control sets its values it is disabled and shows them.
+- A slider whose two directions need a name has a word under each end: Nose tip (down, up), Nose bridge (dip, bump) and Chin comes forward (back, forward).
 - A highlight draws its lines bold and dims everything else to 0.2 opacity; dashes to a vanishing point use `line-perspective`.
 - No decorative motion. Menus and tabs switch instantly. The lens drawer slides to and from the edge of the Stage, and its compare panel fades in, so the learner sees where they went. The Stage draws a Step's new lines in, one after another, on load, `Next` and a forward jump, whatever the system motion setting; `Back` and a backward jump show the Step at once. Everything else respects `prefers-reduced-motion`.
+
+## Standard mark
+
+When the learner's shape moves a mark off the place of its drawing rule, the Step that places the mark shows the move. It looks the same in both Lessons.
+
+- A pale tick (`faint`) at the standard place, a bar for each direction (`normal`) and a bold tick at the learner's mark, all in `line-ink`. The bold tick replaces the dot of the mark.
+- A tick is 0.1 R long and stands at a right angle to its bar: upright on a level bar, level on an upright bar.
+- One label in `ui-strong` beside the bold tick: the name, then the distance and the direction of each bar ("Back corner: 0.06 R out, 0.03 R forward"). It stands clear of the head on the left; on the right it stands above the names on the head, because the proportion line is there. The label of a mark at the bottom of a feature, such as the lobe, stands below it, on its outer side; that of the lower lip, in the middle plane, below it to the left. A label that would leave the Stage on the left moves in as far as it must. Where the labels of moved marks would meet each other or the names beside them, one stands a line further off, and a third two lines (`labelClear`).
+- On the near side the marks lie on top of the form. On the far side they are thinner and lighter where the form covers them, without a label. A mark in the middle plane, such as the tip of the nose, has no far side, so it always lies on top with its label.
+- A mark on the proportion line has level ticks across the ruler, which reach past the bars of the gaps, and its bar stands there. The label of the chin stands under the ruler, that of the eyes to the right of it. The way out of the eyes shows on the face, on the Step that places the dots. The pupil stands for the whole eye there: its two corners move by the same length and get no bar of their own.
+- They draw in after the lines of the rule: standard tick, bar, learner's tick. A highlight does not make the pale tick bolder.
+- The Shape note says the same in words, one line for each mark. It stands under the On paper text, beside the caption, so it shows without scrolling the lesson bar.
+- A move under 0.005 R shows nothing. The Free view never shows any of this.
 
 ## Icons
 
@@ -65,7 +82,8 @@ Every Guide page uses the same frame. The head phase builds it.
 - The lesson bar is docked under the Stage.
 - The Stage keeps one size in the Free view and every Step. The lesson bar has a fixed height (`size-lesson-bar`) and scrolls inside itself when a caption is longer.
 - At 1080px tall the page does not scroll; the tab body and the Stage do.
-- The Rail has the same five tabs on every page: Pose, Shape, Layers, Light, Reference. One tab open at a time, one feature at a time. A tab shows at most six settings before it scrolls inside itself.
+- The Rail has the same five tabs on every page: Pose, Shape, Layers, Light, Reference. One tab open at a time, one feature at a time. A tab shows at most six settings before it scrolls inside itself. The part Eyes of the Shape tab goes past this limit and scrolls: six sliders, then the Gaze with its dial and the box "Look at the viewer".
+- "How to use these lessons" (generic numbers, can look robotic) shows only in the Free view of Guides in the Face and Body groups. Never on Home, and never in a Guide whose construction is exact, such as boxes or light.
 - The mobile layout is not decided yet.
 
 ## Hand-drawn touch

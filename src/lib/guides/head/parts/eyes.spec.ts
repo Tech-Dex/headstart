@@ -1,8 +1,8 @@
 import { expect, describe, it } from 'vitest';
-import { BALLS } from '#lib/guides/head/projection.ts';
-import { fieldOf } from '#lib/guides/head/field.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import {
+	fieldOf,
+	BALLS,
 	lesson,
 	line,
 	point,
@@ -22,7 +22,10 @@ describe('eyeballs', () => {
 		expect(line('eye-drop')).toMatchObject({ family: 'up-down' });
 		expect(line('eye-drop').points![0]).toEqual([0, 0, 0.75]);
 		const chord = line('eye-chord');
-		expect(chord).toMatchObject({ kind: 'straight', family: 'left-right', parts: 3 });
+		expect(chord).toMatchObject({ kind: 'straight', family: 'left-right' });
+		// the simple Lesson finds the same corners as three equal parts
+		expect(line('eye-thirds')).toMatchObject({ family: 'left-right', parts: 3 });
+		expect(line('eye-thirds').points).toEqual(chord.points);
 		expect(distanceToPolyline(line('eye-drop').points![1]!, chord.points!)).toBeLessThan(1e-6);
 	});
 

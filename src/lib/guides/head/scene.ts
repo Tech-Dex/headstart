@@ -28,23 +28,28 @@ import {
 	pointAt,
 	type Line,
 	type LineBase,
+	type MovedMark,
 	type Point,
 	type Show,
 	type Vec3,
 	type View
 } from '#lib/guides/lesson.ts';
-import { fieldOf, normal, SLICE_OUT } from './field.ts';
+import { headIn, normal, SLICE_OUT, type Head } from './field.ts';
+import { DOT as SMALL_DOT, isPupil, isStraight, pupilsAt, STRAIGHT, type Gaze } from './gaze.ts';
 import { grow, slid } from './grow.ts';
+import { formQueue } from './forms.ts';
 import type { Mesh as Built } from './mesher.ts';
+import { shapeKey, type Shape } from './shape.ts';
 import {
 	carryBars,
 	contour,
-	ELLIPSE_AXES,
 	END_DOTS,
 	ellipseAxes,
+	ellipsesOf,
 	endDots,
-	BALLS,
+	ballsOf,
 	ballOutline,
+	besideSide,
 	extension,
 	eyeDistance,
 	facingSide,
@@ -84,6 +89,9 @@ const CARRY = { slots: 4, leave: 0.3, land: 0.7, cap: 5, arrow: 8, tag: 20 };
 const BAND = { opacity: 0.55, tone: 0.35, offset: -3 };
 const TAGGED_BARS: Record<string, number> = { 'carry-h': 4, 'carry-ball': 1 };
 const SLIDE_SLOTS = 4;
+const MOVED = { half: 0.05, slots: 3 };
+// on the proportion line: its ticks reach past the bars of the gaps, and its bar stands there
+const MOVED_ON_RULER = { end: 0.15, bar: 0.12 };
 const FADE_MS = 800;
 
 const TAG_AT: Readonly<Record<string, number | 'top'>> = {
@@ -103,6 +111,8 @@ const TAG_AT: Readonly<Record<string, number | 'top'>> = {
 	'chin-minor': 'top'
 };
 const LEFT_ABOVE = 'calc(-100% - var(--space-2)) -100%';
+// the same place on the other side of its mark; '' is the place in the stylesheet, on the right
+const MIRRORED: Readonly<Record<string, string>> = { '': LEFT_ABOVE, [LEFT_ABOVE]: '' };
 const CENTRED_BELOW = '-50% var(--space-1)';
 const CENTRED_ABOVE = '-50% calc(-100% - var(--space-1))';
 const RIGHT_ABOVE = 'var(--space-2) -100%';
@@ -110,6 +120,15 @@ function labelPlace({ labelAt, at }: Point) {
 	if (labelAt === 'below') return CENTRED_BELOW;
 	if (labelAt === 'above') return CENTRED_ABOVE;
 	return labelAt === 'out' && at[0] < 0 ? LEFT_ABOVE : RIGHT_ABOVE;
+}
+// it is longer than a name: clear of the head, or above the names there, so that it stays off the proportion line
+const TO_LEFT = 'calc(-100% - var(--space-2))';
+function movedPlace({ labelAt, at, labelClear }: Point) {
+	const onLeft = at[0] < 0;
+	// a mark in the middle plane has the names of the proportion line on its right
+	if (labelAt === 'below')
+		return `${at[0] <= 0 ? TO_LEFT : 'var(--space-2)'} var(--space-${labelClear ? 5 : 1})`;
+	return `${TO_LEFT} calc(${-100 * (1 + (labelClear ?? 0))}% - ${onLeft ? '0px' : 'var(--space-5)'})`;
 }
 const AXIS_TAG = {
 	major: { text: 'major (long)', translate: RIGHT_ABOVE },
@@ -171,7 +190,9 @@ export function createStage(
 	canvas: HTMLCanvasElement,
 	labels: HTMLElement,
 	onReady: () => void,
-	onDrawing: (drawing: boolean) => void
+	onDrawing: (drawing: boolean) => void,
+	// a form of another shape is ready: draw the lines of that shape with it
+	onShape: (shape: Shape) => void
 ) {
 	const token = (name: string) => getComputedStyle(canvas).getPropertyValue(name).trim();
 	const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -201,22 +222,41 @@ export function createStage(
 	const homeOf = (line?: Pick<LineBase, 'facing' | 'beside'>) =>
 		line?.facing ? near : line?.beside ? beside : lines;
 
-	const cache = new Map<string, BufferGeometry>();
-	const asked = new Set<string>();
 	const worker = new Worker(new URL('./mesh.worker.ts', import.meta.url), { type: 'module' });
-	worker.onerror = (event) => console.error(`mesher: ${event.message}`);
-	worker.onmessage = ({ data }: MessageEvent<Built & { form: string }>) => {
-		performance.measure(`mesh ${data.form}`, `mesh ${data.form} start`);
+	let buildStart = 0;
+	const queue = formQueue<BufferGeometry>(
+		(order) => {
+			buildStart = performance.now();
+			worker.postMessage(order);
+		},
+		(geometry) => geometry !== form.geometry && geometry.dispose()
+	);
+	worker.onerror = (event) => {
+		console.error(`mesher: ${event.message}`);
+		queue.failed();
+	};
+	worker.onmessage = ({ data }: MessageEvent<Built>) => {
+		// the queue may start the next build right away
+		const start = buildStart;
 		const geometry = new BufferGeometry();
 		geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
 		geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
 		geometry.setIndex(new BufferAttribute(data.index, 1));
-		cache.set(data.form, geometry);
-		if (data.form === wanted) showForm(data.form);
+		const order = queue.built(geometry);
+		performance.measure(`${order?.rough ? 'rough' : 'mesh'} ${order?.form ?? 'not shown'}`, {
+			start
+		});
+		if (order) present({ ...order, geometry }, start);
+		else if (!queue.keeps(geometry)) geometry.dispose();
 	};
 
-	let wanted = '';
+	type Made = { form: string; shape: Shape; geometry: BufferGeometry };
+	// the learner's shape, once the Rail has set one
+	let wished: { shape: Shape; rough: boolean } | undefined;
+	let next: Made | undefined;
 	let shown = '';
+	// when this build and the lines for it began, until both are on the Stage
+	let reshaping: { build?: number; lines: number } | undefined;
 	let ready = false;
 	let size = { width: 1, height: 1 };
 	let last: Parameters<typeof draw> | undefined;
@@ -231,12 +271,17 @@ export function createStage(
 		// the label sits on the side the face points to
 		ahead?: boolean;
 		nearOnly?: boolean;
+		// moves in from the sides and the bottom of the Stage when it does not fit there
+		keepIn?: boolean;
+		translate?: string;
 	}[] = [];
 	let places: Place[] = [];
 	let outline:
 		| { made: LineSegments2; revealed: number; placedFor?: string; form?: BufferGeometry }
 		| undefined;
-	const sided: { object: Object3D; at: Vec3 }[] = [];
+	// far: drawn only while it is on the side away from the learner
+	const sided: { object: Object3D; at: Vec3; far?: boolean }[] = [];
+	const pupils: { id: keyof ReturnType<typeof pupilsAt>; dot: Object3D }[] = [];
 	const tags: HTMLElement[] = [];
 	const weighs: { id: string; weigh: (weight: Weight) => void }[] = [];
 	let highlight: Highlight | undefined;
@@ -313,7 +358,14 @@ export function createStage(
 		onDrawing(false);
 	}
 
+	const moves = (id: string) => !!drawn?.moved.some(({ standard }) => standard.points.includes(id));
 	const slides = (id: string) => !!drawn?.lines.find((line) => line.id === id)?.slide;
+
+	function slotsOf(ids: readonly string[]) {
+		if (ids.some(isCarry)) return CARRY.slots;
+		if (ids.some(slides)) return SLIDE_SLOTS;
+		return ids.some(moves) ? MOVED.slots : 1;
+	}
 
 	function play() {
 		stop();
@@ -321,7 +373,7 @@ export function createStage(
 		let total = 0;
 		const items = drawn.drawIn.map((item) => {
 			const ids = [item].flat();
-			const slots = ids.some(isCarry) ? CARRY.slots : ids.some(slides) ? SLIDE_SLOTS : 1;
+			const slots = slotsOf(ids);
 			total += slots;
 			return { reveals: ids.flatMap((id) => reveals.get(id) ?? []), from: total - slots, slots };
 		});
@@ -334,7 +386,7 @@ export function createStage(
 
 	function tick(now: number) {
 		if (!playing) return;
-		if (shown === wanted) {
+		if (inStep()) {
 			playing.start ??= now;
 			const elapsed = now - playing.start;
 			const clamp = (t: number) => Math.min(1, Math.max(0, t));
@@ -358,28 +410,62 @@ export function createStage(
 		onReady();
 	}
 
-	function showForm(name: string) {
-		form.geometry = cache.get(name)!;
+	const keyOf = (name: string, shape: Shape) => `${name} ${shapeKey(shape)}`;
+	const drawnShape = () => drawn!.values as Shape;
+	// the lines are those of the form on the Stage
+	const inStep = () => !!drawn && shown === keyOf(drawn.form, drawnShape());
+
+	function placeForm() {
+		if (!next || !drawn || keyOf(next.form, next.shape) !== keyOf(drawn.form, drawnShape())) return;
+		const old = form.geometry;
+		form.geometry = next.geometry;
 		form.visible = true;
-		shown = name;
+		shown = keyOf(next.form, next.shape);
+		next = undefined;
+		if (old !== form.geometry && !queue.keeps(old)) old.dispose();
+	}
+
+	function present(made: Made, start?: number) {
+		if (next && next.geometry !== made.geometry && !queue.keeps(next.geometry))
+			next.geometry.dispose();
+		next = made;
+		const reshaped = shapeKey(made.shape) !== shapeKey(drawnShape());
+		if (reshaped) {
+			reshaping = { build: start, lines: performance.now() };
+			return onShape(made.shape);
+		}
+		placeForm();
 		render();
 		markReady();
 	}
 
-	function setForm(name: string) {
-		if (name === wanted) return;
-		wanted = name;
+	function askForm() {
+		if (!drawn) return;
+		const name = drawn.form;
+		const { shape, rough } = wished ?? { shape: drawnShape(), rough: false };
 		if (name === 'none') {
+			queue.forget();
 			form.visible = false;
-			shown = name;
+			shown = keyOf(name, drawnShape());
+			if (shapeKey(shape) !== shapeKey(drawnShape())) return onShape(shape);
 			render();
 			return markReady();
 		}
-		if (cache.has(name)) return showForm(name);
-		if (asked.has(name)) return;
-		asked.add(name);
-		performance.mark(`mesh ${name} start`);
-		worker.postMessage(name);
+		const geometry = queue.want({ form: name, shape, rough });
+		if (geometry && (geometry !== form.geometry || !inStep()))
+			present({ form: name, shape, geometry });
+	}
+
+	// Three.js drops a shader program with its last material and compiles it again for the next one, so
+	// removed lines go only after the new ones are drawn
+	const gone: Object3D[] = [];
+	function disposeGone() {
+		for (const child of gone.splice(0))
+			child.traverse((part) => {
+				const mesh = part as Mesh;
+				mesh.geometry?.dispose();
+				(mesh.material as MeshBasicMaterial | undefined)?.dispose();
+			});
 	}
 
 	function clearLines() {
@@ -388,17 +474,14 @@ export function createStage(
 		weighs.length = 0;
 		for (const child of [lines, near, beside, paper].flatMap((home) => home.children)) {
 			child.removeFromParent();
-			child.traverse((part) => {
-				const mesh = part as Mesh;
-				mesh.geometry?.dispose();
-				(mesh.material as MeshBasicMaterial | undefined)?.dispose();
-			});
+			gone.push(child);
 		}
 		for (const { el } of marks.splice(0)) el.remove();
 		for (const tag of tags.splice(0)) tag.remove();
 		places = [];
 		outline = undefined;
 		sided.length = 0;
+		pupils.length = 0;
 	}
 
 	type Pass = 'top' | 'hidden' | 'visible';
@@ -409,7 +492,17 @@ export function createStage(
 		color: string,
 		show: Show,
 		pass: Pass = 'top',
-		places?: readonly number[][]
+		{
+			places,
+			slot,
+			keepsWeight
+		}: {
+			places?: readonly number[][];
+			// which part of the time of its item it is drawn in, of three
+			slot?: number;
+			// a highlight does not make it bolder
+			keepsWeight?: boolean;
+		} = {}
 	) => {
 		const hidden = pass === 'hidden';
 		const material = new LineMaterial({
@@ -422,13 +515,14 @@ export function createStage(
 		const made = new LineSegments2(new LineSegmentsGeometry().setPositions(positions), material);
 		made.renderOrder = RENDER_ORDER[pass];
 		addWeigh(id, (weight) => {
-			const as = weight === 'lit' ? 'bold' : weight === 'dim' ? 'faint' : show;
+			const as = weight === 'lit' && !keepsWeight ? 'bold' : weight === 'dim' ? 'faint' : show;
 			const opacity = weight === 'dim' ? DIM : OPACITY[as];
 			const behind = weight === 'lit' ? LIT_HIDDEN : HIDDEN.opacity;
 			material.linewidth = WIDTH[as] * (hidden ? HIDDEN.width : 1);
 			material.opacity = opacity * (hidden ? behind : 1);
 		});
-		addReveal(id, (t) => {
+		addReveal(id, (whole) => {
+			const t = slot === undefined ? whole : Math.min(1, Math.max(0, whole * MOVED.slots - slot));
 			made.visible = t > 0;
 			if (t > 0) {
 				const partly = places ? slid(places, t) : grow(positions, t);
@@ -569,7 +663,7 @@ export function createStage(
 		if (!outline) return;
 		const { position, normal } = form.geometry.attributes;
 		const { made, revealed } = outline;
-		made.visible = shown === wanted && !!position && revealed > 0;
+		made.visible = inStep() && !!position && revealed > 0;
 		const placedFor = JSON.stringify([pose, camera, size]);
 		if (!made.visible || (outline.placedFor === placedFor && outline.form === form.geometry))
 			return;
@@ -589,7 +683,7 @@ export function createStage(
 		);
 	}
 
-	function addPaper(line: Line, show: Show) {
+	function addPaper(line: Line, show: Show, shaped: Head) {
 		const color = token(line.colour);
 		const axis = END_DOTS[line.id];
 		if (axis) {
@@ -625,7 +719,7 @@ export function createStage(
 			});
 			return;
 		}
-		const ellipse = ELLIPSE_AXES[line.id];
+		const ellipse = ellipsesOf(shaped)[line.id];
 		if (ellipse) {
 			const { text, translate } = AXIS_TAG[ellipse.which];
 			const tagAt = TAG_AT[line.id]!;
@@ -669,7 +763,7 @@ export function createStage(
 			return;
 		}
 		if (isCarry(line.id)) return addCarry(line, color, show);
-		const ball = BALLS[line.id];
+		const ball = ballsOf(shaped)[line.id];
 		if (ball) {
 			const made = segments(line.id, UNIT_RING, color, line.helper ? HELPER[show] : show);
 			paper.add(made);
@@ -713,15 +807,15 @@ export function createStage(
 		);
 	}
 
-	function partTicks({ points, parts = 1, markSize = 1 }: Line): number[] {
+	function partTicks({ points, parts = 1, markSize = 1, beside }: Line): number[] {
 		const [a, b] = points!;
 		const tick = TICK.half * markSize;
 		const upright = a![0] === b![0] && a![2] === b![2];
 		return Array.from({ length: parts - 1 }, (_, i) => {
 			const [x, y, z] = new Vector3(...a!).lerp(new Vector3(...b!), (i + 1) / parts).toArray();
 			return upright
-				? // along the flat side, across the face in front of it
-					Math.abs(a![0]) < SLICE_OUT
+				? // along the flat side, across the face in front of it and across the proportion line
+					beside || Math.abs(a![0]) < SLICE_OUT
 					? [x - tick, y, z, x + tick, y, z]
 					: [x, y, z - tick, x, y, z + tick]
 				: [x, y - tick, z, x, y + tick, z];
@@ -734,10 +828,8 @@ export function createStage(
 		className: string,
 		place: Pick<
 			(typeof marks)[number],
-			'home' | 'inside' | 'at' | 'normal' | 'ahead' | 'nearOnly'
-		> & {
-			translate?: string;
-		}
+			'home' | 'inside' | 'at' | 'normal' | 'ahead' | 'nearOnly' | 'keepIn' | 'translate'
+		>
 	) {
 		const el = document.createElement('span');
 		el.textContent = text;
@@ -829,11 +921,13 @@ export function createStage(
 
 	function addSpaceLine(points: readonly Vec3[], line: Line, show: Show) {
 		const { id, colour } = line;
-		const places = line.slide?.map((place) => pairsOf(place.points));
 		const holder = new Group();
-		for (const pass of ['hidden', 'visible'] as const)
-			holder.add(segments(id, pairsOf(points), token(colour), show, pass, places));
 		homeOf(line).add(holder);
+		// a pencil tone has no outline of its own, and its strips would show
+		if (line.tone) return holder;
+		const places = line.slide?.map((place) => pairsOf(place.points));
+		for (const pass of ['hidden', 'visible'] as const)
+			holder.add(segments(id, pairsOf(points), token(colour), show, pass, { places }));
 		return holder;
 	}
 
@@ -842,7 +936,10 @@ export function createStage(
 		addMark(line.id, line.tag, 'small', {
 			home: homeOf(line),
 			inside: true,
-			at: new Vector3(...midpoint([line.points[0]!, line.points.at(-1)!])),
+			at: new Vector3(...line.points[0]!).lerp(
+				new Vector3(...line.points.at(-1)!),
+				line.tagAt ?? 0.5
+			),
 			normal: new Vector3(),
 			// a level bar has the names of points at its ends
 			translate: line.tagLeft
@@ -853,8 +950,91 @@ export function createStage(
 		});
 	}
 
+	type Strokes = readonly (readonly [number[], Show])[];
+	function addStrokes(home: Object3D, id: string, strokes: Strokes, pass?: Pass) {
+		const ink = token('--line-ink');
+		for (const [slot, [positions, show]] of strokes.entries())
+			home.add(segments(id, positions, ink, show, pass, { slot, keepsWeight: show === 'faint' }));
+	}
+
+	const levelTick = ({ at: [x, , z], tickFrom }: Point, y: number, end: number) => [
+		tickFrom ?? x + LEVEL_TICK[0]!,
+		y,
+		z,
+		end,
+		y,
+		z
+	];
+
+	function addMovedTick(point: Point, { standard, real, tag }: MovedMark, view: View) {
+		const [x, y, z] = real;
+		const from = standard.at[1];
+		const home = homeOf(view.lines.find((line) => line.id === point.tickOn));
+		const end = x + MOVED_ON_RULER.end;
+		const bar = x + MOVED_ON_RULER.bar;
+		addStrokes(home, point.id, [
+			[levelTick(point, from, end), 'faint'],
+			[[bar, from, z, bar, y, z], 'normal'],
+			[levelTick(point, y, end), 'bold']
+		]);
+		const below = point.labelAt === 'below';
+		addMark(point.id, tag, 'ui-strong', {
+			home,
+			inside: true,
+			// under both ticks, or beside the bold one
+			at: below ? new Vector3(x + LEVEL_TICK[0]!, Math.min(y, from), z) : new Vector3(end, y, z),
+			normal: new Vector3(),
+			keepIn: true,
+			translate: below ? CENTRED_BELOW : ''
+		});
+	}
+
+	function addMoved(mark: MovedMark, view: View) {
+		const { standard, real, bars, tag } = mark;
+		const tick = (at: Vec3, [from, to]: readonly [Vec3, Vec3]) => {
+			const way = from[1] === to[1] ? [0, 1, 0] : standard.level;
+			return [-MOVED.half, MOVED.half].flatMap((by) => at.map((value, i) => value + by * way[i]!));
+		};
+		const strokes: Strokes = [
+			[tick(bars[0]![0], bars[0]!), 'faint'],
+			[bars.flat(2), 'normal'],
+			[tick(real, bars.at(-1)!), 'bold']
+		];
+		for (const [side, id] of standard.points.entries()) {
+			const point = view.points.find((each) => each.id === id)!;
+			if (point.tickOn) {
+				addMovedTick(point, mark, view);
+				continue;
+			}
+			const at = pointAt(point, view.chords);
+			// a mark in the middle plane has no far side
+			const inMiddle = at[0] === 0;
+			// the ear covers the near one from some sides, so that one lies on top
+			for (const far of inMiddle ? [false] : [false, true]) {
+				const holder = new Group();
+				holder.scale.x = side === 0 ? 1 : -1;
+				// from the chord forward to its wrap
+				holder.position.z = at[2] - point.at[2];
+				for (const pass of far ? (['hidden', 'visible'] as const) : (['top'] as const))
+					addStrokes(holder, id, strokes, pass);
+				lines.add(holder);
+				if (!inMiddle) sided.push({ object: holder, at: point.at, far });
+			}
+			addMark(id, tag, 'ui-strong', {
+				home: lines,
+				inside: true,
+				at: new Vector3(...at),
+				normal: new Vector3(),
+				nearOnly: !inMiddle,
+				keepIn: true,
+				translate: movedPlace(point)
+			});
+		}
+	}
+
 	function setLines(view: View) {
 		clearLines();
+		const shaped = headIn(view);
 		for (const line of view.lines) {
 			const show = view.show[line.id]!;
 			if (line.id === 'outline') {
@@ -862,7 +1042,7 @@ export function createStage(
 				continue;
 			}
 			if (line.kind === 'paper') {
-				addPaper(line, show);
+				addPaper(line, show, shaped);
 				continue;
 			}
 			if (line.markParallel && show !== 'faint') addParallelMarks(line, view);
@@ -925,14 +1105,16 @@ export function createStage(
 			const holder = addSpaceLine(line.points, line, 'normal');
 			addWeigh(line.id, (weight) => (holder.visible = weight === 'lit'));
 		}
-		const field = fieldOf(view.form);
+		for (const mark of view.moved) addMoved(mark, view);
+		const field = shaped.fieldOf(view.form);
 		for (const point of view.points) {
+			if (moves(point.id)) continue;
 			const show = view.show[point.id]!;
 			const carrier = view.lines.find((line) => line.id === carrierOf(point));
 			const home = homeOf(carrier);
 			if (point.tickOn) {
 				const [x, y, z] = point.at;
-				const stroke = [point.tickFrom ?? x + LEVEL_TICK[0]!, y, z, x + LEVEL_TICK[1]!, y, z];
+				const stroke = levelTick(point, y, x + LEVEL_TICK[1]!);
 				home.add(segments(point.id, stroke, token('--line-ink'), show));
 				addMark(point.id, point.label, show === 'bold' ? 'ui-strong' : 'ui', {
 					home,
@@ -945,7 +1127,7 @@ export function createStage(
 			const at = pointAt(point, view.chords);
 			const nearOnly = view.nearOnly.includes(point.id);
 			const inside = field(at) < -0.01;
-			const radius = show === 'bold' ? 0.035 : 0.025;
+			const radius = show === 'bold' ? 0.035 : SMALL_DOT;
 			const dot = new Mesh(
 				new SphereGeometry(radius, 12, 8),
 				new MeshBasicMaterial({
@@ -1005,6 +1187,7 @@ export function createStage(
 					translate: labelPlace(point)
 				});
 			if (nearOnly) sided.push({ object: dot, at });
+			if (isPupil(point.id)) pupils.push({ id: point.id, dot });
 		}
 	}
 
@@ -1055,23 +1238,31 @@ export function createStage(
 
 	function render() {
 		if (!last) return;
-		const [, pose, camera, zoom, , readout] = last;
+		const [view, pose, camera, zoom, , readout, gaze = STRAIGHT] = last;
 		head.rotation.set(-rad(pose.up), rad(pose.yaw), rad(pose.roll), 'ZXY');
 		near.scale.x = facingSide(pose);
 		beside.rotation.y = -rad(pose.yaw);
-		for (const { object, at } of sided) object.visible = onNearSide(at, pose);
+		beside.scale.x = besideSide(pose);
+		for (const { object, at, far = false } of sided) object.visible = onNearSide(at, pose) !== far;
+		const looking = pupilsAt(headIn(view), gaze);
+		for (const { id, dot } of pupils) {
+			dot.position.set(...looking[id]);
+			// its pale copy for hidden marks would look like a pupil on the lid
+			for (const pale of dot.children) pale.visible = isStraight(gaze);
+		}
 		head.updateMatrixWorld();
 		const seen: Seen = [pose, camera, size, zoom];
 		placeOutline(...seen);
 		const eye = makeCamera(camera, zoom);
 		renderer.clear();
 		renderer.render(scene, eye);
-		const sheet = paperLines(...seen);
+		const sheet = paperLines(...seen, headIn(view));
 		for (const place of places) place(sheet, seen);
 		renderer.render(paper, flat);
 		placeExtensions(seen, readout);
 		if (overlay.visible) renderer.render(overlay, flat);
-		for (const { el, revealed, home, inside, at, normal, ahead, nearOnly } of marks) {
+		for (const mark of marks) {
+			const { el, revealed, home, inside, at, normal, ahead, nearOnly, keepIn } = mark;
 			const p = at.clone().applyMatrix4(home.matrixWorld);
 			const n = normal.clone().transformDirection(home.matrixWorld);
 			const toEye =
@@ -1081,9 +1272,22 @@ export function createStage(
 				(!inside && n.dot(toEye) <= 0) ||
 				(!!nearOnly && !onNearSide(at.toArray(), pose));
 			if (ahead) el.style.translate = facingSide(pose) === 1 ? LEFT_ABOVE : '';
+			else if (home === beside) {
+				const { translate = '' } = mark;
+				el.style.translate =
+					besideSide(pose) === 1 ? translate : (MIRRORED[translate] ?? translate);
+			}
 			p.project(eye);
 			el.style.left = `${((p.x + 1) / 2) * size.width}px`;
 			el.style.top = `${((1 - p.y) / 2) * size.height}px`;
+			if (keepIn) {
+				el.style.margin = '';
+				const [stage, label] = [canvas.getBoundingClientRect(), el.getBoundingClientRect()];
+				const out = Math.max(0, stage.left - label.left) - Math.max(0, label.right - stage.right);
+				if (!el.hidden && out !== 0) el.style.marginLeft = `${out}px`;
+				const below = label.bottom - stage.bottom;
+				if (!el.hidden && below > 0) el.style.marginTop = `${-below}px`;
+			}
 		}
 	}
 
@@ -1093,16 +1297,37 @@ export function createStage(
 		camera: Camera,
 		zoom: number,
 		next?: Highlight,
-		readout?: Readout
+		readout?: Readout,
+		gaze?: Gaze
 	) {
-		last = [view, pose, camera, zoom, next, readout];
+		last = [view, pose, camera, zoom, next, readout, gaze];
 		if (next !== highlight) setHighlight(next);
 		if (view !== drawn) {
+			// a new shape can arrive before the draw-in of this Step has begun
+			const again =
+				!!playing &&
+				playing.start === undefined &&
+				shapeKey(view.values as Shape) !== shapeKey(drawnShape());
 			drawn = view;
 			setLines(view);
-			setForm(view.form);
+			placeForm();
+			if (again) play();
+			askForm();
 		}
 		render();
+		disposeGone();
+		if (reshaping && inStep()) {
+			performance.measure('lines', { start: reshaping.lines });
+			if (reshaping.build !== undefined)
+				performance.measure('shape on the Stage', { start: reshaping.build });
+			reshaping = undefined;
+			markReady();
+		}
+	}
+
+	function reshape(shape: Shape, rough: boolean) {
+		wished = { shape, rough };
+		askForm();
 	}
 
 	function png() {
@@ -1131,6 +1356,7 @@ export function createStage(
 
 	return {
 		draw,
+		reshape,
 		play,
 		png,
 		resize(width: number, height: number) {
@@ -1145,7 +1371,10 @@ export function createStage(
 			cancelAnimationFrame(frame);
 			worker.terminate();
 			clearLines();
-			for (const geometry of cache.values()) geometry.dispose();
+			disposeGone();
+			form.geometry.dispose();
+			next?.geometry.dispose();
+			queue.clear();
 			form.material.dispose();
 			for (const part of [dashes, vanishing]) {
 				part.geometry.dispose();

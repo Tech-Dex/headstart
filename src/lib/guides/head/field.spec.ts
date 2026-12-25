@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { fieldOf, normal, surfaceDistance } from '#lib/guides/head/field.ts';
-import { degrees } from '#lib/guides/head/spec-helpers.ts';
+import { headOf, normal, surfaceDistance } from '#lib/guides/head/field.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
+import { fieldOf, degrees } from '#lib/guides/head/spec-helpers.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
 const jaw = fieldOf('jaw');
@@ -46,6 +47,26 @@ describe('jaw form', () => {
 				expect(jaw([d[0] * k, d[1] * k, d[2] * k])).toBeLessThan(0);
 			}
 		}
+	});
+
+	it.each([
+		{},
+		{ chinLength: 0.1, chinWidth: 0.2, jawWidth: 0.1 },
+		{ chinLength: -0.1, chinWidth: -0.2, jawWidth: -0.1 }
+	])('leaves the ball without a step: %o', (change) => {
+		const field = headOf({ ...NEUTRAL, ...change }).fieldOf('jaw');
+		const STEP = 0.002;
+		for (const far of [0.9, 1, 1.5])
+			for (let side = 0; side <= Math.PI; side += Math.PI / 12) {
+				const at = (up: number) =>
+					field([
+						far * Math.cos(up) * Math.sin(side),
+						far * Math.sin(up),
+						far * Math.cos(up) * Math.cos(side)
+					]);
+				for (let up = -1.5; up < 0.5; up += STEP)
+					expect(Math.abs(at(up + STEP) - at(up))).toBeLessThan(1.01 * far * STEP);
+			}
 	});
 });
 

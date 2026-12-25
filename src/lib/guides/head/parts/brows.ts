@@ -1,80 +1,115 @@
-import {
-	BROW,
-	browHeight,
-	EYE,
-	EYE_LEVEL,
-	FACE_FORM,
-	NOSE,
-	SLICE_OUT
-} from '#lib/guides/head/field.ts';
-import type { Line, Vec3 } from '#lib/guides/lesson.ts';
-import { OUTER_CORNER } from './eyes.ts';
-import { faceRule } from './face-rules.ts';
-import { onBothSides, ahead, featurePoints, bothSides } from './marks.ts';
+import { EYE_LEVEL, FACE_FORM, STANDARD_BROW, type Head } from '#lib/guides/head/field.ts';
+import type { Line, Point, StandardMark, Vec3 } from '#lib/guides/lesson.ts';
+import { eyeMarks } from './eyes.ts';
+import { dotPercent, faceRule } from './face-rules.ts';
+import { onBothSides, ahead, featurePoints, bothSides, standardMark } from './marks.ts';
 
-const browPoint = ([x, y]: readonly [number, number]) => ahead('brows', [x, y, 0]);
+const browPoint = (head: Head, [x, y]: readonly [number, number]) =>
+	ahead(head, 'brows', [x, y, 0]);
 
-const BROW_MARKS = {
-	start: browPoint(BROW.start),
-	peak: browPoint(BROW.peak),
-	tail: browPoint(BROW.tail)
-};
+const browMarks = (head: Head) => ({
+	start: browPoint(head, head.BROW.start),
+	peak: browPoint(head, head.BROW.peak),
+	tail: browPoint(head, head.BROW.tail)
+});
 
-const OUTER_MARK = ahead(FACE_FORM, [OUTER_CORNER[0], OUTER_CORNER[1], 0]);
+// the first mark on the eye heights line
+const RULE_LEVEL = STANDARD_BROW.end;
 
-export const BROW_POINTS = featurePoints([
-	{
-		id: 'brow-start',
-		label: 'Start',
-		name: 'Start of the brow',
-		at: BROW_MARKS.start,
-		why: 'As high as the brow rule, up and then forward from the inner corner of the eye.',
-		labelAt: 'above',
-		lines: ['brow-start-up', 'brow-start-forward'],
-		sideLines: ['brow']
-	},
-	{
-		id: 'brow-peak',
-		label: 'Peak',
-		name: 'Peak of the brow',
-		at: BROW_MARKS.peak,
-		why: 'As high as the brow line, up and then forward from the middle between the pupil and the outer corner.',
-		labelAt: 'above',
-		lines: ['brow-peak-up', 'brow-peak-forward'],
-		sideLines: ['brow']
-	},
-	{
-		id: 'brow-tail',
-		label: 'Tail',
-		name: 'Tail of the brow',
-		at: BROW_MARKS.tail,
-		why: 'As high as the start, on the line from the wing of the nose past the outer corner mark.',
-		labelAt: 'above',
-		lines: ['brow-reach'],
-		sideLines: ['brow']
-	},
-	{
-		id: 'outer-mark',
-		label: `${(100 * OUTER_CORNER[0]) / SLICE_OUT}%`,
-		name: 'Outer corner, marked on the face',
-		at: OUTER_MARK,
-		why: 'The outer corner mark of the eye rule, on the face in front of the corner itself.',
-		labelAt: 'below',
-		lines: ['eye-rule', 'brow-reach']
-	}
-]);
+// as high as the drawing rules say, and as far forward as the learner's marks
+function rulePlaces(head: Head) {
+	const { start, peak, tail } = browMarks(head);
+	const [wingX, wingY] = head.NOSE.wing;
+	const [cornerX, cornerY] = eyeMarks(head).outer;
+	// seen from the front, the straight line from the wing past the outer corner is this far out at that height
+	const reach = wingX + ((cornerX - wingX) * (RULE_LEVEL - wingY)) / (cornerY - wingY);
+	return {
+		start: [start[0], RULE_LEVEL, start[2]],
+		peak: [peak[0], STANDARD_BROW.peak, peak[2]],
+		tail: [reach, RULE_LEVEL, tail[2]],
+		tailByEye: [tail[0], RULE_LEVEL, tail[2]]
+	} as const satisfies Record<string, Vec3>;
+}
+
+export function browStandards(head: Head): StandardMark[] {
+	const { start, peak, tail, tailByEye } = rulePlaces(head);
+	return [
+		standardMark('brow-start', 'Start', start),
+		standardMark('brow-peak', 'Peak', peak),
+		standardMark('brow-tail', 'Tail', tail),
+		// the simple Lesson draws no line from the wing
+		{ ...standardMark('brow-tail', 'Tail', tailByEye), id: 'simple-brow-tail' }
+	];
+}
+
+export const BROW_PLACES = ['brow-start', 'brow-peak', 'brow-tail'];
+
+export function browPoints(head: Head): Point[] {
+	const { start, peak, tail } = browMarks(head);
+	const [x, y] = eyeMarks(head).outer;
+	return featurePoints([
+		{
+			id: 'brow-start',
+			label: 'Start',
+			name: 'Start of the brow',
+			at: start,
+			why: 'Above the inner corner of the eye. Its standard place is a little lower than the brow line.',
+			labelAt: 'above',
+			labelClear: 1,
+			lines: ['brow-start-up', 'brow-start-forward'],
+			sideLines: ['brow']
+		},
+		{
+			id: 'brow-peak',
+			label: 'Peak',
+			name: 'Peak of the brow',
+			at: peak,
+			why: 'Above the middle between the pupil and the outer corner of the eye. Its standard place is as high as the brow line.',
+			labelAt: 'above',
+			labelClear: 2,
+			lines: ['brow-peak-up', 'brow-peak-forward'],
+			sideLines: ['brow']
+		},
+		{
+			id: 'brow-tail',
+			label: 'Tail',
+			name: 'Tail of the brow',
+			at: tail,
+			why: 'As high as the start. Its standard place is a little further out than the outer corner of the eye.',
+			labelAt: 'above',
+			lines: ['brow-reach'],
+			sideLines: ['brow']
+		},
+		{
+			id: 'outer-mark',
+			label: dotPercent(head, 'eye-outer'),
+			name: 'Outer corner, marked on the face',
+			at: ahead(head, FACE_FORM, [x, y, 0]),
+			why: 'The outer corner mark of the eye rule, on the face in front of the corner itself.',
+			labelAt: 'below',
+			lines: ['eye-rule', 'brow-reach']
+		}
+	]);
+}
 
 const BROW_CURVE = 24;
 
-export function browLines(): Line[] {
+export function browLines(head: Head): Line[] {
+	const { BROW, browHeight, EYE, NOSE } = head;
+	const places = rulePlaces(head);
 	const [, , depth] = EYE.centre;
 	const legs = (
 		[
 			['start', 'Start of the brow', 'the inner corner of the eye', 'brow rule'],
-			['peak', 'Peak of the brow', 'the middle between pupil and outer corner', 'brow line']
+			[
+				'peak',
+				'Peak of the brow',
+				'halfway between the middle of the eye and its outer corner',
+				'brow line'
+			]
 		] as const
 	).flatMap(([name, label, from, to]): Line[] => {
-		const mark = BROW_MARKS[name];
+		const mark = places[name];
 		const above: Vec3 = [mark[0], mark[1], depth];
 		return [
 			{
@@ -97,31 +132,32 @@ export function browLines(): Line[] {
 				facing: true,
 				helper: true,
 				points: [above, mark],
-				why: `From there straight forward to the front of the face, as high as the ${to}.`
+				why: `From there straight forward to the front of the brow, as high as the ${to}.`
 			}
 		];
 	});
 	return [
-		{
-			...faceRule(
+		Object.assign(
+			faceRule(
+				head,
 				'brow-rule',
-				{ y: BROW.start[1], colour: '--line-brows', label: 'Brow rule' },
-				'The height of the start and the tail of the brows: the first mark on the eye heights line.',
+				{ y: RULE_LEVEL, colour: '--line-brows', label: 'Brow rule' },
+				'The standard height of the start and the tail of the brows: the first mark on the eye heights line.',
 				'brows'
 			),
-			helper: true
-		},
+			{ helper: true as const }
+		),
 		{
 			id: 'eye-half-out',
-			label: 'Pupil to outer corner, in two',
+			label: 'Middle of the eye to outer corner, in two',
 			colour: '--line-ink',
 			kind: 'straight',
 			family: 'left-right',
 			facing: true,
 			helper: true,
 			parts: 2,
-			points: [EYE.centre, OUTER_CORNER],
-			why: 'From straight behind the pupil to the outer corner, on the corner line. The peak of the brow is above its middle.'
+			points: [EYE.centre, eyeMarks(head).outer],
+			why: 'From the middle of the eyeball to the outer corner, on the corner line. The peak of the brow is above its middle.'
 		},
 		...legs,
 		{
@@ -131,19 +167,21 @@ export function browLines(): Line[] {
 			kind: 'straight',
 			facing: true,
 			helper: true,
-			points: [NOSE.wing, BROW_MARKS.tail],
-			why: 'From the wing of the nose past the outer corner dot of the eye rule. The brow ends where this line is as high as the start of the brow.'
+			points: [NOSE.wing, places.tail],
+			why: 'From the wing of the nose past the outer corner dot of the eye rule. The standard place of the tail is where this line is as high as the brow rule.'
 		},
 		...onBothSides({
 			id: 'brow',
 			label: 'Eyebrow',
 			colour: '--line-brows',
 			kind: 'curve',
-			points: Array.from({ length: BROW_CURVE + 1 }, (_, i) => {
-				const x = BROW.start[0] + (i / BROW_CURVE) * (BROW.tail[0] - BROW.start[0]);
-				return browPoint([x, browHeight(x)]);
-			}),
-			why: 'One soft arch from the start over the peak to the tail, on the ridge above the eye.'
+			get points() {
+				return Array.from({ length: BROW_CURVE + 1 }, (_, i) => {
+					const x = BROW.start[0] + (i / BROW_CURVE) * (BROW.tail[0] - BROW.start[0]);
+					return browPoint(head, [x, browHeight(x)]);
+				});
+			},
+			why: 'One soft line from the start through the peak to the tail, on the ridge above the eye. On a standard head it is an arch.'
 		})
 	];
 }

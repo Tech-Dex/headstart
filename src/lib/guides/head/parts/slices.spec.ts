@@ -8,26 +8,29 @@ import {
 	ends,
 	distanceToPolyline
 } from '#lib/guides/head/spec-helpers.ts';
+import { plainText } from '#lib/guides/lesson.ts';
 
 describe('side slices', () => {
-	const longAxis = step('slice-centre');
+	const centre = step('slice-centre');
+	const longAxis = step('slice-long-axis');
+	const shortAxis = step('slice-short-axis');
 	const slices = step('side-slices');
 
 	it('puts S and S′ three quarters of the way to E and E′', () => {
 		expect(point('slice-centre')).toEqual([0.75, 0, 0]);
 		expect(point('far-slice-centre')).toEqual([-0.75, 0, 0]);
-		expect(longAxis.caption).toContain('0.75 R');
+		expect(plainText(centre.caption)).toContain('0.75 R');
 		expect(line('ear-quarters')).toMatchObject({ parts: 4, facing: true });
 	});
 
 	it('gives the size of the slice with R and h each in three parts', () => {
-		expect(longAxis.caption).toContain('0.66 R');
+		expect(plainText(longAxis.caption)).toContain('0.66 R');
 		for (const id of ['radius-thirds', 'h'])
 			expect(line(id)).toMatchObject({ kind: 'paper', parts: 3 });
 	});
 
 	it('draws the axes of the ellipse before the ellipse', () => {
-		const drawn = [...longAxis.drawIn, ...slices.drawIn];
+		const drawn = [centre, longAxis, shortAxis, slices].flatMap(({ drawIn }) => drawIn);
 		const order = (id: string) => drawn.findIndex((item) => [item].flat().includes(id));
 		expect(slices.drawIn).toContainEqual(['side-slice', 'far-side-slice']);
 		const expected = [
@@ -42,7 +45,7 @@ describe('side slices', () => {
 		];
 		expect(expected.map(order)).toEqual(expected.map(order).toSorted((a, b) => a - b));
 		expect(order('ear-quarters')).toBe(0);
-		expect(slices.show).toHaveProperty('slice-major');
+		for (const id of ['slice-major', 'slice-minor']) expect(slices.show).toHaveProperty(id);
 	});
 
 	it('draws both slices on the ball, with their straight axes from edge to edge', () => {
@@ -106,7 +109,7 @@ describe('levels', () => {
 		expect(length('gap-hairline')).toBeCloseTo(0.339, 3);
 		expect(line('gap-hairline').tag).toBe('0.34 R');
 		expect(line('gap-nose').tag).toBe('0.66 R');
-		expect(levels.caption).toContain('0.66 R');
+		expect(plainText(levels.caption)).toContain('0.66 R');
 	});
 
 	it('carries the up-down axis on down to the middle of the chin ring', () => {

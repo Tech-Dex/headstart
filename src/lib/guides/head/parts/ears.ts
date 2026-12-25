@@ -1,55 +1,85 @@
-import {
-	EAR,
-	EAR_INSIDE,
-	earEdge,
-	LEVELS,
-	onEar,
-	SLICE_OUT,
-	SLICE_RADIUS,
-	surfaceDistance
-} from '#lib/guides/head/field.ts';
-import type { Line, Point, Vec3 } from '#lib/guides/lesson.ts';
-import { LIFT, mirrored, onBothSides, sweep, bothSides } from './marks.ts';
+import { SLICE_OUT, SLICE_RADIUS, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
+import type { Line, Point, StandardMark, Vec3 } from '#lib/guides/lesson.ts';
+import { between, LIFT, mirrored, onBothSides, sweep, bothSides } from './marks.ts';
 import { EAR_POINT } from './opening.ts';
 import { SLICE_CENTRE } from './slices.ts';
 
-export const EAR_CORNERS = ([1, -1] as const).map((side): Point => ({
-	id: side === 1 ? 'ear-corner' : 'far-ear-corner',
-	label: 'Back',
-	name: `Back corner of the ear, on the side of ${side === 1 ? 'E' : 'E′'}`,
-	at: mirrored(EAR.corner, side),
-	why: 'Where the line back from halfway to the ear point meets the line out from halfway to the back of the slice.',
-	faces: [side, 0, 0],
-	labelAt: 'above',
-	lines: ['ear-carry-back', 'ear-carry-out', 'ear-back']
-}));
+// where the two halves meet
+const STANDARD_CORNER: Vec3 = [(SLICE_OUT + EAR_POINT[0]) / 2, 0, -SLICE_RADIUS / 2];
 
-// shortcut: a hand-kept place well inside the edge of the ear; work it out from EAR when a setting can change the ear
-const EAR_CENTRE: Vec3 = [0.15, 0.3, 0];
+const lobeOf = ({ EAR_ENDS, EAR_TALL, onEar }: Head) => onEar(EAR_ENDS.lobe[0], EAR_TALL, 0);
 
-const earCurve = (from: number, to: number, inset: number) =>
-	sweep(from * Math.PI, to * Math.PI, 72, (turn) => {
-		const way: Vec3 = [Math.cos(turn), -Math.sin(turn), 0];
-		const reach = surfaceDistance((p) => earEdge(p) + inset, EAR_CENTRE, way, 1);
-		return onEar(EAR_CENTRE[0] + reach * way[0], EAR_CENTRE[1] + reach * way[1], LIFT);
-	});
+export const earPoints = (head: Head): Point[] => [
+	...([1, -1] as const).map((side): Point => ({
+		id: side === 1 ? 'ear-corner' : 'far-ear-corner',
+		label: 'Back',
+		name: `Back corner of the ear, on the side of ${side === 1 ? 'E' : 'E′'}`,
+		at: mirrored(head.EAR.corner, side),
+		why: 'As far out and as far back as the ear reaches, at the height of the brow line. Its standard place is halfway out to the ear point and halfway back to the edge of the flat side.',
+		faces: [side, 0, 0],
+		labelAt: 'above',
+		lines: ['ear-carry-back', 'ear-carry-out', 'ear-back']
+	})),
+	...([1, -1] as const).map((side): Point => ({
+		id: side === 1 ? 'ear-lobe' : 'far-ear-lobe',
+		label: 'Lobe',
+		name: `Lowest place of the ear, on the side of ${side === 1 ? 'E' : 'E′'}`,
+		at: mirrored(lobeOf(head), side),
+		why: 'The bottom of the lobe. Its standard place is at the height of the nose base.',
+		faces: [side, 0, 0],
+		labelAt: 'below',
+		lines: [side === 1 ? 'ear' : 'far-ear']
+	}))
+];
 
-// a bent line on the face of the ear, rounded where it turns
-const onEarFace = (marks: readonly (readonly [number, number])[]) => {
-	const [first, middle] = marks as [readonly [number, number], readonly [number, number]];
-	const last = marks[2];
-	return sweep(0, 1, 24, (t) => {
-		const mix = (axis: 0 | 1) =>
-			last
-				? first[axis] * (1 - t) ** 2 +
-					(4 * middle[axis] - first[axis] - last[axis]) * t * (1 - t) +
-					last[axis] * t ** 2
-				: first[axis] + (middle[axis] - first[axis]) * t;
-		return onEar(mix(0), mix(1), LIFT);
-	});
-};
+export function earStandards(head: Head): StandardMark[] {
+	const [out, , back] = lobeOf(head);
+	// out and back, so a level tick shows from the front and from the side
+	const level: Vec3 = [Math.SQRT1_2, 0, -Math.SQRT1_2];
+	return [
+		{
+			id: 'ear-corner',
+			name: 'Back corner',
+			points: bothSides('ear-corner'),
+			at: STANDARD_CORNER,
+			level
+		},
+		{
+			id: 'ear-lobe',
+			name: 'Lobe',
+			points: bothSides('ear-lobe'),
+			at: [out, head.LEVELS.nose, back],
+			level
+		}
+	];
+}
 
-export function earLines(): Line[] {
+export function earLines(head: Head): Line[] {
+	const { EAR, EAR_ENDS, EAR_INSIDE, EAR_TALL, earEdge, LEVELS, onEar } = head;
+	// inside the edge all the way round; the edge and the rim start and end where they are seen from here
+	const middle = between(EAR_ENDS.top, EAR_ENDS.lobe, 0.31);
+	const earCurve = (from: number, to: number, inset: number) =>
+		sweep(from * Math.PI, to * Math.PI, 72, (turn) => {
+			const way: Vec3 = [Math.cos(turn), -Math.sin(turn), 0];
+			const reach = surfaceDistance((p) => earEdge(p) + inset, middle, way, 1);
+			return onEar(middle[0] + reach * way[0], middle[1] + reach * way[1], LIFT);
+		});
+
+	// a bent line on the face of the ear, rounded where it turns
+	const onEarFace = (marks: readonly (readonly [number, number])[]) => {
+		const [first, turn] = marks as [readonly [number, number], readonly [number, number]];
+		const last = marks[2];
+		return sweep(0, 1, 24, (t) => {
+			const mix = (axis: 0 | 1) =>
+				last
+					? first[axis] * (1 - t) ** 2 +
+						(4 * turn[axis] - first[axis] - last[axis]) * t * (1 - t) +
+						last[axis] * t ** 2
+					: first[axis] + (turn[axis] - first[axis]) * t;
+			return onEar(mix(0), mix(1), LIFT);
+		});
+	};
+
 	const { corner, rim } = EAR;
 	const [out, , back] = corner;
 	const guide = { colour: '--line-ink', kind: 'straight', facing: true } as const;
@@ -62,7 +92,7 @@ export function earLines(): Line[] {
 			family: 'left-right',
 			parts: 2,
 			points: [SLICE_CENTRE, EAR_POINT],
-			why: 'The part of the ear-to-ear axis outside the flat side. The back of the ear stands out as far as its middle.'
+			why: 'The part of the ear-to-ear axis outside the flat side. The standard place of the back corner is as far out as its middle.'
 		},
 		{
 			...guide,
@@ -71,24 +101,24 @@ export function earLines(): Line[] {
 			family: 'front-back',
 			parts: 2,
 			points: [SLICE_CENTRE, [SLICE_OUT, 0, -SLICE_RADIUS]],
-			why: 'The back half of the front-back line of the side slice. The ear reaches back as far as its middle.'
+			why: 'The back half of the front-back line of the side slice. The standard place of the back corner is as far back as its middle.'
 		},
 		{
 			...guide,
 			id: 'ear-carry-back',
-			label: 'Back to the corner of the ear',
+			label: 'Back to the standard corner of the ear',
 			family: 'front-back',
 			helper: true,
-			points: [[out, 0, 0], corner],
+			points: [[STANDARD_CORNER[0], 0, 0], STANDARD_CORNER],
 			why: 'From the middle mark between the slice centre and the ear point straight back.'
 		},
 		{
 			...guide,
 			id: 'ear-carry-out',
-			label: 'Out to the corner of the ear',
+			label: 'Out to the standard corner of the ear',
 			family: 'left-right',
 			helper: true,
-			points: [[SLICE_OUT, 0, back], corner],
+			points: [[SLICE_OUT, 0, STANDARD_CORNER[2]], STANDARD_CORNER],
 			why: 'From the middle mark on the back half of the front-back line straight out.'
 		},
 		{
@@ -105,7 +135,7 @@ export function earLines(): Line[] {
 			id: 'ear',
 			label: 'Ear',
 			points: earCurve(0.81, -0.66, 0),
-			why: 'As high as the brow line at the top and the nose base at the lobe, between the up-down line of the side slice and the back line of the ear. It stays open at the front, where the ear joins the head.'
+			why: 'From the brow line at the top down to the lobe, whose standard place is the height of the nose base. It lies between the up-down line of the side slice and the back line of the ear. It stays open at the front, where the ear joins the head.'
 		}),
 		...onBothSides({
 			...curve,
@@ -121,7 +151,7 @@ export function earLines(): Line[] {
 			family: 'up-down',
 			parts: 6,
 			helper: true,
-			points: [SLICE_CENTRE, [SLICE_OUT, LEVELS.nose, 0]],
+			points: [SLICE_CENTRE, [SLICE_OUT, -EAR_TALL, 0]],
 			why: 'The front edge of the ear in three equal parts, each halved. The ridge splits at the second mark, the flap starts at the third, the lobe starts at the fourth.'
 		},
 		...onBothSides({
@@ -159,6 +189,8 @@ export function earLines(): Line[] {
 	];
 }
 
+export const EAR_PLACES = ['ear-corner', 'ear-lobe'];
+
 export const EAR_STEPS = [
 	'ear-out',
 	'ear-wide',
@@ -166,6 +198,7 @@ export const EAR_STEPS = [
 	'ear-carry-out',
 	bothSides('ear-corner'),
 	'ear-back',
+	bothSides('ear-lobe'),
 	bothSides('ear'),
 	bothSides('ear-rim')
 ];

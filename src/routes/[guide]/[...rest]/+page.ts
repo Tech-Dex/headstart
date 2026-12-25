@@ -4,17 +4,16 @@ import { defaultValues } from '#lib/guides/lesson.ts';
 import { addressesOf, firstStep, stepAt } from '#lib/guides/route.ts';
 import type { EntryGenerator, PageLoad } from './$types';
 
-async function lessonsOf(guide: ReadyGuide) {
+async function modelOf(guide: ReadyGuide) {
 	const model = await guide.model();
-	// shortcut: resolves at default settings; resolve with the learner's settings once the Rail sets them.
-	return model.resolve(defaultValues(model.settings));
+	return { model, lessons: model.resolve(defaultValues(model.settings)).lessons };
 }
 
 export const entries: EntryGenerator = async () =>
 	(
 		await Promise.all(
 			readyGuides().map(async (guide) =>
-				['', ...addressesOf((await lessonsOf(guide)).lessons)].map((rest) => ({
+				['', ...addressesOf((await modelOf(guide)).lessons)].map((rest) => ({
 					guide: guide.id,
 					rest
 				}))
@@ -25,20 +24,21 @@ export const entries: EntryGenerator = async () =>
 export const load: PageLoad = async ({ params }) => {
 	const guide = readyGuides().find((ready) => ready.id === params.guide);
 	if (!guide) error(404);
-	const { lessons, free, records } = await lessonsOf(guide);
+	const { model, lessons } = await modelOf(guide);
+	const { rest } = params;
 
-	if (params.rest === '') return { guide, records, free, lessons };
+	if (rest === '') return { guide, model, rest };
 
-	const at = stepAt(lessons, params.rest);
+	const at = stepAt(lessons, rest);
 	if (!at) error(404);
-	const { lesson, step, number, back, next } = at;
+	const { lesson, number, back, next } = at;
 	const shorter = lessons.find(({ id }) => id === lesson.shorter?.id);
 
 	return {
 		guide,
-		records,
+		model,
+		rest,
 		lesson: lesson.title,
-		step,
 		number,
 		count: lesson.steps.length,
 		back,

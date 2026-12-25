@@ -1,14 +1,13 @@
 import {
-	fieldOf,
 	levelCircle,
 	LEVEL_RADIUS,
-	LEVELS,
 	SLICE_OUT,
 	SLICE_RADIUS,
 	sliceCircle,
-	surfaceDistance
+	surfaceDistance,
+	type Head
 } from '#lib/guides/head/field.ts';
-import type { Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
+import type { Line, NumberRecord, Point, StandardMark, Vec3 } from '#lib/guides/lesson.ts';
 import { R, CENTRE, inR } from './marks.ts';
 import { AXIS_OUT, EAR_POINT } from './opening.ts';
 
@@ -19,10 +18,6 @@ const FAR_SLICE_CENTRE: Vec3 = [-SLICE_OUT, 0, 0];
 export const RULE_X = 1.2 * R;
 
 const GAP_X = 1.26 * R;
-
-// just under the flat side, because on it the field is zero all the way to the edge
-const sliceReach = (direction: Vec3) =>
-	surfaceDistance(fieldOf('sliced'), [SLICE_OUT - 0.001, 0, 0], direction);
 
 export function sliceLines(): Line[] {
 	return (
@@ -91,12 +86,12 @@ const RINGS = [
 		label: 'Chin level',
 		id: 'chin-level',
 		colour: '--line-jaw',
-		why: 'The nose base ring copied straight down, as far below the nose base as the nose base is below the brow line. It gives the height of the chin; the jaw comes later.',
+		why: 'The nose base ring copied straight down to the height of the chin. The standard place of the chin is as far below the nose base as the nose base is below the brow line. The jaw comes later.',
 		centre: 'on the up-down axis carried on down'
 	}
 ] as const;
 
-const ringLines = (): Line[] =>
+const ringLines = ({ LEVELS }: Head): Line[] =>
 	RINGS.flatMap(({ name, label, id, colour, why, centre }): Line[] => [
 		{
 			id: `${name}-major`,
@@ -116,14 +111,33 @@ const ringLines = (): Line[] =>
 		{ id, label, colour, kind: 'curve', points: levelCircle(LEVELS[name]), why }
 	]);
 
-function gapLines(): Line[] {
+const EQUAL_GAPS =
+	'The two gaps from the hairline to the nose base are equal, and so is the standard gap from there to the chin.';
+
+function gapLines({ LEVELS }: Head): Line[] {
 	const gaps = [
-		['hairline', 'top of the ball', 'hairline', '--line-hair', R, LEVELS.hairline],
-		['brow', 'hairline', 'brow', '--line-brow', LEVELS.hairline, 0],
-		['nose', 'brow', 'nose base', '--line-nose', 0, LEVELS.nose],
-		['chin', 'nose base', 'chin', '--line-jaw', LEVELS.nose, LEVELS.chin]
+		[
+			'hairline',
+			'top of the ball',
+			'hairline',
+			'--line-hair',
+			R,
+			LEVELS.hairline,
+			'What is left of R above the hairline.'
+		],
+		['brow', 'hairline', 'brow', '--line-brow', LEVELS.hairline, 0, EQUAL_GAPS],
+		['nose', 'brow', 'nose base', '--line-nose', 0, LEVELS.nose, EQUAL_GAPS],
+		[
+			'chin',
+			'nose base',
+			'chin',
+			'--line-jaw',
+			LEVELS.nose,
+			LEVELS.chin,
+			'The standard gap is as long as the two above it.'
+		]
 	] as const;
-	return gaps.map(([name, from, to, colour, high, low]) => ({
+	return gaps.map(([name, from, to, colour, high, low, note]) => ({
 		id: `gap-${name}`,
 		label: `Gap from ${from} to ${to}`,
 		colour,
@@ -131,41 +145,65 @@ function gapLines(): Line[] {
 		family: 'up-down',
 		beside: true,
 		tag: inR(high - low),
+		// clear of the Mouth tick, a third of the way down
+		...(name === 'chin' && { tagAt: 1 / 3 }),
 		points: [
 			[GAP_X, low, 0],
 			[GAP_X, high, 0]
 		],
-		why:
-			name === 'hairline'
-				? `From the ${from} to the ${to}: ${inR(high - low)}. What is left of R above the hairline.`
-				: `From the ${from} to the ${to}: ${inR(high - low)}. The three gaps from the hairline to the chin are equal.`
+		why: `From the ${from} to the ${to}: ${inR(high - low)}. ${note}`
 	}));
 }
 
-function tickPoints(): Point[] {
+const LEVEL_WHY =
+	'The height of this level on the proportion line. The bar beside it is the gap to the tick above.';
+
+function tickPoints({ LEVELS }: Head): Point[] {
 	const ticks = [
-		['top', 'Top', 'Top of the ball', R, ['proportion-line']],
+		[
+			'top',
+			'Top',
+			'Top of the ball',
+			R,
+			['proportion-line'],
+			'Where the proportion line starts, as high as the top of the ball.'
+		],
 		[
 			'hairline',
 			'Hairline',
 			'Tops of the side slices',
 			LEVELS.hairline,
-			['hairline', 'gap-hairline']
+			['hairline', 'gap-hairline'],
+			LEVEL_WHY
 		],
-		['brow', 'Brow', 'Height of F', 0, ['brow-line', 'gap-brow']],
-		['nose', 'Nose base', 'Bottoms of the side slices', LEVELS.nose, ['nose-level', 'gap-nose']],
-		['chin', 'Chin', 'One gap below the nose base', LEVELS.chin, ['chin-level', 'gap-chin']]
+		['brow', 'Brow', 'Height of F', 0, ['brow-line', 'gap-brow'], LEVEL_WHY],
+		[
+			'nose',
+			'Nose base',
+			'Bottoms of the side slices',
+			LEVELS.nose,
+			['nose-level', 'gap-nose'],
+			LEVEL_WHY
+		],
+		[
+			'chin',
+			'Chin',
+			'Lowest place of the chin',
+			LEVELS.chin,
+			['chin-level', 'gap-chin'],
+			'The height of the chin on the proportion line. Its standard place is one more gap below the nose base, as long as the gap from the brow line to the nose base.',
+			'below'
+		]
 	] as const;
-	return ticks.map(([name, label, full, y, lines]) => ({
+	return ticks.map(([name, label, full, y, lines, why, labelAt]) => ({
 		id: `tick-${name}`,
 		label,
 		name: full,
-		why:
-			name === 'top'
-				? 'Where the proportion line starts, as high as the top of the ball.'
-				: 'The height of this level on the proportion line. The bar beside it is the gap to the tick above.',
+		why,
 		at: [RULE_X, y, 0],
 		lines,
+		// under the end of the ruler there is room for how far it moved
+		labelAt,
 		tickOn: 'proportion-line'
 	}));
 }
@@ -240,7 +278,7 @@ export const SLICE_AXES: readonly Line[] = [
 	}
 ];
 
-export const levelLines = (): Line[] => [
+export const levelLines = (head: Head): Line[] => [
 	{
 		id: 'up-down-drop',
 		label: 'Up-down axis, carried on down',
@@ -249,11 +287,11 @@ export const levelLines = (): Line[] => [
 		family: 'up-down',
 		points: [
 			[0, -AXIS_OUT, 0],
-			[0, LEVELS.chin, 0]
+			[0, head.LEVELS.chin, 0]
 		],
 		why: 'The up-down axis, made longer down to the height of the chin. The middle of the chin ring sits at its end.'
 	},
-	...ringLines(),
+	...ringLines(head),
 	{
 		id: 'proportion-line',
 		label: 'Proportion line',
@@ -262,15 +300,23 @@ export const levelLines = (): Line[] => [
 		family: 'up-down',
 		beside: true,
 		points: [
-			[RULE_X, LEVELS.chin, 0],
+			[RULE_X, head.LEVELS.chin, 0],
 			[RULE_X, R, 0]
 		],
 		why: 'A ruler beside the head, from the top of the ball to the chin. Each tick is at the height of a level.'
 	},
-	...gapLines()
+	...gapLines(head)
 ];
 
-export const slicePoints = (): Point[] => [
+export const chinStandard = ({ LEVELS }: Head): StandardMark => ({
+	id: 'chin',
+	name: 'Chin',
+	points: ['tick-chin'],
+	at: [RULE_X, 2 * LEVELS.nose, 0],
+	level: [1, 0, 0]
+});
+
+export const slicePoints = (head: Head): Point[] => [
 	{
 		id: 'slice-centre',
 		label: 'S',
@@ -287,51 +333,56 @@ export const slicePoints = (): Point[] => [
 		at: FAR_SLICE_CENTRE,
 		lines: ['ear-to-ear-axis', 'far-slice-up-down', 'far-slice-front-back']
 	},
-	...tickPoints()
+	...tickPoints(head)
 ];
 
-export const SLICE_NUMBERS: readonly NumberRecord[] = [
-	{
-		id: 'slice-out',
-		value: SLICE_OUT,
-		unit: 'R',
-		ref: 'ear-quarters',
-		source: 'measured',
-		measure: () => surfaceDistance(fieldOf('sliced'), CENTRE, EAR_POINT)
-	},
-	{
-		id: 'slice-radius',
-		value: SLICE_RADIUS,
-		unit: 'R',
-		ref: 'slice-major',
-		source: 'measured',
-		measure: () => sliceReach([0, 1, 0])
-	},
-	{
-		id: 'gap',
-		value: SLICE_RADIUS,
-		unit: 'R',
-		ref: 'gap-brow',
-		source: 'measured',
-		measure: () => sliceReach([0, 1, 0])
-	},
-	{
-		id: 'top-gap',
-		value: R - LEVELS.hairline,
-		unit: 'R',
-		ref: 'gap-hairline',
-		source: 'measured',
-		measure: () => surfaceDistance(fieldOf('sliced'), [0, LEVELS.hairline, 0], [0, 1, 0])
-	},
-	{
-		id: 'ring-radius',
-		value: LEVEL_RADIUS,
-		unit: 'R',
-		ref: 'hairline-major',
-		source: 'measured',
-		measure: () => surfaceDistance(fieldOf('ball'), [0, LEVELS.hairline, 0], [0, 0, 1])
-	}
-];
+export function sliceNumbers({ fieldOf, LEVELS }: Head): NumberRecord[] {
+	// just under the flat side, because on it the field is zero all the way to the edge
+	const sliceReach = (direction: Vec3) =>
+		surfaceDistance(fieldOf('sliced'), [SLICE_OUT - 0.001, 0, 0], direction);
+	return [
+		{
+			id: 'slice-out',
+			value: SLICE_OUT,
+			unit: 'R',
+			ref: 'ear-quarters',
+			source: 'measured',
+			measure: () => surfaceDistance(fieldOf('sliced'), CENTRE, EAR_POINT)
+		},
+		{
+			id: 'slice-radius',
+			value: SLICE_RADIUS,
+			unit: 'R',
+			ref: 'slice-major',
+			source: 'measured',
+			measure: () => sliceReach([0, 1, 0])
+		},
+		{
+			id: 'gap',
+			value: SLICE_RADIUS,
+			unit: 'R',
+			ref: 'gap-brow',
+			source: 'measured',
+			measure: () => sliceReach([0, 1, 0])
+		},
+		{
+			id: 'top-gap',
+			value: R - LEVELS.hairline,
+			unit: 'R',
+			ref: 'gap-hairline',
+			source: 'measured',
+			measure: () => surfaceDistance(fieldOf('sliced'), [0, LEVELS.hairline, 0], [0, 1, 0])
+		},
+		{
+			id: 'ring-radius',
+			value: LEVEL_RADIUS,
+			unit: 'R',
+			ref: 'hairline-major',
+			source: 'measured',
+			measure: () => surfaceDistance(fieldOf('ball'), [0, LEVELS.hairline, 0], [0, 0, 1])
+		}
+	];
+}
 
 export const SLICE_CENTRES = ['slice-centre', 'far-slice-centre'];
 
@@ -342,15 +393,11 @@ export const SLICE_OUTLINES = [
 	['slice-front-back', 'far-slice-front-back']
 ];
 
-export const LONG_AXIS_STEPS = [
-	'ear-quarters',
-	SLICE_CENTRES,
-	'radius-thirds',
-	'carry-r',
-	'slice-major'
-];
+export const CENTRE_STEPS = ['ear-quarters', SLICE_CENTRES];
 
-export const SLICE_STEPS = ['h', 'carry-h', 'slice-minor', ...SLICE_OUTLINES];
+export const LONG_AXIS_STEPS = ['radius-thirds', 'carry-r', 'slice-major'];
+
+export const SHORT_AXIS_STEPS = ['h', 'carry-h', 'slice-minor'];
 
 export const LEVEL_STEPS = [
 	'up-down-drop',

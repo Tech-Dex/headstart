@@ -1,5 +1,5 @@
-import { reachOf } from '#lib/guides/head/field.ts';
-import type { Line, Vec3 } from '#lib/guides/lesson.ts';
+import type { Head } from '#lib/guides/head/field.ts';
+import { kept, type Line, type Vec3 } from '#lib/guides/lesson.ts';
 import type { Sign } from './marks.ts';
 
 type Corner = readonly [Sign, Sign, Sign];
@@ -30,30 +30,29 @@ const BOX_EDGES: readonly [string, string, keyof typeof BOX_WHY, Corner, Corner]
 
 const AXES = [0, 1, 2] as const;
 
-export function boxEdges(form: string): Line[] {
-	const [left, bottom, back] = AXES.map((axis) => -reachOf(form, axis, -1)) as [
-		number,
-		number,
-		number
-	];
-	const [right, top, front] = AXES.map((axis) => reachOf(form, axis, 1)) as [
-		number,
-		number,
-		number
-	];
-	const at = ([x, y, z]: Corner): Vec3 => [
-		x > 0 ? right : left,
-		y > 0 ? top : bottom,
-		z > 0 ? front : back
-	];
-	return BOX_EDGES.map(([id, label, family, from, to]) => ({
-		id: `${form}-${id}`,
-		label,
-		colour: '--line-ink',
-		kind: 'straight',
-		family,
-		box: form,
-		points: [at(from), at(to)],
-		why: BOX_WHY[family]
-	}));
+export function boxEdges({ reachOf }: Head, form: string): Line[] {
+	const reach = kept({
+		get low() {
+			return AXES.map((axis) => -reachOf(form, axis, -1));
+		},
+		get high() {
+			return AXES.map((axis) => reachOf(form, axis, 1));
+		}
+	});
+	const at = (corner: Corner) =>
+		AXES.map((axis) => (corner[axis] > 0 ? reach.high : reach.low)[axis]!) as unknown as Vec3;
+	return BOX_EDGES.map(([id, label, family, from, to]) =>
+		kept({
+			id: `${form}-${id}`,
+			label,
+			colour: '--line-ink',
+			kind: 'straight',
+			family,
+			box: form,
+			get points() {
+				return [at(from), at(to)];
+			},
+			why: BOX_WHY[family]
+		})
+	);
 }

@@ -34,10 +34,26 @@ export interface LineBase {
 	helper?: true;
 	// a short text the Stage writes at its middle, or at the end of a Paper line
 	tag?: string;
+	// where that text sits, as a share of the way from its first point to its last: halfway unless given
+	tagAt?: number;
 	// the Stage marks it and the Reference line of its family as parallel
 	markParallel?: true;
 	// an edge of the box round this form; the learner switches the box on as a whole
 	box?: string;
+}
+
+// works out each getter of an object when something first reads it, and then keeps the value
+export function kept<T extends object>(object: T): T {
+	for (const [name, own] of Object.entries(Object.getOwnPropertyDescriptors(object)))
+		if (own.get)
+			Object.defineProperty(object, name, {
+				get() {
+					const value: unknown = own.get!.call(object);
+					Object.defineProperty(object, name, { value });
+					return value;
+				}
+			});
+	return object;
 }
 
 type SpaceLine = LineBase & { points: readonly Vec3[] };
@@ -71,6 +87,8 @@ export interface Point {
 	labelNear?: true;
 	// where its label sits, clear of its neighbours: under it, over it, or on its side away from the middle plane; to the right of it unless given
 	labelAt?: 'below' | 'above' | 'out';
+	// when it has moved, its label stands this many lines further off, clear of the names beside it
+	labelClear?: 0.5 | 1 | 2;
 	// the Stage draws only its dot; the label is for the Points key and the Rail card
 	unwritten?: true;
 	lines: readonly string[];
@@ -80,6 +98,29 @@ export interface Point {
 	tickOn?: string;
 	// left end of the tick, when it also crosses a bar beside that line
 	tickFrom?: number;
+}
+
+// where a drawing rule puts a mark, whatever the learner's shape does to it
+export interface StandardMark {
+	id: string;
+	name: string;
+	// the mark on the learner's head: its point on the side of E, then the one on the far side
+	points: readonly string[];
+	// on the side of E
+	at: Vec3;
+	// which way a level tick through it runs, clear of the form in most views
+	level: Vec3;
+}
+
+export interface MovedMark {
+	standard: StandardMark;
+	real: Vec3;
+	// one for each direction, end to end from the standard place to the real one
+	bars: readonly (readonly [Vec3, Vec3])[];
+	// how far, for its line in the Shape note
+	said: string;
+	// what the Stage writes beside it
+	tag: string;
 }
 
 export interface Family {
@@ -104,10 +145,19 @@ export interface LensNote {
 // the lines of a group draw in together
 export type DrawIn = readonly (string | readonly string[])[];
 
+export interface TextRun {
+	text: string;
+	// the line it names, when the Step marks the name in the colour of that line
+	line?: Pick<LineBase, 'id' | 'colour'>;
+}
+export type Paragraph = readonly TextRun[];
+
 export interface StepData {
 	slug: string;
 	title: string;
+	// an empty line starts a new paragraph, {id} is a number and [name](id) marks the name of a line
 	caption: string;
+	// one paragraph, with marked names but no numbers by id
 	onPaper: string;
 	show: ShowMap;
 	drawIn: DrawIn;
@@ -116,12 +166,15 @@ export interface StepData {
 	proportionNote?: true;
 	// shown only while they are on the side of the head facing the learner
 	nearOnly?: readonly string[];
+	// the Standard marks this Step teaches; a mark that no Step shows on its own is in drawIn but not in show
+	places?: readonly string[];
 	form: string;
 }
 
 export interface View {
 	show: ShowMap;
 	form: string;
+	values: SettingValues;
 	lines: Line[];
 	points: Point[];
 	families: Family[];
@@ -131,9 +184,12 @@ export interface View {
 	fadeIn: boolean;
 	chords: ChordDisplay;
 	nearOnly: readonly string[];
+	moved: readonly MovedMark[];
 }
 
-export interface ResolvedStep extends Omit<StepData, 'nearOnly'>, View {
+export interface ResolvedStep extends Omit<StepData, 'nearOnly' | 'caption' | 'onPaper'>, View {
+	caption: readonly Paragraph[];
+	onPaper: Paragraph;
 	numbers: NumberRecord[];
 }
 
@@ -154,11 +210,16 @@ export interface LessonData {
 	steps: readonly StepData[];
 }
 
+export type SettingValues = Readonly<Record<string, number>>;
+
 export interface Records {
+	// the settings that these lines, points and numbers are made for
+	values: SettingValues;
 	lines: readonly Line[];
 	points: readonly Point[];
 	families: readonly Family[];
 	numbers: readonly NumberRecord[];
+	standards?: readonly StandardMark[];
 }
 
 export interface ResolvedLesson extends Records, Omit<LessonData, 'steps'> {
@@ -173,44 +234,90 @@ export interface ResolvedGuide {
 
 export interface Setting {
 	id: string;
+	label: string;
 	min: number;
 	max: number;
+	step: number;
 	default: number;
 }
 
 export interface GuideModel {
 	settings: readonly Setting[];
-	resolve: (values: Record<string, number>) => ResolvedGuide;
+	// named sets of values that the learner can start from, the defaults left out
+	startingPoints?: readonly SettingValues[];
+	resolve: (values: SettingValues) => ResolvedGuide;
 }
 
 export const formatNumber = (n: Pick<NumberRecord, 'value' | 'unit'>) =>
 	`${Number(n.value.toFixed(2))}${n.unit === '%' ? '' : ' '}${n.unit}`;
 
+const WAYS = [
+	['out', 'in'],
+	['higher', 'lower'],
+	['forward', 'back']
+] as const;
+const readsZero = (value: number) => Number(value.toFixed(2)) === 0;
+
+function movedMark(standard: StandardMark, points: readonly Point[]): MovedMark | undefined {
+	const real = points.find(({ id }) => id === standard.points[0])!.at;
+	const axes = ([0, 1, 2] as const).filter((axis) => !readsZero(real[axis] - standard.at[axis]));
+	if (axes.length === 0) return undefined;
+	const start = [...real] as [number, number, number];
+	for (const axis of axes) start[axis] = standard.at[axis];
+	const moves = axes.map((axis) => {
+		const by = real[axis] - standard.at[axis];
+		const from: Vec3 = [...start];
+		start[axis] = real[axis];
+		return {
+			bar: [from, [...start]] as readonly [Vec3, Vec3],
+			far: formatNumber({ value: Math.abs(by), unit: 'R' }),
+			way: WAYS[axis][by > 0 ? 0 : 1],
+			further: axis === 1 ? '' : 'further '
+		};
+	});
+	return {
+		standard,
+		real,
+		bars: moves.map(({ bar }) => bar),
+		said: moves.map(({ far, further, way }) => `${far} ${further}${way}`).join(' and '),
+		tag: `${standard.name}: ${moves.map(({ far, way }) => `${far} ${way}`).join(', ')}`
+	};
+}
+
+export const shapeNotes = (moved: readonly MovedMark[]) =>
+	moved.map(({ standard, said }) => `${standard.name}: ${said} than the standard place.`);
+
 export const carrierOf = ({ middleOf, tickOn }: Point) => middleOf ?? tickOn;
 
 export function view(show: ShowMap, form: string, records: Records): View {
-	const lines = records.lines.filter((line) => line.id in show);
-	const points = records.points.filter((point) => point.id in show);
-	const families = records.families.filter(
-		(family) =>
-			family.reference in show ||
-			lines.some((line) => line.kind === 'straight' && line.family === family.id)
-	);
-	const hiddenReferences = records.lines.filter(
-		(line) => !(line.id in show) && families.some((family) => family.reference === line.id)
-	);
-	return {
+	return kept({
 		show,
 		form,
-		lines,
-		points,
-		families,
-		hiddenReferences,
+		values: records.values,
+		get lines() {
+			return records.lines.filter((line) => line.id in show);
+		},
+		get points() {
+			return records.points.filter((point) => point.id in show);
+		},
+		get families(): Family[] {
+			return records.families.filter(
+				(family) =>
+					family.reference in show ||
+					this.lines.some((line) => line.kind === 'straight' && line.family === family.id)
+			);
+		},
+		get hiddenReferences() {
+			return records.lines.filter(
+				(line) => !(line.id in show) && this.families.some((family) => family.reference === line.id)
+			);
+		},
 		drawIn: [],
 		fadeIn: false,
 		chords: 'wrap',
-		nearOnly: []
-	};
+		nearOnly: [],
+		moved: []
+	});
 }
 
 export interface LearnerLines {
@@ -248,7 +355,8 @@ export function learnerView(
 		}),
 		fadeIn: base.fadeIn,
 		chords,
-		nearOnly: base.nearOnly
+		nearOnly: base.nearOnly,
+		moved: base.moved.filter(({ standard }) => standard.points.every((id) => id in show))
 	};
 }
 
@@ -258,27 +366,61 @@ export const drawnPoints = (line: Exclude<Line, { kind: 'paper' }>, chords: Chor
 export const pointAt = (point: Point, chords: ChordDisplay) =>
 	chords === 'wrap' && point.wrap ? point.wrap : point.at;
 
+const MARKED_NAME = /\[([^\]]+)\]\(([\w-]+)\)/;
+
+function runsOf(text: string, lines: readonly Line[], slug: string): Paragraph {
+	// text, name, id, text, name, id, ... text
+	const parts = text.split(MARKED_NAME);
+	const runs: TextRun[] = [];
+	for (let i = 0; i < parts.length; i += 3) {
+		if (parts[i]) runs.push({ text: parts[i]! });
+		const id = parts[i + 2];
+		if (!id) continue;
+		const line = lines.find((l) => l.id === id);
+		if (!line) throw new Error(`Step ${slug}: no line ${id}`);
+		runs.push({ text: parts[i + 1]!, line: { id, colour: line.colour } });
+	}
+	return runs;
+}
+
+export const plainText = (paragraphs: readonly Paragraph[]) =>
+	paragraphs.map((runs) => runs.map(({ text }) => text).join('')).join(' ');
+
 export function resolveLesson(data: LessonData, records: Records): ResolvedLesson {
 	const steps = data.steps.map((step, index) => {
-		if (/\d/.test(step.caption.replace(/\{[\w-]+\}/g, '')))
+		if (/\d/.test(step.caption.replace(/\{[\w-]+\}|\]\([\w-]+\)/g, '')))
 			throw new Error(`Step ${step.slug}: caption has a bare number; refer to a number by id`);
+		if (step.onPaper.includes('\n'))
+			throw new Error(`Step ${step.slug}: On paper is one paragraph`);
 		const numbers: NumberRecord[] = [];
-		const caption = step.caption.replace(/\{([\w-]+)\}/g, (_, id: string) => {
+		const withNumbers = step.caption.replace(/\{([\w-]+)\}/g, (_, id: string) => {
 			const number = records.numbers.find((n) => n.id === id);
 			if (!number) throw new Error(`Step ${step.slug}: no number ${id}`);
 			numbers.push(number);
 			return formatNumber(number);
 		});
+		const runs = (text: string) => runsOf(text, records.lines, step.slug);
 		const before = data.steps[index - 1]?.form ?? 'none';
-		return {
-			...step,
-			...view(step.show, step.form, records),
-			drawIn: step.drawIn,
-			nearOnly: step.nearOnly ?? [],
-			fadeIn: before === 'none' && step.form !== 'none',
-			caption,
-			numbers
+		const placed = (records.standards ?? []).filter(({ id }) => step.places?.includes(id));
+		const moved = placed.flatMap((standard) => movedMark(standard, records.points) ?? []);
+		const ticks = moved.flatMap(({ standard }) => standard.points);
+		const show: ShowMap = {
+			...step.show,
+			...Object.fromEntries(ticks.map((id) => [id, 'bold'] as const))
 		};
+		const unmoved = placed.flatMap(({ points }) => points).filter((id) => !(id in show));
+		// not spread, because that reads the lines of every Step
+		return Object.assign(view(show, step.form, records), {
+			...step,
+			show,
+			drawIn: step.drawIn.filter((item) => ![item].flat().every((id) => unmoved.includes(id))),
+			nearOnly: (step.nearOnly ?? []).filter((id) => !ticks.includes(id)),
+			moved,
+			fadeIn: before === 'none' && step.form !== 'none',
+			caption: withNumbers.split('\n\n').map(runs),
+			onPaper: runs(step.onPaper),
+			numbers
+		});
 	});
 	return { ...data, ...records, steps };
 }
@@ -286,13 +428,29 @@ export function resolveLesson(data: LessonData, records: Records): ResolvedLesso
 export const defaultValues = (settings: readonly Setting[]): Record<string, number> =>
 	Object.fromEntries(settings.map((s) => [s.id, s.default]));
 
-export function settingCases(settings: readonly Setting[]) {
+const MIXED = 20;
+const GOLDEN = (Math.sqrt(5) - 1) / 2;
+
+// the shapes a Claim is tested on: the defaults, each setting alone at both ends, all low, all high, mixed
+// ones, which multiples of the golden ratio spread over every range, and the starting points
+export function settingCases({
+	settings,
+	startingPoints = []
+}: Pick<GuideModel, 'settings' | 'startingPoints'>): SettingValues[] {
 	const defaults = defaultValues(settings);
+	const all = (value: (setting: Setting, index: number) => number) =>
+		Object.fromEntries(settings.map((s, index) => [s.id, value(s, index)]));
 	return [
 		defaults,
 		...settings.flatMap((s) => [
 			{ ...defaults, [s.id]: s.min },
 			{ ...defaults, [s.id]: s.max }
-		])
+		]),
+		all((s) => s.min),
+		all((s) => s.max),
+		...Array.from({ length: MIXED }, (_, i) =>
+			all((s, index) => s.min + (((i + 1) * (index + 1) * GOLDEN) % 1) * (s.max - s.min))
+		),
+		...startingPoints
 	];
 }

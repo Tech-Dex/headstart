@@ -8,6 +8,8 @@
 		range: { min: number; max: number; step: number; default: number };
 		value: number;
 		changed?: boolean;
+		// the words at its low and its high end
+		ends?: readonly [string, string];
 		onvalue: (value: number) => void;
 		onreset?: () => void;
 	};
@@ -18,6 +20,7 @@
 		range,
 		value,
 		changed,
+		ends,
 		onvalue,
 		onreset,
 		class: className,
@@ -42,6 +45,12 @@
 			oninput={(event) => onvalue(event.currentTarget.valueAsNumber)}
 			{...rest}
 		/>
+		{#if ends}
+			<div class="ends small">
+				<span>{ends[0]}</span>
+				<span>{ends[1]}</span>
+			</div>
+		{/if}
 	{/snippet}
 </Field>
 
@@ -90,6 +99,12 @@
 	input:is(:hover, .is-hover):not(:disabled) {
 		background: var(--sunk);
 		border-radius: var(--radius-sm);
+	}
+
+	.ends {
+		display: flex;
+		justify-content: space-between;
+		color: var(--ink-muted);
 	}
 
 	input:disabled {

@@ -81,7 +81,7 @@ The curve where the middle plane meets the surface of the head. It runs down the
 _Avoid_: middle line, midline
 
 **Brow line**:
-The ellipse around the ball through the face point, square to the middle plane. The brow sits on it.
+The ellipse around the ball through the face point, square to the middle plane. On a standard head the peak of each brow is as high as this.
 _Avoid_: middle line, equator
 
 **Face point**:
@@ -137,10 +137,10 @@ The rounded edge between the flat side and the ball, made by cutting the edge of
 A height on the head (hairline, brow, nose base, chin), drawn as a ring square to the up-down axis.
 
 **Proportion line**:
-The line beside the head, parallel to the up-down axis, with a tick at each level.
+The line beside the head, parallel to the up-down axis, with a tick at each level and, from the Face rules on, at the eyes and the mouth.
 
 **Chin point**:
-C, the middle of the chin, straight down from F and as far forward as F.
+C, the middle of the chin. Its standard place is straight down from F and as far forward as F.
 
 **Jaw corner**:
 The point where the jaw turns towards the chin: J on the side of S, J′ on the side of S′.
@@ -152,7 +152,7 @@ K, where the cheekbone stands out most: on the front edge of the Soft side, half
 The curve where the front of the face turns to the side, from the Brow line through the Cheek point to the jaw line.
 
 **Face rule**:
-A straight line from one side of the head to the other at the height of the brows' ends, the eyes, the nose base or the mouth. By default the Stage draws it wrapped round the face.
+A straight line from one side of the head to the other at the standard height of the brows' ends, the eyes, the nose base or the mouth. By default the Stage draws it wrapped round the face.
 
 **Corner line**:
 The straight line through all four eye corners, parallel to the ear-to-ear axis, ¾ R in front of the up-down axis.
@@ -169,7 +169,7 @@ A named set of values for all shape settings: Neutral, Man or Woman. Neutral use
 _Avoid_: preset, head type
 
 **Standard mark**:
-The place a drawing rule gives for a mark, before the learner's shape moves it.
+The place a drawing rule gives for a mark, measured from the marks already drawn on this head.
 
 **Shape note**:
 The lines under a caption that say how far the learner's shape moves a mark from its Standard mark.

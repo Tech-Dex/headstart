@@ -1,15 +1,13 @@
 import {
 	BALL_RADIUS as R,
-	EYE,
 	LEVEL_RADIUS,
-	LEVELS,
-	LID,
-	NOSE_BALLS,
 	SLICE_OUT,
 	SLICE_RADIUS,
-	SOFT_SIDE
+	SOFT_SIDE,
+	type Head
 } from '#lib/guides/head/field.ts';
 import type { Mesh } from '#lib/guides/head/mesher.ts';
+import { mirrored } from '#lib/guides/head/parts/marks.ts';
 import type { LineBase, Vec3 } from '#lib/guides/lesson.ts';
 
 export type Pose = { yaw: number; up: number; roll: number };
@@ -55,7 +53,7 @@ const SOFT: Cut = { out: SLICE_OUT, radius: SOFT_SIDE.flat[1], nearer: true };
 const level = (out: number): Cut => ({ out, radius: LEVEL_RADIUS });
 
 type EllipseAxis = { axis: Vec3; which: keyof EllipseAxes; cut?: Cut };
-export const ELLIPSE_AXES: Readonly<Record<string, EllipseAxis>> = {
+export const ellipsesOf = ({ LEVELS }: Head): Readonly<Record<string, EllipseAxis>> => ({
 	'brow-major': { axis: [0, 1, 0], which: 'major' },
 	'brow-minor': { axis: [0, 1, 0], which: 'minor' },
 	'centre-major': { axis: [1, 0, 0], which: 'major' },
@@ -70,18 +68,17 @@ export const ELLIPSE_AXES: Readonly<Record<string, EllipseAxis>> = {
 	'nose-minor': { axis: [0, 1, 0], which: 'minor', cut: level(LEVELS.nose) },
 	'chin-major': { axis: [0, 1, 0], which: 'major', cut: level(LEVELS.chin) },
 	'chin-minor': { axis: [0, 1, 0], which: 'minor', cut: level(LEVELS.chin) }
-};
+});
 
-const [WING_X, WING_Y, WING_Z] = NOSE_BALLS.wing.centre;
-type Ball = { centre: Vec3; radius: number; facing?: true };
+export type Ball = { centre: Vec3; radius: number; facing?: true };
 // the balls whose outline the Stage draws; a facing one sits on the side facing the learner
-export const BALLS: Readonly<Record<string, Ball>> = {
+export const ballsOf = ({ EYE, LID, NOSE_BALLS }: Head): Readonly<Record<string, Ball>> => ({
 	eyeball: { centre: EYE.centre, radius: EYE.radius, facing: true },
 	'lid-ball': { centre: EYE.centre, radius: EYE.radius + LID.thick, facing: true },
 	'tip-ball': NOSE_BALLS.tip,
 	'wing-ball': NOSE_BALLS.wing,
-	'far-wing-ball': { ...NOSE_BALLS.wing, centre: [-WING_X, WING_Y, WING_Z] }
-};
+	'far-wing-ball': { ...NOSE_BALLS.wing, centre: mirrored(NOSE_BALLS.wing.centre, -1) }
+});
 
 const FIT = 1.35;
 
@@ -173,7 +170,12 @@ const RULER_GAP = 0.09;
 // both run up through the back of the skull, clear of the face
 const RULER_WAY = [-Math.cos(Math.PI / 3), Math.sin(Math.PI / 3)] as const;
 
-function ballRulers(centre: ScreenPoint, radius: number, ...seen: Seen): PaperLines['ball'] {
+function ballRulers(
+	{ EYE, LID }: Head,
+	centre: ScreenPoint,
+	radius: number,
+	...seen: Seen
+): PaperLines['ball'] {
 	const [pose] = seen;
 	const back = turn([0, 0, 1], pose)[0] >= 0 ? 1 : -1;
 	const [ux, uy] = [back * RULER_WAY[0], -RULER_WAY[1]];
@@ -190,11 +192,18 @@ function ballRulers(centre: ScreenPoint, radius: number, ...seen: Seen): PaperLi
 		parts: from(beside, 3 / 4),
 		source: from(beside, 3 / 16),
 		copy: from(eye, 3 / 16),
-		lids: from(eye, BALLS['lid-ball']!.radius / R)
+		lids: from(eye, (EYE.radius + LID.thick) / R)
 	};
 }
 
-export function paperLines(pose: Pose, camera: Camera, size: StageSize, zoom: number): PaperLines {
+// without a head it leaves out the rulers of the eyeball
+export function paperLines(
+	pose: Pose,
+	camera: Camera,
+	size: StageSize,
+	zoom: number,
+	head?: Head
+): PaperLines {
 	const centre = [size.width / 2, size.height / 2] as const;
 	const radius =
 		camera.kind === 'orthographic'
@@ -210,9 +219,10 @@ export function paperLines(pose: Pose, camera: Camera, size: StageSize, zoom: nu
 		circle: { centre, radius },
 		upright: [at(s, -c), at(-s, c)],
 		level: [at(-c, -s), at(c, s)],
-		...(camera.kind === 'orthographic' && {
-			ball: ballRulers(centre, radius, pose, camera, size, zoom)
-		})
+		...(head &&
+			camera.kind === 'orthographic' && {
+				ball: ballRulers(head, centre, radius, pose, camera, size, zoom)
+			})
 	} as const;
 	if (across < MIN_ACROSS) return flat;
 	const [ux, uy] = [-ey / across, ex / across];
@@ -382,6 +392,11 @@ export const facingSide = (pose: Pose): 1 | -1 => (turn([1, 0, 0], pose)[2] >= 0
 
 export const onNearSide = ([x]: Vec3, pose: Pose) => x * facingSide(pose) > 0;
 
+// from this yaw on the face points at the right of the Stage, where the lines beside the head stand
+const FACE_RIGHT = 50;
+// 1: the lines beside the head stand on its right on the screen, -1: on its left, behind the head
+export const besideSide = ({ yaw }: Pose): 1 | -1 => (yaw > FACE_RIGHT ? -1 : 1);
+
 export function placed(
 	point: Vec3,
 	{ facing, beside }: Pick<LineBase, 'facing' | 'beside'>,
@@ -391,7 +406,8 @@ export function placed(
 	if (facing) return [x * facingSide(pose), y, z];
 	if (!beside) return point;
 	const [c, s] = [Math.cos(rad(pose.yaw)), Math.sin(rad(pose.yaw))];
-	return [x * c - z * s, y, x * s + z * c];
+	const out = x * besideSide(pose);
+	return [out * c - z * s, y, out * s + z * c];
 }
 
 export function extension(

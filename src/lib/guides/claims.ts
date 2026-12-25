@@ -1,4 +1,4 @@
-import type { ResolvedLesson, Vec3 } from '#lib/guides/lesson.ts';
+import { type MovedMark, type ResolvedLesson, type Vec3 } from '#lib/guides/lesson.ts';
 
 export function claimErrors(lesson: ResolvedLesson): string[] {
 	const errors: string[] = [];
@@ -6,6 +6,9 @@ export function claimErrors(lesson: ResolvedLesson): string[] {
 
 	const ids = new Set([...lesson.lines, ...lesson.points].map((record) => record.id));
 	const slugs = new Set<string>();
+	const shownBefore = new Set<string>();
+	// lines shown before, but only on the side of the learner: the other one of the pair is still to draw
+	const nearBefore = new Set<string>();
 	for (const step of lesson.steps) {
 		if (slugs.has(step.slug)) at(`Step slug "${step.slug}" is not unique`);
 		slugs.add(step.slug);
@@ -19,6 +22,31 @@ export function claimErrors(lesson: ResolvedLesson): string[] {
 				at(
 					`Step "${step.slug}" uses number "${number.id}" but does not show its reference "${number.ref}"`
 				);
+		for (const [name, paragraphs] of [
+			['caption', step.caption],
+			['On paper text', [step.onPaper]]
+		] as const) {
+			const named = paragraphs.flat().flatMap(({ line }) => line?.id ?? []);
+			const drawn = step.drawIn
+				.flat()
+				.filter(
+					(id) => !shownBefore.has(id) && !(nearBefore.has(id) && step.nearOnly.includes(id))
+				);
+			for (const id of new Set(named)) {
+				if (!drawn.includes(id))
+					at(`Step "${step.slug}" marks "${id}" in its ${name}, but does not newly draw it`);
+				if (named.indexOf(id) !== named.lastIndexOf(id))
+					at(`Step "${step.slug}" marks "${id}" twice in its ${name}`);
+			}
+		}
+		for (const id of Object.keys(step.show))
+			(step.nearOnly.includes(id) ? nearBefore : shownBefore).add(id);
+		const marks = step.moved.length;
+		if (marks > MAX_MOVED)
+			at(`Step "${step.slug}" has ${marks} moved marks, more than ${MAX_MOVED}`);
+		for (const mark of step.moved)
+			for (const wrong of movedErrors(mark, lesson))
+				at(`Step "${step.slug}" moves "${mark.standard.id}", but ${wrong}`);
 	}
 
 	if (lesson.middle) {
@@ -71,6 +99,42 @@ export function claimErrors(lesson: ResolvedLesson): string[] {
 			);
 	}
 
+	return errors;
+}
+
+const MAX_MOVED = 3;
+// a direction that reads 0 R gets no bar, and two of them can be left out
+const SAME_PLACE = 0.005 * Math.sqrt(2);
+const gap = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+// the words of the note against the bars that the Stage draws
+function movedErrors({ standard, real, bars, said, tag }: MovedMark, { points }: ResolvedLesson) {
+	const errors: string[] = [];
+	const drawn = bars.map(([a, b]) => {
+		const [out, up, front] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+		const ways = [
+			...(out ? [out > 0 ? 'further out' : 'further in'] : []),
+			...(up ? [up > 0 ? 'higher' : 'lower'] : []),
+			...(front ? [front > 0 ? 'further forward' : 'further back'] : [])
+		];
+		return `${Number(gap(a, b).toFixed(2))} R ${ways.join(' and ')}`;
+	});
+	const shown = drawn.join(' and ');
+	if (said !== shown) errors.push(`its note says "${said}" and its bars say "${shown}"`);
+
+	const label = `${standard.name}: ${drawn.join(', ').replaceAll('further ', '')}`;
+	if (tag !== label) errors.push(`its label says "${tag}" and its bars say "${label}"`);
+
+	const ends = [standard.at, ...bars.flat(), real];
+	for (let i = 0; i < ends.length; i += 2)
+		if (gap(ends[i]!, ends[i + 1]!) > SAME_PLACE)
+			errors.push('its bars do not run from the standard place to the real one');
+	const [x, y, z] = real;
+	standard.points.forEach((id, i) => {
+		const place = points.find((point) => point.id === id)?.at;
+		if (!place || gap(place, [i === 0 ? x : -x, y, z]) > 1e-9)
+			errors.push(`its real place is not that of "${id}"`);
+	});
 	return errors;
 }
 

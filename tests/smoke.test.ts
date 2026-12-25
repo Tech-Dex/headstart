@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { COVERED_LABELS, exceptedAt } from '#lib/guides/head/exceptions.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import { paperLines, placed, project } from '#lib/guides/head/projection.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import { stepAt } from '#lib/guides/route.ts';
@@ -29,8 +30,11 @@ const STEPS = [
 	'ear-to-ear-axis',
 	'centre-line',
 	'slice-centre',
+	'slice-long-axis',
+	'slice-short-axis',
 	'side-slices',
 	'levels',
+	'chin-point',
 	'jaw-near-side',
 	'jaw-far-side',
 	'jaw-side',
@@ -41,6 +45,7 @@ const STEPS = [
 	'cheekbone',
 	'cheek-line',
 	'face-rules',
+	'face-dots',
 	'corner-line',
 	'eyeballs',
 	'eye-heights',
@@ -146,7 +151,7 @@ async function coveredLabels(page: Page, isBold: (id: string) => boolean) {
 		.sort();
 }
 
-const LESSONS = resolveHead().lessons;
+const LESSONS = resolveHead(NEUTRAL).lessons;
 
 const storedPose = (page: Page) => page.evaluate((key) => localStorage.getItem(key), HEAD_SETTINGS);
 
@@ -185,6 +190,20 @@ for (const path of pages) {
 		expect(errors).toEqual([]);
 	});
 }
+
+test('a long caption scrolls in the lesson bar, and the next Step starts at its top', async ({
+	page
+}, testInfo) => {
+	test.skip(testInfo.project.name !== 'wide');
+	await page.goto('/head/construction/levels/', { waitUntil: 'networkidle' });
+	const bar = page.getByRole('region', { name: 'Lesson' }).locator('..');
+	await bar.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+	expect(await bar.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+	await page.getByRole('button', { name: /next/i }).first().click();
+	await expect(page).toHaveURL('/head/construction/chin-point/');
+	await expect(bar.getByRole('heading')).toHaveText('Chin point');
+	expect(await bar.evaluate((el) => el.scrollTop)).toBe(0);
+});
 
 test('the label check finds a label at the edge', async ({ page }, testInfo) => {
 	test.skip(testInfo.project.name !== 'wide');
@@ -286,10 +305,13 @@ test('the header of the only ready Guide has no Jump or prev/next', async ({ pag
 
 test('the head Free view lists its sources, Loomis first, then Proko', async ({ page }) => {
 	await page.goto('/head/');
-	const sources = page.getByRole('list', { name: 'Sources' }).getByRole('listitem');
+	const sources = page.getByRole('list', { name: 'Drawing sources' }).getByRole('listitem');
 	await expect(sources).toHaveCount(10);
 	await expect(sources.nth(0)).toHaveText('Andrew Loomis, Drawing the Head and Hands');
 	await expect(sources.nth(1)).toHaveText('Proko, How to Draw the Head from Any Angle');
+	await expect(
+		page.getByRole('list', { name: 'Technical sources and 3D model' }).getByRole('listitem')
+	).toHaveCount(8);
 	await expect(sources.nth(0).getByRole('link')).toHaveAttribute(
 		'href',
 		'https://archive.org/details/andrew-loomis-drawing-the-head-hands'
@@ -329,7 +351,7 @@ test('Home shows every Guide by group; only the Head card is a link', async ({ p
 	const main = page.getByRole('main');
 	await expect(main.getByRole('heading', { level: 2 })).toHaveText([
 		'Made by a beginner',
-		'How to use these lessons',
+		'Not sure where to start?',
 		'Forms',
 		'Light and colour',
 		'Face',
@@ -342,11 +364,22 @@ test('Home shows every Guide by group; only the Head card is a link', async ({ p
 	await expect(main.getByRole('note', { name: 'Made by a beginner' })).toContainText(
 		'beginner in drawing, with a lot of AI help'
 	);
-	await expect(main.getByRole('note', { name: 'How to use these lessons' })).toContainText(
-		'develop your own way'
-	);
 	await main.getByRole('link', { name: /^Head/ }).click();
 	await expect(page).toHaveURL('/head/');
+
+	await page.goto('/');
+	await main
+		.getByRole('note', { name: 'Not sure where to start?' })
+		.getByRole('link', { name: 'head' })
+		.click();
+	await expect(page).toHaveURL('/head/');
+
+	await page.goto('/');
+	await main
+		.getByRole('note', { name: 'Not sure where to start?' })
+		.getByRole('link', { name: 'Learn page' })
+		.click();
+	await expect(page).toHaveURL('/learn/');
 });
 
 test('Learn lists every Guide in path order with a heading where the group changes', async ({
@@ -416,8 +449,15 @@ test('the head Free view offers both Lessons, the simplified one first', async (
 	const starts = page.getByRole('button', { name: /^Start/ });
 	await expect(starts).toHaveText(['Start simplified lesson', 'Start lesson']);
 	await expect(starts.nth(0)).toHaveAccessibleDescription(/^19 Steps\. The whole head/);
-	await expect(starts.nth(1)).toHaveAccessibleDescription(/^35 Steps\. The same head/);
-	await expect(page.getByRole('note', { name: 'How to use these lessons' })).toBeVisible();
+	await expect(starts.nth(1)).toHaveAccessibleDescription(/^39 Steps\. The same head/);
+	const howTo = rail(page).getByRole('note', { name: 'How to use these lessons' });
+	await expect(howTo).toBeVisible();
+	if (page.viewportSize()!.width >= 1280) await expect(howTo).toBeInViewport();
+	const text = howTo.getByText('develop your own way');
+	await expect(text).toBeHidden();
+	await howTo.getByRole('heading').click();
+	await expect(text).toBeVisible();
+	expect((await howTo.boundingBox())!.y).toBeLessThan((await starts.nth(0).boundingBox())!.y);
 	await expect(page.getByRole('button', { name: /^(Back|Next|Close)$/ })).toHaveCount(0);
 });
 
@@ -572,12 +612,17 @@ test('Next and Replay draw the new lines in; Back shows the Step at once', async
 
 const rail = (page: Page) => page.getByRole('complementary', { name: 'Controls' });
 
+async function openPart(page: Page, name: 'Face' | 'Eyes' | 'Nose' | 'Ears' | 'Mouth') {
+	await rail(page).getByRole('tab', { name: 'Shape' }).click();
+	await rail(page).getByRole('radio', { name }).check();
+}
+
 test('the Rail settings survive a reload and no Step changes them', async ({ page }) => {
 	test.setTimeout(WALK_MS);
 	await page.goto('/head/');
 	await stageInk(page);
 	const controls = rail(page);
-	await expect(controls.getByRole('tab')).toHaveText(['Pose', 'Layers']);
+	await expect(controls.getByRole('tab')).toHaveText(['Pose', 'Shape', 'Layers']);
 	await controls.getByRole('slider', { name: 'Yaw' }).fill('-50');
 	await controls.getByRole('slider', { name: 'Roll' }).fill('15');
 	await controls.getByRole('slider', { name: 'Zoom' }).fill('1.5');
@@ -598,6 +643,8 @@ test('the Rail settings survive a reload and no Step changes them', async ({ pag
 	await page.reload();
 	await stageInk(page);
 	expect(await storedPose(page)).toBe(saved);
+	await expect(controls.getByRole('checkbox', { name: 'Show the box' })).toBeChecked();
+	await controls.getByRole('tab', { name: 'Pose' }).click();
 	await expect(controls.getByRole('slider', { name: 'Yaw' })).toHaveValue('-50');
 	await expect(controls.getByRole('slider', { name: 'Roll' })).toHaveValue('15');
 	await expect(controls.getByRole('slider', { name: 'Zoom' })).toHaveValue('1.5');
@@ -611,6 +658,551 @@ test('the Rail settings survive a reload and no Step changes them', async ({ pag
 	await controls.getByRole('button', { name: 'Back to stored view' }).click();
 	await expect(controls.getByRole('slider', { name: 'Yaw' })).toHaveValue('-50');
 	await expect(controls.getByRole('slider', { name: 'Lens' })).toHaveValue('0');
+});
+
+// how many pixels of the Stage clearly differ from this picture of it
+async function changedPixels(page: Page, before: Buffer) {
+	const now = await page.getByRole('region', { name: 'Stage' }).locator('canvas').screenshot();
+	return page.evaluate(
+		async (pictures) => {
+			const [a, b] = await Promise.all(
+				pictures.map(async (data) => {
+					const image = new Image();
+					image.src = `data:image/png;base64,${data}`;
+					await image.decode();
+					const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+					context.drawImage(image, 0, 0);
+					return context.getImageData(0, 0, image.width, image.height).data;
+				})
+			);
+			return a!.filter((value, i) => Math.abs(value - b![i]!) > 60).length;
+		},
+		[before, now].map((png) => png.toString('base64'))
+	);
+}
+
+test('a longer ear stays through the Lesson and a reload, with the Shape tab open', async ({
+	page
+}) => {
+	test.setTimeout(90_000);
+	const SAME = 100;
+	const settled = { timeout: 15_000 };
+	const picture = () => page.getByRole('region', { name: 'Stage' }).locator('canvas').screenshot();
+	const controls = rail(page);
+	const ear = controls.getByRole('slider', { name: 'Ear length' });
+	const shapeTab = controls.getByRole('tab', { name: 'Shape' });
+	const dot = shapeTab.getByRole('img', { name: 'changed' });
+	const note = page.getByRole('complementary', { name: 'Shape note' });
+	const stageBox = () => page.getByRole('region', { name: 'Stage' }).boundingBox();
+
+	await page.goto('/head/simple/ears/');
+	await stageInk(page);
+	await page.evaluate(() => document.fonts.ready);
+	const neutral = await picture();
+	await openPart(page, 'Ears');
+	await expect(ear).toHaveAttribute('aria-valuetext', '0%');
+	await expect(dot).toHaveCount(0);
+	await expect(note).toHaveCount(0);
+	const { width, height } = (await stageBox())!;
+
+	await ear.scrollIntoViewIfNeeded();
+	const track = (await ear.boundingBox())!;
+	const y = track.y + track.height / 2;
+	await page.mouse.move(track.x + track.width / 2, y);
+	await page.mouse.down();
+	await page.mouse.move(track.x + track.width - 1, y, { steps: 8 });
+	await expect
+		.poll(() => changedPixels(page, neutral), { ...settled, message: 'follows a held slider' })
+		.toBeGreaterThan(SAME);
+	await page.mouse.up();
+	await expect(ear).toHaveAttribute('aria-valuetext', '+15%');
+	await expect(dot).toBeVisible();
+	await expect(note.getByRole('listitem')).toHaveText([
+		'Lobe: 0.1 R lower than the standard place.'
+	]);
+	expect(await stageBox()).toMatchObject({ width, height });
+
+	await page.getByRole('button', { name: 'Next' }).click();
+	await expect(page).toHaveURL('/head/simple/outline/');
+	await expect(ear).toHaveAttribute('aria-valuetext', '+15%');
+	await expect(note).toHaveCount(0);
+	await page.getByRole('button', { name: 'Back' }).click();
+	await expect(page).toHaveURL('/head/simple/ears/');
+	await page.reload();
+	await stageInk(page);
+	await expect(ear).toHaveAttribute('aria-valuetext', '+15%');
+	await page.evaluate(() => document.fonts.ready);
+	expect(await changedPixels(page, neutral)).toBeGreaterThan(SAME);
+	const longer = await picture();
+
+	await controls.getByRole('button', { name: 'Reset Ear length' }).click();
+	await expect.poll(() => changedPixels(page, neutral), settled).toBeLessThan(SAME);
+	await expect(dot).toHaveCount(0);
+	await expect(note).toHaveCount(0);
+	await ear.press('End');
+	await expect.poll(() => changedPixels(page, longer), settled).toBeLessThan(SAME);
+});
+
+test('the dial and the box aim the eyes in the Free view, on no earlier Step, and stay after a reload', async ({
+	page
+}) => {
+	test.setTimeout(90_000);
+	const SAME = 100;
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const picture = () => stage.locator('canvas').screenshot();
+	const controls = rail(page);
+	const dial = controls.getByRole('slider', { name: 'Gaze' });
+	const box = controls.getByRole('checkbox', { name: 'Look at the viewer' });
+	const dots = controls.getByRole('tabpanel').getByRole('img', { name: 'changed' });
+	const tabDot = controls.getByRole('tab', { name: 'Shape' }).getByRole('img', { name: 'changed' });
+	const meshes = () =>
+		page.evaluate(
+			() =>
+				performance.getEntriesByType('measure').filter(({ name }) => /mesh|rough/.test(name)).length
+		);
+
+	await page.goto('/head/');
+	await stageInk(page);
+	await page.evaluate(() => document.fonts.ready);
+	await controls.getByRole('slider', { name: 'Zoom' }).fill('2');
+	await openPart(page, 'Eyes');
+	await expect(dial).toHaveAttribute('aria-valuetext', 'straight ahead');
+	await expect(tabDot).toHaveCount(0);
+	const straight = await picture();
+
+	await dial.scrollIntoViewIfNeeded();
+	const { width, height } = (await dial.boundingBox())!;
+	await dial.click({ position: { x: width / 4, y: height / 2 } });
+	await expect(dial).toHaveAttribute('aria-valuetext', /^left 1\d°/);
+	for (let i = 0; i < 3; i++) await dial.press('ArrowUp');
+	await expect(dial).toHaveAttribute('aria-valuetext', /^left 1\d°, up [2-4]°$/);
+	const aim = (await dial.getAttribute('aria-valuetext'))!;
+	expect(await changedPixels(page, straight)).toBeGreaterThan(SAME);
+	await expect(dots).toHaveCount(1);
+	await expect(tabDot).toBeVisible();
+
+	await page.goto('/head/simple/ears/');
+	await stageInk(page);
+	await page.evaluate(() => document.fonts.ready);
+	await expect(dial).toHaveAttribute('aria-valuetext', aim);
+	const aimedStep = await picture();
+	await controls.getByRole('button', { name: 'Reset Gaze' }).click();
+	await expect(dial).toHaveAttribute('aria-valuetext', 'straight ahead');
+	expect(await changedPixels(page, aimedStep)).toBe(0);
+
+	await page.goto('/head/');
+	await stageInk(page);
+	await dial.press('ArrowRight');
+	await box.check();
+	await expect(dial).toBeDisabled();
+	// the head is turned to the right and tipped down
+	await expect(dial).toHaveAttribute('aria-valuetext', /^left \d+°, up \d+°$/);
+	const built = await meshes();
+	const before = await dial.getAttribute('aria-valuetext');
+	await stage.locator('canvas').press('ArrowLeft');
+	await stage.locator('canvas').press('ArrowLeft');
+	await expect(dial).not.toHaveAttribute('aria-valuetext', before!);
+	expect(await meshes()).toBe(built);
+	const turned = (await dial.getAttribute('aria-valuetext'))!;
+
+	await page.reload();
+	await stageInk(page);
+	await expect(box).toBeChecked();
+	await expect(dial).toHaveAttribute('aria-valuetext', turned);
+	await box.uncheck();
+	await expect(dial).toHaveAttribute('aria-valuetext', 'right 1°');
+});
+
+test('the Starting point stays through Steps and a reload, and its change can be undone', async ({
+	page
+}) => {
+	test.setTimeout(90_000);
+	const controls = rail(page);
+	const note = page.getByRole('complementary', { name: 'Shape note' });
+	const start = (name: string) =>
+		controls
+			.getByRole('radiogroup', { name: 'Starting point' })
+			.getByRole('radio', { name, exact: true });
+	const readout = (name: string, text: string) =>
+		expect(controls.getByRole('slider', { name })).toHaveAttribute('aria-valuetext', text);
+	const undo = controls.getByRole('button', { name: 'Undo' });
+	const part = controls.getByRole('radio', { name: 'Ears' });
+	const tabDot = controls.getByRole('tab', { name: 'Shape' }).getByRole('img', { name: 'changed' });
+
+	await page.goto('/head/simple/ears/');
+	await stageInk(page);
+	await openPart(page, 'Ears');
+	await expect(start('Neutral')).toBeChecked();
+	await expect(controls.getByRole('button', { name: 'Reset sliders to Neutral' })).toBeDisabled();
+	await expect(undo).toHaveCount(0);
+
+	await start('Man').check();
+	await readout('Ear length', '+3%');
+	await expect(tabDot).toBeVisible();
+	await expect(part).toHaveAccessibleName('Ears');
+	await expect(controls.getByRole('button', { name: 'Reset Ear length' })).toHaveCount(0);
+	const row = (await undo.boundingBox())!;
+	const railBox = (await controls.boundingBox())!;
+	expect(row.x + row.width).toBeLessThanOrEqual(railBox.x + railBox.width);
+	await undo.click();
+	await expect(start('Neutral')).toBeChecked();
+	await readout('Ear length', '0%');
+	await expect(undo).toHaveCount(0);
+
+	await start('Man').check();
+	await controls.getByRole('slider', { name: 'Ear length' }).press('End');
+	await expect(start('Man')).toBeChecked();
+	await expect(undo).toHaveCount(0);
+	await expect(part).toHaveAccessibleName('Ears changed');
+	await expect(note).toContainText('Lobe: 0.1 R lower than the standard place.');
+
+	await page.getByRole('button', { name: 'Next' }).click();
+	await expect(page).toHaveURL('/head/simple/outline/');
+	await stageInk(page);
+	await expect(note).toHaveCount(0);
+	await page.reload();
+	await stageInk(page);
+	await expect(controls.getByRole('tab', { name: 'Shape' })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	await expect(part).toBeChecked();
+	await expect(start('Man')).toBeChecked();
+	await readout('Ear length', '+15%');
+	await readout('Ears stand out', '+12%');
+
+	await controls.getByRole('button', { name: 'Reset Ear length' }).click();
+	await readout('Ear length', '+3%');
+	await controls.getByRole('slider', { name: 'Ears stand out' }).press('Home');
+	await controls.getByRole('button', { name: 'Reset sliders to Man' }).click();
+	await readout('Ears stand out', '+12%');
+	await expect(controls.getByRole('button', { name: 'Reset sliders to Man' })).toBeDisabled();
+});
+
+test('a longer chin shows its Standard mark on the Steps that place it, and its part stays open', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	const controls = rail(page);
+	const note = page.getByRole('complementary', { name: 'Shape note' }).getByRole('listitem');
+	const mark = (id: string) =>
+		page.getByRole('region', { name: 'Stage' }).locator(`[data-mark="${id}"]`);
+	const part = (name: string) => controls.getByRole('radio', { name });
+
+	await page.goto('/head/construction/levels/');
+	await stageInk(page);
+	await openPart(page, 'Ears');
+	await expect(controls.getByRole('slider', { name: 'Chin length' })).toHaveCount(0);
+	await openPart(page, 'Face');
+	await controls.getByRole('slider', { name: 'Chin length' }).press('End');
+	await expect(note).toHaveText(['Chin: 0.07 R lower than the standard place.']);
+	await expect(mark('tick-chin')).toHaveText('Chin: 0.07 R lower');
+	const wide = page.viewportSize()!.width >= 1280;
+	if (wide) expect(await coveredLabels(page, (id) => id === 'tick-chin')).toEqual([]);
+	await expect(part('Face')).toHaveAccessibleName('Face changed');
+	await expect(part('Ears')).toHaveAccessibleName('Ears');
+
+	await page.goto('/head/construction/face-rules/');
+	await stageInk(page);
+	await expect(part('Face')).toBeChecked();
+	await expect(note).toHaveText(['Eyes: 0.03 R higher than the standard place.']);
+	await expect(mark('tick-eyes')).toHaveText('Eyes: 0.03 R higher');
+	// as for "Nose base", the ruler has no free place for the label and the learner can hide the drawer
+	if (wide)
+		expect(await coveredLabels(page, (id) => id === 'tick-eyes')).toEqual([
+			'tick-eyes lies under Where the eye is'
+		]);
+
+	for (const [end, eyes] of [
+		['End', 'higher'],
+		['Home', 'lower']
+	] as const) {
+		await controls.getByRole('slider', { name: 'Chin length' }).press(end);
+		await expect(mark('tick-eyes')).toHaveText(`Eyes: 0.03 R ${eyes}`);
+		const overMouth = await coveredLabels(page, (id) => id === 'tick-mouth');
+		expect(overMouth.filter((found) => found.includes('overlaps'))).toEqual([]);
+	}
+
+	await page.goto('/head/construction/face-dots/');
+	await stageInk(page);
+	await controls.getByRole('slider', { name: 'Chin length' }).press('End');
+	await expect(note).toHaveText([
+		'Corner of the mouth: 0.01 R further out than the standard place.'
+	]);
+	if (wide) expect(await coveredLabels(page, (id) => /^(far-)?mouth-corner$/.test(id))).toEqual([]);
+
+	await page.goto('/head/construction/jaw-near-side/');
+	await stageInk(page);
+	await expect(note).toHaveCount(0);
+	await expect(mark('tick-chin')).toHaveText('Chin');
+	for (const name of ['Chin width', 'Jaw width', 'Cheekbones'])
+		await controls.getByRole('slider', { name }).press('End');
+	await expect(note).toHaveText(['Jaw corner: 0.06 R further out than the standard place.']);
+	const near = (id: string) =>
+		mark(id)
+			.or(mark(`far-${id}`))
+			.filter({ visible: true });
+	await expect(near('jaw-corner')).toHaveText('Jaw corner: 0.06 R out');
+	await page.goto('/head/construction/chin-point/');
+	await stageInk(page);
+	await expect(note).toHaveText(['End of the chin: 0.05 R further out than the standard place.']);
+	await expect(near('chin-end')).toHaveText('End of the chin: 0.05 R out');
+	await controls.getByRole('slider', { name: 'Chin comes forward' }).press('End');
+	await expect(mark('chin-point')).toHaveText('Chin, C: 0.1 R forward');
+	await expect(near('chin-end')).toHaveText('End of the chin: 0.05 R out, 0.1 R forward');
+	const bottomOf = async (locator: Locator) => {
+		const box = (await locator.boundingBox())!;
+		return box.y + box.height;
+	};
+	expect(await bottomOf(near('chin-end'))).toBeLessThanOrEqual(
+		(await bottomOf(page.getByRole('region', { name: 'Stage' }).locator('canvas').first())) + 0.5
+	);
+	if (wide)
+		expect(await coveredLabels(page, (id) => /^((far-)?chin-end|chin-point)$/.test(id))).toEqual(
+			[]
+		);
+	await openPart(page, 'Ears');
+	await page.reload();
+	await expect(part('Ears')).toBeChecked();
+});
+
+test('the eye sliders move the marks of the eyes, each with its own label', async ({ page }) => {
+	const controls = rail(page);
+	const note = page.getByRole('complementary', { name: 'Shape note' }).getByRole('listitem');
+	const near = (id: string) =>
+		page
+			.getByRole('region', { name: 'Stage' })
+			.locator(`[data-mark="${id}"], [data-mark="far-${id}"]`)
+			.filter({ visible: true });
+	const overlaps = async (ids: RegExp) =>
+		(await coveredLabels(page, (id) => ids.test(id))).filter((found) => found.includes('overlaps'));
+
+	await page.goto('/head/construction/eye-hollows/');
+	await stageInk(page);
+	await openPart(page, 'Eyes');
+	await expect(note).toHaveCount(0);
+	await controls.getByRole('slider', { name: 'Hollow size' }).press('End');
+	await expect(note).toHaveText([
+		'Inner side: 0.03 R further in than the standard place.',
+		'Outer side: 0.03 R further out than the standard place.',
+		'Bottom: 0.03 R lower than the standard place.'
+	]);
+	await expect(near('hollow-in-mark')).toHaveText('Inner side: 0.03 R in');
+	const wide = page.viewportSize()!.width >= 1280;
+	// shortcut: the label touches S′, which this Step does not use; give it another place when one is free
+	if (wide)
+		expect(await overlaps(/hollow-/)).toEqual(['far-hollow-in-mark overlaps far-slice-centre']);
+
+	await controls.getByRole('slider', { name: 'Eye opening' }).press('End');
+	await page.goto('/head/construction/eyelids/');
+	await stageInk(page);
+	await expect(note).toHaveText([
+		'Upper lid: 0.02 R higher than the standard place.',
+		'Lower lid: 0.01 R lower than the standard place.'
+	]);
+	if (wide) expect(await overlaps(/-lid-height$/)).toEqual([]);
+
+	await controls.getByRole('slider', { name: 'Eye spacing' }).press('End');
+	await page.goto('/head/construction/face-dots/');
+	await stageInk(page);
+	await expect(note).toHaveText(['Eyes: 0.04 R further out than the standard place.']);
+	await expect(near('eye-pupil')).toHaveText('Eyes: 0.04 R out');
+	await expect(near('tick-eyes')).toHaveText('Eyes');
+});
+
+test('the brow sliders move the three marks of the brow, each with its own label', async ({
+	page
+}) => {
+	const controls = rail(page);
+	const note = page.getByRole('complementary', { name: 'Shape note' }).getByRole('listitem');
+	await page.goto('/head/construction/brows/');
+	await stageInk(page);
+	await openPart(page, 'Eyes');
+	await controls.getByRole('slider', { name: 'Brow thickness' }).press('End');
+	await expect(note).toHaveCount(0);
+	await controls.getByRole('slider', { name: 'Brow arch' }).press('End');
+	await expect(note).toHaveText(['Peak: 0.04 R higher than the standard place.']);
+	for (const [key, way] of [
+		['End', 'higher'],
+		['Home', 'lower']
+	] as const) {
+		for (const name of ['Brow height', 'Brow arch'])
+			await controls.getByRole('slider', { name }).press(key);
+		await expect(note).toHaveText([
+			`Start: 0.04 R ${way} than the standard place.`,
+			`Peak: 0.08 R ${way} than the standard place.`,
+			`Tail: 0.04 R ${way} than the standard place.`
+		]);
+		await stageInk(page);
+		// shortcut: they touch S′ and E′, which this Step does not use; give them another place when one is free
+		if (page.viewportSize()!.width >= 1280)
+			expect(
+				(await coveredLabels(page, (id) => /brow-(start|peak|tail)$/.test(id))).filter((found) =>
+					/overlaps .*brow-/.test(found)
+				)
+			).toEqual([]);
+	}
+});
+
+test('the nose sliders move the tip, the wings and the front of the mouth', async ({ page }) => {
+	const controls = rail(page);
+	const slider = (name: string) => controls.getByRole('slider', { name });
+	const note = page.getByRole('complementary', { name: 'Shape note' }).getByRole('listitem');
+	const mark = (id: string) =>
+		page.getByRole('region', { name: 'Stage' }).locator(`[data-mark="${id}"]`);
+	const wide = page.viewportSize()!.width >= 1280;
+
+	await page.goto('/head/construction/nose/');
+	await stageInk(page);
+	await openPart(page, 'Nose');
+	await slider('Nose bridge').press('End');
+	await expect(slider('Nose bridge')).toHaveAttribute('aria-valuetext', '+0.04 R');
+	await expect(controls.getByText('dip', { exact: true })).toBeVisible();
+	await expect(controls.getByText('bump', { exact: true })).toBeVisible();
+	await expect(note).toHaveCount(0);
+	await slider('Nose stands out').press('End');
+	await slider('Nose tip').press('Home');
+	await expect(slider('Nose tip')).toHaveAttribute('aria-valuetext', '-15°');
+	await expect(note).toHaveText([
+		'Tip: 0.07 R lower and 0.03 R further forward than the standard place.'
+	]);
+	await expect(mark('nose-tip')).toHaveText('Tip: 0.07 R lower, 0.03 R forward');
+	await expect(mark('nose-tip')).toBeVisible();
+	const tipIsClear = async () => {
+		if (wide) expect(await coveredLabels(page, (id) => id === 'nose-tip')).toEqual([]);
+	};
+	await tipIsClear();
+	await slider('Nose tip').press('End');
+	await expect(mark('nose-tip')).toHaveText('Tip: 0.07 R higher, 0.03 R forward');
+	await stageInk(page);
+	await tipIsClear();
+	await slider('Nose tip').press('Home');
+
+	await slider('Nose width').press('End');
+	await page.goto('/head/construction/mouth-depth/');
+	await stageInk(page);
+	await expect(note).toHaveText(['Front: 0.01 R further back than the standard place.']);
+	await expect(mark('mouth-front')).toBeVisible();
+	if (wide) expect(await coveredLabels(page, (id) => id === 'mouth-front')).toEqual([]);
+
+	await page.goto('/head/simple/nose/');
+	await stageInk(page);
+	await expect(note).toHaveText([
+		'Tip: 0.07 R lower and 0.03 R further forward than the standard place.',
+		'Wing of the nose: 0.03 R further out than the standard place.'
+	]);
+	if (wide)
+		expect(await coveredLabels(page, (id) => /^(nose-tip|(far-)?wing)$/.test(id))).toEqual([]);
+});
+
+for (const [address, placesFront] of [
+	['construction/mouth', false],
+	['simple/mouth', true]
+] as const)
+	test(`the mouth sliders move the marks of ${address}, each with its own label`, async ({
+		page
+	}) => {
+		const controls = rail(page);
+		const note = page.getByRole('complementary', { name: 'Shape note' }).getByRole('listitem');
+		const upper = page
+			.getByRole('region', { name: 'Stage' })
+			.locator('[data-mark="upper-lip-height"]');
+		await page.goto(`/head/${address}/`);
+		await stageInk(page);
+		await openPart(page, 'Mouth');
+		await expect(note).toHaveCount(0);
+		for (const [key, up, down, way] of [
+			['Home', 'lower', 'higher', 'back'],
+			['End', 'higher', 'lower', 'forward']
+		] as const) {
+			for (const name of ['Mouth width', 'Upper lip', 'Lower lip', 'Mouth comes forward'])
+				await controls.getByRole('slider', { name }).press(key);
+			await expect(note).toHaveText([
+				`Upper lip: 0.03 R ${up} than the standard place.`,
+				...(placesFront ? [`Front: 0.02 R further ${way} than the standard place.`] : []),
+				`Lower lip: 0.03 R ${down} than the standard place.`
+			]);
+			await expect(upper).toHaveText(`Upper lip: 0.03 R ${up}`);
+			await stageInk(page);
+			if (page.viewportSize()!.width >= 1280)
+				expect(
+					await coveredLabels(page, (id) => /^((upper|lower)-lip-height|mouth-front)$/.test(id))
+				).toEqual([]);
+		}
+	});
+
+test('the proportion line stands behind the head, with its names on the outside', async ({
+	page
+}) => {
+	await page.goto('/head/construction/outline/');
+	await stageInk(page);
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const yaw = rail(page).getByRole('slider', { name: 'Yaw' });
+	const edges = async () => {
+		const [name, gap] = await Promise.all(
+			['tick-chin', 'gap-chin'].map((id) => stage.locator(`[data-mark="${id}"]`).boundingBox())
+		);
+		const { x, width } = (await stage.boundingBox())!;
+		return { middle: x + width / 2, name: name!, gap: gap! };
+	};
+
+	await yaw.press('Home');
+	await expect(async () => {
+		const { middle, name, gap } = await edges();
+		expect(Math.min(name.x, gap.x)).toBeGreaterThan(middle);
+	}).toPass();
+	await yaw.press('End');
+	await expect(async () => {
+		const { middle, name, gap } = await edges();
+		// the names end at their ticks, so they stay off the line
+		expect(Math.max(name.x + name.width, gap.x + gap.width)).toBeLessThan(middle);
+		expect(Math.abs(name.x + name.width - gap.x - gap.width)).toBeLessThan(12);
+	}).toPass();
+});
+
+test('Next still draws the new lines in while a new shape is being built', async ({ page }) => {
+	await page.goto('/head/simple/nose/');
+	await stageInk(page);
+	await openPart(page, 'Ears');
+	await page.getByRole('region', { name: 'Stage' }).evaluate((stage) => {
+		const seen = window as unknown as { shownAt: number };
+		new MutationObserver(() => {
+			if (stage.getAttribute('aria-busy') === 'false') seen.shownAt = performance.now();
+		}).observe(stage, { attributes: true, attributeFilter: ['aria-busy'] });
+	});
+	const url = page.url();
+	const next = await page.getByRole('button', { name: 'Next' }).elementHandle();
+	await rail(page)
+		.getByRole('slider', { name: 'Ear length' })
+		.evaluate((slider: HTMLInputElement, button) => {
+			slider.value = slider.max;
+			slider.dispatchEvent(new Event('input', { bubbles: true }));
+			(button as HTMLElement).click();
+		}, next);
+	await expect(page).not.toHaveURL(url);
+	const drawnFor = () =>
+		page.evaluate(() => {
+			const [shape] = performance.getEntriesByName('shape on the Stage').slice(-1);
+			const { shownAt } = window as unknown as { shownAt: number };
+			return shape ? shownAt - (shape.startTime + shape.duration) : 0;
+		});
+	await expect.poll(drawnFor, { timeout: 15_000 }).toBeGreaterThan(200);
+});
+
+test('a slider moved during the draw-in ends it with the Step complete', async ({ page }) => {
+	await page.goto('/head/construction/ears/');
+	await stageInk(page);
+	await openPart(page, 'Ears');
+	const stage = page.getByRole('region', { name: 'Stage' });
+	await page.getByRole('button', { name: 'Replay' }).click();
+	await expect(stage).toHaveAttribute('aria-busy', 'true');
+	await rail(page).getByRole('slider', { name: 'Ears stand out' }).press('End');
+	await expect(stage.locator('[data-mark="ear-corner"], [data-mark="far-ear-corner"]')).toHaveText([
+		/^Back corner: 0.06 R out/,
+		/^Back corner: 0.06 R out/
+	]);
+	// the whole draw-in would take 4 s more
+	await expect(stage).toHaveAttribute('aria-busy', 'false', { timeout: 1000 });
 });
 
 test('the Layers tab puts the lines of this Step first and hides or shows a line', async ({
@@ -634,14 +1226,18 @@ test('the Layers tab puts the lines of this Step first and hides or shows a line
 	expect(await stageInk(page)).toBeGreaterThan(inked);
 });
 
-test('Save PNG downloads the drawing', async ({ page }) => {
-	await page.goto('/head/');
-	await stageInk(page);
+async function savedPng(page: Page) {
 	const waiting = page.waitForEvent('download');
 	await rail(page).getByRole('button', { name: 'Save PNG' }).click();
 	const download = await waiting;
 	expect(download.suggestedFilename()).toBe('head.png');
-	const png = readFileSync(await download.path()).toString('base64');
+	return readFileSync(await download.path());
+}
+
+test('Save PNG downloads the drawing', async ({ page }) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const png = (await savedPng(page)).toString('base64');
 	const [corner, inked] = await page.evaluate(async (data) => {
 		const image = new Image();
 		image.src = `data:image/png;base64,${data}`;
@@ -655,6 +1251,22 @@ test('Save PNG downloads the drawing', async ({ page }) => {
 	}, png);
 	expect(corner).toEqual([255, 255, 255, 255]);
 	expect(inked).toBeGreaterThan(0.05);
+});
+
+test("Save PNG saves the head with the learner's shape", async ({ page }) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const neutral = await savedPng(page);
+	expect((await savedPng(page)).equals(neutral)).toBe(true);
+	await openPart(page, 'Face');
+	await rail(page).getByRole('radio', { name: 'Man', exact: true }).check();
+	await expect
+		.poll(async () => (await savedPng(page)).equals(neutral), { timeout: 15_000 })
+		.toBe(false);
+	await rail(page).getByRole('radio', { name: 'Neutral' }).check();
+	await expect
+		.poll(async () => (await savedPng(page)).equals(neutral), { timeout: 15_000 })
+		.toBe(true);
 });
 
 test('the Stage keeps one size in the Free view and in every Step', async ({ page }) => {
@@ -847,7 +1459,7 @@ test('hover lights nothing until the learner switches it on; a click always does
 });
 
 test('a click on R names its parallels on the paper', async ({ page }) => {
-	await page.goto('/head/construction/slice-centre/');
+	await page.goto('/head/construction/slice-long-axis/');
 	await stageInk(page);
 	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
 	await canvas.scrollIntoViewIfNeeded();

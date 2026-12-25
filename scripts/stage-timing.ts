@@ -86,32 +86,86 @@ for (let n = 2; n <= count; n++) {
 
 const box = (await stage.boundingBox())!;
 const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-await page.evaluate(() => {
-	const w = window as unknown as { stageFrames: number; counting: boolean };
-	w.stageFrames = 0;
-	w.counting = true;
-	const tick = () => {
-		w.stageFrames++;
-		if (w.counting) requestAnimationFrame(tick);
-	};
-	requestAnimationFrame(tick);
-});
-const started = Date.now();
-await page.mouse.move(x, y);
-await page.mouse.down();
-for (let i = 0; i < 180; i++)
-	await page.mouse.move(x + 200 * Math.sin(i / 20), y + 60 * Math.cos(i / 30));
-await page.mouse.up();
-const seconds = (Date.now() - started) / 1000;
-const frames = await page.evaluate(() => {
-	const w = window as unknown as { stageFrames: number; counting: boolean };
-	w.counting = false;
-	return w.stageFrames;
-});
+async function turnHead() {
+	await page.evaluate(() => {
+		const w = window as unknown as { stageFrames: number; counting: boolean };
+		w.stageFrames = 0;
+		w.counting = true;
+		const tick = () => {
+			w.stageFrames++;
+			if (w.counting) requestAnimationFrame(tick);
+		};
+		requestAnimationFrame(tick);
+	});
+	const started = Date.now();
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	for (let i = 0; i < 180; i++)
+		await page.mouse.move(x + 200 * Math.sin(i / 20), y + 60 * Math.cos(i / 30));
+	await page.mouse.up();
+	const seconds = (Date.now() - started) / 1000;
+	const frames = await page.evaluate(() => {
+		const w = window as unknown as { stageFrames: number; counting: boolean };
+		w.counting = false;
+		return w.stageFrames;
+	});
+	return `${(frames / seconds).toFixed(0)} fps over ${seconds.toFixed(1)} s`;
+}
+const drag = await turnHead();
 
-const measures = await page.evaluate(() =>
-	performance.getEntriesByType('measure').map((m) => [m.name, m.duration] as const)
+const measured = () =>
+	page.evaluate(() =>
+		performance.getEntriesByType('measure').map((m) => [m.name, m.duration] as const)
+	);
+const measures = await measured();
+
+await page.getByRole('tab', { name: 'Shape' }).click();
+await page.getByRole('radio', { name: 'Eyes' }).check();
+const atViewer = page.getByRole('checkbox', { name: 'Look at the viewer' });
+await atViewer.check();
+const gazeDrag = await turnHead();
+await atViewer.uncheck();
+const built = (await measured()).length - measures.length;
+
+// the last Step shows every line that the Free view has, so it is the slowest one to reshape
+await page.getByRole('radio', { name: 'Ears' }).check();
+const slider = (await page.getByRole('slider', { name: 'Ear length' }).boundingBox())!;
+const SLIDE = { ms: 6000, every: 50 };
+const slideAt = (part: number) =>
+	page.mouse.move(slider.x + slider.width * (0.5 + 0.45 * part), slider.y + slider.height / 2);
+await slideAt(0);
+await page.mouse.down();
+for (let ms = 0; ms < SLIDE.ms; ms += SLIDE.every) {
+	await slideAt(Math.sin(ms / 700));
+	await page.waitForTimeout(SLIDE.every);
+}
+const whileHeld = (await measured()).slice(measures.length);
+await page.mouse.up();
+const released = Date.now();
+await page.waitForFunction(
+	(before) =>
+		performance.getEntriesByType('measure').filter(({ name }) => name.startsWith('mesh ')).length >
+		before,
+	measures.filter(([name]) => name.startsWith('mesh ')).length
 );
+const untilFull = Date.now() - released;
+const reshaped = (await measured()).slice(measures.length);
+
 for (const [name, ms] of measures) console.log(`${name}: ${ms.toFixed(0)} ms`);
-console.log(`drag: ${(frames / seconds).toFixed(0)} fps over ${seconds.toFixed(1)} s`);
+console.log(`drag: ${drag}`);
+console.log(`drag, eyes on the viewer: ${gazeDrag}, ${built} forms or lines built`);
+
+const spread = (name: string, from: typeof measures) => {
+	const all = from
+		.filter(([each]) => each.startsWith(name))
+		.map(([, ms]) => ms)
+		.sort((a, b) => a - b);
+	const at = (part: number) => all[Math.floor(part * (all.length - 1))]?.toFixed(0);
+	return `median ${at(0.5)} ms, slowest ${at(1)} ms, ${all.length} times`;
+};
+console.log(`slider, rough mesh: ${spread('rough ', whileHeld)}`);
+console.log(`slider, lines on the main thread: ${spread('lines', whileHeld)}`);
+console.log(`slider, new shape on the Stage: ${spread('shape on the Stage', whileHeld)}`);
+console.log(`slider, full mesh after release: ${spread('mesh ', reshaped)}`);
+console.log(`slider, release to full mesh: ${untilFull} ms`);
 await browser.close();

@@ -1,14 +1,39 @@
 import { expect, describe, it } from 'vitest';
 import { project } from '#lib/guides/head/projection.ts';
-import { fieldOf, surfaceDistance } from '#lib/guides/head/field.ts';
+import { headOf, surfaceDistance } from '#lib/guides/head/field.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
-import { resolveHead } from '#lib/guides/head/model.ts';
-import type { Vec3 } from '#lib/guides/lesson.ts';
-import { lesson, line, point, step, close } from '#lib/guides/head/spec-helpers.ts';
+import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
+import { NEUTRAL, SHAPE_SETTINGS, STARTING_POINTS } from '#lib/guides/head/shape.ts';
+import { plainText, settingCases, type Paragraph, type Vec3 } from '#lib/guides/lesson.ts';
+import {
+	fieldOf,
+	lesson,
+	lessons,
+	line,
+	point,
+	step,
+	close
+} from '#lib/guides/head/spec-helpers.ts';
+
+describe('Starting points', () => {
+	it('are among the 67 shapes of the Claim test', () => {
+		const cases = settingCases(HEAD_MODEL);
+		expect(cases).toHaveLength(67);
+		for (const { shape } of STARTING_POINTS) expect(cases).toContainEqual(shape);
+	});
+
+	it.each(STARTING_POINTS)('$label is on a step of every slider', ({ shape }) => {
+		for (const { id, min, max, step } of SHAPE_SETTINGS) {
+			expect(shape[id], id).toBeGreaterThanOrEqual(min);
+			expect(shape[id], id).toBeLessThanOrEqual(max);
+			expect(shape[id] / step, id).toBeCloseTo(Math.round(shape[id] / step), 6);
+		}
+	});
+});
 
 describe('head model', () => {
 	it('shows the finished construction in the Free view', () => {
-		const { free } = resolveHead();
+		const { free } = resolveHead(NEUTRAL);
 		expect(free.lines.map((l) => l.id)).toContain('up-down-axis');
 		for (const { id } of lesson.lines.filter((l) => /-(ends|major|minor)$/.test(l.id)))
 			expect(free.show).not.toHaveProperty(id);
@@ -55,11 +80,12 @@ describe('outline', () => {
 		expect(Math.abs(far - 1.024)).toBeLessThan(ON_PAPER);
 	});
 
-	const { positions } = mesh(fieldOf('ears-inside'), 0.04, [-1.5, -1.5, -1.5], [1.5, 1.5, 1.5]);
-	it.each([25, 30, 35, 40].flatMap((yaw) => [-20, 0, 20].map((up) => [yaw, up] as const)))(
-		'has a far side that stands out at the cheekbone and goes in below it, yaw %i, up %i',
-		(yaw, up) => {
-			const k = point('cheek-point');
+	const POSES = [25, 30, 35, 40].flatMap((yaw) => [-20, 0, 20].map((up) => [yaw, up] as const));
+	// how far the far side reaches at K, and a third of R higher and lower: about the brow line and the nose base
+	const farSide = (cheekbones: number) => {
+		const { CHEEK_K: k, fieldOf } = headOf({ ...NEUTRAL, cheekbones });
+		const { positions } = mesh(fieldOf('ears-inside'), 0.04, [-1.5, -1.5, -1.5], [1.5, 1.5, 1.5]);
+		return (yaw: number, up: number) => {
 			// the cheek further to the right on the paper is the far one
 			const [near, other] = ([1, -1] as const).map((s) => onPaper([s * k[0], k[1], k[2]], yaw, up));
 			const far = near![0] > other![0] ? near! : other!;
@@ -71,10 +97,22 @@ describe('outline', () => {
 				}
 				return (most - middle[0]) / R;
 			};
-			const atCheek = widest(far[1]);
-			// a third of R higher and lower: about the brow line and the nose base
-			expect(atCheek).toBeGreaterThan(widest(far[1] - 0.33 * R) + 0.01);
-			expect(atCheek).toBeGreaterThan(widest(far[1] + 0.33 * R) + 0.03);
+			return [far[1] - 0.33 * R, far[1], far[1] + 0.33 * R].map(widest) as [number, number, number];
+		};
+	};
+	it.each([
+		['Neutral', 0, true],
+		['the strongest cheekbones', 1, true],
+		['the flattest cheekbones', -1, false]
+	] as const)(
+		'goes in from the cheekbone to the chin on the far side, and stands out there first unless it is flat: %s',
+		(_, cheekbones, standsOut) => {
+			const reach = farSide(cheekbones);
+			for (const [yaw, up] of POSES) {
+				const [brow, cheek, nose] = reach(yaw, up);
+				expect(cheek, `yaw ${yaw}, up ${up}`).toBeGreaterThan(nose + 0.03);
+				if (standsOut) expect(cheek, `yaw ${yaw}, up ${up}`).toBeGreaterThan(brow + 0.01);
+			}
 		}
 	);
 
@@ -87,7 +125,7 @@ describe('outline', () => {
 	});
 
 	it('ends in the head of the Free view, with every feature and the outline', () => {
-		const { free } = resolveHead();
+		const { free } = resolveHead(NEUTRAL);
 		expect(free.form).toBe('ears-inside');
 		for (const id of [
 			'outline',
@@ -113,17 +151,15 @@ describe('outline', () => {
 });
 
 describe('caption length', () => {
-	it.each(
-		lesson.steps
-			.filter(
-				(s, i) =>
-					i > lesson.steps.indexOf(step('face-rules')) ||
-					['jaw-side', 'jaw-turn', 'soft-side', 'cheekbone', 'cheek-line'].includes(s.slug) ||
-					s.slug.startsWith('chin-')
-			)
-			.map((s) => [s.slug, s] as const)
-	)('keeps %s short enough to follow', (_, { caption, onPaper }) => {
-		expect(caption.split(' ').length).toBeLessThanOrEqual(150);
-		expect(onPaper.split(' ').length).toBeLessThanOrEqual(35);
-	});
+	const words = (paragraphs: readonly Paragraph[]) => plainText(paragraphs).split(' ').length;
+
+	it.each(lessons.flatMap(({ id, steps }) => steps.map((s) => [`${id}/${s.slug}`, s] as const)))(
+		'keeps %s short enough to follow',
+		(_, { caption, onPaper }) => {
+			expect(words(caption), 'caption').toBeLessThanOrEqual(150);
+			for (const paragraph of caption)
+				expect(words([paragraph]), 'paragraph').toBeLessThanOrEqual(55);
+			expect(words([onPaper]), 'on paper').toBeLessThanOrEqual(35);
+		}
+	);
 });

@@ -1,6 +1,6 @@
 # Side slices and levels with a ruler
 
-Used by the head Lesson, Step 8 (`slice-centre`, points 1 to 3), Step 9 (`side-slices`, points 4 and 5) and Step 10 (`levels`), after the [square-line method](centre-line-method.md).
+Used by the head Lesson, Step 8 (`slice-centre`, point 1), Step 9 (`slice-long-axis`, points 2 and 3), Step 10 (`slice-short-axis`, points 4 and 5), Step 11 (`side-slices`, the ellipses and the lines through S and S′) and Step 12 (`levels`), after the [square-line method](centre-line-method.md).
 
 ## Side slice
 
@@ -20,6 +20,8 @@ The 2/3 oval is Proko's rule. Loomis only says "a fairly thin slice on each side
 
 The hairline and the nose base are the level circles through the tops and the bottoms of both slices. Each is 0.661 R from the brow line and 0.75 R in radius, the same two numbers as the slice with their roles swapped. The chin level is the nose base circle copied down by the same gap, so the three gaps of the face are equal, as Loomis asks.
 
+The setting Chin length moves the chin level and the end of the proportion line, so one more equal gap is only the standard place of the chin.
+
 The nose base and chin circles give heights only. The face stands further forward than they do.
 
 ## Where it holds
@@ -32,4 +34,4 @@ The nose base and chin circles give heights only. The face stands further forwar
 
 ## The proportion line
 
-It stands at the head's right on the screen, not on one side of the head: the Stage turns it back by the yaw (`placed` in `projection.ts`), so the form never hides it. It still tilts and rolls with the head, so it stays parallel to the up-down axis.
+It stands at the head's right on the screen, not on one side of the head: the Stage turns it back by the yaw (`placed` in `projection.ts`), so the form never hides it. Above a yaw of 50° the face points right and the nose would reach it, so it stands on the left, behind the head, with its names on its left (`besideSide`). Below −50° the face points left, away from it, so it stays on the right. It still tilts and rolls with the head, so it stays parallel to the up-down axis.

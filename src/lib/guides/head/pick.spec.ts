@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveHead } from '#lib/guides/head/model.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import { COVERED_LABELS, exceptedAt, HIDDEN_LINES } from '#lib/guides/head/exceptions.ts';
 import { hiddenLines, pick } from '#lib/guides/head/pick.ts';
 import {
@@ -17,7 +18,7 @@ const pose = { yaw: 35, up: -12, roll: 0 };
 const flat: Camera = { kind: 'orthographic' };
 const strong: Camera = { kind: 'perspective', fov: 50 };
 const step = (slug: string) =>
-	resolveHead()
+	resolveHead(NEUTRAL)
 		.lessons.find(({ id }) => id === 'construction')!
 		.steps.find((s) => s.slug === slug)!;
 
@@ -36,6 +37,7 @@ const across = (y: number, side: 1 | -1): Vec3[] =>
 	});
 const seen = (lines: Line[]) =>
 	view(Object.fromEntries(lines.map(({ id }) => [id, 'normal'])), 'ball', {
+		values: NEUTRAL,
 		lines,
 		points: [],
 		families: [],
@@ -46,8 +48,9 @@ it.each([
 	['flat', flat],
 	['strong', strong]
 ])('finds the outline of the ball at its edge only, %s', (_, camera) => {
-	const { lines, families } = resolveHead().records;
+	const { lines, families } = resolveHead(NEUTRAL).records;
 	const sheet = view({ outline: 'bold', circle: 'faint' }, 'ball', {
+		values: NEUTRAL,
 		lines,
 		points: [],
 		families,
@@ -78,7 +81,7 @@ describe.each([
 	});
 
 	it('takes a Paper line over a line behind the form', () => {
-		const level = resolveHead().records.lines.find(({ id }) => id === 'cross-level')!;
+		const level = resolveHead(NEUTRAL).records.lines.find(({ id }) => id === 'cross-level')!;
 		const lines = [curve('behind', across(0, -1)), level];
 		const [x, y] = at([0.3, 0, -0.9], front);
 		expect(pick([x, y], seen(lines), front, camera, size, 1)).toBe('cross-level');
@@ -112,7 +115,7 @@ describe.each([
 		expect(found(upright[1][0], cy - 0.5 * circle.radius, 'centre-cross')).toBe('cross-upright');
 	});
 
-	it.each([35, -60, 150])('finds a tick and a gap beside the head at yaw %i', (yaw) => {
+	it.each([35, -60, 70, 150])('finds a tick and a gap beside the head at yaw %i', (yaw) => {
 		const turned = { ...pose, yaw };
 		const beside = (y: number, x: number) =>
 			at(placed([x, y, 0], { beside: true }, turned), turned);
@@ -142,8 +145,8 @@ it('finds h and the radius in three parts on the paper', () => {
 	const { h, thirds } = paperLines(pose, flat, size, 1);
 	const along = ([a, b]: NonNullable<typeof h>, t: number) =>
 		[a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])] as const;
-	expect(pick(along(h!, 0.5), step('side-slices'), pose, flat, size, 1)).toBe('h');
-	expect(pick(along(thirds!, 0.8), step('slice-centre'), pose, flat, size, 1)).toBe(
+	expect(pick(along(h!, 0.5), step('slice-short-axis'), pose, flat, size, 1)).toBe('h');
+	expect(pick(along(thirds!, 0.8), step('slice-long-axis'), pose, flat, size, 1)).toBe(
 		'radius-thirds'
 	);
 });
@@ -160,7 +163,7 @@ it('prefers the new line where two Paper lines lie on each other', () => {
 });
 
 describe('hidden lines', () => {
-	const { lessons } = resolveHead();
+	const { lessons } = resolveHead(NEUTRAL);
 	const steps = lessons.flatMap(({ id, steps }) =>
 		steps.map((step) => ({ address: `${id}/${step.slug}`, step }))
 	);

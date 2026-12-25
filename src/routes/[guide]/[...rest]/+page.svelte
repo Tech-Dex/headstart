@@ -13,10 +13,13 @@
 	import LongLessonNote from '#lib/components/LongLessonNote.svelte';
 	import ProportionNote from '#lib/components/ProportionNote.svelte';
 	import Stage from '#lib/components/Stage.svelte';
+	import { headOf } from '#lib/guides/head/field.ts';
+	import { atViewer, showsGaze, STRAIGHT } from '#lib/guides/head/gaze.ts';
+	import type { Shape } from '#lib/guides/head/shape.ts';
 	import { highlightOf } from '#lib/guides/highlight.ts';
-	import { groupOf } from '#lib/guides/index.ts';
-	import { learnerView, type ResolvedLesson } from '#lib/guides/lesson.ts';
-	import { firstStep } from '#lib/guides/route.ts';
+	import { groupOf, type Source } from '#lib/guides/index.ts';
+	import { learnerView, shapeNotes, type ResolvedLesson } from '#lib/guides/lesson.ts';
+	import { firstStep, stepAt } from '#lib/guides/route.ts';
 	import { HeadSettings, setHeadSettings } from '#lib/state/head.svelte.ts';
 	import type { PageProps } from './$types';
 
@@ -30,8 +33,19 @@
 	let comparing = $state(false);
 	let [width, height] = $state([1, 1]);
 
-	const base = $derived(data.step ?? data.free);
-	const view = $derived(learnerView(base, data.records, settings));
+	// the shape of the form on the Stage: it follows the sliders as fast as the forms are built
+	let shape = $state.raw(settings.shape);
+	const drawShape = (ready: Shape) => (shape = ready);
+	const { lessons, free, records } = $derived(data.model.resolve(shape));
+	const step = $derived(stepAt(lessons, data.rest)?.step);
+	const base = $derived(step ?? free);
+	const view = $derived(learnerView(base, records, settings));
+
+	const gaze = $derived(
+		settings.lookAtViewer
+			? atViewer(headOf(shape), settings.pose, settings.camera, { width, height })
+			: settings.gaze
+	);
 
 	const highlight = $derived(highlightOf(view, highlighted));
 
@@ -49,7 +63,7 @@
 
 {#snippet top()}
 	<h1 class="title">{data.guide.title}</h1>
-	{#if data.step}
+	{#if step}
 		<p class="ui muted">{data.lesson}</p>
 		<div class="walk">
 			<Button disabled={!data.back} onclick={go(data.back)}>Back</Button>
@@ -57,17 +71,30 @@
 			<Button variant="quiet" onclick={go('')}>Close</Button>
 		</div>
 	{:else}
-		<LessonStarts lessons={data.lessons} onstart={start} />
+		<HowToUseNotice />
+		<LessonStarts {lessons} onstart={start} />
 	{/if}
+{/snippet}
+
+{#snippet sources(title: string, list: readonly Source[])}
+	<div>
+		<h2 class="heading">{title}</h2>
+		<ul class="ui" aria-label={title}>
+			{#each list as { author, title, url } (url)}
+				<li>{author}, <a href={url} rel="external"><cite>{title}</cite></a></li>
+			{/each}
+		</ul>
+	</div>
 {/snippet}
 
 <main>
 	<div class="rail">
 		<ControlPanel
-			records={data.records}
+			{records}
 			{base}
 			{view}
-			inLesson={!!data.step}
+			inLesson={!!step}
+			{gaze}
 			{highlight}
 			{top}
 			onsave={ready ? () => stage?.savePng(`${data.guide.id}.png`) : undefined}
@@ -87,15 +114,17 @@
 					bind:this={stage}
 					{view}
 					at={data.number}
+					gaze={showsGaze(step) ? gaze : STRAIGHT}
 					{highlight}
 					bind:highlighted
 					bind:ready
 					bind:drawing
+					onshape={drawShape}
 				/>
 			</section>
-			{#if data.step?.lensNote}
-				<div class="note"><LensNote note={data.step.lensNote} /></div>
-			{:else if data.step?.proportionNote}
+			{#if step?.lensNote}
+				<div class="note"><LensNote note={step.lensNote} /></div>
+			{:else if step?.proportionNote}
 				<div class="note"><ProportionNote /></div>
 			{:else if data.longNote}
 				<div class="note">
@@ -113,40 +142,33 @@
 		{/if}
 	</div>
 
-	<div class="bar">
-		{#if data.step}
-			{#key data.step.slug}
+	{#key data.rest}
+		<div class="bar">
+			{#if step && data.number}
 				<LessonBar
 					number={data.number}
 					count={data.count}
-					title={data.step.title}
-					caption={data.step.caption}
-					onPaper={data.step.onPaper}
+					title={step.title}
+					caption={step.caption}
+					onPaper={step.onPaper}
+					notes={shapeNotes(step.moved)}
 					pastel={groupOf(data.guide).pastel}
 				/>
-			{/key}
-		{:else}
-			<section class="free" aria-label="Free view">
-				<div>
-					<h2 class="heading">Free view</h2>
-					<p class="body">
-						Drag the head to turn it. Click a line to light it and see why it is there; switch on
-						Hover in the controls to do it by pointing. Start a lesson to build the head step by
-						step.
-					</p>
-				</div>
-				<HowToUseNotice />
-				<div>
-					<h2 class="heading" id="sources">Sources</h2>
-					<ul class="ui" aria-labelledby="sources">
-						{#each data.guide.sources as { author, title, url } (url)}
-							<li>{author}, <a href={url} rel="external"><cite>{title}</cite></a></li>
-						{/each}
-					</ul>
-				</div>
-			</section>
-		{/if}
-	</div>
+			{:else}
+				<section class="free" aria-label="Free view">
+					<div>
+						<h2 class="heading">Free view</h2>
+						<p class="body">
+							Drag the head to turn it. Click a line to see why it is there. Start a lesson to build
+							the head step by step.
+						</p>
+					</div>
+					{@render sources('Drawing sources', data.guide.drawingSources)}
+					{@render sources('Technical sources and 3D model', data.guide.technicalSources)}
+				</section>
+			{/if}
+		</div>
+	{/key}
 </main>
 
 <style>
@@ -170,7 +192,7 @@
 
 	.free {
 		display: grid;
-		grid-template-columns: 1fr 1fr 1fr;
+		grid-template-columns: 5fr 8fr 9fr;
 		align-items: start;
 		gap: var(--space-5);
 		padding: var(--space-4);
@@ -178,7 +200,6 @@
 
 	.free > div {
 		display: grid;
-		align-content: start;
 		gap: var(--space-2);
 	}
 

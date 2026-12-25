@@ -1,5 +1,6 @@
 import { expect, describe, it } from 'vitest';
 import { lessons, lessonOf, lesson, line, point } from '#lib/guides/head/spec-helpers.ts';
+import { plainText } from '#lib/guides/lesson.ts';
 
 describe('simple head', () => {
 	const simple = lessonOf('simple');
@@ -46,8 +47,8 @@ describe('simple head', () => {
 	it.each(own.map((s) => [s.slug, s] as const))(
 		'keeps %s short, with the Proportion note open',
 		(_, { caption, onPaper, proportionNote }) => {
-			expect(caption.split(' ').length).toBeLessThanOrEqual(80);
-			expect(onPaper.split(' ').length).toBeLessThanOrEqual(35);
+			expect(plainText(caption).split(' ').length).toBeLessThanOrEqual(80);
+			expect(plainText([onPaper]).split(' ').length).toBeLessThanOrEqual(35);
 			expect(proportionNote).toBe(true);
 		}
 	);

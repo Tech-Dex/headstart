@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { claimErrors } from '#lib/guides/claims.ts';
 import { readyGuides } from '#lib/guides/index.ts';
 import {
+	defaultValues,
 	resolveLesson,
 	settingCases,
+	shapeNotes,
 	type Line,
 	type LessonData,
+	type MovedMark,
 	type NumberRecord,
+	type Point,
 	type Records,
+	type StandardMark,
 	type StepData
 } from '#lib/guides/lesson.ts';
 
@@ -43,6 +48,7 @@ const member: Line = {
 const length: NumberRecord = { id: 'len', value: 2, unit: 'R', ref: 'member', source: 'loomis' };
 
 const records = (changes: Partial<Records> = {}): Records => ({
+	values: {},
 	lines: [plane, centre, axis, member],
 	points: [],
 	families: [{ id: 'up', label: 'Up', why: '', reference: 'axis' }],
@@ -85,6 +91,40 @@ describe('Claim test', () => {
 	it('fails when two Steps share a slug', () => {
 		expect(errors(lesson([one, { ...two, slug: 'one' }]))).toEqual([
 			'fixture: Step slug "one" is not unique'
+		]);
+	});
+
+	it('passes a name marked once in each text, for a line the Step newly draws', () => {
+		const marked = { ...two, caption: 'The [member](member).', onPaper: 'A [member](member).' };
+		expect(errors(lesson([one, marked]))).toEqual([]);
+	});
+
+	it.each([
+		['of an earlier Step, drawn in again', { ...two, drawIn: ['axis', 'member'] }],
+		['the Step only shows', { ...two, drawIn: ['member'] }]
+	])('fails when a marked name belongs to a line %s', (_, step) => {
+		const show = { ...two.show, axis: 'bold' } as const;
+		expect(errors(lesson([one, { ...step, show, caption: 'The [axis](axis).' }]))).toEqual([
+			'fixture: Step "two" marks "axis" in its caption, but does not newly draw it'
+		]);
+	});
+
+	it('passes a name marked for the far line of a pair that an earlier Step drew on one side only', () => {
+		const near = { ...one, nearOnly: ['axis'] };
+		const across = {
+			...two,
+			show: { ...two.show, axis: 'bold' },
+			drawIn: ['axis', 'member'],
+			caption: 'The [axis](axis).'
+		} as const;
+		expect(errors(lesson([near, across]))).toEqual([]);
+		expect(errors(lesson([near, { ...across, nearOnly: ['axis'] }]))).toHaveLength(1);
+	});
+
+	it('fails when a line is marked twice in one text', () => {
+		const twice = { ...two, onPaper: 'A [member](member), the [member](member).' };
+		expect(errors(lesson([one, twice]))).toEqual([
+			'fixture: Step "two" marks "member" twice in its On paper text'
 		]);
 	});
 
@@ -189,6 +229,91 @@ describe('Claim test', () => {
 		);
 	});
 
+	describe('on a moved mark', () => {
+		const point = (id: string, at: Point['at']): Point => ({
+			id,
+			label: 'Mark',
+			name: 'Mark',
+			why: '',
+			at,
+			lines: []
+		});
+		const standard = (id: string): StandardMark => ({
+			id,
+			name: 'Mark',
+			points: [id, `far-${id}`],
+			at: [0.5, 1, 0],
+			level: [1, 0, 0]
+		});
+		const moving = (ids: string[]) =>
+			resolveLesson(
+				lesson([one, { ...two, places: ids }]),
+				records({
+					points: ids.flatMap((id) => [
+						point(id, [0.6, 0.8, 0.004]),
+						point(`far-${id}`, [-0.6, 0.8, 0.004])
+					]),
+					standards: ids.map(standard)
+				})
+			);
+		const withMove = (change: Partial<MovedMark>) => {
+			const all = moving(['m']);
+			const [first, second] = all.steps;
+			return claimErrors({
+				...all,
+				steps: [first!, Object.assign(second!, { moved: [{ ...second!.moved[0]!, ...change }] })]
+			});
+		};
+
+		it('passes a note that says what its bars show', () => {
+			const all = moving(['m']);
+			expect(shapeNotes(all.steps[1]!.moved)).toEqual([
+				'Mark: 0.1 R further out and 0.2 R lower than the standard place.'
+			]);
+			expect(claimErrors(all)).toEqual([]);
+		});
+
+		it('fails when the note gives another length or direction than its bars', () => {
+			for (const said of ['0.1 R further out and 0.3 R lower', '0.1 R further in and 0.2 R lower'])
+				expect(withMove({ said })).toEqual([
+					expect.stringContaining(`"two" moves "m", but its note says "${said}"`)
+				]);
+		});
+
+		it('fails when the label on the Stage says something else than its bars', () => {
+			expect(withMove({ tag: 'Mark: 0.1 R in, 0.2 R lower' })).toEqual([
+				expect.stringContaining('"two" moves "m", but its label says "Mark: 0.1 R in, 0.2 R lower"')
+			]);
+		});
+
+		it('fails when a bar does not run from the standard place to the real one', () => {
+			expect(
+				withMove({
+					bars: [
+						[
+							[0.5, 1, 0],
+							[0.6, 1, 0]
+						],
+						[
+							[0.65, 1, 0],
+							[0.65, 0.8, 0]
+						]
+					]
+				})
+			).toContain(
+				'fixture: Step "two" moves "m", but its bars do not run from the standard place to the real one'
+			);
+		});
+
+		it('fails when a Step has more than three', () => {
+			const ids = ['a', 'b', 'c', 'd'];
+			expect(claimErrors(moving(ids.slice(1)))).toEqual([]);
+			expect(claimErrors(moving(ids))).toEqual([
+				'fixture: Step "two" has 4 moved marks, more than 3'
+			]);
+		});
+	});
+
 	it('fails when a measured number differs from a fresh measurement beyond the tolerance', () => {
 		const measured = (fresh: number) =>
 			errors(
@@ -207,8 +332,13 @@ const models = await Promise.all(
 );
 
 describe('every Guide model', () => {
+	it.each(models)('%s has no moved mark at its defaults', (_, model) => {
+		const { lessons } = model.resolve(defaultValues(model.settings));
+		expect(lessons.flatMap(({ steps }) => steps.flatMap(({ moved }) => moved))).toEqual([]);
+	});
+
 	for (const [id, model] of models)
-		for (const values of settingCases(model.settings))
+		for (const values of settingCases(model))
 			it(`${id} makes only true Claims at ${JSON.stringify(values)}`, () => {
 				expect(model.resolve(values).lessons.flatMap(claimErrors)).toEqual([]);
 			});

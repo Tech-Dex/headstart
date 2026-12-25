@@ -3,28 +3,35 @@
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
+	import { aimed, STRAIGHT, type Gaze } from '#lib/guides/head/gaze.ts';
 	import { pick } from '#lib/guides/head/pick.ts';
 	import { readout } from '#lib/guides/head/projection.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
 	import type { View } from '#lib/guides/lesson.ts';
 	import type { Stage3D } from '#lib/guides/head/scene.ts';
+	import type { Shape } from '#lib/guides/head/shape.ts';
 	import { getHeadSettings, type HeadSettings } from '#lib/state/head.svelte.ts';
 
 	let {
 		view,
 		at,
+		gaze = STRAIGHT,
 		highlight,
 		highlighted = $bindable(),
 		ready = $bindable(false),
 		drawing = $bindable(false),
+		onshape = () => {},
 		settings = getHeadSettings()
 	}: {
 		view: View;
 		at?: number;
+		gaze?: Gaze;
 		highlight?: Highlight;
 		highlighted?: string;
 		ready?: boolean;
 		drawing?: boolean;
+		// the Stage has the form of this shape ready and needs its lines
+		onshape?: (shape: Shape) => void;
 		settings?: HeadSettings;
 	} = $props();
 
@@ -68,7 +75,8 @@
 					canvas,
 					labels,
 					() => (ready = true),
-					(on) => (drawing = on)
+					(on) => (drawing = on),
+					(shape) => onshape(shape)
 				);
 				measure();
 				resize.observe(frame);
@@ -96,8 +104,10 @@
 	});
 
 	$effect(() =>
-		stage?.draw(view, settings.pose, settings.camera, settings.view.zoom, highlight, read)
+		stage?.draw(view, settings.pose, settings.camera, settings.view.zoom, highlight, read, gaze)
 	);
+
+	$effect(() => stage?.reshape(settings.shape, settings.shaping));
 
 	$effect(() => {
 		if (!stage) return;
@@ -139,7 +149,7 @@
 		const box = canvas.getBoundingClientRect();
 		return pick(
 			[event.clientX - box.left, event.clientY - box.top],
-			view,
+			aimed(view, gaze),
 			settings.pose,
 			settings.camera,
 			size,

@@ -2,16 +2,25 @@
 	// shortcut: head-only (head settings and their ranges); split per guide when a second guide gets a Rail.
 	import type { Snippet } from 'svelte';
 	import { Tabs } from 'bits-ui';
+	import { describeGaze, GAZE_REACH, type Gaze } from '#lib/guides/head/gaze.ts';
 	import { LENSES } from '#lib/guides/head/lens.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
+	import {
+		fromNeutral,
+		SHAPE_PARTS,
+		SHAPE_SETTINGS,
+		STARTING_POINTS
+	} from '#lib/guides/head/shape.ts';
 	import { boxReady, type Records, type View } from '#lib/guides/lesson.ts';
 	import {
 		getHeadSettings,
 		VIEW_RANGES,
 		type HeadSettings,
-		type HeadView
+		type HeadView,
+		type Tab
 	} from '#lib/state/head.svelte.ts';
 	import Button from './Button.svelte';
+	import Dial from './Dial.svelte';
 	import Field from './Field.svelte';
 	import LayerList from './LayerList.svelte';
 	import RailCard from './RailCard.svelte';
@@ -22,10 +31,10 @@
 		base,
 		view,
 		inLesson,
+		gaze,
 		highlight,
 		top,
 		onsave,
-		tab = 'pose',
 		forced,
 		settings = getHeadSettings()
 	}: {
@@ -33,10 +42,11 @@
 		base: View;
 		view: View;
 		inLesson: boolean;
+		// where the eyes look now, by the dial or at the viewer
+		gaze: Gaze;
 		highlight?: Highlight;
 		top: Snippet;
 		onsave?: () => void;
-		tab?: 'pose' | 'layers';
 		forced?: 'hover' | 'focus';
 		settings?: HeadSettings;
 	} = $props();
@@ -50,12 +60,15 @@
 		{ name: 'zoom', label: 'Zoom', readout: (value) => `${Math.round(value * 100)}%` }
 	];
 	const CHORDS = [
-		{ value: 'wrap', label: 'Wrap' },
-		{ value: 'straight', label: 'Straight' }
+		{ id: 'wrap', label: 'Wrap' },
+		{ id: 'straight', label: 'Straight' }
 	] as const;
 
-	const tabs = $derived([
+	const letGo = () => (settings.shaping = false);
+
+	const tabs = $derived<{ value: Tab; label: string; changed: boolean }[]>([
 		{ value: 'pose', label: 'Pose', changed: settings.viewChanged },
+		{ value: 'shape', label: 'Shape', changed: settings.shapeChanged || settings.gazeChanged },
 		{
 			value: 'layers',
 			label: 'Layers',
@@ -65,6 +78,44 @@
 	const canBox = $derived(boxReady(base, records));
 	const hasFaceChords = $derived(view.lines.some((line) => line.wrap));
 </script>
+
+<svelte:window onpointerup={letGo} onpointercancel={letGo} />
+
+{#snippet segments<Id extends string>({
+	id,
+	describedby,
+	options,
+	chosen,
+	onchoose,
+	changed,
+	disabled = false
+}: {
+	id: string;
+	describedby?: string;
+	options: readonly { id: Id; label: string }[];
+	chosen: Id;
+	onchoose: (id: Id) => void;
+	changed?: (id: Id) => boolean;
+	disabled?: boolean;
+})}
+	<div class="segments">
+		{#each options as option (option.id)}
+			<label class="ui">
+				<input
+					type="radio"
+					name={id}
+					value={option.id}
+					checked={chosen === option.id}
+					{disabled}
+					aria-describedby={describedby}
+					onchange={() => onchoose(option.id)}
+				/>
+				{option.label}
+				{#if changed?.(option.id)}<i class="dot" role="img" aria-label="changed"></i>{/if}
+			</label>
+		{/each}
+	</div>
+{/snippet}
 
 <aside class="rail" aria-label="Controls">
 	<div class="top">{@render top()}</div>
@@ -91,7 +142,7 @@
 			{/snippet}
 		</Field>
 	</div>
-	<Tabs.Root value={tab}>
+	<Tabs.Root bind:value={() => settings.tab, (tab) => (settings.tab = tab)}>
 		{#snippet child({ props })}
 			<div class="tabs" {...props}>
 				<Tabs.List>
@@ -146,6 +197,90 @@
 						</div>
 					{/snippet}
 				</Tabs.Content>
+				<Tabs.Content value="shape">
+					{#snippet child({ props })}
+						<div class="body" {...props}>
+							<Field
+								label="Starting point"
+								role="radiogroup"
+								hint="Man and Woman show tendencies, made stronger so you can see them. Real people differ more than this."
+							>
+								{#snippet children({ id, describedby }: { id: string; describedby?: string })}
+									{@render segments({
+										id,
+										describedby,
+										options: STARTING_POINTS,
+										chosen: settings.start.id,
+										onchoose: (start) => settings.startFrom(start)
+									})}
+								{/snippet}
+							</Field>
+							<div class="row">
+								<Button disabled={!settings.slidersChanged} onclick={() => settings.resetSliders()}>
+									Reset sliders to {settings.start.label}
+								</Button>
+								{#if settings.canUndo}
+									<Button variant="quiet" onclick={() => settings.undoStart()}>Undo</Button>
+								{/if}
+							</div>
+							<Field label="Part" role="radiogroup">
+								{#snippet children({ id }: { id: string })}
+									{@render segments({
+										id,
+										options: SHAPE_PARTS,
+										chosen: settings.part,
+										onchoose: (part) => (settings.part = part),
+										changed: (part) => settings.partChanged(part)
+									})}
+								{/snippet}
+							</Field>
+							{#each SHAPE_SETTINGS.filter(({ part }) => part === settings.part) as setting (setting.id)}
+								<RangeField
+									label={setting.label}
+									readout={fromNeutral(settings.shape[setting.id], setting.unit)}
+									range={setting}
+									value={settings.shape[setting.id]}
+									ends={setting.ends}
+									changed={settings.sliderChanged(setting.id)}
+									onvalue={(value: number) => settings.reshape({ [setting.id]: value })}
+									onreset={() => settings.resetShape(setting.id)}
+									onpointerdown={({ button }: PointerEvent) => (settings.shaping = button === 0)}
+								/>
+							{/each}
+							{#if settings.part === 'eyes'}
+								<Field
+									label="Gaze"
+									role="group"
+									readout={describeGaze(gaze)}
+									changed={settings.gazeChanged}
+									onreset={() => settings.resetGaze()}
+									hint="The pupils move in the Free view and on the last Step; a lid can cover them. They turn up to 30°. All other marks are measured from eyes that look straight ahead."
+								>
+									{#snippet children({ describedby })}
+										<Dial
+											label="Gaze"
+											readout={describeGaze(gaze)}
+											x={gaze.right}
+											y={gaze.up}
+											reach={GAZE_REACH}
+											disabled={settings.lookAtViewer}
+											aria-describedby={describedby}
+											onaim={(right: number, up: number) => (settings.gaze = { right, up })}
+										/>
+										<label class="check ui">
+											<input
+												type="checkbox"
+												checked={settings.lookAtViewer}
+												onchange={(event) => (settings.lookAtViewer = event.currentTarget.checked)}
+											/>
+											Look at the viewer
+										</label>
+									{/snippet}
+								</Field>
+							{/if}
+						</div>
+					{/snippet}
+				</Tabs.Content>
 				<Tabs.Content value="layers">
 					{#snippet child({ props })}
 						<div class="body" {...props}>
@@ -192,23 +327,15 @@
 								onreset={() => (settings.chords = 'wrap')}
 								hint={hasFaceChords ? undefined : 'No line across the face is drawn here yet.'}
 							>
-								{#snippet children({ id, describedby })}
-									<div class="segments">
-										{#each CHORDS as { value, label } (value)}
-											<label class="ui">
-												<input
-													type="radio"
-													name={id}
-													{value}
-													checked={settings.chords === value}
-													disabled={!hasFaceChords}
-													aria-describedby={describedby}
-													onchange={() => (settings.chords = value)}
-												/>
-												{label}
-											</label>
-										{/each}
-									</div>
+								{#snippet children({ id, describedby }: { id: string; describedby?: string })}
+									{@render segments({
+										id,
+										describedby,
+										options: CHORDS,
+										chosen: settings.chords,
+										onchoose: (chords) => (settings.chords = chords),
+										disabled: !hasFaceChords
+									})}
 								{/snippet}
 							</Field>
 							<section>
@@ -270,9 +397,7 @@
 	}
 
 	.tab {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
+		position: relative;
 		height: var(--size-hit);
 		padding: 0 var(--space-3);
 		font: var(--type-ui);
@@ -293,11 +418,20 @@
 		border-bottom-color: var(--ink);
 	}
 
+	/* beside the word, in the padding, so four tabs with a dot fit the Rail */
 	.dot {
+		position: absolute;
+		top: var(--space-2);
+		right: 2px;
 		width: var(--space-2);
 		height: var(--space-2);
 		background: var(--ink);
 		border-radius: var(--radius-round);
+	}
+
+	.segments .dot {
+		top: var(--space-1);
+		background: currentColor;
 	}
 
 	.body {

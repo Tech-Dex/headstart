@@ -3,6 +3,7 @@
 	import type { Attachment } from 'svelte/attachments';
 	import Button from '#lib/components/Button.svelte';
 	import ControlPanel from '#lib/components/ControlPanel.svelte';
+	import Dial from '#lib/components/Dial.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import Field from '#lib/components/Field.svelte';
 	import GuideCard from '#lib/components/GuideCard.svelte';
@@ -24,10 +25,13 @@
 	import RangeField from '#lib/components/RangeField.svelte';
 	import Stage from '#lib/components/Stage.svelte';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
+	import { headOf } from '#lib/guides/head/field.ts';
+	import { atViewer } from '#lib/guides/head/gaze.ts';
 	import { resolveHead } from '#lib/guides/head/model.ts';
+	import { NEUTRAL } from '#lib/guides/head/shape.ts';
 	import { highlightOf } from '#lib/guides/highlight.ts';
-	import { learnerView } from '#lib/guides/lesson.ts';
-	import { HeadSettings, setHeadSettings, VIEW_RANGES } from '#lib/state/head.svelte.ts';
+	import { learnerView, shapeNotes } from '#lib/guides/lesson.ts';
+	import { HeadSettings, setHeadSettings, VIEW_RANGES, type Tab } from '#lib/state/head.svelte.ts';
 	import { GUIDES, readyGuides } from '#lib/guides/index.ts';
 	import css from '#lib/styles/tokens.css?raw';
 	import { groupTokens } from './tokens.ts';
@@ -56,27 +60,53 @@
 	};
 
 	setHeadSettings(new HeadSettings());
-	const { free, lessons, records } = resolveHead();
+	const { free, lessons, records } = resolveHead(NEUTRAL);
 	const full = lessons.find(({ id }) => id === 'construction')!;
 	const steps = full.steps;
 	const step = steps[4]!;
 
-	const demoSettings = () =>
-		new HeadSettings({
+	const movedSteps = (
+		[
+			['Shape note, one line', 'ears', { earLength: 0.15 }],
+			['Shape note, two lines', 'ears', { earLength: 0.15, earsOut: 0.5 }],
+			['Shape note, three lines, the most a Step has', 'eye-hollows', { hollowSize: 0.1 }]
+		] as const
+	).map(([label, slug, change]) => {
+		const lesson = resolveHead({ ...NEUTRAL, ...change }).lessons.find(
+			({ id }) => id === 'construction'
+		)!;
+		const index = lesson.steps.findIndex((each) => each.slug === slug);
+		return { label, index, moved: lesson.steps[index]! };
+	});
+
+	const demoSettings = (...changes: ((settings: HeadSettings) => void)[]) => {
+		const settings = new HeadSettings({
 			storage: { getItem: () => null, setItem: () => {} },
 			target: new EventTarget()
 		});
+		for (const change of changes) change(settings);
+		return settings;
+	};
+	const onTab = (tab: Tab) => (settings: HeadSettings) => void (settings.tab = tab);
+	const change = (settings: HeadSettings) => {
+		settings.adjust({ yaw: -50, lens: 50 });
+		settings.storeView();
+		settings.setLayer('brow-line', false, true);
+	};
+	const boxOn = (settings: HeadSettings) => void (settings.box = true);
+	const longerEar = (settings: HeadSettings) => {
+		settings.part = 'ears';
+		settings.reshape({ earLength: 0.08 });
+	};
+	const aimEyes = (settings: HeadSettings) => {
+		settings.part = 'eyes';
+		settings.gaze = { right: -18, up: 12 };
+	};
 	const asFound = demoSettings();
-	const changed = demoSettings();
-	changed.adjust({ yaw: -50, lens: 50 });
-	changed.storeView();
-	changed.setLayer('brow-line', false, true);
-	const boxed = demoSettings();
-	boxed.box = true;
-	const hovering = demoSettings();
-	hovering.hover = true;
-	const between = demoSettings();
-	between.adjust({ lens: 14 });
+	const changed = demoSettings(change);
+	const boxed = demoSettings(boxOn);
+	const hovering = demoSettings((settings) => void (settings.hover = true));
+	const between = demoSettings((settings) => settings.adjust({ lens: 14 }));
 	const demoStage = { width: 4, height: 3 };
 	const withFaceChord = {
 		...records,
@@ -87,29 +117,84 @@
 	const panels: {
 		label: string;
 		settings: HeadSettings;
-		tab: 'pose' | 'layers';
 		forced?: 'hover' | 'focus';
 		from?: typeof records;
 		loading?: boolean;
 		lit?: string;
 	}[] = [
-		{ label: 'Pose, defaults, no stored view', settings: asFound, tab: 'pose' },
-		{ label: 'Pose, changed, with a stored view', settings: changed, tab: 'pose' },
-		{ label: 'Layers, defaults, in a Lesson', settings: asFound, tab: 'layers' },
-		{ label: 'Layers, a line hidden', settings: changed, tab: 'layers' },
+		{ label: 'Pose, defaults, no stored view', settings: demoSettings() },
+		{ label: 'Pose, changed, with a stored view', settings: demoSettings(change) },
+		{ label: 'Shape, Neutral', settings: demoSettings(onTab('shape')) },
+		{
+			label: 'Shape, part Ears with a longer ear',
+			settings: demoSettings(onTab('shape'), longerEar)
+		},
+		{
+			label: 'Shape, Man, right after the change',
+			settings: demoSettings(onTab('shape'), (settings) => settings.startFrom('man'))
+		},
+		{
+			label: 'Shape, back on Neutral, the widest reset beside Undo',
+			settings: demoSettings(onTab('shape'), (settings) => {
+				settings.startFrom('man');
+				settings.startFrom('neutral');
+			})
+		},
+		{
+			label: 'Shape, Woman, part Eyes with moved sliders',
+			settings: demoSettings(onTab('shape'), (settings) => {
+				settings.startFrom('woman');
+				settings.reshape({ eyeSpacing: 0.05, browArch: 0 });
+				settings.part = 'eyes';
+			})
+		},
+		{
+			label: 'Shape, part Eyes, the gaze aimed with the dial',
+			settings: demoSettings(onTab('shape'), aimEyes)
+		},
+		{
+			label: 'Shape, part Eyes, looking at the viewer',
+			settings: demoSettings(onTab('shape'), aimEyes, (settings) => {
+				settings.lookAtViewer = true;
+			})
+		},
+		{
+			label: 'Shape, every tab and part changed',
+			settings: demoSettings(onTab('shape'), change, (settings) =>
+				settings.reshape({
+					chinLength: 0.05,
+					eyeSpacing: 0.05,
+					noseOut: 0.05,
+					earLength: -0.15,
+					mouthWidth: 0.05
+				})
+			)
+		},
+		{ label: 'Layers, defaults, in a Lesson', settings: demoSettings(onTab('layers')) },
+		{ label: 'Layers, a line hidden', settings: demoSettings(onTab('layers'), change) },
 		{
 			label: 'Layers, with a line across the face',
-			settings: asFound,
-			tab: 'layers',
+			settings: demoSettings(onTab('layers')),
 			from: withFaceChord
 		},
-		{ label: 'Hover on', settings: hovering, tab: 'pose' },
-		{ label: 'Layers, box on', settings: boxed, tab: 'layers', loading: true },
-		{ label: 'Layers, box on, before Step 7', settings: boxed, tab: 'layers' },
-		{ label: 'Pose, with a line lit', settings: asFound, tab: 'pose', lit: 'radius-to-f' },
-		{ label: 'Tabs hover', settings: asFound, tab: 'pose', forced: 'hover' },
-		{ label: 'Tabs focus', settings: asFound, tab: 'pose', forced: 'focus' },
-		{ label: 'Free view, Stage still loading', settings: asFound, tab: 'layers', loading: true }
+		{ label: 'Hover on', settings: hovering },
+		{
+			label: 'Layers, box on',
+			settings: demoSettings(onTab('layers'), boxOn),
+			loading: true
+		},
+		{
+			label: 'Layers, box on, before Step 7',
+			settings: demoSettings(onTab('layers'), boxOn)
+		},
+		{ label: 'Pose, with a line lit', settings: demoSettings(), lit: 'radius-to-f' },
+		{ label: 'Tabs hover', settings: demoSettings(), forced: 'hover' },
+		{ label: 'Tabs focus', settings: demoSettings(), forced: 'focus' },
+		{
+			label: 'Free view, Stage still loading',
+			settings: demoSettings(onTab('layers')),
+			loading: true
+		}
 	];
 
 	let highlighted = $state<string>();
@@ -312,7 +397,7 @@
 
 {#snippet fieldStates()}
 	<div class="states narrow">
-		{#each [{ label: 'Default' }, { label: 'Changed: dot and reset arrow', value: -50, changed: true }, { label: 'Hover', class: 'is-hover' }, { label: 'Focus', class: 'is-focus' }, { label: 'Disabled', disabled: true }] as { label, value = 35, ...rest } (label)}
+		{#each [{ label: 'Default' }, { label: 'Changed: dot and reset arrow', value: -50, changed: true }, { label: 'Hover', class: 'is-hover' }, { label: 'Focus', class: 'is-focus' }, { label: 'Disabled', disabled: true }, { label: 'With words at both ends', ends: ['down', 'up'] as const }] as { label, value = 35, ...rest } (label)}
 			<p class="small muted">{label}</p>
 			<RangeField
 				label="Yaw"
@@ -331,9 +416,20 @@
 	</div>
 {/snippet}
 
+{#snippet dialStates()}
+	<div class="states narrow">
+		{#each [{ label: 'Default' }, { label: 'Changed: dot and reset arrow', x: 12, y: 5, readout: 'right 12°, up 5°', changed: true }, { label: 'Hover', class: 'is-hover' }, { label: 'Focus', class: 'is-focus' }, { label: 'Disabled', x: -30, readout: 'left 30°', disabled: true }] as { label, changed, x = 0, y = 0, readout = 'straight ahead', ...rest } (label)}
+			<p class="small muted">{label}</p>
+			<Field label="Gaze" role="group" {readout} {changed} onreset={() => {}}>
+				<Dial label="Gaze" {readout} {x} {y} reach={30} onaim={() => {}} {...rest} />
+			</Field>
+		{/each}
+	</div>
+{/snippet}
+
 {#snippet panelStates()}
 	<div class="cards">
-		{#each panels as { label, settings, tab, forced, from = records, loading, lit } (label)}
+		{#each panels as { label, settings, forced, from = records, loading, lit } (label)}
 			{@const base = loading ? free : from === records ? step : steps[5]!}
 			<div class="states">
 				<p class="small muted">{label}</p>
@@ -343,10 +439,12 @@
 						{base}
 						view={learnerView(base, from, settings)}
 						inLesson={!loading}
+						gaze={settings.lookAtViewer
+							? atViewer(headOf(settings.shape), settings.pose, settings.camera, demoStage)
+							: settings.gaze}
 						highlight={highlightOf(base, lit)}
 						{forced}
 						{settings}
-						{tab}
 						onsave={loading ? undefined : () => {}}
 					>
 						{#snippet top()}
@@ -389,7 +487,19 @@
 
 {#snippet lessonBarStates()}
 	<div class="states">
-		{#each [['First Step', 0], ['Middle Step', 4], ['Last Step', steps.length - 1]] as const as [label, index] (label)}
+		{#each movedSteps as { label, index, moved } (label)}
+			<p class="small muted">{label}</p>
+			<LessonBar
+				number={index + 1}
+				count={steps.length}
+				title={moved.title}
+				caption={moved.caption}
+				onPaper={moved.onPaper}
+				notes={shapeNotes(moved.moved)}
+				pastel="--tint-face"
+			/>
+		{/each}
+		{#each [['First Step', 0], ['Middle Step, a line-ink name and a coloured one', 5], ['Last Step', steps.length - 1]] as const as [label, index] (label)}
 			<p class="small muted">{label}</p>
 			<LessonBar
 				number={index + 1}
@@ -478,7 +588,7 @@
 		<BeginnerNotice forced="hover" />
 		<p class="small muted">Links focus</p>
 		<BeginnerNotice forced="focus" />
-		<p class="small muted">How to use the lessons</p>
+		<p class="small muted">How to use the lessons, collapsible</p>
 		<HowToUseNotice />
 		<p class="small muted">Any other title and text</p>
 		<Notice title="What PhotoCraft is">PhotoCraft is a free, open-source image editor.</Notice>
@@ -526,6 +636,16 @@
 			</span>
 		</p>
 		{@render themes(fieldStates)}
+		<h3 class="heading">Dial</h3>
+		<p class="body muted">
+			Two values in one movement, from the middle to the edge. The four ends are named, the readout
+			stands in the Field. The arrow keys move the puck one degree.
+			<span class="readout">
+				ink ink-muted raised sunk rule-strong focus radius-round size-dial space-1 space-2 space-4
+				type-small
+			</span>
+		</p>
+		{@render themes(dialStates)}
 		<h3 class="heading">ControlPanel</h3>
 		<p class="body muted">
 			The Rail. Lesson buttons on top, one tab open at a time, Reset view and Save PNG at the foot.
@@ -666,7 +786,10 @@
 		<h3 class="heading">LessonBar</h3>
 		<p class="body muted">
 			Docked under the Stage: one tick per Step (done in ink, the current one in the group's
-			pastel), the title, the caption and the On paper sentence.
+			pastel), the title, the caption in paragraphs and the On paper sentence. The name of a line
+			the Step newly draws is bold with an underline in the colour of the line; a line-ink name is
+			bold only. When the learner's shape moves a mark of the Step, the Shape note stands beside the
+			caption, where it shows without scrolling.
 			<span class="readout">
 				rule sunk ink ink-muted tint-* size-measure space-2 space-4 type-readout type-heading
 				type-body
@@ -698,9 +821,9 @@
 		{@render themes(pathItemStates)}
 		<h3 class="heading">Notice</h3>
 		<p class="body muted">
-			A titled aside: the honest beginner notice on Home (BeginnerNotice), how to use the lessons on
-			Home and in every Free view (HowToUseNotice) and what PhotoCraft is on Resources. A pencil
-			underline in ink sits under its heading.
+			A titled aside: the honest beginner notice on Home (BeginnerNotice), how to use the lessons,
+			collapsed until pressed, at the top of the Rail in the head Free view (HowToUseNotice) and
+			what PhotoCraft is on Resources. A pencil underline in ink sits under its heading.
 			<span class="readout">
 				sunk rule-strong ink radius-md space-3 space-4 size-measure type-label type-ui
 			</span>

@@ -1,8 +1,10 @@
 import { expect, describe, it } from 'vitest';
-import { fieldOf, surfaceDistance } from '#lib/guides/head/field.ts';
+import { surfaceDistance } from '#lib/guides/head/field.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
-import type { Vec3 } from '#lib/guides/lesson.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
+import { plainText, type Vec3 } from '#lib/guides/lesson.ts';
 import {
+	fieldOf,
 	lesson,
 	line,
 	point,
@@ -34,15 +36,15 @@ describe('mouth', () => {
 			expect(ends(line(id))[0]).toBeCloseTo(side * 0.2838, 3);
 			expect(width.show[id]).toBe('bold');
 		}
-		expect(width.caption).toContain('0.28 R');
+		expect(plainText(width.caption)).toContain('0.28 R');
 		expect(line('far-mouth-bar').tag).toBe('0.28 R');
-		expect(width.numbers.map((n) => n.ref)).toEqual(['mouth-half', 'far-mouth-bar']);
+		expect(width.numbers.map((n) => n.ref)).toEqual(['far-mouth-bar']);
 	});
 
 	it('takes the lip heights from the gap between the nose base and the chin in six', () => {
 		const heights = line('lip-heights');
 		expect(heights).toMatchObject({ family: 'up-down', parts: 6, facing: true });
-		const numbered = resolveHead()
+		const numbered = resolveHead(NEUTRAL)
 			.records.lines.filter((l) => /^\d$/.test(l.tag ?? ''))
 			.map((l) => l.id);
 		expect(numbered).toEqual(['upper-lip-level', 'lower-lip-level']);
@@ -71,7 +73,7 @@ describe('mouth', () => {
 			] as const)
 				expect(close(line(id).points!.at(end)!, point(corner), 0.03)).toBe(true);
 		}
-		for (const y of [level + 0.05, level - 0.055]) expect(form([0, y, 1.13])).toBeLessThan(0);
+		for (const y of [level + 0.05, level - 0.055]) expect(form([0, y, 1.095])).toBeLessThan(0);
 		expect(form([0, level - 0.25, 1.01])).toBeGreaterThan(0);
 	});
 });
@@ -115,14 +117,14 @@ describe('lip heights with the head tipped', () => {
 describe('mouth depth', () => {
 	const depth = step('mouth-depth');
 	const mouthStep = step('mouth');
-	const middle = (id: string) => mix(line(id).points![0]!, line(id).points![1]!, 0.5);
+	const firstThird = (id: string) => mix(line(id).points![0]!, line(id).points![1]!, 1 / 3);
 
-	it('takes the front of the mouth from half of the length of the nose', () => {
-		expect(line('nose-out-half')).toMatchObject({ family: 'front-back', parts: 2 });
+	it('takes the front of the mouth from the first third of the length of the nose', () => {
+		expect(line('nose-out-thirds')).toMatchObject({ family: 'front-back', parts: 3 });
 		expect(mouthStep.show['mouth-bend']).toBe('faint');
-		expect(line('nose-out-half').points).toEqual([point('nose-base'), point('nose-tip')]);
+		expect(line('nose-out-thirds').points).toEqual([point('nose-base'), point('nose-tip')]);
 		expect(line('mouth-drop')).toMatchObject({ family: 'up-down' });
-		expect(close(line('mouth-drop').points![0]!, middle('nose-out-half'))).toBe(true);
+		expect(close(line('mouth-drop').points![0]!, firstThird('nose-out-thirds'))).toBe(true);
 		expect(close(line('mouth-drop').points![1]!, point('mouth-front'))).toBe(true);
 	});
 

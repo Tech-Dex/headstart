@@ -23,7 +23,8 @@ interface GuideBase {
 
 export type ReadyGuide = GuideBase & {
 	status: 'ready';
-	sources: readonly Source[];
+	drawingSources: readonly Source[];
+	technicalSources: readonly Source[];
 	model: () => Promise<GuideModel>;
 };
 
@@ -93,7 +94,7 @@ export const GUIDES: readonly Guide[] = [
 		title: 'Head',
 		blurb: 'Construct the head step by step',
 		status: 'ready',
-		sources: [
+		drawingSources: [
 			{
 				author: 'Andrew Loomis',
 				title: 'Drawing the Head and Hands',
@@ -111,22 +112,22 @@ export const GUIDES: readonly Guide[] = [
 			},
 			{
 				author: 'Proko',
-				title: 'How to Draw a Nose: Anatomy and Structure',
+				title: 'How to Draw a Nose',
 				url: 'https://www.proko.com/course-lesson/how-to-draw-a-nose-anatomy-and-structure/notes'
 			},
 			{
 				author: 'Proko',
-				title: 'How to Draw Lips: Anatomy and Structure',
+				title: 'How to Draw Lips',
 				url: 'https://www.proko.com/course-lesson/how-to-draw-lips-anatomy-and-structure/notes'
 			},
 			{
 				author: 'Proko',
-				title: 'How to Draw Ears: Anatomy and Structure',
+				title: 'How to Draw Ears',
 				url: 'https://www.proko.com/course-lesson/how-to-draw-ears-anatomy-and-structure/notes'
 			},
 			{
 				author: 'Tuts+',
-				title: 'Human Anatomy Fundamentals: Basics of the Face',
+				title: 'Basics of the Face',
 				url: 'https://design.tutsplus.com/tutorials/human-anatomy-fundamentals-basics-of-the-face--cms-20417'
 			},
 			{
@@ -143,6 +144,48 @@ export const GUIDES: readonly Guide[] = [
 				author: 'Wacom',
 				title: 'How to draw a mouth step by step',
 				url: 'https://wacom.com/en-br/discover/draw/how-to-draw-a-mouth'
+			}
+		],
+		technicalSources: [
+			{
+				author: 'MakeHuman',
+				title: '3D base mesh, to compare our head with',
+				url: 'https://github.com/makehumancommunity/makehuman'
+			},
+			{
+				author: 'Hamamoto and others',
+				title: 'Identifying Ideal Brow Vector Position (summary only)',
+				url: 'https://thieme-connect.de/products/ejournals/html/10.1055/s-0033-1333841'
+			},
+			{
+				author: 'Gray’s Anatomy, 1918',
+				title: 'The back of the ear',
+				url: 'https://commons.wikimedia.org/wiki/File:Gray905.png'
+			},
+			{
+				author: 'ANSUR II',
+				title: 'Body measurements of the US Army',
+				url: 'https://www.openlab.psu.edu/ansur2/'
+			},
+			{
+				author: 'Kesterke and others',
+				title: '3D Facial Norms',
+				url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4841054/'
+			},
+			{
+				author: 'Zhuang and others',
+				title: 'Facial Anthropometric Differences',
+				url: 'https://stacks.cdc.gov/view/cdc/187926'
+			},
+			{
+				author: 'Sella Tunis and others',
+				title: 'Variation in Chin and Mandibular Symphysis Size and Shape',
+				url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7345472/'
+			},
+			{
+				author: 'Gao and others',
+				title: 'Racial and sexual differences of eyebrow and eyelid morphology',
+				url: 'https://qims.amegroups.org/article/view/132908/html'
 			}
 		],
 		model: async () => (await import('#lib/guides/head/model.ts')).HEAD_MODEL

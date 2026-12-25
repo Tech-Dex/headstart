@@ -97,6 +97,7 @@
 	--size-rail: 304px;
 	--size-header: 52px;
 	--size-lesson-bar: 256px;
+	--size-name-underline: 3px;
 	--size-control: 32px;
 	--size-hit: 40px;
 	--size-measure: 62ch;
@@ -182,6 +183,28 @@ ul,
 ol,
 figure {
 	margin: 0;
+}
+::-webkit-scrollbar {
+	width: var(--space-3);
+	height: var(--space-3);
+}
+::-webkit-scrollbar-thumb {
+	background: var(--rule-strong) content-box;
+	border: 2px solid transparent;
+	border-radius: var(--radius-pill);
+}
+::-webkit-scrollbar-thumb:hover {
+	background-color: var(--ink-muted);
+}
+::-webkit-scrollbar-corner {
+	background: transparent;
+}
+/* Firefox; Chromium would drop the rules above for these two */
+@supports not selector(::-webkit-scrollbar) {
+	* {
+		scrollbar-width: thin;
+		scrollbar-color: var(--rule-strong) transparent;
+	}
 }
 a {
 	color: var(--ink);

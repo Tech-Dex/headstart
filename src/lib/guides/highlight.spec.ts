@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { highlightOf } from '#lib/guides/highlight.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
+import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import { learnerView } from '#lib/guides/lesson.ts';
 
-const { lessons, records } = resolveHead();
+const { lessons, records } = resolveHead(NEUTRAL);
 const step = (slug: string) =>
 	lessons.find(({ id }) => id === 'construction')!.steps.find((each) => each.slug === slug)!;
 
@@ -94,7 +95,7 @@ describe('highlight of a line', () => {
 	});
 
 	it('names what the major axis of the side slice is parallel to on the paper', () => {
-		const major = highlightOf(step('slice-centre'), 'slice-major')!;
+		const major = highlightOf(step('slice-long-axis'), 'slice-major')!;
 		expect(major).toMatchObject({
 			kind: 'paper',
 			parallelTo: ['Square line', 'R in three parts'],
@@ -107,7 +108,7 @@ describe('highlight of a line', () => {
 			'square-line'
 		]);
 		expect(major).not.toHaveProperty('family');
-		expect(highlightOf(step('side-slices'), 'slice-major')!.parallelTo).toEqual([
+		expect(highlightOf(step('slice-short-axis'), 'slice-major')!.parallelTo).toEqual([
 			'Square line',
 			'R in three parts',
 			'h, in three parts'
@@ -116,9 +117,9 @@ describe('highlight of a line', () => {
 
 	it('lights the family of a carried length, with R, in both Steps', () => {
 		for (const [slug, id, parallelTo] of [
-			['slice-centre', 'carry-r', ['Square line', 'R in three parts', 'Side slice major axis']],
+			['slice-long-axis', 'carry-r', ['Square line', 'R in three parts', 'Side slice major axis']],
 			[
-				'side-slices',
+				'slice-short-axis',
 				'carry-h',
 				['Square line', 'R in three parts', 'h, in three parts', 'Side slice major axis']
 			]
@@ -134,13 +135,13 @@ describe('highlight of a line', () => {
 
 	it('lights the lines a carried length links, and the centre line with R', () => {
 		const lit = (slug: string, id: string) => highlightOf(step(slug), id)!.lit;
-		expect(lit('side-slices', 'carry-h')).toEqual(
+		expect(lit('slice-short-axis', 'carry-h')).toEqual(
 			expect.arrayContaining(['carry-h', 'h', 'slice-major', 'slice-minor'])
 		);
-		expect(lit('slice-centre', 'carry-r')).toEqual(
+		expect(lit('slice-long-axis', 'carry-r')).toEqual(
 			expect.arrayContaining(['carry-r', 'radius-thirds', 'slice-major'])
 		);
-		expect(lit('slice-centre', 'radius-thirds')).toEqual(
+		expect(lit('slice-long-axis', 'radius-thirds')).toEqual(
 			expect.arrayContaining(['centre-line', 'middle-plane'])
 		);
 	});
