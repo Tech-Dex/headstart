@@ -34,4 +34,4 @@ The nose base and chin circles give heights only. The face stands further forwar
 
 ## The proportion line
 
-It stands at the head's right on the screen, not on one side of the head: the Stage turns it back by the yaw (`placed` in `projection.ts`), so the form never hides it. It still tilts and rolls with the head, so it stays parallel to the up-down axis.
+It stands at the head's right on the screen, not on one side of the head: the Stage turns it back by the yaw (`placed` in `projection.ts`), so the form never hides it. Above a yaw of 50° the face points right and the nose would reach it, so it stands on the left, behind the head, with its names on its left (`besideSide`). Below −50° the face points left, away from it, so it stays on the right. It still tilts and rolls with the head, so it stays parallel to the up-down axis.

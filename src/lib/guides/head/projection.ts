@@ -392,6 +392,11 @@ export const facingSide = (pose: Pose): 1 | -1 => (turn([1, 0, 0], pose)[2] >= 0
 
 export const onNearSide = ([x]: Vec3, pose: Pose) => x * facingSide(pose) > 0;
 
+// from this yaw on the face points at the right of the Stage, where the lines beside the head stand
+const FACE_RIGHT = 50;
+// 1: the lines beside the head stand on its right on the screen, -1: on its left, behind the head
+export const besideSide = ({ yaw }: Pose): 1 | -1 => (yaw > FACE_RIGHT ? -1 : 1);
+
 export function placed(
 	point: Vec3,
 	{ facing, beside }: Pick<LineBase, 'facing' | 'beside'>,
@@ -401,7 +406,8 @@ export function placed(
 	if (facing) return [x * facingSide(pose), y, z];
 	if (!beside) return point;
 	const [c, s] = [Math.cos(rad(pose.yaw)), Math.sin(rad(pose.yaw))];
-	return [x * c - z * s, y, x * s + z * c];
+	const out = x * besideSide(pose);
+	return [out * c - z * s, y, out * s + z * c];
 }
 
 export function extension(

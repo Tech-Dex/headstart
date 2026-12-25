@@ -115,7 +115,7 @@ describe.each([
 		expect(found(upright[1][0], cy - 0.5 * circle.radius, 'centre-cross')).toBe('cross-upright');
 	});
 
-	it.each([35, -60, 150])('finds a tick and a gap beside the head at yaw %i', (yaw) => {
+	it.each([35, -60, 70, 150])('finds a tick and a gap beside the head at yaw %i', (yaw) => {
 		const turned = { ...pose, yaw };
 		const beside = (y: number, x: number) =>
 			at(placed([x, y, 0], { beside: true }, turned), turned);
