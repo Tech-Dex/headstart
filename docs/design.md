@@ -39,6 +39,7 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 ## States
 
 - Focus: a solid 2px `focus` ring with a 2px offset on every interactive element.
+- A scrollbar is a round `rule-strong` bar without a track or arrows, `ink-muted` on hover. The rules stand in the reset of `tokens.css`; Firefox takes the thin bar it offers, in the same colour.
 - Hover is `sunk`. Disabled is 45% opacity and has no hover.
 - A setting that differs from its default shows an `ink` dot and a reset arrow. A Shape slider compares with the value of the Starting point, the Shape tab with Neutral; the choice of Starting point itself has no dot and no arrow. Its tab shows the dot at its top right corner, so four tabs with a dot fit the Rail. In the part switch of the Shape tab a part with a moved slider shows the dot in the same corner, in the colour of its text, so it also shows on the chosen part.
 - A dial sets two values in one movement: straight ahead or zero in the middle, the furthest at the edge. Its four ends carry the words up, down, left and right, its readout gives both values, and the arrow keys move it one step. While another control sets its values it is disabled and shows them.
