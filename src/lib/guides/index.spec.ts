@@ -54,7 +54,12 @@ describe('Guide list', () => {
 	});
 });
 
-const ready = { status: 'ready', sources: [], model: () => Promise.resolve(HEAD_MODEL) } as const;
+const ready = {
+	status: 'ready',
+	drawingSources: [],
+	technicalSources: [],
+	model: () => Promise.resolve(HEAD_MODEL)
+} as const;
 
 const fixture: Guide[] = [
 	{ id: 'a', group: 'forms', title: 'A', blurb: '', ...ready },
@@ -72,19 +77,15 @@ describe('readyGuides', () => {
 		expect(readyGuides().map((guide) => guide.id)).toEqual(['head']);
 	});
 
-	it('gives head its sources, Loomis first, then Proko', () => {
-		expect(readyGuides()[0]?.sources.map((source) => source.author)).toEqual([
+	it('gives head its drawing sources, Loomis first, then Proko, and its technical ones', () => {
+		const { drawingSources, technicalSources } = readyGuides()[0]!;
+		expect(drawingSources.slice(0, 2).map(({ author }) => author)).toEqual([
 			'Andrew Loomis',
-			'Proko',
-			'Fine Art Tutorials',
-			'Proko',
-			'Proko',
-			'Proko',
-			'Tuts+',
-			'RapidFireArt',
-			'Wacom',
-			'Wacom'
+			'Proko'
 		]);
+		expect(technicalSources.map(({ author }) => author)).toContain('MakeHuman');
+		const urls = [...drawingSources, ...technicalSources].map(({ url }) => url);
+		expect(new Set(urls).size).toBe(urls.length);
 	});
 
 	it('loads the head model on demand', async () => {

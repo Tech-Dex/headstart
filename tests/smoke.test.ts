@@ -183,10 +183,16 @@ for (const path of pages) {
 		const address = path.slice('/head/'.length, -1);
 		const step = stepAt(LESSONS, address)?.step;
 		// shortcut: labels are checked at 1280x800 only, check the narrow size too when the mobile layout is decided
-		if (step && testInfo.project.name === 'wide')
+		if (step && testInfo.project.name === 'wide') {
+			const bar = page.getByRole('region', { name: 'Lesson' }).locator('..');
+			expect(
+				await bar.evaluate((el) => el.scrollHeight - el.clientHeight),
+				'the text fits the lesson bar'
+			).toBe(0);
 			expect(await coveredLabels(page, (id) => step.show[id] === 'bold')).toEqual(
 				exceptedAt(COVERED_LABELS, address)
 			);
+		}
 		expect(errors).toEqual([]);
 	});
 }
@@ -291,10 +297,20 @@ test('the header of the only ready Guide has no Jump or prev/next', async ({ pag
 
 test('the head Free view lists its sources, Loomis first, then Proko', async ({ page }) => {
 	await page.goto('/head/');
-	const sources = page.getByRole('list', { name: 'Sources' }).getByRole('listitem');
+	const sources = page.getByRole('list', { name: 'Drawing sources' }).getByRole('listitem');
+	if (page.viewportSize()!.width >= 1280)
+		expect(
+			await page
+				.getByRole('region', { name: 'Free view' })
+				.evaluate(({ parentElement: bar }) => bar!.scrollHeight - bar!.clientHeight),
+			'the text fits the lesson bar'
+		).toBe(0);
 	await expect(sources).toHaveCount(10);
 	await expect(sources.nth(0)).toHaveText('Andrew Loomis, Drawing the Head and Hands');
 	await expect(sources.nth(1)).toHaveText('Proko, How to Draw the Head from Any Angle');
+	await expect(
+		page.getByRole('list', { name: 'Technical sources and 3D model' }).getByRole('listitem')
+	).toHaveCount(8);
 	await expect(sources.nth(0).getByRole('link')).toHaveAttribute(
 		'href',
 		'https://archive.org/details/andrew-loomis-drawing-the-head-hands'
@@ -334,7 +350,7 @@ test('Home shows every Guide by group; only the Head card is a link', async ({ p
 	const main = page.getByRole('main');
 	await expect(main.getByRole('heading', { level: 2 })).toHaveText([
 		'Made by a beginner',
-		'How to use these lessons',
+		'Not sure where to start?',
 		'Forms',
 		'Light and colour',
 		'Face',
@@ -347,10 +363,14 @@ test('Home shows every Guide by group; only the Head card is a link', async ({ p
 	await expect(main.getByRole('note', { name: 'Made by a beginner' })).toContainText(
 		'beginner in drawing, with a lot of AI help'
 	);
-	await expect(main.getByRole('note', { name: 'How to use these lessons' })).toContainText(
-		'develop your own way'
-	);
 	await main.getByRole('link', { name: /^Head/ }).click();
+	await expect(page).toHaveURL('/head/');
+
+	await page.goto('/');
+	await main
+		.getByRole('note', { name: 'Not sure where to start?' })
+		.getByRole('link', { name: 'head' })
+		.click();
 	await expect(page).toHaveURL('/head/');
 });
 
@@ -422,7 +442,14 @@ test('the head Free view offers both Lessons, the simplified one first', async (
 	await expect(starts).toHaveText(['Start simplified lesson', 'Start lesson']);
 	await expect(starts.nth(0)).toHaveAccessibleDescription(/^19 Steps\. The whole head/);
 	await expect(starts.nth(1)).toHaveAccessibleDescription(/^39 Steps\. The same head/);
-	await expect(page.getByRole('note', { name: 'How to use these lessons' })).toBeVisible();
+	const howTo = rail(page).getByRole('note', { name: 'How to use these lessons' });
+	await expect(howTo).toBeVisible();
+	if (page.viewportSize()!.width >= 1280) await expect(howTo).toBeInViewport();
+	const text = howTo.getByText('develop your own way');
+	await expect(text).toBeHidden();
+	await howTo.getByRole('heading').click();
+	await expect(text).toBeVisible();
+	expect((await howTo.boundingBox())!.y).toBeLessThan((await starts.nth(0).boundingBox())!.y);
 	await expect(page.getByRole('button', { name: /^(Back|Next|Close)$/ })).toHaveCount(0);
 });
 

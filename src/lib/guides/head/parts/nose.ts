@@ -250,7 +250,7 @@ export const nosePoints = ({ NOSE }: Head): Point[] => [
 		why: 'Its standard place is a quarter of R straight in front of the nose base.',
 		faces: FORWARD,
 		// clear of the names at the wing
-		...(NOSE.tip[1] <= NOSE.base[1] && { labelClear: 1 as const }),
+		...(NOSE.tip[1] <= NOSE.base[1] && { labelClear: 0.5 as const }),
 		lines: ['nose-out', 'bridge', 'nose-edge', 'far-nose-edge']
 	}
 ];

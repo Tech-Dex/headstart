@@ -77,9 +77,10 @@ Every Guide page uses the same frame. The head phase builds it.
 - The Rail on the left, `size-rail` wide; it never grows.
 - The Stage takes the rest of the width and gets every pixel the header and Rail do not need.
 - The lesson bar is docked under the Stage.
-- The Stage keeps one size in the Free view and every Step. The lesson bar has a fixed height (`size-lesson-bar`) and scrolls inside itself when a caption is longer.
+- The Stage keeps one size in the Free view and every Step. The lesson bar has a fixed height (`size-lesson-bar`) that fits the text of every Step without scrolling, from 1280x800 up; on a smaller window it scrolls inside itself.
 - At 1080px tall the page does not scroll; the tab body and the Stage do.
 - The Rail has the same five tabs on every page: Pose, Shape, Layers, Light, Reference. One tab open at a time, one feature at a time. A tab shows at most six settings before it scrolls inside itself.
+- "How to use these lessons" (generic numbers, can look robotic) shows only in the Free view of Guides in the Face and Body groups. Never on Home, and never in a Guide whose construction is exact, such as boxes or light.
 - The mobile layout is not decided yet.
 
 ## Hand-drawn touch
