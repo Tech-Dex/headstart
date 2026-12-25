@@ -1226,6 +1226,27 @@ test('the Layers tab puts the lines of this Step first and hides or shows a line
 	expect(await stageInk(page)).toBeGreaterThan(inked);
 });
 
+test('the Layers tab shows Box, Face chords and Points without scrolling', async ({ page }) => {
+	test.skip(page.viewportSize()!.width < 1280, 'the mobile layout is not decided yet');
+	for (const path of ['/head/', '/head/construction/centre-line/']) {
+		await page.goto(path);
+		const controls = rail(page);
+		await controls.getByRole('tab', { name: 'Layers' }).click();
+		const points = controls.getByText('Points', { exact: true });
+		for (const control of [
+			controls.getByRole('checkbox', { name: 'Show the box' }),
+			controls.getByRole('radio', { name: 'Straight' }),
+			points
+		])
+			await expect(control).toBeInViewport({ ratio: 1 });
+
+		const facePoint = controls.getByRole('definition').filter({ hasText: /^Face point$/ });
+		await expect(facePoint).toBeHidden();
+		await points.click();
+		await expect(facePoint).toBeVisible();
+	}
+});
+
 async function savedPng(page: Page) {
 	const waiting = page.waitForEvent('download');
 	await rail(page).getByRole('button', { name: 'Save PNG' }).click();
