@@ -573,7 +573,7 @@ test('Next and Replay draw the new lines in; Back shows the Step at once', async
 
 const rail = (page: Page) => page.getByRole('complementary', { name: 'Controls' });
 
-async function openPart(page: Page, name: 'Face' | 'Eyes' | 'Nose' | 'Ears') {
+async function openPart(page: Page, name: 'Face' | 'Eyes' | 'Nose' | 'Ears' | 'Mouth') {
 	await rail(page).getByRole('tab', { name: 'Shape' }).click();
 	await rail(page).getByRole('radio', { name }).check();
 }
@@ -900,6 +900,42 @@ test('the nose sliders move the tip, the wings and the front of the mouth', asyn
 	if (wide)
 		expect(await coveredLabels(page, (id) => /^(nose-tip|(far-)?wing)$/.test(id))).toEqual([]);
 });
+
+for (const [address, placesFront] of [
+	['construction/mouth', false],
+	['simple/mouth', true]
+] as const)
+	test(`the mouth sliders move the marks of ${address}, each with its own label`, async ({
+		page
+	}) => {
+		const controls = rail(page);
+		const note = page.getByRole('complementary', { name: 'Shape note' }).getByRole('listitem');
+		const upper = page
+			.getByRole('region', { name: 'Stage' })
+			.locator('[data-mark="upper-lip-height"]');
+		await page.goto(`/head/${address}/`);
+		await stageInk(page);
+		await openPart(page, 'Mouth');
+		await expect(note).toHaveCount(0);
+		for (const [key, up, down, way] of [
+			['Home', 'lower', 'higher', 'back'],
+			['End', 'higher', 'lower', 'forward']
+		] as const) {
+			for (const name of ['Mouth width', 'Upper lip', 'Lower lip', 'Mouth comes forward'])
+				await controls.getByRole('slider', { name }).press(key);
+			await expect(note).toHaveText([
+				`Upper lip: 0.03 R ${up} than the standard place.`,
+				...(placesFront ? [`Front: 0.02 R further ${way} than the standard place.`] : []),
+				`Lower lip: 0.03 R ${down} than the standard place.`
+			]);
+			await expect(upper).toHaveText(`Upper lip: 0.03 R ${up}`);
+			await stageInk(page);
+			if (page.viewportSize()!.width >= 1280)
+				expect(
+					await coveredLabels(page, (id) => /^((upper|lower)-lip-height|mouth-front)$/.test(id))
+				).toEqual([]);
+		}
+	});
 
 test('Next still draws the new lines in while a new shape is being built', async ({ page }) => {
 	await page.goto('/head/simple/nose/');

@@ -98,8 +98,9 @@ describe('Neutral', () => {
 				percent: 45,
 				half: 0.283772,
 				corner: [0.283772, -0.881917, 0.97881],
-				front: [0, -0.881917, 1.125],
-				lip: 0.11024
+				front: [0, -0.881917, 1.083333],
+				lip: 0.11024,
+				lips: { upper: 0.11024, lower: 0.11024 }
 			}
 		],
 		['EAR', { corner: [0.875, 0, -0.330719], rim: 0.05 }],
@@ -384,13 +385,13 @@ describe('a slider', () => {
 	};
 	const NOSE_OUT: Own = {
 		records:
-			/^(far-)?(nose-(tip|edge|out-half)|bridge|bridge-(top|curve)|tip-curve|wing-curve|nostril|mouth-drop)$/,
+			/^(far-)?(nose-(tip|edge|out-thirds)|bridge|bridge-(top|curve)|tip-curve|wing-curve|nostril|mouth-drop)$/,
 		form: NOSE_FORM,
 		onSkin: []
 	};
 	const NOSE_TIP: Own = {
 		records:
-			/^(far-)?(nose-(tip|edge|out-half)|bridge|bridge-(top|curve)|tip-curve|nostril|mouth-drop)$/,
+			/^(far-)?(nose-(tip|edge|out-thirds)|bridge|bridge-(top|curve)|tip-curve|nostril|mouth-drop)$/,
 		form: NOSE_FORM,
 		onSkin: [[/^(far-)?wing-curve$/, 0.004]]
 	};
@@ -399,7 +400,39 @@ describe('a slider', () => {
 		form: NOSE_FORM,
 		onSkin: []
 	};
-	const OWN: Partial<Record<keyof Shape, Own>> = {
+	const MOUTH_FORM: Own['form'] = ([x, y, z]) =>
+		Math.abs(x) < 0.4 && y < -0.6 && y > -1.2 && z > 0.85;
+	const LIP_LINES = 'mouth-line|(upper|lower)-lip-(edge|level)';
+	const MOUTH_WIDTH: Own = {
+		records: new RegExp(
+			`^((far-)?mouth-(corner|corner-forward|end|bar)|mouth-(chord|bend)|${LIP_LINES})$`
+		),
+		form: MOUTH_FORM,
+		onSkin: []
+	};
+	const MOUTH_FORWARD: Own = {
+		records: new RegExp(
+			`^(mouth-(front|bend)|lip-(heights|carry)|(upper|lower)-lip-height|${LIP_LINES})$`
+		),
+		form: MOUTH_FORM,
+		onSkin: []
+	};
+	const UPPER_LIP: Own = {
+		records: /^upper-lip-(edge|level|height)$/,
+		form: MOUTH_FORM,
+		// the soft join of the two lips
+		onSkin: [[/^(mouth-line|lower-lip-edge)$/, 0.0012]]
+	};
+	const LOWER_LIP: Own = {
+		records: /^lower-lip-(edge|level|height)$/,
+		form: MOUTH_FORM,
+		onSkin: [[/^(mouth-line|upper-lip-edge)$/, 0.0012]]
+	};
+	const OWN: Record<keyof Shape, Own> = {
+		mouthWidth: MOUTH_WIDTH,
+		upperLip: UPPER_LIP,
+		lowerLip: LOWER_LIP,
+		mouthForward: MOUTH_FORWARD,
 		noseWidth: NOSE_WIDTH,
 		noseOut: NOSE_OUT,
 		noseTip: NOSE_TIP,
@@ -433,7 +466,7 @@ describe('a slider', () => {
 	it.each(SHAPE_SETTINGS.flatMap(({ id, min, max }) => [[id, min] as const, [id, max] as const]))(
 		'moves only its own feature: %s %d',
 		(id, value) => {
-			const own = OWN[id]!;
+			const own = OWN[id];
 			const shape = { ...NEUTRAL, [id]: value };
 			const changed = [...placesOf(resolveHead(shape).records)]
 				.filter(([name, at]) => {
@@ -647,6 +680,32 @@ describe('the tip of the nose', () => {
 				const turn = (Math.acos(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) * 180) / Math.PI;
 				expect(turn, `${name} ${i}`).toBeLessThan(10);
 			}
+		}
+	});
+});
+
+describe('the lips', () => {
+	it.each(LEARNER_SHAPES)('are round from the middle to the corners, with no ridge: %s', (_, v) => {
+		const { fieldOf, lipEdges, MOUTH, MOUTH_LEVEL } = head(v);
+		const skin = fieldOf('mouth');
+		for (const [lip, side] of [
+			['upper', 1],
+			['lower', -1]
+		] as const) {
+			const facing = Array.from({ length: 51 }, (_, i) => {
+				const x = 0.02 * i * MOUTH.half;
+				const y = MOUTH_LEVEL + (side * lipEdges(x)[lip]) / 2;
+				const z = 0.5 + surfaceDistance(skin, [x, y, 0.5], [0, 0, 1], 1);
+				const [out, , ahead] = normal(skin, [x, y, z], 0.002);
+				return (Math.atan2(out, ahead) * 180) / Math.PI;
+			});
+			// a ridge turns the skin fast in one place and slowly beside it: 7° to 23° on lips made of straight pieces
+			// at the corner the lips end in a soft crease
+			for (let i = 2; i < facing.length; i++)
+				expect(
+					Math.abs(facing[i]! - 2 * facing[i - 1]! + facing[i - 2]!),
+					`${lip} ${i}`
+				).toBeLessThan(i <= 35 ? 3 : 7);
 		}
 	});
 });

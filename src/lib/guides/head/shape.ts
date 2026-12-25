@@ -29,7 +29,8 @@ export const SHAPE_PARTS = [
 	{ id: 'face', label: 'Face' },
 	{ id: 'eyes', label: 'Eyes' },
 	{ id: 'nose', label: 'Nose' },
-	{ id: 'ears', label: 'Ears' }
+	{ id: 'ears', label: 'Ears' },
+	{ id: 'mouth', label: 'Mouth' }
 ] as const;
 export type ShapePart = (typeof SHAPE_PARTS)[number]['id'];
 
@@ -76,6 +77,17 @@ export const SHAPE_SETTINGS: readonly ShapeSetting[] = [
 		default: 0,
 		unit: 'R',
 		ends: ['dip', 'bump']
+	},
+	{ id: 'mouthWidth', part: 'mouth', label: 'Mouth width', min: -0.15, max: 0.15, ...share },
+	{ id: 'upperLip', part: 'mouth', label: 'Upper lip', min: -0.25, max: 0.25, ...share },
+	{ id: 'lowerLip', part: 'mouth', label: 'Lower lip', min: -0.25, max: 0.25, ...share },
+	{
+		id: 'mouthForward',
+		part: 'mouth',
+		label: 'Mouth comes forward',
+		min: -0.25,
+		max: 0.25,
+		...share
 	},
 	{ id: 'earLength', part: 'ears', label: 'Ear length', min: -0.15, max: 0.15, ...share },
 	{ id: 'earsOut', part: 'ears', label: 'Ears stand out', min: -0.5, max: 0.5, ...share }

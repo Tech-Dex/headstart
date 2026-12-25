@@ -592,10 +592,19 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 			MOUTH_LEVEL,
 			surfaceDistance(faceField, [MOUTH_HALF, MOUTH_LEVEL, 0], [0, 0, 1])
 		],
-		// on Neutral half as far forward as the nose
-		front: [0, MOUTH_LEVEL, BALL_RADIUS * (1 + 0.125 * (1 + shape.mouthForward))],
-		lip: LIP
-	} as const satisfies { percent: number; half: number; corner: Vec3; front: Vec3; lip: number };
+		// on Neutral a third as far forward as the nose
+		front: [0, MOUTH_LEVEL, BALL_RADIUS * (1 + (0.25 / 3) * (1 + shape.mouthForward))],
+		lip: LIP,
+		// how high the upper lip and how low the lower lip reaches, from the line of the mouth
+		lips: { upper: LIP * (1 + shape.upperLip), lower: LIP * (1 + shape.lowerLip) }
+	} as const satisfies {
+		percent: number;
+		half: number;
+		corner: Vec3;
+		front: Vec3;
+		lip: number;
+		lips: { upper: number; lower: number };
+	};
 	// from the nose base down to as far below the mouth
 	const BEND_TALL = 2 * LIP;
 	const BEND_DEEP = MOUTH.front[2] - MOUTH.corner[2];
@@ -610,7 +619,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	};
 
 	const LIP_PEAK = MOUTH_HALF / 4;
-	const LIP_DIP = 0.8 * LIP;
+	const LIP_DIP = 0.8;
 	// how high the upper lip and how low the lower lip reaches, this far out from the middle
 	function lipEdges(x: number) {
 		const out = Math.abs(x);
@@ -618,42 +627,53 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		const u = (out - LIP_PEAK) / (MOUTH_HALF - LIP_PEAK);
 		return {
 			upper:
-				(1 + shape.upperLip) *
-				(t < 1 ? LIP_DIP + (LIP - LIP_DIP) * t * t * (3 - 2 * t) : LIP * (1 - u) * (1 + 0.4 * u)),
-			lower: (1 + shape.lowerLip) * LIP * (1 - (out / MOUTH_HALF) ** 2)
+				MOUTH.lips.upper *
+				(t < 1 ? LIP_DIP + (1 - LIP_DIP) * t ** 2 * (2 - t ** 2) : 1 - 2.2 * u ** 2 + 1.2 * u ** 3),
+			lower: MOUTH.lips.lower * (1 - (out / MOUTH_HALF) ** 2)
 		};
 	}
-	// the upper lip stands a little in front of the lower one
-	const LIP_SUNK = { upper: 0.015, lower: 0.035 };
-	const LIP_PIECES = [0, LIP_PEAK, 0.5 * MOUTH_HALF, 0.75 * MOUTH_HALF, MOUTH_HALF].map((x) => {
-		const { upper, lower } = lipEdges(x);
-		const front = surfaceDistance(mouthBendField, [x, MOUTH_LEVEL, 0], [0, 0, 1]);
-		const at = (half: number, side: 1 | -1) => ({
-			at: [
-				x,
-				MOUTH_LEVEL + side * half,
-				// both lips end inside the corner
-				front - (x === MOUTH_HALF ? 0.04 : side === 1 ? LIP_SUNK.upper : LIP_SUNK.lower)
-			] as Vec3,
-			thick: Math.max(half, 0.01)
-		});
-		return [at(upper / 2, 1), at(lower / 2, -1)] as const;
-	});
+	// how far forward the bend stands, this far out from the middle, with no corner between two places
+	const BEND_PLACES = 24;
+	const bendFronts = Array.from({ length: BEND_PLACES + 2 }, (_, i) =>
+		surfaceDistance(
+			mouthBendField,
+			[(Math.min(i, BEND_PLACES) / BEND_PLACES) * MOUTH_HALF, MOUTH_LEVEL, 0],
+			[0, 0, 1]
+		)
+	);
+	const bendFront = (out: number) => {
+		const at = (out / MOUTH_HALF) * BEND_PLACES;
+		const near = Math.round(at);
+		const t = at - near;
+		const [a, b, c] = [bendFronts[Math.abs(near - 1)]!, bendFronts[near]!, bendFronts[near + 1]!];
+		return (a * (0.5 - t) ** 2 + c * (0.5 + t) ** 2) / 2 + b * (0.75 - t * t);
+	};
+	// How deep the middle of a lip is in the bend, as a share of half its height, so that both run out into the corner.
+	// Lips of the same height: the upper one stands a little in front.
+	const LIP_SUNK = { upper: 0.27, lower: 0.63 };
+	// the ends go a little deeper, or they would stand out at the corners as a beak
+	const LIP_END = 0.025;
 	const LIPS_MIDDLE = MOUTH.front;
-	const LIPS_REACH = MOUTH_HALF + LIP * (1 + Math.max(0, shape.upperLip, shape.lowerLip));
+	const LIPS_REACH = MOUTH_HALF + Math.max(LIP, MOUTH.lips.upper, MOUTH.lips.lower);
 	const LIP_SOFT = 0.02;
+	const LIP_FOLD = 0.025;
 
-	// the field of the mouth bend with two lips
+	// the field of the mouth bend with two lips, each a round roll that gets thinner towards the corners
 	const mouthField: Field = (p) => {
 		const base = mouthBendField(p);
-		const near: Vec3 = [Math.abs(p[0]), p[1], p[2]];
-		if (size(...plus(near, LIPS_MIDDLE, -1)) - LIPS_REACH > base + LIP_SOFT) return base;
-		let lips = Infinity;
-		for (let i = 1; i < LIP_PIECES.length; i++)
-			for (const lip of [0, 1] as const) {
-				const [a, b] = [LIP_PIECES[i - 1]![lip], LIP_PIECES[i]![lip]];
-				lips = Math.min(lips, bar(near, a.at, b.at, a.thick, b.thick));
-			}
+		const side = Math.abs(p[0]);
+		if (size(...plus([side, p[1], p[2]], LIPS_MIDDLE, -1)) - LIPS_REACH > base + LIP_SOFT)
+			return base;
+		const out = Math.min(side, MOUTH_HALF);
+		const { upper, lower } = lipEdges(out);
+		const front = bendFront(out) - LIP_END * (out / MOUTH_HALF) ** 8;
+		const roll = (half: number, up: 1 | -1, sunk: number) =>
+			size(side - out, p[1] - MOUTH_LEVEL - up * half, p[2] - front + sunk * half) - half;
+		const lips = soft(
+			roll(upper / 2, 1, LIP_SUNK.upper),
+			roll(lower / 2, -1, LIP_SUNK.lower),
+			LIP_FOLD
+		);
 		return soft(base, lips, LIP_SOFT);
 	};
 

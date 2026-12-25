@@ -40,21 +40,51 @@ export const mouthFront = ({ MOUTH }: Head): Point => ({
 	label: 'Front',
 	name: 'Front of the mouth',
 	at: MOUTH.front,
-	why: 'At the height of the mouth. Its standard place is half as far forward as the tip of the nose.',
+	why: 'At the height of the mouth. Its standard place is a third as far forward as the tip of the nose.',
 	faces: FORWARD,
 	lines: ['mouth-drop', 'mouth-bend']
 });
 
-// half as far forward as the tip of the nose
 const standardFront = ({ MOUTH_LEVEL, NOSE }: Head): Vec3 => [
 	0,
 	MOUTH_LEVEL,
-	(NOSE.base[2] + NOSE.tip[2]) / 2
+	NOSE.base[2] + (NOSE.tip[2] - NOSE.base[2]) / 3
 ];
 
-export const mouthStandards = (head: Head): StandardMark[] => [
-	middleMark('mouth-front', 'Front', standardFront(head))
-];
+export const mouthStandards = (head: Head): StandardMark[] => {
+	const { LEVELS, MOUTH } = head;
+	const sixth = (n: number): Vec3 => [
+		0,
+		LEVELS.nose + (n / 6) * (LEVELS.chin - LEVELS.nose),
+		MOUTH.front[2]
+	];
+	return [
+		middleMark('upper-lip-height', 'Upper lip', sixth(1)),
+		middleMark('mouth-front', 'Front', standardFront(head)),
+		middleMark('lower-lip-height', 'Lower lip', sixth(3))
+	];
+};
+
+export function lipPoints({ MOUTH, MOUTH_LEVEL }: Head): Point[] {
+	const { upper, lower } = MOUTH.lips;
+	return (
+		[
+			['upper', 'Upper lip', upper, 'highest', 'first', 'above'],
+			['lower', 'Lower lip', -lower, 'lowest', 'third', 'below']
+		] as const
+	).map(([lip, label, up, most, nth, labelAt]) => ({
+		id: `${lip}-lip-height`,
+		label,
+		name: `Height of the ${lip} lip`,
+		at: [0, MOUTH_LEVEL + up, MOUTH.front[2]],
+		why: `As high as the ${most} place of the ${lip} lip. Its standard place is the ${nth} mark of the line in six.`,
+		faces: FORWARD,
+		labelAt,
+		// clear of the front and the corners
+		labelClear: 1,
+		lines: ['lip-heights', `${lip}-lip-level`, `${lip}-lip-edge`]
+	}));
+}
 
 const LIP_CURVE = 48;
 
@@ -68,6 +98,10 @@ export function mouthLines(head: Head): Line[] {
 	const curve = { colour: '--line-ink', kind: 'curve' } as const;
 	const middle: Vec3 = [0, MOUTH_LEVEL, MOUTH.corner[2]];
 	const ruled = standardFront(head);
+	const { upper, lower } = MOUTH.lips;
+	// a lip that moved shows its distance there
+	const markTag = (reach: number, mark: string) =>
+		inR(Math.abs(reach - MOUTH.lip)) === inR(0) ? mark : undefined;
 	return [
 		{
 			id: 'mouth-chord',
@@ -93,14 +127,14 @@ export function mouthLines(head: Head): Line[] {
 			bar.id === 'far-mouth-bar' ? { ...bar, tagLeft: true } : { ...bar, tag: undefined }
 		),
 		{
-			id: 'nose-out-half',
-			label: 'How far the nose sticks out, in two',
+			id: 'nose-out-thirds',
+			label: 'How far the nose sticks out, in three',
 			colour: '--line-ink',
 			kind: 'straight',
 			family: 'front-back',
-			parts: 2,
+			parts: 3,
 			points: [NOSE.base, [0, NOSE.base[1], NOSE.tip[2]]],
-			why: 'From the nose base straight forward, as far as the tip. The standard front of the mouth is straight below its middle.'
+			why: 'From the nose base straight forward, as far as the tip, in three equal parts. The standard front of the mouth is straight below the first mark.'
 		},
 		{
 			id: 'mouth-drop',
@@ -110,7 +144,7 @@ export function mouthLines(head: Head): Line[] {
 			family: 'up-down',
 			helper: true,
 			points: [[0, LEVELS.nose, ruled[2]], ruled],
-			why: 'Straight down to the height of the mouth, from the middle of the line that runs forward from the nose base as far as the tip.'
+			why: 'Straight down to the height of the mouth, from the first of the three parts of the line that runs forward from the nose base as far as the tip.'
 		},
 		kept({
 			...curve,
@@ -139,7 +173,7 @@ export function mouthLines(head: Head): Line[] {
 				[0, LEVELS.nose, MOUTH.front[2]],
 				[0, LEVELS.chin, MOUTH.front[2]]
 			],
-			why: 'The three parts from the nose base to the chin, each halved, carried forward to the front of the mouth. The upper lip reaches up to the first mark, the mouth is at the second, the lower lip reaches down to the third.'
+			why: 'The three parts from the nose base to the chin, each halved, carried forward to the front of the mouth. The mouth is at the second mark. The first is the standard height of the upper lip, the third that of the lower lip.'
 		},
 		{
 			id: 'lip-carry',
@@ -153,21 +187,21 @@ export function mouthLines(head: Head): Line[] {
 		},
 		...(
 			[
-				['upper-lip-level', 'first', 'upper lip', MOUTH.lip, '1'],
-				['lower-lip-level', 'third', 'lower lip', -MOUTH.lip, '3']
+				['upper-lip-level', 'upper lip', 'first', upper, markTag(upper, '1')],
+				['lower-lip-level', 'lower lip', 'third', -lower, markTag(lower, '3')]
 			] as const
-		).map(([id, mark, lip, height, tag]): Line =>
+		).map(([id, lip, mark, height, tag]): Line =>
 			kept({
 				...curve,
 				id,
-				label: `Round the mouth at the ${mark} mark`,
+				label: `Round the mouth at the height of the ${lip}`,
 				tag,
 				colour: '--line-skull',
 				helper: true,
 				get points() {
 					return edge(() => height);
 				},
-				why: `It stays at the height of the ${mark} mark all the way round the mouth. The ${lip} touches it at any angle of the head.`
+				why: `It stays at the same height all the way round the mouth. The ${lip} touches it at any angle of the head. Its standard height is the ${mark} mark of the line in six.`
 			})
 		),
 		kept({
@@ -186,7 +220,7 @@ export function mouthLines(head: Head): Line[] {
 			get points() {
 				return edge((x) => lipEdges(x).upper);
 			},
-			why: 'Up from each corner to a peak as high as the first mark, with a small dip between the two peaks.'
+			why: 'Up from each corner to a peak, with a small dip between the two peaks. The standard height of the peaks is the first mark of the line in six.'
 		}),
 		kept({
 			...curve,
@@ -195,7 +229,7 @@ export function mouthLines(head: Head): Line[] {
 			get points() {
 				return edge((x) => -lipEdges(x).lower);
 			},
-			why: 'One curve from corner to corner. Its lowest place is the third mark, halfway from the nose base to the chin.'
+			why: 'One curve from corner to corner. The standard height of its lowest place is the third mark of the line in six, halfway from the nose base to the chin.'
 		})
 	];
 }
@@ -220,16 +254,19 @@ export const MOUTH_WIDTH_STEPS = [
 
 export const MOUTH_DEPTH_STEPS = [
 	bothSides('mouth-end'),
-	'nose-out-half',
+	'nose-out-thirds',
 	'mouth-drop',
 	'mouth-front',
 	'mouth-bend'
 ];
 
+export const LIP_PLACES = ['upper-lip-height', 'lower-lip-height'];
+
 export const LIP_STEPS = [
 	bothSides('mouth-end'),
 	'lip-carry',
 	'lip-heights',
+	...LIP_PLACES,
 	['upper-lip-level', 'lower-lip-level'],
 	'mouth-line',
 	'upper-lip-edge',

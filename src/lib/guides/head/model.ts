@@ -18,6 +18,7 @@ import { shownAs } from '#lib/guides/head/parts/marks.ts';
 import {
 	mouthPoints,
 	mouthFront,
+	lipPoints,
 	mouthLines,
 	mouthNumber,
 	mouthStandards
@@ -102,6 +103,7 @@ function records(shape: Shape): Records {
 			...mouthPoints(head),
 			...nosePoints(head),
 			mouthFront(head),
+			...lipPoints(head),
 			...earPoints(head)
 		],
 		families: FAMILIES,

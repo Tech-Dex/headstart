@@ -21,7 +21,7 @@ const ROWS: readonly [address: string, name: string, movedBy: readonly (keyof Sh
 	['construction/jaw-near-side', 'Jaw corner', ['jawWidth']],
 	['construction/face-rules', 'Eyes', ['chinLength', 'eyeSpacing']],
 	// not Chin width: the mouth rule ends above the jaw corners, on the part of the jaw line that Chin width leaves alone
-	['construction/face-rules', 'Corner of the mouth', ['chinLength', 'jawWidth']],
+	['construction/face-rules', 'Corner of the mouth', ['chinLength', 'jawWidth', 'mouthWidth']],
 	['construction/face-rules', 'Wing of the nose', ['noseWidth']],
 	['construction/eye-hollows', 'Inner side', ['hollowSize', 'eyeSpacing']],
 	['construction/eye-hollows', 'Outer side', ['hollowSize', 'eyeSpacing']],
@@ -32,7 +32,9 @@ const ROWS: readonly [address: string, name: string, movedBy: readonly (keyof Sh
 	['construction/brows', 'Peak', ['browHeight', 'browArch']],
 	['construction/brows', 'Tail', ['browHeight', 'eyeSpacing', 'noseWidth']],
 	['construction/nose', 'Tip', ['noseOut', 'noseTip']],
-	['construction/mouth-depth', 'Front', ['noseOut']],
+	['construction/mouth-depth', 'Front', ['noseOut', 'mouthForward']],
+	['construction/mouth', 'Upper lip', ['upperLip']],
+	['construction/mouth', 'Lower lip', ['lowerLip']],
 	['simple/heights', 'Chin', ['chinLength']],
 	['simple/jaw', 'End of the chin', ['chinWidth']],
 	['simple/jaw', 'Jaw corner', ['jawWidth']],
@@ -43,7 +45,9 @@ const ROWS: readonly [address: string, name: string, movedBy: readonly (keyof Sh
 	['simple/brows', 'Tail', ['browHeight']],
 	['simple/nose', 'Tip', ['noseOut', 'noseTip']],
 	['simple/nose', 'Wing of the nose', ['eyeSpacing', 'noseWidth']],
-	['simple/mouth', 'Front', ['noseOut']],
+	['simple/mouth', 'Upper lip', ['upperLip']],
+	['simple/mouth', 'Front', ['noseOut', 'mouthForward']],
+	['simple/mouth', 'Lower lip', ['lowerLip']],
 	['construction/ears', 'Back corner', ['earsOut']],
 	['construction/ears', 'Lobe', ['earLength']],
 	['simple/ears', 'Back corner', ['earsOut']],
@@ -213,15 +217,45 @@ describe('the Shape note', () => {
 		}
 	});
 
-	it('says how far the mouth is from the middle of a longer or shorter nose', () => {
+	it('says how far the mouth is from a third of a longer or shorter nose', () => {
 		for (const address of ['construction/mouth-depth', 'simple/mouth']) {
 			expect(notes(address, { noseOut: 0.15 })).toEqual([
-				'Front: 0.02 R further back than the standard place.'
+				'Front: 0.01 R further back than the standard place.'
 			]);
 			expect(notes(address, { noseOut: -0.15 })).toEqual([
-				'Front: 0.02 R further forward than the standard place.'
+				'Front: 0.01 R further forward than the standard place.'
 			]);
 		}
+	});
+
+	it('says how far a wider mouth is from its mark on the mouth rule', () => {
+		expect(notes('construction/face-rules', { mouthWidth: 0.15 })).toEqual([
+			'Corner of the mouth: 0.04 R further out than the standard place.'
+		]);
+		expect(notes('construction/face-rules', { mouthWidth: -0.15 })).toEqual([
+			'Corner of the mouth: 0.04 R further in than the standard place.'
+		]);
+	});
+
+	it('says how far fuller lips and a mouth further forward are from their marks', () => {
+		const front = 'Front: 0.02 R further forward than the standard place.';
+		const [upper, lower] = [
+			'Upper lip: 0.03 R higher than the standard place.',
+			'Lower lip: 0.03 R lower than the standard place.'
+		];
+		const full = { upperLip: 0.25, lowerLip: 0.25, mouthForward: 0.25 };
+		expect(notes('construction/mouth-depth', full)).toEqual([front]);
+		expect(notes('construction/mouth', full)).toEqual([upper, lower]);
+		expect(notes('simple/mouth', full)).toEqual([upper, front, lower]);
+		for (const address of ['construction/mouth', 'simple/mouth'])
+			expect(notes(address, { upperLip: -0.25, lowerLip: -0.25 })).toEqual([
+				'Upper lip: 0.03 R lower than the standard place.',
+				'Lower lip: 0.03 R higher than the standard place.'
+			]);
+		// a quarter of the 0.083 R in front of F, on top of the move that a shorter nose gives
+		expect(notes('simple/mouth', { mouthForward: 0.25, noseOut: -0.15 })).toEqual([
+			'Front: 0.03 R further forward than the standard place.'
+		]);
 	});
 
 	it('gives the height of a lid that a low brow holds down', () => {
@@ -505,10 +539,10 @@ describe('the Standard marks of the nose', () => {
 			expect(close(standard('nose-wing'), mix(middle!, end!, 1 / 4), 1e-9)).toBe(true);
 			expect(close(standard('nose-tip'), ends('nose-out')[1]!, 1e-9)).toBe(true);
 			expect(close(ends('bridge')[1]!, at('nose-tip'), 1e-9)).toBe(true);
-			const [base, under] = ends('nose-out-half');
+			const [base, under] = ends('nose-out-thirds');
 			expect(under![2]).toBeCloseTo(at('nose-tip')[2], 9);
 			const [top, foot] = ends('mouth-drop');
-			expect(close(top!, mix(base!, under!, 1 / 2), 1e-9)).toBe(true);
+			expect(close(top!, mix(base!, under!, 1 / 3), 1e-9)).toBe(true);
 			expect(close(standard('mouth-front'), foot!, 1e-9)).toBe(true);
 			expect(foot![1]).toBeCloseTo(at('mouth-front')[1], 9);
 		}
@@ -523,7 +557,7 @@ describe('the Standard marks of the nose', () => {
 			[
 				'simple/mouth',
 				{ noseOut: 0.15 },
-				['nose-out-half', 'mouth-front', 'lip-heights', 'mouth-line']
+				['nose-out-thirds', 'mouth-front', 'lip-heights', 'mouth-line']
 			]
 		] as const) {
 			const { drawIn, show } = stepOf(address, change);
@@ -531,6 +565,66 @@ describe('the Standard marks of the nose', () => {
 			expect(at, address).not.toContain(-1);
 			expect(at, address).toEqual(at.toSorted((a, b) => a - b));
 			for (const id of order) expect(show[id], id).toBe('bold');
+		}
+	});
+});
+
+describe('the Standard marks of the lips', () => {
+	it('are the first and the third of the six parts, on every shape', () => {
+		for (const values of settingCases(SHAPE_SETTINGS)) {
+			const { records } = resolved(values);
+			const [top, foot] = records.lines.find(({ id }) => id === 'lip-heights')!.points!;
+			const standard = (id: string) => records.standards!.find((each) => each.id === id)!.at;
+			expect(close(standard('upper-lip-height'), mix(top!, foot!, 1 / 6), 1e-9)).toBe(true);
+			expect(close(standard('lower-lip-height'), mix(top!, foot!, 3 / 6), 1e-9)).toBe(true);
+		}
+	});
+
+	it('draw in after the six parts and before the curves that run to the real marks', () => {
+		for (const [address, order] of [
+			[
+				'construction/mouth',
+				['lip-heights', 'upper-lip-height', 'lower-lip-height', 'upper-lip-level', 'mouth-line']
+			],
+			['simple/mouth', ['lip-heights', 'upper-lip-height', 'lower-lip-height', 'mouth-line']]
+		] as const) {
+			const { drawIn, show } = stepOf(address, { upperLip: 0.25, lowerLip: 0.25 });
+			const at = order.map((id) => drawIn.findIndex((item) => [item].flat().includes(id)));
+			expect(at, address).not.toContain(-1);
+			expect(at, address).toEqual(at.toSorted((a, b) => a - b));
+			for (const id of order) expect(show[id], id).toBe('bold');
+		}
+	});
+
+	it('are no tick on Neutral, where the curves carry the number of their mark', () => {
+		const tags = (change: Partial<Shape>) =>
+			stepOf('construction/mouth', change).lines.flatMap(({ id, tag }) =>
+				id.endsWith('-lip-level') ? [tag] : []
+			);
+		for (const address of ['construction/mouth', 'simple/mouth'])
+			for (const id of ['upper-lip-height', 'lower-lip-height']) {
+				const { show, drawIn } = stepOf(address, {});
+				expect(show).not.toHaveProperty(id);
+				expect(drawIn.flat()).not.toContain(id);
+			}
+		expect(tags({})).toEqual(['1', '3']);
+		expect(tags({ upperLip: 0.25 })).toEqual([undefined, '3']);
+		// a move that reads 0 R
+		expect(tags({ upperLip: 0.02 })).toEqual(['1', '3']);
+	});
+
+	it('leave each lip on its curve round the mouth, at the height of its real mark', () => {
+		for (const values of settingCases(SHAPE_SETTINGS)) {
+			const { records } = resolved(values);
+			const heights = (id: string) =>
+				records.lines.find((line) => line.id === id)!.points!.map(([, y]) => y);
+			const real = (id: string) => records.points.find((each) => each.id === id)!.at[1];
+			for (const y of heights('upper-lip-level'))
+				expect(y).toBeCloseTo(real('upper-lip-height'), 9);
+			for (const y of heights('lower-lip-level'))
+				expect(y).toBeCloseTo(real('lower-lip-height'), 9);
+			expect(Math.max(...heights('upper-lip-edge'))).toBeCloseTo(real('upper-lip-height'), 3);
+			expect(Math.min(...heights('lower-lip-edge'))).toBeCloseTo(real('lower-lip-height'), 3);
 		}
 	});
 });
