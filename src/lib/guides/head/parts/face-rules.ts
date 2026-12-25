@@ -92,7 +92,7 @@ export const DOTS: readonly {
 		rule: 'nose',
 		percent: 25,
 		out: ({ NOSE }) => NOSE.wing[0],
-		why: 'A quarter of the way from the middle of the rule to its end, as far out as the standard place of the inner corner of the eye.'
+		why: 'Its standard place is a quarter of the way from the middle of the rule to its end, as far out as that of the inner corner of the eye.'
 	},
 	{
 		id: 'mouth-corner',
@@ -337,6 +337,7 @@ export function faceStandards(head: Head): StandardMark[] {
 		},
 		// one line in the Shape note with their height, which shows on the proportion line
 		onRule('eye-pupil', 'Eyes'),
+		onRule('nose-wing'),
 		onRule('mouth-corner')
 	];
 }

@@ -355,7 +355,7 @@
 
 {#snippet fieldStates()}
 	<div class="states narrow">
-		{#each [{ label: 'Default' }, { label: 'Changed: dot and reset arrow', value: -50, changed: true }, { label: 'Hover', class: 'is-hover' }, { label: 'Focus', class: 'is-focus' }, { label: 'Disabled', disabled: true }] as { label, value = 35, ...rest } (label)}
+		{#each [{ label: 'Default' }, { label: 'Changed: dot and reset arrow', value: -50, changed: true }, { label: 'Hover', class: 'is-hover' }, { label: 'Focus', class: 'is-focus' }, { label: 'Disabled', disabled: true }, { label: 'With words at both ends', ends: ['down', 'up'] as const }] as { label, value = 35, ...rest } (label)}
 			<p class="small muted">{label}</p>
 			<RangeField
 				label="Yaw"

@@ -518,12 +518,25 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	);
 	const shapeSideLength = size(...shapeSide);
 	const SHAPE_MIDDLE: Vec3 = [0, (EYE_LEVEL + LEVELS.nose) / 2, 1.03 * BALL_RADIUS];
-	// shortcut: hand-kept, 0.1 R more than the furthest ball of Neutral needs and grown with the settings; work it out from NOSE_BALLS when the nose gets its sliders
+	// from there to the furthest place of the rounded nose, with room for its soft join with the face
 	const SHAPE_REACH =
-		0.42 * (1 + Math.max(0, shape.noseOut, shape.noseWidth, Math.abs(shape.noseTip) / 100));
+		Math.max(
+			...[
+				{ centre: BRIDGE_TOP, radius: BRIDGE.root },
+				{ centre: NOSE.tip, radius: 0 },
+				...Object.values(NOSE_BALLS)
+			].map(({ centre, radius }) => size(...plus(centre, SHAPE_MIDDLE, -1)) + radius)
+		) +
+		Math.abs(shape.noseBridge) +
+		SOFT.face;
+	// a place on the underside, this far out to the side and in front of the wings, on a nose of the standard size
+	const onUnderside = (side: number, out: number): Vec3 => {
+		const [, y, z] = tilted(0, (wingZ + out - BALL_RADIUS) * (1 + shape.noseOut));
+		return [side * (1 + shape.noseWidth), y, z];
+	};
 	const NOSTRIL = {
-		back: [0.1 * (1 + shape.noseWidth), LEVELS.nose + 0.09 * TILT_SIN, wingZ + 0.09],
-		front: [0.05 * (1 + shape.noseWidth), LEVELS.nose + 0.17 * TILT_SIN, wingZ + 0.17],
+		back: onUnderside(0.1, 0.09),
+		front: onUnderside(0.05, 0.17),
 		radius: 0.028
 	} as const;
 
@@ -797,6 +810,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 		NOSE_BALLS,
 		NOSTRIL,
 		noseBodyField,
+		TILT,
 		MOUTH,
 		lipEdges,
 		EAR,

@@ -999,8 +999,10 @@ export function createStage(
 				continue;
 			}
 			const at = pointAt(point, view.chords);
+			// a mark in the middle plane has no far side
+			const inMiddle = at[0] === 0;
 			// the ear covers the near one from some sides, so that one lies on top
-			for (const far of [false, true]) {
+			for (const far of inMiddle ? [false] : [false, true]) {
 				const holder = new Group();
 				holder.scale.x = side === 0 ? 1 : -1;
 				// from the chord forward to its wrap
@@ -1008,14 +1010,14 @@ export function createStage(
 				for (const pass of far ? (['hidden', 'visible'] as const) : (['top'] as const))
 					addStrokes(holder, id, strokes, pass);
 				lines.add(holder);
-				sided.push({ object: holder, at: point.at, far });
+				if (!inMiddle) sided.push({ object: holder, at: point.at, far });
 			}
 			addMark(id, tag, 'ui-strong', {
 				home: lines,
 				inside: true,
 				at: new Vector3(...at),
 				normal: new Vector3(),
-				nearOnly: true,
+				nearOnly: !inMiddle,
 				keepIn: true,
 				translate: movedPlace(point)
 			});

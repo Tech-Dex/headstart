@@ -302,7 +302,7 @@ export const SIMPLE: LessonData = {
 			slug: 'nose',
 			title: 'Nose',
 			caption:
-				'Start with a wedge. The root is on the line down from F, level with the eyes. The base is below it, on the nose base rule. The tip is a quarter of R in front of the base; the bars marked ¼ R are equal. The standard wings are on the rule, as far out as the inner corners of the eyes. Join your marks. Then round the wedge: three balls, soft lines and two nostrils.',
+				'Start with a wedge. The root is on the line down from F, level with the eyes. The base is below it, on the nose base rule. The standard tip is a quarter of R in front of the base; the bars marked ¼ R are equal. The standard wings are on the rule, as far out as the inner corners of the eyes. Join your marks. Then round the wedge: three balls, soft lines and two nostrils.',
 			onPaper:
 				'Mark root, base, tip and wings and join them lightly. Draw a ball for the tip and one half as big in each wing. Draw soft lines and nostrils. Rub out the wedge and balls.',
 			show: {
@@ -317,7 +317,7 @@ export const SIMPLE: LessonData = {
 				...shownAs('bold', SIMPLE_NOSE_STEPS.flat())
 			},
 			drawIn: SIMPLE_NOSE_STEPS,
-			places: ['wing'],
+			places: ['nose-tip', 'wing'],
 			proportionNote: true,
 			form: 'nose-shape'
 		},
@@ -325,7 +325,7 @@ export const SIMPLE: LessonData = {
 			slug: 'mouth',
 			title: 'Mouth',
 			caption:
-				'The mouth rule is a third of the way from the nose base to the chin. Mark the corners on it, a little outside the nose wings. The mouth bends forward round the teeth. Halve the line from the nose base to the tip. From its middle go down, parallel to the up-down axis, to chin height, in six equal parts. The upper lip reaches the first mark, the front of the mouth the second, the lower lip the third.',
+				'The mouth rule is a third of the way from the nose base to the chin. Mark the corners on it, a little outside the nose wings. The standard front is straight below the middle of the nose length. Through your front rule a line from nose base to chin height, parallel to the up-down axis, in six equal parts. The upper lip reaches the first mark, the front the second, the lower lip the third.',
 			onPaper:
 				'Mark both corners and the front, and draw the line of the mouth through them. Give the upper lip two peaks with a dip between, the lower lip one full curve.',
 			show: {
@@ -343,6 +343,7 @@ export const SIMPLE: LessonData = {
 				...shownAs('bold', SIMPLE_MOUTH_STEPS.flat())
 			},
 			drawIn: SIMPLE_MOUTH_STEPS,
+			places: ['mouth-front'],
 			proportionNote: true,
 			form: 'mouth'
 		},

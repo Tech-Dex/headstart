@@ -54,7 +54,13 @@
 		{ value: 'straight', label: 'Straight' }
 	] as const;
 
-	const fromNeutral = (value: number) => `${value > 0 ? '+' : ''}${Math.round(value * 100)}%`;
+	const fromNeutral = (value: number, unit?: '°' | 'R') => {
+		const size =
+			unit === 'R'
+				? `${Number(value.toFixed(3))} R`
+				: `${Math.round(unit ? value : value * 100)}${unit ?? '%'}`;
+		return `${value > 0 ? '+' : ''}${size}`;
+	};
 	const letGo = () => (settings.shaping = false);
 
 	const tabs = $derived<{ value: Tab; label: string; changed: boolean }[]>([
@@ -179,9 +185,10 @@
 							{#each SHAPE_SETTINGS.filter(({ part }) => part === settings.part) as setting (setting.id)}
 								<RangeField
 									label={setting.label}
-									readout={fromNeutral(settings.shape[setting.id])}
+									readout={fromNeutral(settings.shape[setting.id], setting.unit)}
 									range={setting}
 									value={settings.shape[setting.id]}
+									ends={setting.ends}
 									changed={settings.shape[setting.id] !== setting.default}
 									onvalue={(value: number) => settings.reshape({ [setting.id]: value })}
 									onreset={() => settings.resetShape(setting.id)}

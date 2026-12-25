@@ -126,3 +126,9 @@ export const standardMark = (id: string, name: string, at: Vec3): StandardMark =
 	at,
 	level: [1, 0, 0]
 });
+
+// the same for a mark in the middle plane
+export const middleMark = (id: string, name: string, at: Vec3): StandardMark => ({
+	...standardMark(id, name, at),
+	points: [id]
+});

@@ -22,6 +22,7 @@ const ROWS: readonly [address: string, name: string, movedBy: readonly (keyof Sh
 	['construction/face-rules', 'Eyes', ['chinLength', 'eyeSpacing']],
 	// not Chin width: the mouth rule ends above the jaw corners, on the part of the jaw line that Chin width leaves alone
 	['construction/face-rules', 'Corner of the mouth', ['chinLength', 'jawWidth']],
+	['construction/face-rules', 'Wing of the nose', ['noseWidth']],
 	['construction/eye-hollows', 'Inner side', ['hollowSize', 'eyeSpacing']],
 	['construction/eye-hollows', 'Outer side', ['hollowSize', 'eyeSpacing']],
 	['construction/eye-hollows', 'Bottom', ['hollowSize']],
@@ -29,7 +30,9 @@ const ROWS: readonly [address: string, name: string, movedBy: readonly (keyof Sh
 	['construction/eyelids', 'Lower lid', ['eyeOpening']],
 	['construction/brows', 'Start', ['browHeight']],
 	['construction/brows', 'Peak', ['browHeight', 'browArch']],
-	['construction/brows', 'Tail', ['browHeight', 'eyeSpacing']],
+	['construction/brows', 'Tail', ['browHeight', 'eyeSpacing', 'noseWidth']],
+	['construction/nose', 'Tip', ['noseOut', 'noseTip']],
+	['construction/mouth-depth', 'Front', ['noseOut']],
 	['simple/heights', 'Chin', ['chinLength']],
 	['simple/jaw', 'End of the chin', ['chinWidth']],
 	['simple/jaw', 'Jaw corner', ['jawWidth']],
@@ -38,7 +41,9 @@ const ROWS: readonly [address: string, name: string, movedBy: readonly (keyof Sh
 	['simple/brows', 'Start', ['browHeight']],
 	['simple/brows', 'Peak', ['browHeight', 'browArch']],
 	['simple/brows', 'Tail', ['browHeight']],
-	['simple/nose', 'Wing of the nose', ['eyeSpacing']],
+	['simple/nose', 'Tip', ['noseOut', 'noseTip']],
+	['simple/nose', 'Wing of the nose', ['eyeSpacing', 'noseWidth']],
+	['simple/mouth', 'Front', ['noseOut']],
 	['construction/ears', 'Back corner', ['earsOut']],
 	['construction/ears', 'Lobe', ['earLength']],
 	['simple/ears', 'Back corner', ['earsOut']],
@@ -173,6 +178,49 @@ describe('the Shape note', () => {
 				'Peak: 0.04 R higher than the standard place.'
 			]);
 			expect(notes(address, { browThickness: 0.5 })).toEqual([]);
+		}
+	});
+
+	it('says how far a wider nose is from its quarter and from the eye corners', () => {
+		for (const [noseWidth, way] of [
+			[0.15, 'out'],
+			[-0.15, 'in']
+		] as const) {
+			for (const address of ['construction/face-rules', 'simple/nose'])
+				expect(notes(address, { noseWidth })).toEqual([
+					`Wing of the nose: 0.03 R further ${way} than the standard place.`
+				]);
+			// the line from the wing past the outer corner turns the other way above the corner
+			expect(notes('construction/brows', { noseWidth })).toEqual([
+				`Tail: 0.01 R further ${way} than the standard place.`
+			]);
+		}
+	});
+
+	it('gives one line for a tip that moved forward and up or down', () => {
+		for (const address of ['construction/nose', 'simple/nose']) {
+			expect(notes(address, { noseOut: 0.15 })).toEqual([
+				'Tip: 0.04 R further forward than the standard place.'
+			]);
+			expect(notes(address, { noseTip: 15 })).toEqual([
+				'Tip: 0.06 R higher and 0.01 R further back than the standard place.'
+			]);
+			expect(notes(address, { noseOut: 0.15, noseTip: -15 })).toEqual([
+				'Tip: 0.07 R lower and 0.03 R further forward than the standard place.'
+			]);
+			expect(stepOf(address, { noseOut: 0.15, noseTip: -15 }).moved[0]!.bars).toHaveLength(2);
+			expect(notes(address, { noseBridge: 0.04 })).toEqual([]);
+		}
+	});
+
+	it('says how far the mouth is from the middle of a longer or shorter nose', () => {
+		for (const address of ['construction/mouth-depth', 'simple/mouth']) {
+			expect(notes(address, { noseOut: 0.15 })).toEqual([
+				'Front: 0.02 R further back than the standard place.'
+			]);
+			expect(notes(address, { noseOut: -0.15 })).toEqual([
+				'Front: 0.02 R further forward than the standard place.'
+			]);
 		}
 	});
 
@@ -442,6 +490,43 @@ describe('the Standard marks of the eyes', () => {
 				expect(show).not.toHaveProperty(id);
 				expect(drawIn.flat()).not.toContain(id);
 			}
+		}
+	});
+});
+
+describe('the Standard marks of the nose', () => {
+	it('are where the drawn lines of their rules put them, on every shape', () => {
+		for (const values of settingCases(SHAPE_SETTINGS)) {
+			const { records } = resolved(values);
+			const ends = (id: string) => records.lines.find((line) => line.id === id)!.points!;
+			const standard = (id: string) => records.standards!.find((each) => each.id === id)!.at;
+			const at = (id: string) => records.points.find((each) => each.id === id)!.at;
+			const [middle, end] = ends('nose-half');
+			expect(close(standard('nose-wing'), mix(middle!, end!, 1 / 4), 1e-9)).toBe(true);
+			expect(close(standard('nose-tip'), ends('nose-out')[1]!, 1e-9)).toBe(true);
+			expect(close(ends('bridge')[1]!, at('nose-tip'), 1e-9)).toBe(true);
+			const [base, under] = ends('nose-out-half');
+			expect(under![2]).toBeCloseTo(at('nose-tip')[2], 9);
+			const [top, foot] = ends('mouth-drop');
+			expect(close(top!, mix(base!, under!, 1 / 2), 1e-9)).toBe(true);
+			expect(close(standard('mouth-front'), foot!, 1e-9)).toBe(true);
+			expect(foot![1]).toBeCloseTo(at('mouth-front')[1], 9);
+		}
+	});
+
+	it('draw in after their rules and before the lines that run to the real marks', () => {
+		for (const [address, change, order] of [
+			['construction/face-rules', { noseWidth: 0.15 }, ['nose-half', 'nose-wing']],
+			['construction/nose', { noseOut: 0.15 }, ['nose-out', 'nose-tip', 'bridge']],
+			['simple/nose', { noseOut: 0.15 }, ['nose-out', 'nose-tip', 'bridge']],
+			['construction/mouth-depth', { noseOut: 0.15 }, ['mouth-drop', 'mouth-front', 'mouth-bend']],
+			['simple/mouth', { noseOut: 0.15 }, ['nose-out-half', 'mouth-front', 'mouth-line']]
+		] as const) {
+			const { drawIn, show } = stepOf(address, change);
+			const at = order.map((id) => drawIn.findIndex((item) => [item].flat().includes(id)));
+			expect(at, address).not.toContain(-1);
+			expect(at, address).toEqual(at.toSorted((a, b) => a - b));
+			for (const id of order) expect(show[id], id).toBe('bold');
 		}
 	});
 });
