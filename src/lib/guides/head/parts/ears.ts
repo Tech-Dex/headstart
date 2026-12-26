@@ -1,4 +1,6 @@
-import { SLICE_OUT, SLICE_RADIUS, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
+import type { Head } from '#lib/guides/head/field.ts';
+import { SLICE_OUT, SLICE_RADIUS } from '#lib/guides/head/form/ball.ts';
+import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import type { Line, Point, StandardMark, Vec3 } from '#lib/guides/lesson.ts';
 import { between, LIFT, mirrored, onBothSides, sweep, bothSides } from './marks.ts';
 import { EAR_POINT } from './opening.ts';

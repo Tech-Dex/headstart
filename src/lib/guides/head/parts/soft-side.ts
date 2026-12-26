@@ -1,10 +1,6 @@
-import {
-	SLICE_OUT,
-	SLICE_RADIUS,
-	sliceCircle,
-	SOFT_SIDE,
-	type Head
-} from '#lib/guides/head/field.ts';
+import type { Head } from '#lib/guides/head/field.ts';
+import { SLICE_OUT, SLICE_RADIUS, sliceCircle } from '#lib/guides/head/form/ball.ts';
+import { SOFT_SIDE } from '#lib/guides/head/form/soft-side.ts';
 import { kept, type Line, type Point, type Vec3 } from '#lib/guides/lesson.ts';
 import { jawEdge, jawMark } from './jaw.ts';
 import {

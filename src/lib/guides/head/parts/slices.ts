@@ -1,12 +1,12 @@
+import type { Head } from '#lib/guides/head/field.ts';
 import {
 	levelCircle,
 	LEVEL_RADIUS,
 	SLICE_OUT,
 	SLICE_RADIUS,
-	sliceCircle,
-	surfaceDistance,
-	type Head
-} from '#lib/guides/head/field.ts';
+	sliceCircle
+} from '#lib/guides/head/form/ball.ts';
+import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import type { Line, NumberRecord, Point, StandardMark, Vec3 } from '#lib/guides/lesson.ts';
 import { R, CENTRE, inR } from './marks.ts';
 import { AXIS_OUT, EAR_POINT } from './opening.ts';

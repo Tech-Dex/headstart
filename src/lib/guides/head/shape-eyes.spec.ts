@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SLICE_OUT, surfaceDistance } from '#lib/guides/head/field.ts';
+import { SLICE_OUT } from '#lib/guides/head/form/ball.ts';
+import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import { formMesh, GRID } from '#lib/guides/head/form-mesh.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';

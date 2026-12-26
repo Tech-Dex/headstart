@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { claimErrors } from '#lib/guides/claims.ts';
-import {
-	EYE_LEVEL,
-	headOf,
-	normal,
-	SLICE_OUT,
-	surfaceDistance,
-	type Field
-} from '#lib/guides/head/field.ts';
+import { headOf } from '#lib/guides/head/field.ts';
+import { EYE_LEVEL, SLICE_OUT } from '#lib/guides/head/form/ball.ts';
+import { normal, surfaceDistance, type Field } from '#lib/guides/head/form/maths.ts';
 import { formMesh, GRID } from '#lib/guides/head/form-mesh.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { pick } from '#lib/guides/head/pick.ts';

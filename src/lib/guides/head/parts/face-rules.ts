@@ -1,10 +1,6 @@
-import {
-	EYE_LEVEL,
-	FACE_FORM,
-	headOf,
-	surfaceDistance,
-	type Head
-} from '#lib/guides/head/field.ts';
+import { FACE_FORM, headOf, type Head } from '#lib/guides/head/field.ts';
+import { EYE_LEVEL } from '#lib/guides/head/form/ball.ts';
+import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import {
 	kept,

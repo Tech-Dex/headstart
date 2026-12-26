@@ -1,11 +1,11 @@
+import type { Head } from '#lib/guides/head/field.ts';
 import {
 	BALL_RADIUS as R,
 	LEVEL_RADIUS,
 	SLICE_OUT,
-	SLICE_RADIUS,
-	SOFT_SIDE,
-	type Head
-} from '#lib/guides/head/field.ts';
+	SLICE_RADIUS
+} from '#lib/guides/head/form/ball.ts';
+import { SOFT_SIDE } from '#lib/guides/head/form/soft-side.ts';
 import type { Mesh } from '#lib/guides/head/mesher.ts';
 import { mirrored } from '#lib/guides/head/parts/marks.ts';
 import type { LineBase, Vec3 } from '#lib/guides/lesson.ts';

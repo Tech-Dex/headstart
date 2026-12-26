@@ -23,7 +23,7 @@ A quarter of the half line is 0.165 R. The second length is measured over the ba
 
 ## Soft side: the form
 
-`softSideField` in `field.ts` replaces the hard corner between the flat side and the face with a smooth blend 0.112 R wide. It takes 0.028 R off the edge and runs from mark to mark: at both marks the form is as it was, within 0.0003 R. It goes all the way round the flat side, at the same width. The jaw corners and the chin do not move, because they lie further in than the blend reaches.
+`softSideField` in `form/soft-side.ts` replaces the hard corner between the flat side and the face with a smooth blend 0.112 R wide. It takes 0.028 R off the edge and runs from mark to mark: at both marks the form is as it was, within 0.0003 R. It goes all the way round the flat side, at the same width. The jaw corners and the chin do not move, because they lie further in than the blend reaches.
 
 A first version narrowed the blend low down and ended it at the nose base. The bottom of the flat side lies at that height, so a crease of about 30° stayed under the ear and forward along the jaw. The user saw it, and `field.spec.ts` now checks that the skin has no crease there.
 

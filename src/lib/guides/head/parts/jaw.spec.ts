@@ -1,5 +1,5 @@
 import { expect, describe, it } from 'vitest';
-import { normal, surfaceDistance } from '#lib/guides/head/field.ts';
+import { normal, surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import { drawnPoints, type Vec3 } from '#lib/guides/lesson.ts';
 import {
 	fieldOf,

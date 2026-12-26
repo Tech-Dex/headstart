@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fieldOf, openEdges } from '#lib/guides/head/spec-helpers.ts';
-import { normal } from './field.ts';
+import { normal } from './form/maths.ts';
 import { mesh } from './mesher.ts';
 
 describe('mesh', () => {

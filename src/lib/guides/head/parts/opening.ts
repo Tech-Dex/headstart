@@ -1,4 +1,6 @@
-import { browCircle, middleCircle, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
+import type { Head } from '#lib/guides/head/field.ts';
+import { browCircle, middleCircle } from '#lib/guides/head/form/ball.ts';
+import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import type { Family, Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
 import { R, CENTRE } from './marks.ts';
 

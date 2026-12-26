@@ -1,0 +1,31 @@
+import type { Vec3 } from '#lib/guides/lesson.ts';
+import { size, type Field } from './maths.ts';
+
+export const BALL_RADIUS = 1;
+export const SLICE_OUT = 0.75 * BALL_RADIUS;
+export const SLICE_RADIUS = Math.sqrt(BALL_RADIUS ** 2 - SLICE_OUT ** 2);
+// the hairline and the nose base cut the ball in circles this wide; the chin copies them
+export const LEVEL_RADIUS = Math.sqrt(BALL_RADIUS ** 2 - SLICE_RADIUS ** 2);
+// halfway from the top of the ball to the chin of Neutral
+export const EYE_LEVEL = (BALL_RADIUS - 2 * SLICE_RADIUS) / 2;
+
+const ring = (at: (angle: number) => Vec3): Vec3[] =>
+	Array.from({ length: 97 }, (_, i) => at((i / 96) * 2 * Math.PI));
+export const browCircle = () =>
+	ring((a) => [BALL_RADIUS * Math.sin(a), 0, BALL_RADIUS * Math.cos(a)]);
+export const middleCircle = () =>
+	ring((a) => [0, BALL_RADIUS * Math.sin(a), BALL_RADIUS * Math.cos(a)]);
+export const sliceCircle = (side: 1 | -1) =>
+	ring((a) => [side * SLICE_OUT, SLICE_RADIUS * Math.sin(a), SLICE_RADIUS * Math.cos(a)]);
+export const levelCircle = (y: number) =>
+	ring((a) => [LEVEL_RADIUS * Math.sin(a), y, LEVEL_RADIUS * Math.cos(a)]);
+
+const ballField: Field = ([x, y, z]) => size(x, y, z) - BALL_RADIUS;
+const slicedField: Field = (p) => Math.max(ballField(p), Math.abs(p[0]) - SLICE_OUT);
+
+export const ballForms = {
+	// no form is drawn yet, but the lines already follow the ball
+	none: ballField,
+	ball: ballField,
+	sliced: slicedField
+};

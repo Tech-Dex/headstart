@@ -1,4 +1,5 @@
-import { surfaceDistance, type Head } from '#lib/guides/head/field.ts';
+import type { Head } from '#lib/guides/head/field.ts';
+import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import {
 	kept,
 	type Line,
