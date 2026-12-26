@@ -167,6 +167,15 @@ export class HeadSettings {
 		this.#save({ shiftRight: x * inside, shiftUp: y * inside });
 	}
 
+	get moved() {
+		return this.changed('shiftRight') || this.changed('shiftUp');
+	}
+
+	centre() {
+		this.reset('shiftRight');
+		this.reset('shiftUp');
+	}
+
 	reset(name: keyof HeadView) {
 		this.#save({ [name]: VIEW_RANGES[name].default });
 	}

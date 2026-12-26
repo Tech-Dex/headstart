@@ -297,10 +297,11 @@
 
 {#snippet toolbarStates()}
 	<div class="states">
-		{#each [{ label: 'Free view', lesson: false }, { label: 'On a Step' }, { label: 'Move view on', on: true }, { label: 'Hover', forced: 'is-hover' }, { label: 'Hover, Move view on', forced: 'is-hover', on: true }, { label: 'Focus', forced: 'is-focus' }] as { label, forced, on = false, lesson = true } (label)}
+		{#each [{ label: 'Free view', lesson: false }, { label: 'On a Step' }, { label: 'Move view on', on: true }, { label: 'The picture moved', on: true, moved: true }, { label: 'Hover', forced: 'is-hover', moved: true }, { label: 'Hover, Move view on', forced: 'is-hover', on: true }, { label: 'Focus', forced: 'is-focus', moved: true }] as { label, forced, on = false, moved = false, lesson = true } (label)}
 			<p class="small muted">{label}</p>
 			<div class="toolbar-sample">
 				<StageToolbar>
+					{#if moved}<Button variant="quiet" class={forced}>Centre</Button>{/if}
 					<Button variant="quiet" class={forced} aria-pressed={on}>Move view</Button>
 					{#if lesson}<Button variant="quiet" class={forced}>Replay</Button>{/if}
 				</StageToolbar>
@@ -729,8 +730,9 @@
 		<h3 class="heading">StageToolbar</h3>
 		<p class="body muted">
 			Floats at the top right of the Stage. Move view is a toggle: while it is on, a drag and the
-			arrow keys move the picture and the head does not turn. Replay is there on a lesson Step only
-			and draws the Step's new lines in again.
+			arrow keys move the picture and the head does not turn. Centre is there once the picture is
+			moved; it puts it back in the middle and keeps the turn, lens and zoom. Replay is there on a
+			lesson Step only and draws the Step's new lines in again.
 			<span class="readout">raised rule shadow-float radius-md space-1 space-3</span>
 		</p>
 		{@render themes(toolbarStates)}

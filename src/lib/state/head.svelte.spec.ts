@@ -142,6 +142,18 @@ describe('HeadSettings move', () => {
 		expect(settings.viewChanged).toBe(false);
 	});
 
+	it('goes back to the middle alone with Centre', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.adjust({ yaw: -60, lens: 28, zoom: 3 });
+		const before = settings.view;
+		expect(settings.moved).toBe(false);
+		settings.move(0, 0.5);
+		expect(settings.moved).toBe(true);
+		settings.centre();
+		expect(settings.moved).toBe(false);
+		expect(settings.view).toEqual(before);
+	});
+
 	it('is part of the stored view', () => {
 		const settings = new HeadSettings(memoryBackend());
 		settings.move(0.5, -0.5);

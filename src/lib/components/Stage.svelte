@@ -185,6 +185,12 @@
 		drag = undefined;
 	}
 
+	function centre() {
+		settings.centre();
+		// the button goes away with the focus on it
+		canvas.focus();
+	}
+
 	function replay() {
 		focusOn(undefined, undefined);
 		stage?.play();
@@ -228,6 +234,9 @@
 		<p class="reading ui" role="status">{words}</p>
 	{/if}
 	<StageToolbar>
+		{#if settings.moved}
+			<Button variant="quiet" onclick={centre}>Centre</Button>
+		{/if}
 		<Button
 			variant="quiet"
 			aria-pressed={movesView}

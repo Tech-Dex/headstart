@@ -1578,6 +1578,16 @@ test('Move view moves the zoomed picture, not the head; a moved line still light
 	expect((await placeOf('F'))[0] - after[0]![0]).toBeCloseTo(-20, 0);
 	await expect(yaw).toHaveValue('35');
 
+	const centre = stage.getByRole('button', { name: 'Centre' });
+	await centre.click();
+	await expect(centre).toHaveCount(0);
+	await expect(canvas).toBeFocused();
+	expect((await placeOf('F'))[0]).toBeCloseTo(before[0]![0], 0);
+	expect((await placeOf('F'))[1]).toBeCloseTo(before[0]![1], 0);
+	await expect(controls.getByRole('slider', { name: 'Zoom' })).toHaveValue('2');
+	await expect(yaw).toHaveValue('35');
+	await canvas.press('ArrowLeft');
+
 	await moveView.click();
 	await drag(30, 0);
 	await expect(yaw).not.toHaveValue('35');
