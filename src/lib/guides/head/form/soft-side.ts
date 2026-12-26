@@ -1,0 +1,68 @@
+import type { Vec3 } from '#lib/guides/lesson.ts';
+import type { Shape } from '#lib/guides/head/shape.ts';
+import { BALL_RADIUS, SLICE_OUT, SLICE_RADIUS } from './ball.ts';
+import type { Jaw } from './jaw.ts';
+import { clamp, surfaceDistance, type Field } from './maths.ts';
+
+// Two marks, each a quarter of the upper half of the line through S from the top edge of the flat side: one down
+// on that line, one over the ball towards its top. The edge is soft between them.
+const SOFT_MARK = SLICE_RADIUS / 4;
+const softTurn = Math.acos(SLICE_OUT / BALL_RADIUS) + SOFT_MARK / BALL_RADIUS;
+export const SOFT_SIDE = {
+	edge: [SLICE_OUT, SLICE_RADIUS, 0],
+	flat: [SLICE_OUT, SLICE_RADIUS - SOFT_MARK, 0],
+	ball: [BALL_RADIUS * Math.cos(softTurn), BALL_RADIUS * Math.sin(softTurn), 0]
+} as const satisfies Record<string, Vec3>;
+
+// matched by hand to SOFT_MARK, which no setting moves, so that the edge is soft from mark to mark
+const SOFT_WIDE = 0.112;
+
+const hill = (t: number) => (Math.abs(t) >= 1 ? 0 : (1 - t * t) ** 2);
+
+// the soft side and the cheekbone, on the jaw
+export function softSideOf(shape: Shape, { places: { LEVELS, JAW }, withSoftEdge }: Jaw) {
+	const softSideField = withSoftEdge(SOFT_WIDE);
+
+	const CHEEK_LEVEL = LEVELS.nose / 2;
+	const CHEEK_SIDE = SOFT_SIDE.ball[0];
+	const CHEEK_OUT = 0.05 * (1 + shape.cheekbones);
+	// K before the skin grows: on the outer edge of the soft side, halfway from the brow line to the nose base
+	const CHEEK_K: Vec3 = [
+		CHEEK_SIDE,
+		CHEEK_LEVEL,
+		surfaceDistance(softSideField, [CHEEK_SIDE, CHEEK_LEVEL, 0], [0, 0, 1])
+	];
+	const K_TURN = Math.atan2(CHEEK_K[0], CHEEK_K[2]);
+	const RISE = 0.22;
+	const FALL = CHEEK_LEVEL - LEVELS.nose;
+	// Towards the nose the hill sinks a little and towards the ear it gets lower and narrower, so its two ends
+	// run out into the skin.
+	// shortcut: the shape between the three marks is set by eye, take it from a source when one gives it
+	const EAR_SHARE = 0.4;
+	const EAR_NARROW = 0.4;
+	const NOSE_SINK = 0.12;
+	// the share of CHEEK_OUT by which the skin stands out here: all of it at K, none at the nose and the lower mark
+	const cheekShare = ([side, y, z]: Vec3) => {
+		if (y > CHEEK_LEVEL + RISE || y < CHEEK_LEVEL - NOSE_SINK - FALL) return 0;
+		// 0 at K, 1 straight out to the side
+		const back = (Math.atan2(Math.abs(side), z) - K_TURN) / (Math.PI / 2 - K_TURN);
+		const toEar = clamp(back, 0, 1);
+		const down = y - (CHEEK_LEVEL + NOSE_SINK * Math.min(0, back));
+		const upright = hill(down / ((down > 0 ? RISE : FALL) * (1 - EAR_NARROW * toEar)));
+		if (back < 0) return upright * hill(back / 0.75);
+		if (back > 1) return upright * EAR_SHARE * hill((back - 1) / 0.5);
+		return upright * (1 - (1 - EAR_SHARE) * toEar * toEar * (3 - 2 * toEar));
+	};
+	const cheekboneField: Field = (p) => softSideField(p) - CHEEK_OUT * cheekShare(p);
+
+	return {
+		places: { CHEEK_K },
+		forms: { 'soft-side': softSideField, cheekbone: cheekboneField },
+		standsOut: [
+			// the ridge back from K stands out to the side the most
+			[CHEEK_K[0], CHEEK_K[1], CHEEK_K[2] / 2],
+			// its low end beside the nose stands out to the front the most
+			[JAW.chinEnd[0] / 2, 1.5 * CHEEK_LEVEL, CHEEK_K[2]]
+		] satisfies Vec3[]
+	};
+}

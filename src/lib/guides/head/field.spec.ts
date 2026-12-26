@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { headOf, normal, surfaceDistance } from '#lib/guides/head/field.ts';
+import { headOf } from '#lib/guides/head/field.ts';
+import { normal, surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import { fieldOf, degrees } from '#lib/guides/head/spec-helpers.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';

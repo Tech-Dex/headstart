@@ -1,4 +1,4 @@
-import { BALL_RADIUS as R } from '#lib/guides/head/field.ts';
+import { BALL_RADIUS as R } from '#lib/guides/head/form/ball.ts';
 import {
 	eyeDistance,
 	facesEye,

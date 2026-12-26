@@ -1,10 +1,6 @@
-import {
-	EYE_LEVEL,
-	FACE_FORM,
-	SLICE_OUT,
-	surfaceDistance,
-	type Head
-} from '#lib/guides/head/field.ts';
+import { FACE_FORM, type Head } from '#lib/guides/head/field.ts';
+import { EYE_LEVEL, SLICE_OUT } from '#lib/guides/head/form/ball.ts';
+import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import type { Line, NumberRecord, Point, StandardMark, Vec3 } from '#lib/guides/lesson.ts';
 import { dotPercent } from './face-rules.ts';
 import { halfWidth } from './jaw.ts';

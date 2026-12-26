@@ -1,6 +1,6 @@
 <script lang="ts">
 	// shortcut: head-only (head curves and head projection); split per guide when a second guide gets a lens drawer.
-	import { browCircle, middleCircle } from '#lib/guides/head/field.ts';
+	import { browCircle, middleCircle } from '#lib/guides/head/form/ball.ts';
 	import { cameraOf, seenPath } from '#lib/guides/head/lens.ts';
 	import { paperLines, ROOM, type Pose, type StageSize } from '#lib/guides/head/projection.ts';
 

@@ -1,6 +1,7 @@
 import { expect, describe, it } from 'vitest';
 import { project } from '#lib/guides/head/projection.ts';
-import { headOf, surfaceDistance } from '#lib/guides/head/field.ts';
+import { headOf } from '#lib/guides/head/field.ts';
+import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
 import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL, SHAPE_SETTINGS, STARTING_POINTS } from '#lib/guides/head/shape.ts';

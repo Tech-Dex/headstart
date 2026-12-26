@@ -1,4 +1,5 @@
-import { headIn, type Field, type Head } from '#lib/guides/head/field.ts';
+import { headIn, type Head } from '#lib/guides/head/field.ts';
+import type { Field } from '#lib/guides/head/form/maths.ts';
 import {
 	ellipsesOf,
 	ellipseAxes,
