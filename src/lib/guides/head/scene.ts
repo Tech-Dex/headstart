@@ -1,5 +1,6 @@
 import {
 	AmbientLight,
+	Box2,
 	BufferAttribute,
 	BufferGeometry,
 	CircleGeometry,
@@ -15,6 +16,7 @@ import {
 	PerspectiveCamera,
 	Scene,
 	SphereGeometry,
+	Vector2,
 	Vector3,
 	WebGLRenderer
 } from 'three';
@@ -307,8 +309,9 @@ export function createStage(
 		// the label sits on the side the face points to
 		ahead?: boolean;
 		nearOnly?: boolean;
-		// moves in from the sides and the bottom of the Stage when it does not fit there
-		keepIn?: boolean;
+		// the ends of the strokes of its mark, two by two: while one of these strokes is on the Stage,
+		// the label moves in from the sides and the bottom when it does not fit there
+		keepIn?: readonly Vector3[];
 		translate?: string;
 	}[] = [];
 	let places: Place[] = [];
@@ -993,6 +996,13 @@ export function createStage(
 			home.add(segments(id, positions, ink, show, pass, { slot, keepsWeight: show === 'faint' }));
 	}
 
+	const endsOf = (strokes: Strokes) =>
+		strokes.flatMap(([positions]) =>
+			Array.from({ length: positions.length / 3 }, (_, i) =>
+				new Vector3().fromArray(positions, i * 3)
+			)
+		);
+
 	const levelTick = ({ at: [x, , z], tickFrom }: Point, y: number, end: number) => [
 		tickFrom ?? x + LEVEL_TICK[0]!,
 		y,
@@ -1008,11 +1018,12 @@ export function createStage(
 		const home = homeOf(view.lines.find((line) => line.id === point.tickOn));
 		const end = x + MOVED_ON_RULER.end;
 		const bar = x + MOVED_ON_RULER.bar;
-		addStrokes(home, point.id, [
+		const strokes: Strokes = [
 			[levelTick(point, from, end), 'faint'],
 			[[bar, from, z, bar, y, z], 'normal'],
 			[levelTick(point, y, end), 'bold']
-		]);
+		];
+		addStrokes(home, point.id, strokes);
 		const below = point.labelAt === 'below';
 		addMark(point.id, tag, 'ui-strong', {
 			home,
@@ -1020,7 +1031,7 @@ export function createStage(
 			// under both ticks, or beside the bold one
 			at: below ? new Vector3(x + LEVEL_TICK[0]!, Math.min(y, from), z) : new Vector3(end, y, z),
 			normal: new Vector3(),
-			keepIn: true,
+			keepIn: endsOf(strokes),
 			translate: below ? CENTRED_BELOW : ''
 		});
 	}
@@ -1045,12 +1056,14 @@ export function createStage(
 			const at = pointAt(point, view.chords);
 			// a mark in the middle plane has no far side
 			const inMiddle = at[0] === 0;
+			const mirror = side === 0 ? 1 : -1;
+			// from the chord forward to its wrap
+			const forward = at[2] - point.at[2];
 			// the ear covers the near one from some sides, so that one lies on top
 			for (const far of inMiddle ? [false] : [false, true]) {
 				const holder = new Group();
-				holder.scale.x = side === 0 ? 1 : -1;
-				// from the chord forward to its wrap
-				holder.position.z = at[2] - point.at[2];
+				holder.scale.x = mirror;
+				holder.position.z = forward;
 				for (const pass of far ? (['hidden', 'visible'] as const) : (['top'] as const))
 					addStrokes(holder, id, strokes, pass);
 				lines.add(holder);
@@ -1062,7 +1075,7 @@ export function createStage(
 				at: new Vector3(...at),
 				normal: new Vector3(),
 				nearOnly: !inMiddle,
-				keepIn: true,
+				keepIn: endsOf(strokes).map(({ x, y, z }) => new Vector3(x * mirror, y, z + forward)),
 				translate: movedPlace(point)
 			});
 		}
@@ -1280,6 +1293,19 @@ export function createStage(
 		if (overlay.visible) renderer.render(overlay, flat);
 		// the labels move with the element that holds them
 		eye.clearViewOffset();
+		const onSheet = (at: Vector3) => {
+			const { x, y } = at.project(eye);
+			return new Vector2(((x + 1) / 2) * size.width, ((1 - y) / 2) * size.height);
+		};
+		const corner = new Vector2(-by[0], -by[1]);
+		const frame = new Box2(corner, corner.clone().add(new Vector2(size.width, size.height)));
+		const isOnStage = (ends: readonly Vector3[], { matrixWorld }: Object3D) => {
+			const seen = ends.map((end) => onSheet(end.clone().applyMatrix4(matrixWorld)));
+			return seen.some(
+				(end, i) =>
+					i % 2 === 1 && new Box2().setFromPoints([seen[i - 1]!, end]).intersectsBox(frame)
+			);
+		};
 		for (const mark of marks) {
 			const { el, revealed, home, inside, at, normal, ahead, nearOnly, keepIn } = mark;
 			const p = at.clone().applyMatrix4(home.matrixWorld);
@@ -1289,16 +1315,17 @@ export function createStage(
 			el.hidden =
 				!revealed ||
 				(!inside && n.dot(toEye) <= 0) ||
-				(!!nearOnly && !onNearSide(at.toArray(), pose));
+				(!!nearOnly && !onNearSide(at.toArray(), pose)) ||
+				(!!keepIn && !isOnStage(keepIn, home));
 			if (ahead) el.style.translate = facingSide(pose) === 1 ? LEFT_ABOVE : '';
 			else if (home === beside) {
 				const { translate = '' } = mark;
 				el.style.translate =
 					besideSide(pose) === 1 ? translate : (MIRRORED[translate] ?? translate);
 			}
-			p.project(eye);
-			el.style.left = `${((p.x + 1) / 2) * size.width}px`;
-			el.style.top = `${((1 - p.y) / 2) * size.height}px`;
+			const place = onSheet(p);
+			el.style.left = `${place.x}px`;
+			el.style.top = `${place.y}px`;
 			if (keepIn) {
 				el.style.margin = '';
 				const [stage, label] = [canvas.getBoundingClientRect(), el.getBoundingClientRect()];

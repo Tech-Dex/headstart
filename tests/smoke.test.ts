@@ -1599,6 +1599,43 @@ test('Move view moves the zoomed picture, not the head; a moved line still light
 	await expect(controls.getByRole('button', { name: 'Reset view' })).toBeDisabled();
 });
 
+test('the label of a Standard mark goes when its mark leaves the Stage, and comes back with it', async ({
+	page
+}) => {
+	await page.goto('/head/construction/levels/');
+	await stageInk(page);
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const zoom = rail(page).getByRole('slider', { name: 'Zoom' });
+	const chin = stage.locator('[data-mark="tick-chin"]');
+	const isWhole = async () => {
+		await expect(chin).toBeVisible();
+		const found = await coveredLabels(page, (id) => id === 'tick-chin');
+		expect(found.filter((each) => each.includes('leaves'))).toEqual([]);
+	};
+	await openPart(page, 'Face');
+	await rail(page).getByRole('slider', { name: 'Chin length' }).press('End');
+	await expect(chin).toHaveText('Chin: 0.07 R lower');
+	await isWhole();
+
+	await rail(page).getByRole('tab', { name: 'Pose' }).click();
+	await zoom.fill('3');
+	await expect(chin).toBeHidden();
+	await zoom.fill('1');
+	await isWhole();
+
+	await stage.getByRole('button', { name: 'Move view' }).click();
+	await stage.scrollIntoViewIfNeeded();
+	const box = (await stage.locator('canvas').boundingBox())!;
+	const [x, y] = [box.x + box.width / 2, box.y + box.height / 3];
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x, y + box.height / 2, { steps: 4 });
+	await page.mouse.up();
+	await expect(chin).toBeHidden();
+	await stage.getByRole('button', { name: 'Centre' }).click();
+	await isWhole();
+});
+
 test('one finger moves the picture while Move view is on, and a second one does not disturb it', async ({
 	page
 }) => {
