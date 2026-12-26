@@ -63,10 +63,11 @@ const NAMES = Object.keys(VIEW_RANGES) as (keyof HeadView)[];
 const pickView = (from: (name: keyof HeadView) => number) =>
 	Object.fromEntries(NAMES.map((name) => [name, from(name)])) as HeadView;
 
-const whole = (saved: SavedView) => pickView((name) => saved[name] ?? VIEW_RANGES[name].default);
+const withDefaults = (saved: SavedView) =>
+	pickView((name) => saved[name] ?? VIEW_RANGES[name].default);
 
 const DEFAULTS: Values = {
-	...whole({}),
+	...withDefaults({}),
 	stored: null,
 	chords: 'wrap',
 	box: false,
@@ -92,7 +93,7 @@ const inReach = (saved: Partial<Record<keyof Gaze, unknown>> | null | undefined)
 export class HeadSettings {
 	// a Shape slider is held, so a rough form will do
 	shaping = $state(false);
-	// what a drag and the arrow keys on the Stage do; one value, so only one of them is on
+	// what a drag and the arrow keys on the Stage do
 	drags = $state<'head' | 'view'>('head');
 	#saved: ReturnType<typeof persisted<Values>>;
 	// $derived, so a turn of the head does not make readers rebuild the lines
@@ -122,7 +123,7 @@ export class HeadSettings {
 	}
 
 	get view(): HeadView {
-		return whole(this.#saved.value);
+		return withDefaults(this.#saved.value);
 	}
 
 	get pose(): Pose {
@@ -171,7 +172,7 @@ export class HeadSettings {
 	}
 
 	resetView() {
-		this.#save(whole({}));
+		this.#save(withDefaults({}));
 	}
 
 	get stored() {
@@ -183,7 +184,7 @@ export class HeadSettings {
 	}
 
 	restoreView() {
-		if (this.stored) this.#save(whole(this.stored));
+		if (this.stored) this.#save(withDefaults(this.stored));
 	}
 
 	get shape() {

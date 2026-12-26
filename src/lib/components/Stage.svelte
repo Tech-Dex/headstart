@@ -56,7 +56,8 @@
 	let labels: HTMLDivElement;
 	let stage = $state.raw<Stage3D>();
 	let size = $state.raw({ width: 1, height: 1 });
-	let drag = $state.raw<{ x: number; y: number; moving: boolean }>();
+	let drag = $state.raw<{ finger: number; x: number; y: number; moving: boolean }>();
+	const movesView = $derived(settings.drags === 'view');
 	let hovered = $state<string>();
 	let pinned: string | undefined;
 	let previousStep: number | undefined;
@@ -140,18 +141,19 @@
 		if (!turn) return;
 		event.preventDefault();
 		focusOn(undefined, pinned);
-		if (settings.drags === 'view') slide(turn[0] * PIXELS_PER_KEY, -turn[1] * PIXELS_PER_KEY);
+		if (movesView) movePicture(turn[0] * PIXELS_PER_KEY, -turn[1] * PIXELS_PER_KEY);
 		else settings.rotate(turn[0] * DEGREES_PER_KEY, turn[1] * DEGREES_PER_KEY);
 	}
 
-	function slide(right: number, down: number) {
+	function movePicture(right: number, down: number) {
 		const scale = pixelsPerR(settings.camera, size, settings.view.zoom);
 		settings.move(right / scale, -down / scale);
 	}
 
 	function down(event: PointerEvent) {
+		if (drag) return;
 		canvas.setPointerCapture(event.pointerId);
-		drag = { x: event.clientX, y: event.clientY, moving: false };
+		drag = { finger: event.pointerId, x: event.clientX, y: event.clientY, moving: false };
 	}
 
 	function focusOn(hover: string | undefined, pin: string | undefined) {
@@ -175,7 +177,8 @@
 	}
 
 	function up(event: PointerEvent) {
-		if (drag && !drag.moving && event.button === 0) {
+		if (event.pointerId !== drag?.finger) return;
+		if (!drag.moving && event.button === 0) {
 			const id = under(event);
 			focusOn(settings.hover && event.pointerType === 'mouse' ? id : undefined, id);
 		}
@@ -189,14 +192,15 @@
 
 	function move(event: PointerEvent) {
 		if (!drag) return focusOn(settings.hover ? under(event) : undefined, pinned);
+		if (event.pointerId !== drag.finger) return;
 		const [right, down] = [event.clientX - drag.x, event.clientY - drag.y];
 		const starts = !drag.moving;
 		if (starts) {
 			if (Math.hypot(right, down) < CLICK_SLOP) return;
 			focusOn(undefined, pinned);
 		}
-		drag = { x: event.clientX, y: event.clientY, moving: true };
-		if (settings.drags === 'view') slide(right, down);
+		drag = { ...drag, x: event.clientX, y: event.clientY, moving: true };
+		if (movesView) movePicture(right, down);
 		else if (!starts) settings.rotate(right * DEGREES_PER_PIXEL, -down * DEGREES_PER_PIXEL);
 	}
 </script>
@@ -205,17 +209,19 @@
 	<canvas
 		bind:this={canvas}
 		tabindex="0"
-		aria-label={settings.drags === 'view'
+		aria-label={movesView
 			? 'Head: drag or use the arrow keys to move the picture'
 			: 'Head: drag or use the arrow keys to turn it'}
 		onkeydown={key}
 		class:hovered
-		class:held={settings.drags === 'view' && drag?.moving}
+		class:held={movesView && drag?.moving}
 		onpointerdown={down}
 		onpointermove={move}
 		onpointerup={up}
 		onpointerleave={() => focusOn(undefined, pinned)}
-		onpointercancel={() => (drag = undefined)}
+		onpointercancel={({ pointerId }) => {
+			if (pointerId === drag?.finger) drag = undefined;
+		}}
 	></canvas>
 	<div class="labels" bind:this={labels}></div>
 	{#if words}
@@ -224,8 +230,8 @@
 	<StageToolbar>
 		<Button
 			variant="quiet"
-			aria-pressed={settings.drags === 'view'}
-			onclick={() => (settings.drags = settings.drags === 'view' ? 'head' : 'view')}
+			aria-pressed={movesView}
+			onclick={() => (settings.drags = movesView ? 'head' : 'view')}
 		>
 			Move view
 		</Button>

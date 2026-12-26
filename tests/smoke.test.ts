@@ -1230,6 +1230,7 @@ test('the Layers tab shows Box, Face chords and Points without scrolling', async
 	test.skip(page.viewportSize()!.width < 1280, 'the mobile layout is not decided yet');
 	for (const path of ['/head/', '/head/construction/circle/', '/head/construction/centre-line/']) {
 		await page.goto(path);
+		await stageInk(page);
 		const controls = rail(page);
 		await controls.getByRole('tab', { name: 'Layers' }).click();
 		const points = controls.getByRole('heading', { name: 'Points' });
@@ -1255,6 +1256,7 @@ test('the Layers tab shows Box, Face chords and Points without scrolling', async
 
 test('Box and Face chords each show a dot on the Layers tab and reset', async ({ page }) => {
 	await page.goto('/head/');
+	await stageInk(page);
 	const controls = rail(page);
 	const tab = controls.getByRole('tab', { name: 'Layers' });
 	await tab.click();
@@ -1587,7 +1589,9 @@ test('Move view moves the zoomed picture, not the head; a moved line still light
 	await expect(controls.getByRole('button', { name: 'Reset view' })).toBeDisabled();
 });
 
-test('one finger moves the picture while Move view is on', async ({ page }) => {
+test('one finger moves the picture while Move view is on, and a second one does not disturb it', async ({
+	page
+}) => {
 	await page.goto('/head/');
 	await stageInk(page);
 	const stage = page.getByRole('region', { name: 'Stage' });
@@ -1601,7 +1605,13 @@ test('one finger moves the picture while Move view is on', async ({ page }) => {
 	const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', at: { x: number; y: number }[]) =>
 		touch.send('Input.dispatchTouchEvent', { type, touchPoints: at });
 	await send('touchStart', [{ x, y }]);
-	for (const part of [0.5, 1]) await send('touchMove', [{ x: x - 60 * part, y: y + 30 * part }]);
+	await send('touchMove', [{ x: x - 30, y: y + 15 }]);
+	const second = { x: x + 80, y: y + 60 };
+	await send('touchStart', [{ x: x - 30, y: y + 15 }, second]);
+	await send('touchMove', [
+		{ x: x - 60, y: y + 30 },
+		{ ...second, x: x + 90 }
+	]);
 	await send('touchEnd', []);
 	await expect.poll(async () => Math.round((await label.boundingBox())!.x - before.x)).toBe(-60);
 	expect((await label.boundingBox())!.y - before.y).toBeCloseTo(30, 0);
