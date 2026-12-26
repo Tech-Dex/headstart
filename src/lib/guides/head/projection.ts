@@ -12,6 +12,10 @@ import type { LineBase, Vec3 } from '#lib/guides/lesson.ts';
 
 export type Pose = { yaw: number; up: number; roll: number };
 export type Camera = { kind: 'orthographic' } | { kind: 'perspective'; fov: number };
+// how far the picture is moved over the Stage, in R at the middle of the ball
+export type Shift = { right: number; up: number };
+// at every zoom, lens and pose a part of the head stays on the Stage
+export const MAX_SHIFT = 1.25;
 export type StageSize = { width: number; height: number };
 export type Seen = readonly [pose: Pose, camera: Camera, size: StageSize, zoom: number];
 export type Readout =
@@ -113,6 +117,18 @@ export const flatScale = (size: StageSize, zoom: number) =>
 
 const focal = (fov: number, size: StageSize, zoom: number) =>
 	(size.height / 2 / Math.tan(rad(fov) / 2)) * ROOM * zoom;
+
+// the length of R on the plane through the middle of the ball that faces the learner
+export const pixelsPerR = (camera: Camera, size: StageSize, zoom: number) =>
+	camera.kind === 'orthographic'
+		? flatScale(size, zoom)
+		: focal(camera.fov, size, zoom) / eyeDistance(camera.fov, size);
+
+// every point of the drawing moves by this much, near or far, so its shape stays as it was
+export function slideOf({ right, up }: Shift, ...seen: Parameters<typeof pixelsPerR>): ScreenPoint {
+	const scale = pixelsPerR(...seen);
+	return [right * scale, -up * scale];
+}
 
 function screen([x, y, z]: Vec3, camera: Camera, size: StageSize, zoom: number): ScreenPoint {
 	const scale =
@@ -465,10 +481,7 @@ export function contour(
 
 // the point under this place on the screen, on the plane through the middle of the ball that faces the learner
 export function underPointer([x, y]: ScreenPoint, ...[pose, camera, size, zoom]: Seen): Vec3 {
-	const scale =
-		camera.kind === 'orthographic'
-			? flatScale(size, zoom)
-			: focal(camera.fov, size, zoom) / eyeDistance(camera.fov, size);
+	const scale = pixelsPerR(camera, size, zoom);
 	const [dx, dy] = [(x - size.width / 2) / scale, (size.height / 2 - y) / scale];
 	const along = (axis: Vec3) => {
 		const [right, up] = turn(axis, pose);

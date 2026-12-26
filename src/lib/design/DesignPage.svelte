@@ -93,6 +93,11 @@
 		settings.storeView();
 		settings.setLayer('brow-line', false, true);
 	};
+	const movedView = demoSettings((settings) => {
+		settings.adjust({ zoom: 3 });
+		settings.move(-0.6, 0.2);
+		settings.drags = 'view';
+	});
 	const boxOn = (settings: HeadSettings) => void (settings.box = true);
 	const longerEar = (settings: HeadSettings) => {
 		settings.part = 'ears';
@@ -283,16 +288,21 @@
 				<Stage view={steps[5]!} highlight={cardOf(steps[5]!, 'chord')} {settings} />
 			</div>
 		{/each}
+		<p class="small muted">Move view on: zoomed in and moved; a drag moves the picture</p>
+		<div class="stage-sample">
+			<Stage view={free} settings={movedView} />
+		</div>
 	</div>
 {/snippet}
 
 {#snippet toolbarStates()}
 	<div class="states">
-		{#each [['Default'], ['Replay hover', 'is-hover'], ['Replay focus', 'is-focus']] as [label, forced] (label)}
+		{#each [{ label: 'Free view', lesson: false }, { label: 'On a Step' }, { label: 'Move view on', on: true }, { label: 'Hover', forced: 'is-hover' }, { label: 'Hover, Move view on', forced: 'is-hover', on: true }, { label: 'Focus', forced: 'is-focus' }] as { label, forced, on = false, lesson = true } (label)}
 			<p class="small muted">{label}</p>
 			<div class="toolbar-sample">
 				<StageToolbar>
-					<Button variant="quiet" class={forced}>Replay</Button>
+					<Button variant="quiet" class={forced} aria-pressed={on}>Move view</Button>
+					{#if lesson}<Button variant="quiet" class={forced}>Replay</Button>{/if}
 				</StageToolbar>
 			</div>
 		{/each}
@@ -718,8 +728,9 @@
 		{@render themes(stageStates)}
 		<h3 class="heading">StageToolbar</h3>
 		<p class="body muted">
-			Floats at the top right of the Stage on a lesson Step. Replay draws the Step's new lines in
-			again.
+			Floats at the top right of the Stage. Move view is a toggle: while it is on, a drag and the
+			arrow keys move the picture and the head does not turn. Replay is there on a lesson Step only
+			and draws the Step's new lines in again.
 			<span class="readout">raised rule shadow-float radius-md space-1 space-3</span>
 		</p>
 		{@render themes(toolbarStates)}

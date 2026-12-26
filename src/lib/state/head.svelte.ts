@@ -1,7 +1,7 @@
 import { createContext } from 'svelte';
 import { isStraight, STRAIGHT, withinReach, type Gaze } from '#lib/guides/head/gaze.ts';
 import { cameraOf } from '#lib/guides/head/lens.ts';
-import type { Camera, Pose } from '#lib/guides/head/projection.ts';
+import { MAX_SHIFT, type Camera, type Pose, type Shift } from '#lib/guides/head/projection.ts';
 import {
 	NEUTRAL,
 	SHAPE_PARTS,
@@ -14,13 +14,21 @@ import {
 import type { ChordDisplay, Layers } from '#lib/guides/lesson.ts';
 import { persisted, type Backend } from './persisted.svelte.ts';
 
-export type HeadView = Pose & { lens: number; zoom: number };
+export type HeadView = Pose & {
+	lens: number;
+	zoom: number;
+	shiftRight: number;
+	shiftUp: number;
+};
 
 const TABS = ['pose', 'shape', 'layers'] as const;
 export type Tab = (typeof TABS)[number];
 
-type Values = HeadView & {
-	stored: HeadView | null;
+// a view saved before one of its settings existed does not have it
+type SavedView = Partial<HeadView>;
+
+type Values = SavedView & {
+	stored: SavedView | null;
 	chords: ChordDisplay;
 	box: boolean;
 	layers: Layers;
@@ -45,7 +53,9 @@ export const VIEW_RANGES: Record<
 	up: { min: -90, max: 90, step: 1, default: -12 },
 	roll: { min: -90, max: 90, step: 1, default: 0 },
 	lens: { min: 0, max: 60, step: 1, default: 0 },
-	zoom: { min: 0.6, max: 3, step: 0.1, default: 1 }
+	zoom: { min: 0.6, max: 3, step: 0.1, default: 1 },
+	shiftRight: { min: -MAX_SHIFT, max: MAX_SHIFT, step: 0.01, default: 0 },
+	shiftUp: { min: -MAX_SHIFT, max: MAX_SHIFT, step: 0.01, default: 0 }
 };
 
 const NAMES = Object.keys(VIEW_RANGES) as (keyof HeadView)[];
@@ -53,8 +63,10 @@ const NAMES = Object.keys(VIEW_RANGES) as (keyof HeadView)[];
 const pickView = (from: (name: keyof HeadView) => number) =>
 	Object.fromEntries(NAMES.map((name) => [name, from(name)])) as HeadView;
 
+const whole = (saved: SavedView) => pickView((name) => saved[name] ?? VIEW_RANGES[name].default);
+
 const DEFAULTS: Values = {
-	...pickView((name) => VIEW_RANGES[name].default),
+	...whole({}),
 	stored: null,
 	chords: 'wrap',
 	box: false,
@@ -80,6 +92,8 @@ const inReach = (saved: Partial<Record<keyof Gaze, unknown>> | null | undefined)
 export class HeadSettings {
 	// a Shape slider is held, so a rough form will do
 	shaping = $state(false);
+	// what a drag and the arrow keys on the Stage do; one value, so only one of them is on
+	drags = $state<'head' | 'view'>('head');
 	#saved: ReturnType<typeof persisted<Values>>;
 	// $derived, so a turn of the head does not make readers rebuild the lines
 	#layers: Layers;
@@ -108,16 +122,21 @@ export class HeadSettings {
 	}
 
 	get view(): HeadView {
-		return pickView((name) => this.#saved.value[name]);
+		return whole(this.#saved.value);
 	}
 
 	get pose(): Pose {
-		const { yaw, up, roll } = this.#saved.value;
+		const { yaw, up, roll } = this.view;
 		return { yaw, up, roll };
 	}
 
 	get camera(): Camera {
-		return cameraOf(this.#saved.value.lens);
+		return cameraOf(this.view.lens);
+	}
+
+	get shift(): Shift {
+		const { shiftRight, shiftUp } = this.view;
+		return { right: shiftRight, up: shiftUp };
 	}
 
 	get viewChanged() {
@@ -125,7 +144,7 @@ export class HeadSettings {
 	}
 
 	changed(name: keyof HeadView) {
-		return this.#saved.value[name] !== VIEW_RANGES[name].default;
+		return this.view[name] !== VIEW_RANGES[name].default;
 	}
 
 	adjust(change: Partial<HeadView>) {
@@ -133,7 +152,7 @@ export class HeadSettings {
 	}
 
 	rotate(yaw: number, up: number) {
-		const now = this.#saved.value;
+		const now = this.view;
 		const { min, max } = VIEW_RANGES.up;
 		this.#save({
 			yaw: ((((now.yaw + yaw + 180) % 360) + 360) % 360) - 180,
@@ -141,12 +160,18 @@ export class HeadSettings {
 		});
 	}
 
+	move(right: number, up: number) {
+		const [x, y] = [this.shift.right + right, this.shift.up + up];
+		const inside = Math.min(1, MAX_SHIFT / Math.hypot(x, y));
+		this.#save({ shiftRight: x * inside, shiftUp: y * inside });
+	}
+
 	reset(name: keyof HeadView) {
 		this.#save({ [name]: VIEW_RANGES[name].default });
 	}
 
 	resetView() {
-		this.#save(pickView((name) => VIEW_RANGES[name].default));
+		this.#save(whole({}));
 	}
 
 	get stored() {
@@ -158,7 +183,7 @@ export class HeadSettings {
 	}
 
 	restoreView() {
-		if (this.stored) this.#save(this.stored);
+		if (this.stored) this.#save(whole(this.stored));
 	}
 
 	get shape() {

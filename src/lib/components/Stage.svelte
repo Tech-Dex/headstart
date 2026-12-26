@@ -5,7 +5,7 @@
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import { aimed, STRAIGHT, type Gaze } from '#lib/guides/head/gaze.ts';
 	import { pick } from '#lib/guides/head/pick.ts';
-	import { readout } from '#lib/guides/head/projection.ts';
+	import { pixelsPerR, readout, slideOf } from '#lib/guides/head/projection.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
 	import type { View } from '#lib/guides/lesson.ts';
 	import type { Stage3D } from '#lib/guides/head/scene.ts';
@@ -37,6 +37,7 @@
 
 	const DEGREES_PER_PIXEL = 0.4;
 	const DEGREES_PER_KEY = 5;
+	const PIXELS_PER_KEY = 20;
 	const CLICK_SLOP = 4;
 	const WORDS = {
 		vanishing: 'they meet at a vanishing point',
@@ -55,7 +56,7 @@
 	let labels: HTMLDivElement;
 	let stage = $state.raw<Stage3D>();
 	let size = $state.raw({ width: 1, height: 1 });
-	let drag: { x: number; y: number; turning: boolean } | undefined;
+	let drag = $state.raw<{ x: number; y: number; moving: boolean }>();
 	let hovered = $state<string>();
 	let pinned: string | undefined;
 	let previousStep: number | undefined;
@@ -104,7 +105,16 @@
 	});
 
 	$effect(() =>
-		stage?.draw(view, settings.pose, settings.camera, settings.view.zoom, highlight, read, gaze)
+		stage?.draw(
+			view,
+			settings.pose,
+			settings.camera,
+			settings.view.zoom,
+			settings.shift,
+			highlight,
+			read,
+			gaze
+		)
 	);
 
 	$effect(() => stage?.reshape(settings.shape, settings.shaping));
@@ -130,12 +140,18 @@
 		if (!turn) return;
 		event.preventDefault();
 		focusOn(undefined, pinned);
-		settings.rotate(turn[0] * DEGREES_PER_KEY, turn[1] * DEGREES_PER_KEY);
+		if (settings.drags === 'view') slide(turn[0] * PIXELS_PER_KEY, -turn[1] * PIXELS_PER_KEY);
+		else settings.rotate(turn[0] * DEGREES_PER_KEY, turn[1] * DEGREES_PER_KEY);
+	}
+
+	function slide(right: number, down: number) {
+		const scale = pixelsPerR(settings.camera, size, settings.view.zoom);
+		settings.move(right / scale, -down / scale);
 	}
 
 	function down(event: PointerEvent) {
 		canvas.setPointerCapture(event.pointerId);
-		drag = { x: event.clientX, y: event.clientY, turning: false };
+		drag = { x: event.clientX, y: event.clientY, moving: false };
 	}
 
 	function focusOn(hover: string | undefined, pin: string | undefined) {
@@ -147,8 +163,9 @@
 	function under(event: PointerEvent) {
 		if (!stage || drawing) return undefined;
 		const box = canvas.getBoundingClientRect();
+		const [right, down] = slideOf(settings.shift, settings.camera, size, settings.view.zoom);
 		return pick(
-			[event.clientX - box.left, event.clientY - box.top],
+			[event.clientX - box.left - right, event.clientY - box.top - down],
 			aimed(view, gaze),
 			settings.pose,
 			settings.camera,
@@ -158,7 +175,7 @@
 	}
 
 	function up(event: PointerEvent) {
-		if (drag && !drag.turning && event.button === 0) {
+		if (drag && !drag.moving && event.button === 0) {
 			const id = under(event);
 			focusOn(settings.hover && event.pointerType === 'mouse' ? id : undefined, id);
 		}
@@ -172,17 +189,15 @@
 
 	function move(event: PointerEvent) {
 		if (!drag) return focusOn(settings.hover ? under(event) : undefined, pinned);
-		if (!drag.turning) {
-			if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < CLICK_SLOP) return;
+		const [right, down] = [event.clientX - drag.x, event.clientY - drag.y];
+		const starts = !drag.moving;
+		if (starts) {
+			if (Math.hypot(right, down) < CLICK_SLOP) return;
 			focusOn(undefined, pinned);
-			drag = { x: event.clientX, y: event.clientY, turning: true };
-			return;
 		}
-		settings.rotate(
-			(event.clientX - drag.x) * DEGREES_PER_PIXEL,
-			-(event.clientY - drag.y) * DEGREES_PER_PIXEL
-		);
-		drag = { x: event.clientX, y: event.clientY, turning: true };
+		drag = { x: event.clientX, y: event.clientY, moving: true };
+		if (settings.drags === 'view') slide(right, down);
+		else if (!starts) settings.rotate(right * DEGREES_PER_PIXEL, -down * DEGREES_PER_PIXEL);
 	}
 </script>
 
@@ -190,9 +205,12 @@
 	<canvas
 		bind:this={canvas}
 		tabindex="0"
-		aria-label="Head: drag or use the arrow keys to turn it"
+		aria-label={settings.drags === 'view'
+			? 'Head: drag or use the arrow keys to move the picture'
+			: 'Head: drag or use the arrow keys to turn it'}
 		onkeydown={key}
 		class:hovered
+		class:held={settings.drags === 'view' && drag?.moving}
 		onpointerdown={down}
 		onpointermove={move}
 		onpointerup={up}
@@ -203,11 +221,18 @@
 	{#if words}
 		<p class="reading ui" role="status">{words}</p>
 	{/if}
-	{#if at !== undefined}
-		<StageToolbar>
+	<StageToolbar>
+		<Button
+			variant="quiet"
+			aria-pressed={settings.drags === 'view'}
+			onclick={() => (settings.drags = settings.drags === 'view' ? 'head' : 'view')}
+		>
+			Move view
+		</Button>
+		{#if at !== undefined}
 			<Button variant="quiet" onclick={replay}>Replay</Button>
-		</StageToolbar>
-	{/if}
+		{/if}
+	</StageToolbar>
 </div>
 
 <style>
@@ -229,6 +254,10 @@
 
 	canvas.hovered {
 		cursor: pointer;
+	}
+
+	canvas.held {
+		cursor: grabbing;
 	}
 
 	.reading {

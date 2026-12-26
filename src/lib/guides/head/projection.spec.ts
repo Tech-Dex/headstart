@@ -14,7 +14,10 @@ import {
 	placed,
 	project,
 	extension,
+	MAX_SHIFT,
+	pixelsPerR,
 	readout,
+	slideOf,
 	type Camera,
 	type Pose
 } from '#lib/guides/head/projection.ts';
@@ -899,5 +902,59 @@ describe('contour', () => {
 			sectors.add(Math.floor(((Math.atan2(dy, dx) + Math.PI) / (2 * Math.PI)) * 35.99));
 		}
 		expect(sectors.size).toBe(36);
+	});
+});
+
+describe('slide of the picture', () => {
+	const pose = { yaw: 35, up: -12, roll: 20 };
+
+	it('is so many pixels right and up, more when the drawing is larger', () => {
+		// R is (600 / 2 / 1.35) * 0.8 = 177.78 pixels here
+		const once = slideOf({ right: 0.5, up: 0.25 }, flat, size, 1);
+		expect(once[0]).toBeCloseTo(88.889, 2);
+		expect(once[1]).toBeCloseTo(-44.444, 2);
+		expect(slideOf({ right: 0.5, up: 0.25 }, flat, size, 3)[0]).toBeCloseTo(266.667, 2);
+	});
+
+	it.each([
+		['flat', flat],
+		['mild', mild],
+		['strong', { kind: 'perspective', fov: 60 } as const]
+	])('keeps the same place of the head in the middle at every zoom: %s', (_, camera) => {
+		const spot = [0.6, -0.4, 0] as const;
+		const front = { yaw: 0, up: 0, roll: 0 };
+		for (const zoom of [0.6, 1, 3]) {
+			const [x, y] = project(spot, front, camera, size, zoom);
+			const [right, down] = slideOf({ right: -0.6, up: 0.4 }, camera, size, zoom);
+			expect([x + right, y + down].map(Math.round)).toEqual([400, 300]);
+			expect(pixelsPerR(camera, size, zoom) * 0.6).toBeCloseTo(-right, 6);
+		}
+	});
+
+	it('leaves a part of the head on the Stage however far it is moved', () => {
+		const form = mesh(fieldOf('ears-inside'), 0.08, [-1.3, -2, -1.3], [1.3, 1.3, 1.6]);
+		const corners = Array.from({ length: form.positions.length / 3 }, (_, i): Vec3 => {
+			const [x, y, z] = form.positions.slice(3 * i, 3 * i + 3);
+			return [x!, y!, z!];
+		});
+		const least: number[] = [];
+		for (const camera of [flat, { kind: 'perspective', fov: 60 } as const])
+			for (const seen of [front, { ...front, yaw: 90 }, { ...front, up: 90 }, pose])
+				for (const stage of [size, { width: 360, height: 700 }])
+					for (let turn = 0; turn < 16; turn++) {
+						const angle = (turn * Math.PI) / 8;
+						const shift = {
+							right: MAX_SHIFT * Math.cos(angle),
+							up: MAX_SHIFT * Math.sin(angle)
+						};
+						const [right, down] = slideOf(shift, camera, stage, 3);
+						const xs = corners
+							.map((corner) => project(corner, seen, camera, stage, 3))
+							.map(([x, y]) => [x + right, y + down] as const)
+							.filter(([x, y]) => x > 0 && x < stage.width && y > 0 && y < stage.height)
+							.map(([x]) => x);
+						least.push(Math.max(...xs) - Math.min(...xs));
+					}
+		expect(Math.min(...least)).toBeGreaterThan(40);
 	});
 });
