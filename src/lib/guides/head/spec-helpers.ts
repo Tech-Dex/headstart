@@ -93,13 +93,14 @@ export function openEdges({ positions, index }: Mesh) {
 	return [...uses.values()].filter((n) => n % 2).length;
 }
 
+const at = (list: Float32Array, n: number): Vec3 => [
+	list[3 * n]!,
+	list[3 * n + 1]!,
+	list[3 * n + 2]!
+];
+
 // the share of the triangles round this place that face against the surface: they show as teeth
 export function foldedNear({ positions, normals, index }: Mesh, place: Vec3, reach: number) {
-	const at = (list: Float32Array, n: number): Vec3 => [
-		list[3 * n]!,
-		list[3 * n + 1]!,
-		list[3 * n + 2]!
-	];
 	let [folded, all] = [0, 0];
 	for (let t = 0; t < index.length; t += 3) {
 		const corners = [index[t]!, index[t + 1]!, index[t + 2]!];
@@ -117,56 +118,61 @@ export function foldedNear({ positions, normals, index }: Mesh, place: Vec3, rea
 	return folded / all;
 }
 
-// the length over which the skin turns at a corner; a round edge of 0.01 R turns 11° over it
-const CORNER = 0.002;
+// the length over which a corner turns; a round edge of 0.01 R turns 11° over it
+const CORNER_WIDE = 0.002;
 
-type SkinPlace = { p: Vec3; up: Vec3 };
-// the place on the skin next to this one, and the way the skin faces there
+type SkinPlace = { p: Vec3; out: Vec3 };
 function onSkin(field: Field, [x, y, z]: Vec3): SkinPlace {
-	const e = CORNER / 8;
-	// four corners of a tetrahedron give the way and the value with four samples
+	const e = CORNER_WIDE / 8;
+	// four corners of a tetrahedron give the way out and the value with four samples
 	const a = field([x + e, y - e, z - e]);
 	const b = field([x - e, y - e, z + e]);
 	const c = field([x - e, y + e, z - e]);
 	const d = field([x + e, y + e, z + e]);
 	const way: Vec3 = [a - b - c + d, c + d - a - b, b + d - a - c];
 	const length = size(...way) || 1;
-	const up: Vec3 = [way[0] / length, way[1] / length, way[2] / length];
-	return { p: plus([x, y, z], up, -(a + b + c + d) / 4), up };
+	const out: Vec3 = [way[0] / length, way[1] / length, way[2] / length];
+	return { p: plus([x, y, z], out, -(a + b + c + d) / 4), out };
 }
 
-// The places on the right half of a mesh where the skin turns at least this many degrees within CORNER. It halves
-// each edge towards its faster turn: a round edge loses its turn on the way and a corner keeps it.
+// The places where the skin turns at least this many degrees within CORNER_WIDE. It halves each edge of the mesh
+// towards its faster turn: a round edge loses its turn on the way and a corner keeps it.
+// shortcut: looks at the right half only, look at both when a form differs from side to side
+// shortcut: an edge whose two ends face nearly the same way is not halved, so a crease thinner than the mesh grid can be missed; use a finer grid when a fault gets through
 export function cornersOf(field: Field, { positions, normals, index }: Mesh, least: number) {
-	const at = (list: Float32Array, n: number): Vec3 => [
-		list[3 * n]!,
-		list[3 * n + 1]!,
-		list[3 * n + 2]!
-	];
-	const placeOf = (n: number): SkinPlace => ({ p: at(positions, n), up: at(normals, n) });
-	const turnOf = ({ up: a }: SkinPlace, { up: b }: SkinPlace) =>
-		(2 * Math.asin(Math.min(1, size(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 2)) * 180) / Math.PI;
-	const apart = ({ p: a }: SkinPlace, { p: b }: SkinPlace) =>
-		size(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+	const placeOf = (n: number): SkinPlace => ({ p: at(positions, n), out: at(normals, n) });
+	const between = (a: Vec3, b: Vec3) => size(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+	const degreesOf = (chord: number) => (2 * Math.asin(Math.min(1, chord / 2)) * 180) / Math.PI;
+	const turnOf = (a: SkinPlace, b: SkinPlace) => degreesOf(between(a.out, b.out));
 
 	const corners: { at: Vec3; turn: number }[] = [];
+	const add = (p: Vec3, turn: number) => {
+		if (turn >= least) corners.push({ at: p, turn });
+	};
 	for (let t = 0; t < index.length; t += 3)
 		for (const side of [0, 1, 2]) {
 			const [m, n] = [index[t + side]!, index[t + ((side + 1) % 3)]!];
 			// the triangle on the other side has the same edge
-			if (m > n || positions[3 * m]! < -1e-3 || positions[3 * n]! < -1e-3) continue;
+			if (m > n) continue;
 			let [a, b] = [placeOf(m), placeOf(n)];
+			const [ax, bx] = [a.p[0], b.p[0]];
+			if (ax * bx <= 0) {
+				// both halves are the same, so a corner on the middle plane turns as far on each side of it
+				const [, y, z] = mix(a.p, b.p, ax === bx ? 0 : ax / (ax - bx));
+				const near = onSkin(field, onSkin(field, [CORNER_WIDE / 2, y, z]).p);
+				add(near.p, degreesOf(2 * Math.abs(near.out[0])));
+			}
+			if (ax < 0 || bx < 0) continue;
 			let turn = turnOf(a, b);
-			for (let i = 0; i < 8 && turn >= least && apart(a, b) > CORNER; i++) {
+			for (let i = 0; i < 8 && turn >= least && between(a.p, b.p) > CORNER_WIDE; i++) {
 				const middle = onSkin(field, mix(a.p, b.p, 0.5));
 				const [before, after] = [turnOf(a, middle), turnOf(middle, b)];
 				if (before > after) b = middle;
 				else a = middle;
 				turn = Math.max(before, after);
 			}
-			if (turn < least || apart(a, b) > CORNER) continue;
-			turn = turnOf(onSkin(field, a.p), onSkin(field, b.p));
-			if (turn >= least) corners.push({ at: a.p, turn });
+			if (turn >= least && between(a.p, b.p) <= CORNER_WIDE)
+				add(a.p, turnOf(onSkin(field, a.p), onSkin(field, b.p)));
 		}
 	return corners;
 }
