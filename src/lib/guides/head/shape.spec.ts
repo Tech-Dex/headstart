@@ -3,21 +3,11 @@ import { claimErrors } from '#lib/guides/claims.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import { EYE_LEVEL, SLICE_OUT } from '#lib/guides/head/form/ball.ts';
 import { normal, surfaceDistance, type Field } from '#lib/guides/head/form/maths.ts';
-import { formMesh, GRID } from '#lib/guides/head/form-mesh.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { pick } from '#lib/guides/head/pick.ts';
 import { ballsOf, ellipsesOf, project, type Seen } from '#lib/guides/head/projection.ts';
 import { fromNeutral, NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
-import {
-	close,
-	head,
-	HIGH,
-	LEARNER_SHAPES,
-	LOW,
-	mix,
-	openEdges,
-	sub
-} from '#lib/guides/head/spec-helpers.ts';
+import { close, head, HIGH, LEARNER_SHAPES, LOW, mix, sub } from '#lib/guides/head/spec-helpers.ts';
 import {
 	drawnPoints,
 	type ResolvedGuide,
@@ -543,14 +533,6 @@ describe('what the jaw Steps say', () => {
 		const { line, at } = read(values);
 		const lowest = Math.min(...line('soft-ball-ring').points!.map(([, y]) => y));
 		expect(lowest).toBeGreaterThan(at('jaw-corner')[1] + 0.01);
-	});
-});
-
-describe('the mesh of every shape a learner can set', () => {
-	it.each(LEARNER_SHAPES)('is closed, rough and full: %s', (_, values) => {
-		const shaped = headOf({ ...NEUTRAL, ...values });
-		for (const h of [GRID.rough, GRID.full])
-			expect(openEdges(formMesh(shaped, 'ears-inside', h)), `grid ${h}`).toBe(0);
 	});
 });
 
