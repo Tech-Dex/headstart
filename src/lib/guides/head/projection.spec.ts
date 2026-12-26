@@ -17,6 +17,7 @@ import {
 	MAX_SHIFT,
 	pixelsPerR,
 	readout,
+	shiftTo,
 	slideOf,
 	type Camera,
 	type Pose
@@ -957,4 +958,22 @@ describe('slide of the picture', () => {
 					}
 		expect(Math.min(...least)).toBeGreaterThan(40);
 	});
+});
+
+describe('shift to a part of the head', () => {
+	it.each([{ kind: 'orthographic' }, { kind: 'perspective', fov: 40 }] as const)(
+		'brings the middle of its points to the middle of the Stage, $kind',
+		(camera) => {
+			const pose = { yaw: 35, up: -12, roll: 5 };
+			const size = { width: 900, height: 700 };
+			const points: Vec3[] = [
+				[0.88, 0, -0.33],
+				[0.78, -0.66, -0.08]
+			];
+			const [right, down] = slideOf(shiftTo(points, pose, camera), camera, size, 3);
+			const [a, b] = points.map((point) => project(point, pose, camera, size, 3));
+			expect((a![0] + b![0]) / 2 + right).toBeCloseTo(450, 6);
+			expect((a![1] + b![1]) / 2 + down).toBeCloseTo(350, 6);
+		}
+	);
 });

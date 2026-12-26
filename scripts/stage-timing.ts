@@ -2,7 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { cpus, platform, release, totalmem } from 'node:os';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
-import { SHAPE_PARTS, SHAPE_SETTINGS } from '#lib/guides/head/shape.ts';
+import { SHAPE_PARTS } from '#lib/guides/head/shape.ts';
 import { settingNamed } from './settings.ts';
 
 const { values: options, positionals } = parseArgs({
@@ -10,9 +10,8 @@ const { values: options, positionals } = parseArgs({
 	options: { slider: { type: 'string', default: 'earLength' } }
 });
 const base = positionals[0] ?? 'http://localhost:4173';
-const { id: settingId, label: sliderName } = settingNamed(options.slider);
-const partId = SHAPE_SETTINGS.find(({ id }) => id === settingId)!.part;
-const partName = SHAPE_PARTS.find(({ id }) => id === partId)!.label;
+const { part, label: sliderName } = settingNamed(options.slider);
+const partName = SHAPE_PARTS.find(({ id }) => id === part)!.label;
 const CPU_SLOWDOWN = 4;
 
 // Without these, Chromium on Linux under Xvfb renders in software.
@@ -164,16 +163,17 @@ await page.evaluate(() =>
 );
 await page.mouse.up();
 // only a mesh begun after the release counts, not one that an earlier change asked for
-const untilFull = await (
+const full = await (
 	await page.waitForFunction(() => {
 		const [release] = performance.getEntriesByName('release');
 		const full = performance
 			.getEntriesByType('measure')
 			.find(({ name, startTime }) => name.startsWith('mesh ') && startTime >= release!.startTime);
-		return full && full.startTime + full.duration - release!.startTime;
+		return (
+			full && { wait: full.startTime + full.duration - release!.startTime, build: full.duration }
+		);
 	})
 ).jsonValue();
-const reshaped = (await measured()).slice(measures.length);
 
 for (const [name, ms] of measures) console.log(`${name}: ${ms.toFixed(0)} ms`);
 console.log(`drag: ${drag}`);
@@ -190,6 +190,6 @@ const spread = (name: string, from: typeof measures) => {
 console.log(`${sliderName}, rough mesh: ${spread('rough ', whileHeld)}`);
 console.log(`${sliderName}, lines on the main thread: ${spread('lines', whileHeld)}`);
 console.log(`${sliderName}, new shape on the Stage: ${spread('shape on the Stage', whileHeld)}`);
-console.log(`${sliderName}, full mesh after release: ${spread('mesh ', reshaped)}`);
-console.log(`${sliderName}, release to full mesh: ${untilFull!.toFixed(0)} ms`);
+console.log(`${sliderName}, full mesh after release: ${full!.build.toFixed(0)} ms`);
+console.log(`${sliderName}, release to full mesh: ${full!.wait.toFixed(0)} ms`);
 await browser.close();

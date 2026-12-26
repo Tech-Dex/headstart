@@ -5,8 +5,8 @@ import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 import { HEAD_MODEL } from '#lib/guides/head/model.ts';
 import { cameraOf, LENSES } from '#lib/guides/head/lens.ts';
-import { facingSide, pixelsPerR, project } from '#lib/guides/head/projection.ts';
-import { defaultValues, type SettingValues } from '#lib/guides/lesson.ts';
+import { facingSide, shiftTo } from '#lib/guides/head/projection.ts';
+import { defaultValues, type SettingValues, type Vec3 } from '#lib/guides/lesson.ts';
 import { addressesOf } from '#lib/guides/route.ts';
 import type { HeadView } from '#lib/state/head.svelte.ts';
 import { shapeNamed, stop } from './settings.ts';
@@ -17,7 +17,7 @@ const USAGE = `usage: pnpm shots [options] <lesson>/<step> ...
   --mild, --strong   these lenses too
   --shape <shape>    low, neutral, high or <setting>=<value>,...; give it again to compare shapes
   --zoom <part>      a close-up of this part of the head
-  --pages            the whole page at 1280x800 and 390x844
+  --pages            the whole page at 1280x800 and 390x844, in the default pose
   --out <name>       the name of the picture, for one Step`;
 const VIEWS: Record<string, Partial<HeadView>> = {
 	'default pose': {},
@@ -90,18 +90,13 @@ try {
 		'/src/lib/state/head.svelte.ts'
 	)) as typeof import('#lib/state/head.svelte.ts');
 
-	// how far the picture moves, in R, to bring the part that faces the learner to the middle of the Stage
 	const partShift = (part: string, view: HeadView, shape: SettingValues) => {
 		const { points } = HEAD_MODEL.resolve(shape).records;
-		// only the shorter side of the Stage counts, and it cancels out
-		const [pose, camera, size] = [view, cameraOf(view.lens), { width: 1, height: 1 }] as const;
-		const seen = PARTS[part]!.map((id) => {
+		const near = PARTS[part]!.map((id): Vec3 => {
 			const [x, y, z] = points.find((point) => point.id === id)!.at;
-			return project([facingSide(pose) * x, y, z], pose, camera, size, 1);
+			return [facingSide(view) * x, y, z];
 		});
-		const middle = (axis: 0 | 1) => seen.reduce((sum, at) => sum + at[axis], 0) / seen.length - 0.5;
-		const scale = pixelsPerR(camera, size, 1);
-		return [-middle(0) / scale, middle(1) / scale] as const;
+		return shiftTo(near, view, cameraOf(view.lens));
 	};
 
 	const stored = ({ view, shape }: Shot) => {
@@ -115,7 +110,9 @@ try {
 		settings.adjust(view);
 		if (values.zoom) {
 			settings.adjust({ zoom: VIEW_RANGES.zoom.max });
-			settings.move(...partShift(values.zoom, settings.view, shape));
+			const { right, up } = partShift(values.zoom, settings.view, shape);
+			// not move(): it stops before a low chin is in the middle
+			settings.adjust({ shiftRight: right, shiftUp: up });
 		}
 		return items;
 	};
