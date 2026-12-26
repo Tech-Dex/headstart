@@ -222,6 +222,8 @@ export function makeCamera(camera: Camera, size: StageSize, zoom: number, by: Sc
 	return lens;
 }
 
+type Strokes = readonly (readonly [number[], Show])[];
+
 export type Stage3D = ReturnType<typeof createStage>;
 
 export function createStage(
@@ -309,9 +311,9 @@ export function createStage(
 		// the label sits on the side the face points to
 		ahead?: boolean;
 		nearOnly?: boolean;
-		// the ends of the strokes of its mark, two by two: while one of these strokes is on the Stage,
-		// the label moves in from the sides and the bottom when it does not fit there
-		keepIn?: readonly Vector3[];
+		// while one of these strokes is on the Stage, the label moves in from the sides and the bottom
+		// when it does not fit there; with none on the Stage it is hidden
+		keepWith?: { strokes: Strokes; holder: Object3D };
 		translate?: string;
 	}[] = [];
 	let places: Place[] = [];
@@ -867,7 +869,7 @@ export function createStage(
 		className: string,
 		place: Pick<
 			(typeof marks)[number],
-			'home' | 'inside' | 'at' | 'normal' | 'ahead' | 'nearOnly' | 'keepIn' | 'translate'
+			'home' | 'inside' | 'at' | 'normal' | 'ahead' | 'nearOnly' | 'keepWith' | 'translate'
 		>
 	) {
 		const el = document.createElement('span');
@@ -989,19 +991,11 @@ export function createStage(
 		});
 	}
 
-	type Strokes = readonly (readonly [number[], Show])[];
 	function addStrokes(home: Object3D, id: string, strokes: Strokes, pass?: Pass) {
 		const ink = token('--line-ink');
 		for (const [slot, [positions, show]] of strokes.entries())
 			home.add(segments(id, positions, ink, show, pass, { slot, keepsWeight: show === 'faint' }));
 	}
-
-	const endsOf = (strokes: Strokes) =>
-		strokes.flatMap(([positions]) =>
-			Array.from({ length: positions.length / 3 }, (_, i) =>
-				new Vector3().fromArray(positions, i * 3)
-			)
-		);
 
 	const levelTick = ({ at: [x, , z], tickFrom }: Point, y: number, end: number) => [
 		tickFrom ?? x + LEVEL_TICK[0]!,
@@ -1031,7 +1025,7 @@ export function createStage(
 			// under both ticks, or beside the bold one
 			at: below ? new Vector3(x + LEVEL_TICK[0]!, Math.min(y, from), z) : new Vector3(end, y, z),
 			normal: new Vector3(),
-			keepIn: endsOf(strokes),
+			keepWith: { strokes, holder: home },
 			translate: below ? CENTRED_BELOW : ''
 		});
 	}
@@ -1056,14 +1050,13 @@ export function createStage(
 			const at = pointAt(point, view.chords);
 			// a mark in the middle plane has no far side
 			const inMiddle = at[0] === 0;
-			const mirror = side === 0 ? 1 : -1;
-			// from the chord forward to its wrap
-			const forward = at[2] - point.at[2];
+			let holder: Object3D = lines;
 			// the ear covers the near one from some sides, so that one lies on top
 			for (const far of inMiddle ? [false] : [false, true]) {
-				const holder = new Group();
-				holder.scale.x = mirror;
-				holder.position.z = forward;
+				holder = new Group();
+				holder.scale.x = side === 0 ? 1 : -1;
+				// from the chord forward to its wrap
+				holder.position.z = at[2] - point.at[2];
 				for (const pass of far ? (['hidden', 'visible'] as const) : (['top'] as const))
 					addStrokes(holder, id, strokes, pass);
 				lines.add(holder);
@@ -1075,7 +1068,7 @@ export function createStage(
 				at: new Vector3(...at),
 				normal: new Vector3(),
 				nearOnly: !inMiddle,
-				keepIn: endsOf(strokes).map(({ x, y, z }) => new Vector3(x * mirror, y, z + forward)),
+				keepWith: { strokes, holder },
 				translate: movedPlace(point)
 			});
 		}
@@ -1299,15 +1292,19 @@ export function createStage(
 		};
 		const corner = new Vector2(-by[0], -by[1]);
 		const frame = new Box2(corner, corner.clone().add(new Vector2(size.width, size.height)));
-		const isOnStage = (ends: readonly Vector3[], { matrixWorld }: Object3D) => {
-			const seen = ends.map((end) => onSheet(end.clone().applyMatrix4(matrixWorld)));
-			return seen.some(
-				(end, i) =>
-					i % 2 === 1 && new Box2().setFromPoints([seen[i - 1]!, end]).intersectsBox(frame)
-			);
-		};
+		// shortcut: tests the box around a stroke, so a slanted one just past a corner counts as on the Stage; clip the stroke itself when strokes get long
+		const isOnStage = ({ strokes, holder }: { strokes: Strokes; holder: Object3D }) =>
+			strokes.some(([positions]) => {
+				const ends = Array.from({ length: positions.length / 3 }, (_, i) =>
+					onSheet(new Vector3().fromArray(positions, i * 3).applyMatrix4(holder.matrixWorld))
+				);
+				return ends.some(
+					(end, i) =>
+						i % 2 === 1 && new Box2().setFromPoints([ends[i - 1]!, end]).intersectsBox(frame)
+				);
+			});
 		for (const mark of marks) {
-			const { el, revealed, home, inside, at, normal, ahead, nearOnly, keepIn } = mark;
+			const { el, revealed, home, inside, at, normal, ahead, nearOnly, keepWith } = mark;
 			const p = at.clone().applyMatrix4(home.matrixWorld);
 			const n = normal.clone().transformDirection(home.matrixWorld);
 			const toEye =
@@ -1316,7 +1313,7 @@ export function createStage(
 				!revealed ||
 				(!inside && n.dot(toEye) <= 0) ||
 				(!!nearOnly && !onNearSide(at.toArray(), pose)) ||
-				(!!keepIn && !isOnStage(keepIn, home));
+				(!!keepWith && !isOnStage(keepWith));
 			if (ahead) el.style.translate = facingSide(pose) === 1 ? LEFT_ABOVE : '';
 			else if (home === beside) {
 				const { translate = '' } = mark;
@@ -1326,7 +1323,7 @@ export function createStage(
 			const place = onSheet(p);
 			el.style.left = `${place.x}px`;
 			el.style.top = `${place.y}px`;
-			if (keepIn) {
+			if (keepWith) {
 				el.style.margin = '';
 				const [stage, label] = [canvas.getBoundingClientRect(), el.getBoundingClientRect()];
 				const out = Math.max(0, stage.left - label.left) - Math.max(0, label.right - stage.right);
