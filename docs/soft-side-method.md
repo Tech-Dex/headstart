@@ -29,7 +29,7 @@ A first version narrowed the blend low down and ended it at the nose base. The b
 
 The two rings are square to the ear-to-ear axis, one through each mark. The inner one is a full circle on the flat side. The outer one is closed too: the softening is zero on it all the way round, and its lowest place is 0.11 R above the jaw corner (0.02 R with the widest Jaw width, 0.16 R with the narrowest). Above the brow line it is a circle on the ball; below it, at the front, the jaw stands out from the ball, so the ring follows the jaw.
 
-`FACE_FORM` and `faceField` name the form that the features are built on and the lines of the face are laid on. A Step that changes the bare head changes these two. The lines through S stay straight on the old flat side, because the levels and the ear are measured from them. At the edge they stand 0.028 R off the form, and from Step 21 on the ridge of the cheekbone covers part of the lower one. Step 20 still shows the old outline of the side slice. From Step 21 on a faint copy laid on the skin (`side-slice-on-skin`) takes its place.
+`FACE_FORM` in `field.ts` names the form that the features are built on and the lines of the face are laid on. A Step that changes the bare head changes it. The lines through S stay straight on the old flat side, because the levels and the ear are measured from them. At the edge they stand 0.028 R off the form, and from Step 21 on the ridge of the cheekbone covers part of the lower one. Step 20 still shows the old outline of the side slice. From Step 21 on a faint copy laid on the skin (`side-slice-on-skin`) takes its place.
 
 ## Cheekbone: method
 
