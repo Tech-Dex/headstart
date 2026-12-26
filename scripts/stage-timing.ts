@@ -1,8 +1,18 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { cpus, platform, release, totalmem } from 'node:os';
+import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
+import { SHAPE_PARTS, SHAPE_SETTINGS } from '#lib/guides/head/shape.ts';
+import { settingNamed } from './settings.ts';
 
-const base = process.argv[2] ?? 'http://localhost:4173';
+const { values: options, positionals } = parseArgs({
+	allowPositionals: true,
+	options: { slider: { type: 'string', default: 'earLength' } }
+});
+const base = positionals[0] ?? 'http://localhost:4173';
+const { id: settingId, label: sliderName } = settingNamed(options.slider);
+const partId = SHAPE_SETTINGS.find(({ id }) => id === settingId)!.part;
+const partName = SHAPE_PARTS.find(({ id }) => id === partId)!.label;
 const CPU_SLOWDOWN = 4;
 
 // Without these, Chromium on Linux under Xvfb renders in software.
@@ -128,8 +138,10 @@ await atViewer.uncheck();
 const built = (await measured()).length - measures.length;
 
 // the last Step shows every line that the Free view has, so it is the slowest one to reshape
-await page.getByRole('radio', { name: 'Ears' }).check();
-const slider = (await page.getByRole('slider', { name: 'Ear length' }).boundingBox())!;
+await page.getByRole('radio', { name: partName }).check();
+const sliderInput = page.getByRole('slider', { name: sliderName, exact: true });
+await sliderInput.scrollIntoViewIfNeeded();
+const slider = (await sliderInput.boundingBox())!;
 const SLIDE = { ms: 6000, every: 50 };
 const slideAt = (part: number) =>
 	page.mouse.move(slider.x + slider.width * (0.5 + 0.45 * part), slider.y + slider.height / 2);
@@ -140,15 +152,27 @@ for (let ms = 0; ms < SLIDE.ms; ms += SLIDE.every) {
 	await page.waitForTimeout(SLIDE.every);
 }
 const whileHeld = (await measured()).slice(measures.length);
-await page.mouse.up();
-const released = Date.now();
-await page.waitForFunction(
-	(before) =>
-		performance.getEntriesByType('measure').filter(({ name }) => name.startsWith('mesh ')).length >
-		before,
-	measures.filter(([name]) => name.startsWith('mesh ')).length
+await page.evaluate(() =>
+	addEventListener(
+		'pointerup',
+		({ timeStamp }) => performance.mark('release', { startTime: timeStamp }),
+		{
+			once: true,
+			capture: true
+		}
+	)
 );
-const untilFull = Date.now() - released;
+await page.mouse.up();
+// only a mesh begun after the release counts, not one that an earlier change asked for
+const untilFull = await (
+	await page.waitForFunction(() => {
+		const [release] = performance.getEntriesByName('release');
+		const full = performance
+			.getEntriesByType('measure')
+			.find(({ name, startTime }) => name.startsWith('mesh ') && startTime >= release!.startTime);
+		return full && full.startTime + full.duration - release!.startTime;
+	})
+).jsonValue();
 const reshaped = (await measured()).slice(measures.length);
 
 for (const [name, ms] of measures) console.log(`${name}: ${ms.toFixed(0)} ms`);
@@ -163,9 +187,9 @@ const spread = (name: string, from: typeof measures) => {
 	const at = (part: number) => all[Math.floor(part * (all.length - 1))]?.toFixed(0);
 	return `median ${at(0.5)} ms, slowest ${at(1)} ms, ${all.length} times`;
 };
-console.log(`slider, rough mesh: ${spread('rough ', whileHeld)}`);
-console.log(`slider, lines on the main thread: ${spread('lines', whileHeld)}`);
-console.log(`slider, new shape on the Stage: ${spread('shape on the Stage', whileHeld)}`);
-console.log(`slider, full mesh after release: ${spread('mesh ', reshaped)}`);
-console.log(`slider, release to full mesh: ${untilFull} ms`);
+console.log(`${sliderName}, rough mesh: ${spread('rough ', whileHeld)}`);
+console.log(`${sliderName}, lines on the main thread: ${spread('lines', whileHeld)}`);
+console.log(`${sliderName}, new shape on the Stage: ${spread('shape on the Stage', whileHeld)}`);
+console.log(`${sliderName}, full mesh after release: ${spread('mesh ', reshaped)}`);
+console.log(`${sliderName}, release to full mesh: ${untilFull!.toFixed(0)} ms`);
 await browser.close();

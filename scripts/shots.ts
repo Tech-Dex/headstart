@@ -1,15 +1,24 @@
 import { mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 import { HEAD_MODEL } from '#lib/guides/head/model.ts';
-import { LENSES } from '#lib/guides/head/lens.ts';
-import { defaultValues } from '#lib/guides/lesson.ts';
+import { cameraOf, LENSES } from '#lib/guides/head/lens.ts';
+import { facingSide, pixelsPerR, project } from '#lib/guides/head/projection.ts';
+import { defaultValues, type SettingValues } from '#lib/guides/lesson.ts';
 import { addressesOf } from '#lib/guides/route.ts';
 import type { HeadView } from '#lib/state/head.svelte.ts';
+import { shapeNamed, stop } from './settings.ts';
 
 const OUT = 'shots';
 const MAX_PAGES = 4;
+const USAGE = `usage: pnpm shots [options] <lesson>/<step> ...
+  --mild, --strong   these lenses too
+  --shape <shape>    low, neutral, high or <setting>=<value>,...; give it again to compare shapes
+  --zoom <part>      a close-up of this part of the head
+  --pages            the whole page at 1280x800 and 390x844
+  --out <name>       the name of the picture, for one Step`;
 const VIEWS: Record<string, Partial<HeadView>> = {
 	'default pose': {},
 	front: { yaw: 0, up: 0 },
@@ -18,64 +27,112 @@ const VIEWS: Record<string, Partial<HeadView>> = {
 	'from above': { up: -40 },
 	'from below': { up: 40 }
 };
+const PAGES = { '1280x800': [1280, 800], '390x844': [390, 844] } as const;
+// the Points in the middle of each part
+const PARTS: Record<string, readonly string[]> = {
+	brow: ['brow-peak'],
+	eye: ['pupil'],
+	nose: ['nose-tip'],
+	mouth: ['mouth-front'],
+	chin: ['chin-point'],
+	jaw: ['jaw-corner'],
+	cheek: ['cheek-point'],
+	ear: ['ear-corner', 'ear-lobe']
+};
 
 const { values, positionals } = parseArgs({
 	allowPositionals: true,
-	options: { mild: { type: 'boolean' }, strong: { type: 'boolean' } }
+	options: {
+		mild: { type: 'boolean' },
+		strong: { type: 'boolean' },
+		shape: { type: 'string', multiple: true, default: ['neutral'] },
+		zoom: { type: 'string' },
+		pages: { type: 'boolean' },
+		out: { type: 'string' }
+	}
 });
 const addresses = [...new Set(positionals)];
 // shortcut: head-only, as Stage.svelte is; take the guide from the address when a second guide gets a Stage.
 const known = addressesOf(HEAD_MODEL.resolve(defaultValues(HEAD_MODEL.settings)).lessons);
 const unknown = addresses.filter((address) => !known.includes(address));
-if (addresses.length === 0 || unknown.length > 0) {
-	console.error(
-		unknown.length > 0
-			? `shots: no Step ${unknown.join(', ')}`
-			: 'usage: pnpm shots [--mild] [--strong] <lesson>/<step> ...'
-	);
-	process.exit(1);
-}
+if (unknown.length > 0) stop(`shots: no Step ${unknown.join(', ')}`);
+if (addresses.length === 0) stop(USAGE);
+if (values.out && addresses.length > 1) stop('shots: --out names one picture, so give one Step');
+if (values.zoom && !Object.hasOwn(PARTS, values.zoom))
+	stop(`shots: no part "${values.zoom}"; the parts are ${Object.keys(PARTS).join(', ')}`);
+const shapes = values.shape.map((name) => ({ name, shape: shapeNamed(name) }));
 
-const shots = LENSES.filter(
+const lenses = LENSES.filter(
 	({ label }) =>
 		label === 'Flat' || (label === 'Mild' && values.mild) || (label === 'Strong' && values.strong)
-).flatMap(({ label, fov }) =>
-	Object.entries(VIEWS).map(([name, view]) => ({
-		label: `${name}, ${label} lens`,
-		view: { ...view, lens: fov }
-	}))
 );
+const shots = lenses.flatMap(({ label, fov }) =>
+	Object.entries(values.pages ? { 'default pose': {} } : VIEWS).flatMap(([name, view]) =>
+		(values.pages ? Object.entries(PAGES) : [['', [1280, 1200]] as const]).flatMap(
+			([size, [width, height]]) =>
+				shapes.map(({ name: shapeName, shape }) => ({
+					label: [name, `${label} lens`, size, shapeName].filter(Boolean).join(', '),
+					view: { ...view, lens: fov },
+					viewport: { width, height },
+					shape
+				}))
+		)
+	)
+);
+type Shot = (typeof shots)[number];
 
 const server = await createServer({ logLevel: 'warn', server: { port: 0, watch: null } });
 const browser = await chromium.launch();
 try {
 	await server.listen();
 	const base = server.resolvedUrls!.local[0]!;
-	const { HeadSettings } = (await server.ssrLoadModule(
+	const { HeadSettings, VIEW_RANGES } = (await server.ssrLoadModule(
 		'/src/lib/state/head.svelte.ts'
 	)) as typeof import('#lib/state/head.svelte.ts');
 
-	const stored = (view: Partial<HeadView>) => {
+	// how far the picture moves, in R, to bring the part that faces the learner to the middle of the Stage
+	const partShift = (part: string, view: HeadView, shape: SettingValues) => {
+		const { points } = HEAD_MODEL.resolve(shape).records;
+		// only the shorter side of the Stage counts, and it cancels out
+		const [pose, camera, size] = [view, cameraOf(view.lens), { width: 1, height: 1 }] as const;
+		const seen = PARTS[part]!.map((id) => {
+			const [x, y, z] = points.find((point) => point.id === id)!.at;
+			return project([facingSide(pose) * x, y, z], pose, camera, size, 1);
+		});
+		const middle = (axis: 0 | 1) => seen.reduce((sum, at) => sum + at[axis], 0) / seen.length - 0.5;
+		const scale = pixelsPerR(camera, size, 1);
+		return [-middle(0) / scale, middle(1) / scale] as const;
+	};
+
+	const stored = ({ view, shape }: Shot) => {
 		const items: [string, string][] = [];
 		const storage = {
 			getItem: () => null,
 			setItem: (key: string, value: string) => void items.push([key, value])
 		};
-		new HeadSettings({ storage, target: new EventTarget() }).adjust(view);
+		const settings = new HeadSettings({ storage, target: new EventTarget() });
+		settings.reshape(shape);
+		settings.adjust(view);
+		if (values.zoom) {
+			settings.adjust({ zoom: VIEW_RANGES.zoom.max });
+			settings.move(...partShift(values.zoom, settings.view, shape));
+		}
 		return items;
 	};
 
-	const shoot = async (address: string, view: Partial<HeadView>) => {
-		const page = await browser.newPage({ viewport: { width: 1280, height: 1200 } });
+	const shoot = async (address: string, shot: Shot) => {
+		const page = await browser.newPage({ viewport: shot.viewport });
 		await page.addInitScript((items) => {
 			for (const [key, value] of items) localStorage.setItem(key, value);
-		}, stored(view));
+		}, stored(shot));
 		await page.goto(`${base}head/${address}/`);
 		const stage = page.getByRole('region', { name: 'Stage' });
 		await stage.and(page.locator('[aria-busy="false"]')).waitFor();
-		const png = await stage.screenshot({
-			style: '[aria-label="Stage"] ~ *, [role="toolbar"] { display: none !important }'
-		});
+		const png = values.pages
+			? await page.screenshot({ fullPage: true })
+			: await stage.screenshot({
+					style: '[aria-label="Stage"] ~ *, [role="toolbar"] { display: none !important }'
+				});
 		await page.close();
 		return png.toString('base64');
 	};
@@ -85,11 +142,11 @@ try {
 	await Promise.all(
 		Array.from({ length: MAX_PAGES }, async () => {
 			for (let job = queue.shift(); job; job = queue.shift())
-				job.png = await shoot(job.address, job.view);
+				job.png = await shoot(job.address, job);
 		})
 	);
 
-	mkdirSync(OUT, { recursive: true });
+	const columns = shapes.length > 1 ? shapes.length : values.pages ? 2 : 3;
 	const sheet = await browser.newPage({ viewport: { width: 1920, height: 800 } });
 	for (const address of addresses) {
 		const figures = jobs
@@ -101,12 +158,16 @@ try {
 		await sheet.setContent(
 			`<style>
 				body { margin: 16px; font: 20px sans-serif }
-				main { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px }
+				main { display: grid; grid-template-columns: repeat(${columns}, ${values.pages ? 'max-content' : '1fr'}); gap: 16px }
 				figure { margin: 0 }
-				img { width: 100% }
+				img { width: ${values.pages ? 'auto' : '100%'} }
 			</style><h1>${address}</h1><main>${figures.join('')}</main>`
 		);
-		const path = `${OUT}/${address.replace('/', '-')}.png`;
+		const path = join(
+			OUT,
+			`${(values.out ?? address.replace('/', '-')).replace(/\.png$/, '')}.png`
+		);
+		mkdirSync(dirname(path), { recursive: true });
 		await sheet.screenshot({ path, fullPage: true });
 		console.log(path);
 	}
