@@ -110,6 +110,88 @@ describe('HeadSettings view', () => {
 	});
 });
 
+describe('HeadSettings move', () => {
+	it('moves the picture, never the head, the lens or the zoom, and keeps the place for the next visit', () => {
+		const backend = memoryBackend();
+		const settings = new HeadSettings(backend);
+		settings.adjust({ yaw: -60, up: 20, roll: 15, lens: 28, zoom: 3 });
+		const before = settings.view;
+		settings.move(0.5, -0.25);
+		settings.move(0.25, 0);
+		expect(settings.shift).toEqual({ right: 0.75, up: -0.25 });
+		expect(settings.view).toEqual({ ...before, shiftRight: 0.75, shiftUp: -0.25 });
+		expect(new HeadSettings(backend).view).toEqual(settings.view);
+	});
+
+	it('stops before the head leaves the Stage, and comes back at once', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.move(50, 0);
+		expect(settings.shift.right).toBeCloseTo(1.25);
+		settings.move(-0.25, 0);
+		expect(settings.shift.right).toBeCloseTo(1);
+		settings.move(30, -40);
+		expect(Math.hypot(settings.shift.right, settings.shift.up)).toBeCloseTo(1.25);
+	});
+
+	it('goes back to the middle with Reset view', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.move(0.5, 0.5);
+		expect(settings.viewChanged).toBe(true);
+		settings.resetView();
+		expect(settings.shift).toEqual({ right: 0, up: 0 });
+		expect(settings.viewChanged).toBe(false);
+	});
+
+	it('goes back to the middle alone with Centre', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.adjust({ yaw: -60, lens: 28, zoom: 3 });
+		const before = settings.view;
+		expect(settings.moved).toBe(false);
+		settings.move(0, 0.5);
+		expect(settings.moved).toBe(true);
+		settings.centre();
+		expect(settings.moved).toBe(false);
+		expect(settings.view).toEqual(before);
+	});
+
+	it('is part of the stored view', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.move(0.5, -0.5);
+		settings.storeView();
+		settings.resetView();
+		settings.restoreView();
+		expect(settings.shift).toEqual({ right: 0.5, up: -0.5 });
+	});
+
+	it('is in the middle for a view and a stored view saved before it existed', () => {
+		const backend = memoryBackend();
+		const old = { yaw: 10, up: 0, roll: 0, lens: 28, zoom: 2 };
+		const rest = { chords: 'wrap', box: false, layers: {} };
+		backend.items.set('headstart:v2:head', JSON.stringify({ ...old, stored: old, ...rest }));
+		const settings = new HeadSettings(backend);
+		expect(settings.view).toEqual({ ...old, shiftRight: 0, shiftUp: 0 });
+		settings.reset('yaw');
+		settings.reset('up');
+		settings.reset('lens');
+		settings.reset('zoom');
+		expect(settings.viewChanged).toBe(false);
+		settings.move(0.5, 0.5);
+		settings.restoreView();
+		expect(settings.view).toEqual({ ...old, shiftRight: 0, shiftUp: 0 });
+	});
+});
+
+describe('HeadSettings drags', () => {
+	it('turns the head at first, and again after a reload', () => {
+		const backend = memoryBackend();
+		const settings = new HeadSettings(backend);
+		expect(settings.drags).toBe('head');
+		settings.drags = 'view';
+		settings.move(0.5, 0);
+		expect(new HeadSettings(backend).drags).toBe('head');
+	});
+});
+
 describe('HeadSettings hover', () => {
 	it('is off until the learner switches it on, then stays on for the next visit', () => {
 		const backend = memoryBackend();

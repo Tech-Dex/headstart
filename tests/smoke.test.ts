@@ -1230,6 +1230,7 @@ test('the Layers tab shows Box, Face chords and Points without scrolling', async
 	test.skip(page.viewportSize()!.width < 1280, 'the mobile layout is not decided yet');
 	for (const path of ['/head/', '/head/construction/circle/', '/head/construction/centre-line/']) {
 		await page.goto(path);
+		await stageInk(page);
 		const controls = rail(page);
 		await controls.getByRole('tab', { name: 'Layers' }).click();
 		const points = controls.getByRole('heading', { name: 'Points' });
@@ -1255,6 +1256,7 @@ test('the Layers tab shows Box, Face chords and Points without scrolling', async
 
 test('Box and Face chords each show a dot on the Layers tab and reset', async ({ page }) => {
 	await page.goto('/head/');
+	await stageInk(page);
 	const controls = rail(page);
 	const tab = controls.getByRole('tab', { name: 'Layers' });
 	await tab.click();
@@ -1297,6 +1299,18 @@ test('Save PNG downloads the drawing', async ({ page }) => {
 	}, png);
 	expect(corner).toEqual([255, 255, 255, 255]);
 	expect(inked).toBeGreaterThan(0.05);
+});
+
+test('Save PNG saves the picture where the learner moved it', async ({ page }) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const middle = await savedPng(page);
+	const stage = page.getByRole('region', { name: 'Stage' });
+	await stage.getByRole('button', { name: 'Move view' }).click();
+	await stage.locator('canvas').press('ArrowRight');
+	expect((await savedPng(page)).equals(middle)).toBe(false);
+	await stage.locator('canvas').press('ArrowLeft');
+	expect((await savedPng(page)).equals(middle)).toBe(true);
 });
 
 test("Save PNG saves the head with the learner's shape", async ({ page }) => {
@@ -1460,14 +1474,14 @@ test('Compare lenses shows the three lenses, sets the one pressed and gives the 
 
 const DEFAULT_POSE = { yaw: 35, up: -12, roll: 0 };
 
-async function onStage(page: Page, point: Vec3, fov = 0) {
+async function onStage(page: Page, point: Vec3, fov = 0, zoom = 1) {
 	const box = (await page.getByRole('region', { name: 'Stage' }).locator('canvas').boundingBox())!;
 	const [x, y] = project(
 		point,
 		DEFAULT_POSE,
 		fov ? { kind: 'perspective', fov } : { kind: 'orthographic' },
 		box,
-		1
+		zoom
 	);
 	return [box.x + x, box.y + y] as const;
 }
@@ -1502,6 +1516,116 @@ test('hover lights nothing until the learner switches it on; a click always does
 	await page.mouse.move(...(await onStage(page, chord)));
 	await expect(card.getByRole('heading')).toHaveText('Chord');
 	await expect(canvas).toHaveCSS('cursor', 'pointer');
+});
+
+test('Move view moves the zoomed picture, not the head; a moved line still lights, and Reset view brings all back', async ({
+	page
+}) => {
+	await page.goto('/head/construction/ear-to-ear-axis/');
+	await stageInk(page);
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const canvas = stage.locator('canvas');
+	const moveView = stage.getByRole('button', { name: 'Move view' });
+	const controls = rail(page);
+	const yaw = controls.getByRole('slider', { name: 'Yaw' });
+	const lit = controls.getByRole('region', { name: 'Highlighted line' }).getByRole('heading');
+	const placeOf = async (text: string) => {
+		const { x, y } = (await stage.getByText(text, { exact: true }).boundingBox())!;
+		return [x, y] as const;
+	};
+	const labels = async () => [
+		await placeOf('F'),
+		await placeOf('M'),
+		await placeOf('vanishing point')
+	];
+	const drag = async (right: number, down: number) => {
+		const box = (await canvas.boundingBox())!;
+		const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+		await page.mouse.move(x, y);
+		await page.mouse.down();
+		await page.mouse.move(x + right, y + down, { steps: 4 });
+		await page.mouse.up();
+	};
+
+	await controls.getByRole('button', { name: 'Strong' }).click();
+	await controls.getByRole('slider', { name: 'Zoom' }).fill('2');
+	await expect(moveView).toHaveAttribute('aria-pressed', 'false');
+	await moveView.click();
+	await expect(moveView).toHaveAttribute('aria-pressed', 'true');
+	await stage.scrollIntoViewIfNeeded();
+
+	const chord = [-0.6, 0, 0.5] as const;
+	const [x, y] = await onStage(page, chord, 50, 2);
+	await page.mouse.click(x, y);
+	await expect(lit).toHaveText('Chord');
+	const before = await labels();
+	await drag(70, 40);
+	const after = await labels();
+	for (const [i, [left, top]] of before.entries()) {
+		expect(after[i]![0] - left).toBeCloseTo(70, 0);
+		expect(after[i]![1] - top).toBeCloseTo(40, 0);
+	}
+	await expect(yaw).toHaveValue('35');
+	await expect(controls.getByRole('slider', { name: 'Zoom' })).toHaveValue('2');
+
+	const box = (await canvas.boundingBox())!;
+	await page.mouse.click(box.x + 6, box.y + box.height - 6);
+	await expect(lit).toHaveCount(0);
+	await page.mouse.click(x + 70, y + 40);
+	await expect(lit).toHaveText('Chord');
+
+	await canvas.press('ArrowLeft');
+	expect((await placeOf('F'))[0] - after[0]![0]).toBeCloseTo(-20, 0);
+	await expect(yaw).toHaveValue('35');
+
+	const centre = stage.getByRole('button', { name: 'Centre' });
+	await centre.click();
+	await expect(centre).toHaveCount(0);
+	await expect(canvas).toBeFocused();
+	expect((await placeOf('F'))[0]).toBeCloseTo(before[0]![0], 0);
+	expect((await placeOf('F'))[1]).toBeCloseTo(before[0]![1], 0);
+	await expect(controls.getByRole('slider', { name: 'Zoom' })).toHaveValue('2');
+	await expect(yaw).toHaveValue('35');
+	await canvas.press('ArrowLeft');
+
+	await moveView.click();
+	await drag(30, 0);
+	await expect(yaw).not.toHaveValue('35');
+	await controls.getByRole('button', { name: 'Reset view' }).click();
+	const [fx, fy] = await onStage(page, [0, 0, 1]);
+	const [left, top] = await placeOf('F');
+	expect(Math.hypot(left - fx, top - fy)).toBeLessThan(40);
+	await expect(yaw).toHaveValue('35');
+	await expect(controls.getByRole('button', { name: 'Reset view' })).toBeDisabled();
+});
+
+test('one finger moves the picture while Move view is on, and a second one does not disturb it', async ({
+	page
+}) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const stage = page.getByRole('region', { name: 'Stage' });
+	await stage.getByRole('button', { name: 'Move view' }).click();
+	await stage.scrollIntoViewIfNeeded();
+	const label = stage.getByText('F', { exact: true });
+	const before = (await label.boundingBox())!;
+	const box = (await stage.boundingBox())!;
+	const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+	const touch = await page.context().newCDPSession(page);
+	const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', at: { x: number; y: number }[]) =>
+		touch.send('Input.dispatchTouchEvent', { type, touchPoints: at });
+	await send('touchStart', [{ x, y }]);
+	await send('touchMove', [{ x: x - 30, y: y + 15 }]);
+	const second = { x: x + 80, y: y + 60 };
+	await send('touchStart', [{ x: x - 30, y: y + 15 }, second]);
+	await send('touchMove', [
+		{ x: x - 60, y: y + 30 },
+		{ ...second, x: x + 90 }
+	]);
+	await send('touchEnd', []);
+	await expect.poll(async () => Math.round((await label.boundingBox())!.x - before.x)).toBe(-60);
+	expect((await label.boundingBox())!.y - before.y).toBeCloseTo(30, 0);
+	await expect(rail(page).getByRole('slider', { name: 'Yaw' })).toHaveValue('35');
 });
 
 test('a click on R names its parallels on the paper', async ({ page }) => {

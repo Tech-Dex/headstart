@@ -59,12 +59,15 @@ import {
 	paperPath,
 	placed,
 	ROOM,
+	slideOf,
 	type Camera,
 	type PaperLines,
 	type Pose,
 	type Readout,
 	type ScreenPoint,
-	type Seen
+	type Seen,
+	type Shift,
+	type StageSize
 } from './projection.ts';
 
 const WIDTH: Record<Show, number> = { bold: 3.5, normal: 2, faint: 1.25 };
@@ -183,6 +186,37 @@ const pairsOf = (points: readonly Vec3[]) =>
 	points.slice(1).flatMap((p, i) => [...points[i]!, ...p]);
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
+
+// shows the drawing this many pixels to the right and down
+function slide(
+	camera: OrthographicCamera | PerspectiveCamera,
+	{ width, height }: StageSize,
+	[right, down]: ScreenPoint
+) {
+	camera.setViewOffset(width, height, -right, -down, width, height);
+}
+
+export function makeCamera(camera: Camera, size: StageSize, zoom: number, by: ScreenPoint) {
+	if (camera.kind === 'orthographic') {
+		const scale = flatScale(size, zoom);
+		const [x, y] = [size.width / 2 / scale, size.height / 2 / scale];
+		const flat = new OrthographicCamera(-x, x, y, -y, 0.1, 20);
+		flat.position.set(0, 0, 10);
+		slide(flat, size, by);
+		return flat;
+	}
+	const distance = eyeDistance(camera.fov, size);
+	const lens = new PerspectiveCamera(
+		camera.fov,
+		size.width / size.height,
+		Math.max(0.01, distance - 3),
+		distance + 3
+	);
+	lens.position.set(0, 0, distance);
+	lens.zoom = zoom * ROOM;
+	slide(lens, size, by);
+	return lens;
+}
 
 export type Stage3D = ReturnType<typeof createStage>;
 
@@ -1191,28 +1225,6 @@ export function createStage(
 		}
 	}
 
-	function makeCamera(camera: Camera, zoom: number) {
-		const aspect = size.width / size.height;
-		if (camera.kind === 'orthographic') {
-			const scale = flatScale(size, zoom);
-			const [x, y] = [size.width / 2 / scale, size.height / 2 / scale];
-			const flat = new OrthographicCamera(-x, x, y, -y, 0.1, 20);
-			flat.position.set(0, 0, 10);
-			return flat;
-		}
-		const distance = eyeDistance(camera.fov, size);
-		const lens = new PerspectiveCamera(
-			camera.fov,
-			aspect,
-			Math.max(0.01, distance - 3),
-			distance + 3
-		);
-		lens.position.set(0, 0, distance);
-		lens.zoom = zoom * ROOM;
-		lens.updateProjectionMatrix();
-		return lens;
-	}
-
 	function placeExtensions(seen: Seen, readout: Readout | undefined) {
 		const at = readout?.kind === 'vanishing' ? readout.at : undefined;
 		overlay.visible = !!at;
@@ -1238,7 +1250,7 @@ export function createStage(
 
 	function render() {
 		if (!last) return;
-		const [view, pose, camera, zoom, , readout, gaze = STRAIGHT] = last;
+		const [view, pose, camera, zoom, shift, , readout, gaze = STRAIGHT] = last;
 		head.rotation.set(-rad(pose.up), rad(pose.yaw), rad(pose.roll), 'ZXY');
 		near.scale.x = facingSide(pose);
 		beside.rotation.y = -rad(pose.yaw);
@@ -1253,7 +1265,10 @@ export function createStage(
 		head.updateMatrixWorld();
 		const seen: Seen = [pose, camera, size, zoom];
 		placeOutline(...seen);
-		const eye = makeCamera(camera, zoom);
+		const by = slideOf(shift, camera, size, zoom);
+		const eye = makeCamera(camera, size, zoom, by);
+		slide(flat, size, by);
+		labels.style.translate = `${by[0]}px ${by[1]}px`;
 		renderer.clear();
 		renderer.render(scene, eye);
 		const sheet = paperLines(...seen, headIn(view));
@@ -1261,6 +1276,8 @@ export function createStage(
 		renderer.render(paper, flat);
 		placeExtensions(seen, readout);
 		if (overlay.visible) renderer.render(overlay, flat);
+		// the labels move with the element that holds them
+		eye.clearViewOffset();
 		for (const mark of marks) {
 			const { el, revealed, home, inside, at, normal, ahead, nearOnly, keepIn } = mark;
 			const p = at.clone().applyMatrix4(home.matrixWorld);
@@ -1296,11 +1313,12 @@ export function createStage(
 		pose: Pose,
 		camera: Camera,
 		zoom: number,
+		shift: Shift,
 		next?: Highlight,
 		readout?: Readout,
 		gaze?: Gaze
 	) {
-		last = [view, pose, camera, zoom, next, readout, gaze];
+		last = [view, pose, camera, zoom, shift, next, readout, gaze];
 		if (next !== highlight) setHighlight(next);
 		if (view !== drawn) {
 			// a new shape can arrive before the draw-in of this Step has begun
