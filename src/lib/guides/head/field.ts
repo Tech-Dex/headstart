@@ -69,10 +69,8 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const ears = earsOn(mouth.forms.mouth, shape, LEVELS);
 
 	const parts: readonly Part[] = [jaw, softSide, eyes, brows, nose, mouth, ears];
-	const FIELDS: Readonly<Record<string, Field>> = Object.assign(
-		{},
-		ballForms,
-		...parts.map(({ forms }) => forms)
+	const FIELDS: Readonly<Record<string, Field>> = Object.fromEntries(
+		[ballForms, ...parts.map(({ forms }) => forms)].flatMap((forms) => Object.entries(forms))
 	);
 	const standsOut = parts.flatMap((part) => part.standsOut);
 	const reachOf = (form: string, axis: Axis, side: 1 | -1) =>
