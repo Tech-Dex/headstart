@@ -130,6 +130,18 @@ export function slideOf({ right, up }: Shift, ...seen: Parameters<typeof pixelsP
 	return [right * scale, -up * scale];
 }
 
+// the shift that brings the middle of these points to the middle of the Stage
+export function shiftTo(points: readonly Vec3[], pose: Pose, camera: Camera): Shift {
+	// the size and the zoom cancel out while the Stage is not taller than wide
+	const size = { width: 2, height: 2 };
+	const scale = pixelsPerR(camera, size, 1) * points.length;
+	const seen = points.map((point) => project(point, pose, camera, size, 1));
+	return {
+		right: seen.reduce((sum, [x]) => sum + 1 - x, 0) / scale,
+		up: seen.reduce((sum, [, y]) => sum + y - 1, 0) / scale
+	};
+}
+
 function screen([x, y, z]: Vec3, camera: Camera, size: StageSize, zoom: number): ScreenPoint {
 	const scale =
 		camera.kind === 'orthographic'
