@@ -1599,6 +1599,49 @@ test('Move view moves the zoomed picture, not the head; a moved line still light
 	await expect(controls.getByRole('button', { name: 'Reset view' })).toBeDisabled();
 });
 
+for (const [where, step, slider, name] of [
+	['proportion line', 'levels', 'Chin length', 'Chin'],
+	['head', 'jaw-near-side', 'Jaw width', 'Jaw corner']
+] as const)
+	test(`the label of a Standard mark on the ${where} goes when its mark leaves the Stage, and comes back with it`, async ({
+		page
+	}) => {
+		await page.goto(`/head/construction/${step}/`);
+		await stageInk(page);
+		const stage = page.getByRole('region', { name: 'Stage' });
+		const label = stage
+			.locator('[data-mark]')
+			.filter({ hasText: new RegExp(`^${name}: `), visible: true });
+		const isWhole = async () => {
+			await expect(label).toHaveCount(1);
+			const id = await label.getAttribute('data-mark');
+			const found = await coveredLabels(page, (each) => each === id);
+			expect(found.filter((each) => each.includes('leaves'))).toEqual([]);
+		};
+		const drag = async (right: number, down: number) => {
+			const box = (await stage.locator('canvas').boundingBox())!;
+			const [x, y] = [box.x + box.width / 2, box.y + box.height / 3];
+			await page.mouse.move(x, y);
+			await page.mouse.down();
+			await page.mouse.move(x + right * box.width, y + down * box.height, { steps: 4 });
+			await page.mouse.up();
+		};
+		await openPart(page, 'Face');
+		await rail(page).getByRole('slider', { name: slider }).press('End');
+		await isWhole();
+
+		await rail(page).getByRole('tab', { name: 'Pose' }).click();
+		const zoom = rail(page).getByRole('slider', { name: 'Zoom' });
+		await zoom.fill('3');
+		await stage.getByRole('button', { name: 'Move view' }).click();
+		await stage.scrollIntoViewIfNeeded();
+		await drag(0, 0.6);
+		await expect(label).toHaveCount(0);
+		await stage.getByRole('button', { name: 'Centre' }).click();
+		await zoom.fill('1');
+		await isWhole();
+	});
+
 test('one finger moves the picture while Move view is on, and a second one does not disturb it', async ({
 	page
 }) => {
