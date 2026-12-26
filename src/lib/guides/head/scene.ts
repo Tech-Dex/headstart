@@ -35,8 +35,8 @@ import {
 	type View
 } from '#lib/guides/lesson.ts';
 import { headIn, type Head } from './field.ts';
-import { SLICE_OUT } from './form/ball.ts';
-import { normal } from './form/maths.ts';
+import { SLICE_OUT } from '#lib/guides/head/form/ball.ts';
+import { normal } from '#lib/guides/head/form/maths.ts';
 import { DOT as SMALL_DOT, isPupil, isStraight, pupilsAt, STRAIGHT, type Gaze } from './gaze.ts';
 import { grow, slid } from './grow.ts';
 import { formQueue } from './forms.ts';

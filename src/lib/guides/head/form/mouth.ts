@@ -4,8 +4,6 @@ import { BALL_RADIUS } from './ball.ts';
 import type { Jaw } from './jaw.ts';
 import { plus, size, soft, surfaceDistance, type Field } from './maths.ts';
 
-// The bend of the teeth and the lips, on the nose.
-// neutralMouth is the half width of the mouth on Neutral; only Neutral itself measures it
 export function mouthOn(
 	noseShapeField: Field,
 	faceField: Field,
@@ -118,6 +116,7 @@ export function mouthOn(
 
 	return {
 		places: { MOUTH, lipEdges },
-		forms: { 'mouth-bend': mouthBendField, mouth: mouthField }
+		forms: { 'mouth-bend': mouthBendField, mouth: mouthField },
+		standsOut: []
 	};
 }

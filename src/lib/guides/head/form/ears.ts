@@ -1,11 +1,10 @@
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import { BALL_RADIUS, SLICE_OUT, SLICE_RADIUS } from './ball.ts';
-import type { Jaw } from './jaw.ts';
+import type { Levels } from './jaw.ts';
 import { bar, clamp, plus, shared, size, soft, type Field } from './maths.ts';
 
-// an ear on each side, on the mouth
-export function earsOn(mouthField: Field, shape: Shape, LEVELS: Jaw['places']['LEVELS']) {
+export function earsOn(mouthField: Field, shape: Shape, LEVELS: Levels) {
 	// The ear is a plate with its front edge on the up-down line through S. Its back edge stands out
 	// from the flat side, on Neutral half of the way to E.
 	const EAR_WIDE = size((BALL_RADIUS - SLICE_OUT) / 2, 0, SLICE_RADIUS / 2);

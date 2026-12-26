@@ -127,6 +127,7 @@ export function eyesOn(
 	return {
 		places: { HOLLOW, hollowEdge, LID },
 		forms: { eyes: eyesField, lids: lidsField },
+		standsOut: [],
 		lidsUnderBrow
 	};
 }

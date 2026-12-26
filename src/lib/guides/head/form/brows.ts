@@ -2,7 +2,7 @@ import type { Vec3 } from '#lib/guides/lesson.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import { EYE_LEVEL } from './ball.ts';
 import type { Eye } from './eyes.ts';
-import type { Jaw } from './jaw.ts';
+import type { Levels } from './jaw.ts';
 import { clamp, dot, plus, size, soft, surfaceDistance, type Field } from './maths.ts';
 
 // the heights of the two ends and the peak of a brow on a standard head
@@ -10,7 +10,7 @@ export const STANDARD_BROW = { end: EYE_LEVEL / 4, peak: 0 };
 
 export type BrowLine = ReturnType<typeof browLineOf>;
 
-export function browLineOf(shape: Shape, EYE: Eye, LEVELS: Jaw['places']['LEVELS']) {
+export function browLineOf(shape: Shape, EYE: Eye, LEVELS: Levels) {
 	const BROW_SHIFT = (-EYE_LEVEL / 2) * shape.browHeight;
 	const BROW_END = BROW_SHIFT + STANDARD_BROW.end;
 	const BROW_PEAK = BROW_SHIFT - (EYE_LEVEL / 4) * shape.browArch;
@@ -36,10 +36,10 @@ export function browLineOf(shape: Shape, EYE: Eye, LEVELS: Jaw['places']['LEVELS
 	return { places: { BROW, browHeight }, standardBrow, lowerBrow };
 }
 
+// round, because the mesh grid cannot follow a sharp edge
 const JOIN = 0.026;
 const BROW_PIECES = 6;
 
-// a ridge along each brow, on the lids
 export function browsOn(
 	lidsField: Field,
 	faceField: Field,

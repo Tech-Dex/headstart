@@ -1,7 +1,7 @@
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import { BALL_RADIUS, EYE_LEVEL, SLICE_OUT } from './ball.ts';
-import type { Jaw } from './jaw.ts';
+import type { Levels } from './jaw.ts';
 import { bar, clamp, dot, plus, size, soft, surfaceDistance, type Field } from './maths.ts';
 
 const cross = (a: Vec3, b: Vec3): Vec3 => [
@@ -10,13 +10,7 @@ const cross = (a: Vec3, b: Vec3): Vec3 => [
 	a[0] * b[1] - a[1] * b[0]
 ];
 
-// the nose, on the brows
-export function noseOn(
-	browsField: Field,
-	faceField: Field,
-	shape: Shape,
-	LEVELS: Jaw['places']['LEVELS']
-) {
+export function noseOn(browsField: Field, faceField: Field, shape: Shape, LEVELS: Levels) {
 	const WING_X = (SLICE_OUT / 4) * (1 + shape.noseWidth);
 	const NOSE_OUT = 0.25 * BALL_RADIUS * (1 + shape.noseOut);
 	const TILT = (shape.noseTip * Math.PI) / 180;

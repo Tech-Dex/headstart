@@ -1,5 +1,5 @@
 import type { Vec3 } from '#lib/guides/lesson.ts';
-import type { Field } from './form/maths.ts';
+import type { Field } from '#lib/guides/head/form/maths.ts';
 
 export type Mesh = { positions: Float32Array; normals: Float32Array; index: Uint32Array };
 

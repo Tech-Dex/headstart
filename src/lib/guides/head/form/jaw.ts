@@ -49,6 +49,7 @@ const flip = ([x, y, z]: Vec3): Vec3 => [-x, y, z];
 const eased = (t: number) => t * t * (3 - 2 * t);
 
 export type Jaw = ReturnType<typeof jawOf>;
+export type Levels = Jaw['places']['LEVELS'];
 
 export function jawOf(shape: Shape) {
 	const LEVELS = {

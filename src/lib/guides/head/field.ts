@@ -1,13 +1,13 @@
 import type { Vec3, View } from '#lib/guides/lesson.ts';
-import { ballForms } from './form/ball.ts';
-import { browLineOf, browsOn } from './form/brows.ts';
-import { earsOn } from './form/ears.ts';
-import { eyeOf, eyesOn } from './form/eyes.ts';
-import { jawOf } from './form/jaw.ts';
-import { plus, surfaceDistance, type Field } from './form/maths.ts';
-import { mouthOn } from './form/mouth.ts';
-import { noseOn } from './form/nose.ts';
-import { softSideOf } from './form/soft-side.ts';
+import { ballForms } from '#lib/guides/head/form/ball.ts';
+import { browLineOf, browsOn } from '#lib/guides/head/form/brows.ts';
+import { earsOn } from '#lib/guides/head/form/ears.ts';
+import { eyeOf, eyesOn } from '#lib/guides/head/form/eyes.ts';
+import { jawOf } from '#lib/guides/head/form/jaw.ts';
+import { plus, surfaceDistance, type Field } from '#lib/guides/head/form/maths.ts';
+import { mouthOn } from '#lib/guides/head/form/mouth.ts';
+import { noseOn } from '#lib/guides/head/form/nose.ts';
+import { softSideOf } from '#lib/guides/head/form/soft-side.ts';
 import { NEUTRAL, type Shape } from './shape.ts';
 
 // the head that every feature is built on and every line of the face is laid on
@@ -15,7 +15,7 @@ export const FACE_FORM = 'cheekbone';
 
 type Axis = 0 | 1 | 2;
 
-// shortcut: climbs from one place, so a part that is not in `parts` can be missed; a new part that can stand out furthest gives its place in `standsOut`
+// shortcut: climbs from one place, so a part that is not in `parts` can be missed; a new part that can stand out furthest gives its place in its `standsOut`
 // How far a form reaches along an axis: out to the skin from the part that reaches furthest, then sideways over
 // the skin for as long as that leads further out.
 function furthest(field: Field, parts: readonly Vec3[], axis: Axis, side: 1 | -1) {
@@ -45,6 +45,12 @@ function furthest(field: Field, parts: readonly Vec3[], axis: Axis, side: 1 | -1
 	return side * best[axis];
 }
 
+type Part = {
+	forms: Readonly<Record<string, Field>>;
+	// a place inside each part that can stand out furthest; a form without the part does not hold its place
+	standsOut: readonly Vec3[];
+};
+
 export type Head = ReturnType<typeof buildHead>;
 
 // neutralMouth is the half width of the mouth on Neutral; only Neutral itself measures it
@@ -62,28 +68,16 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const mouth = mouthOn(nose.forms['nose-shape'], face, shape, jaw, neutralMouth);
 	const ears = earsOn(mouth.forms.mouth, shape, LEVELS);
 
-	const FIELDS: Readonly<Record<string, Field>> = {
-		...ballForms,
-		...jaw.forms,
-		...softSide.forms,
-		...eyes.forms,
-		...brows.forms,
-		...nose.forms,
-		...mouth.forms,
-		...ears.forms
-	};
-
-	// a place inside each part that can stand out furthest; a form without the part does not hold its place
-	const parts: readonly Vec3[] = [
-		...jaw.standsOut,
-		...softSide.standsOut,
-		...brows.standsOut,
-		...nose.standsOut,
-		...ears.standsOut
-	];
+	const parts: readonly Part[] = [jaw, softSide, eyes, brows, nose, mouth, ears];
+	const FIELDS: Readonly<Record<string, Field>> = Object.assign(
+		{},
+		ballForms,
+		...parts.map(({ forms }) => forms)
+	);
+	const standsOut = parts.flatMap((part) => part.standsOut);
 	const reachOf = (form: string, axis: Axis, side: 1 | -1) =>
 		// both sides of the head are the same
-		furthest(fieldOf(form), parts, axis, axis === 0 ? 1 : side);
+		furthest(fieldOf(form), standsOut, axis, axis === 0 ? 1 : side);
 
 	function fieldOf(form: string): Field {
 		const field = FIELDS[form];
