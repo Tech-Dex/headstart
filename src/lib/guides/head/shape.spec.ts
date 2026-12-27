@@ -532,7 +532,7 @@ describe('what the jaw Steps say', () => {
 	it.each(LEARNER_SHAPES)('closes the soft edge above the jaw corner: %s', (_, values) => {
 		const { line, at } = read(values);
 		const lowest = Math.min(...line('soft-ball-ring').points!.map(([, y]) => y));
-		expect(lowest).toBeGreaterThan(at('jaw-corner')[1] + 0.005);
+		expect(lowest).toBeGreaterThan(at('jaw-corner')[1] + 0.01);
 	});
 });
 
