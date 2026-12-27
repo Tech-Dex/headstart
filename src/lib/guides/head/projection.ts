@@ -1,17 +1,21 @@
+import type { Head } from '#lib/guides/head/field.ts';
 import {
 	BALL_RADIUS as R,
 	LEVEL_RADIUS,
 	SLICE_OUT,
-	SLICE_RADIUS,
-	SOFT_SIDE,
-	type Head
-} from '#lib/guides/head/field.ts';
+	SLICE_RADIUS
+} from '#lib/guides/head/form/ball.ts';
+import { SOFT_SIDE } from '#lib/guides/head/form/soft-side.ts';
 import type { Mesh } from '#lib/guides/head/mesher.ts';
 import { mirrored } from '#lib/guides/head/parts/marks.ts';
 import type { LineBase, Vec3 } from '#lib/guides/lesson.ts';
 
 export type Pose = { yaw: number; up: number; roll: number };
 export type Camera = { kind: 'orthographic' } | { kind: 'perspective'; fov: number };
+// how far the picture is moved over the Stage, in R at the middle of the ball
+export type Shift = { right: number; up: number };
+// at every zoom, lens and pose a part of the head stays on the Stage
+export const MAX_SHIFT = 1.25;
 export type StageSize = { width: number; height: number };
 export type Seen = readonly [pose: Pose, camera: Camera, size: StageSize, zoom: number];
 export type Readout =
@@ -113,6 +117,30 @@ export const flatScale = (size: StageSize, zoom: number) =>
 
 const focal = (fov: number, size: StageSize, zoom: number) =>
 	(size.height / 2 / Math.tan(rad(fov) / 2)) * ROOM * zoom;
+
+// the length of R on the plane through the middle of the ball that faces the learner
+export const pixelsPerR = (camera: Camera, size: StageSize, zoom: number) =>
+	camera.kind === 'orthographic'
+		? flatScale(size, zoom)
+		: focal(camera.fov, size, zoom) / eyeDistance(camera.fov, size);
+
+// every point of the drawing moves by this much, near or far, so its shape stays as it was
+export function slideOf({ right, up }: Shift, ...seen: Parameters<typeof pixelsPerR>): ScreenPoint {
+	const scale = pixelsPerR(...seen);
+	return [right * scale, -up * scale];
+}
+
+// the shift that brings the middle of these points to the middle of the Stage
+export function shiftTo(points: readonly Vec3[], pose: Pose, camera: Camera): Shift {
+	// the size and the zoom cancel out while the Stage is not taller than wide
+	const size = { width: 2, height: 2 };
+	const scale = pixelsPerR(camera, size, 1) * points.length;
+	const seen = points.map((point) => project(point, pose, camera, size, 1));
+	return {
+		right: seen.reduce((sum, [x]) => sum + 1 - x, 0) / scale,
+		up: seen.reduce((sum, [, y]) => sum + y - 1, 0) / scale
+	};
+}
 
 function screen([x, y, z]: Vec3, camera: Camera, size: StageSize, zoom: number): ScreenPoint {
 	const scale =
@@ -465,10 +493,7 @@ export function contour(
 
 // the point under this place on the screen, on the plane through the middle of the ball that faces the learner
 export function underPointer([x, y]: ScreenPoint, ...[pose, camera, size, zoom]: Seen): Vec3 {
-	const scale =
-		camera.kind === 'orthographic'
-			? flatScale(size, zoom)
-			: focal(camera.fov, size, zoom) / eyeDistance(camera.fov, size);
+	const scale = pixelsPerR(camera, size, zoom);
 	const [dx, dy] = [(x - size.width / 2) / scale, (size.height / 2 - y) / scale];
 	const along = (axis: Vec3) => {
 		const [right, up] = turn(axis, pose);

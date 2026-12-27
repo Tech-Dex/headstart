@@ -1,4 +1,6 @@
-import { EYE_LEVEL, FACE_FORM, STANDARD_BROW, type Head } from '#lib/guides/head/field.ts';
+import { FACE_FORM, type Head } from '#lib/guides/head/field.ts';
+import { EYE_LEVEL } from '#lib/guides/head/form/ball.ts';
+import { STANDARD_BROW } from '#lib/guides/head/form/brows.ts';
 import type { Line, Point, StandardMark, Vec3 } from '#lib/guides/lesson.ts';
 import { eyeMarks } from './eyes.ts';
 import { dotPercent, faceRule } from './face-rules.ts';

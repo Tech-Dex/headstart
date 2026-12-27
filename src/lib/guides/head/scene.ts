@@ -1,5 +1,6 @@
 import {
 	AmbientLight,
+	Box2,
 	BufferAttribute,
 	BufferGeometry,
 	CircleGeometry,
@@ -15,6 +16,7 @@ import {
 	PerspectiveCamera,
 	Scene,
 	SphereGeometry,
+	Vector2,
 	Vector3,
 	WebGLRenderer
 } from 'three';
@@ -34,7 +36,9 @@ import {
 	type Vec3,
 	type View
 } from '#lib/guides/lesson.ts';
-import { headIn, normal, SLICE_OUT, type Head } from './field.ts';
+import { headIn, type Head } from './field.ts';
+import { SLICE_OUT } from '#lib/guides/head/form/ball.ts';
+import { normal } from '#lib/guides/head/form/maths.ts';
 import { DOT as SMALL_DOT, isPupil, isStraight, pupilsAt, STRAIGHT, type Gaze } from './gaze.ts';
 import { grow, slid } from './grow.ts';
 import { formQueue } from './forms.ts';
@@ -59,12 +63,15 @@ import {
 	paperPath,
 	placed,
 	ROOM,
+	slideOf,
 	type Camera,
 	type PaperLines,
 	type Pose,
 	type Readout,
 	type ScreenPoint,
-	type Seen
+	type Seen,
+	type Shift,
+	type StageSize
 } from './projection.ts';
 
 const WIDTH: Record<Show, number> = { bold: 3.5, normal: 2, faint: 1.25 };
@@ -184,6 +191,39 @@ const pairsOf = (points: readonly Vec3[]) =>
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
+// shows the drawing this many pixels to the right and down
+function slide(
+	camera: OrthographicCamera | PerspectiveCamera,
+	{ width, height }: StageSize,
+	[right, down]: ScreenPoint
+) {
+	camera.setViewOffset(width, height, -right, -down, width, height);
+}
+
+export function makeCamera(camera: Camera, size: StageSize, zoom: number, by: ScreenPoint) {
+	if (camera.kind === 'orthographic') {
+		const scale = flatScale(size, zoom);
+		const [x, y] = [size.width / 2 / scale, size.height / 2 / scale];
+		const flat = new OrthographicCamera(-x, x, y, -y, 0.1, 20);
+		flat.position.set(0, 0, 10);
+		slide(flat, size, by);
+		return flat;
+	}
+	const distance = eyeDistance(camera.fov, size);
+	const lens = new PerspectiveCamera(
+		camera.fov,
+		size.width / size.height,
+		Math.max(0.01, distance - 3),
+		distance + 3
+	);
+	lens.position.set(0, 0, distance);
+	lens.zoom = zoom * ROOM;
+	slide(lens, size, by);
+	return lens;
+}
+
+type Strokes = readonly (readonly [number[], Show])[];
+
 export type Stage3D = ReturnType<typeof createStage>;
 
 export function createStage(
@@ -271,8 +311,9 @@ export function createStage(
 		// the label sits on the side the face points to
 		ahead?: boolean;
 		nearOnly?: boolean;
-		// moves in from the sides and the bottom of the Stage when it does not fit there
-		keepIn?: boolean;
+		// while one of these strokes is on the Stage, the label moves in from the sides and the bottom
+		// when it does not fit there; with none on the Stage it is hidden
+		keepWith?: { strokes: Strokes; holder: Object3D };
 		translate?: string;
 	}[] = [];
 	let places: Place[] = [];
@@ -828,7 +869,7 @@ export function createStage(
 		className: string,
 		place: Pick<
 			(typeof marks)[number],
-			'home' | 'inside' | 'at' | 'normal' | 'ahead' | 'nearOnly' | 'keepIn' | 'translate'
+			'home' | 'inside' | 'at' | 'normal' | 'ahead' | 'nearOnly' | 'keepWith' | 'translate'
 		>
 	) {
 		const el = document.createElement('span');
@@ -950,7 +991,6 @@ export function createStage(
 		});
 	}
 
-	type Strokes = readonly (readonly [number[], Show])[];
 	function addStrokes(home: Object3D, id: string, strokes: Strokes, pass?: Pass) {
 		const ink = token('--line-ink');
 		for (const [slot, [positions, show]] of strokes.entries())
@@ -972,11 +1012,12 @@ export function createStage(
 		const home = homeOf(view.lines.find((line) => line.id === point.tickOn));
 		const end = x + MOVED_ON_RULER.end;
 		const bar = x + MOVED_ON_RULER.bar;
-		addStrokes(home, point.id, [
+		const strokes: Strokes = [
 			[levelTick(point, from, end), 'faint'],
 			[[bar, from, z, bar, y, z], 'normal'],
 			[levelTick(point, y, end), 'bold']
-		]);
+		];
+		addStrokes(home, point.id, strokes);
 		const below = point.labelAt === 'below';
 		addMark(point.id, tag, 'ui-strong', {
 			home,
@@ -984,7 +1025,7 @@ export function createStage(
 			// under both ticks, or beside the bold one
 			at: below ? new Vector3(x + LEVEL_TICK[0]!, Math.min(y, from), z) : new Vector3(end, y, z),
 			normal: new Vector3(),
-			keepIn: true,
+			keepWith: { strokes, holder: home },
 			translate: below ? CENTRED_BELOW : ''
 		});
 	}
@@ -1009,9 +1050,10 @@ export function createStage(
 			const at = pointAt(point, view.chords);
 			// a mark in the middle plane has no far side
 			const inMiddle = at[0] === 0;
+			let holder: Object3D = lines;
 			// the ear covers the near one from some sides, so that one lies on top
 			for (const far of inMiddle ? [false] : [false, true]) {
-				const holder = new Group();
+				holder = new Group();
 				holder.scale.x = side === 0 ? 1 : -1;
 				// from the chord forward to its wrap
 				holder.position.z = at[2] - point.at[2];
@@ -1026,7 +1068,7 @@ export function createStage(
 				at: new Vector3(...at),
 				normal: new Vector3(),
 				nearOnly: !inMiddle,
-				keepIn: true,
+				keepWith: { strokes, holder },
 				translate: movedPlace(point)
 			});
 		}
@@ -1191,28 +1233,6 @@ export function createStage(
 		}
 	}
 
-	function makeCamera(camera: Camera, zoom: number) {
-		const aspect = size.width / size.height;
-		if (camera.kind === 'orthographic') {
-			const scale = flatScale(size, zoom);
-			const [x, y] = [size.width / 2 / scale, size.height / 2 / scale];
-			const flat = new OrthographicCamera(-x, x, y, -y, 0.1, 20);
-			flat.position.set(0, 0, 10);
-			return flat;
-		}
-		const distance = eyeDistance(camera.fov, size);
-		const lens = new PerspectiveCamera(
-			camera.fov,
-			aspect,
-			Math.max(0.01, distance - 3),
-			distance + 3
-		);
-		lens.position.set(0, 0, distance);
-		lens.zoom = zoom * ROOM;
-		lens.updateProjectionMatrix();
-		return lens;
-	}
-
 	function placeExtensions(seen: Seen, readout: Readout | undefined) {
 		const at = readout?.kind === 'vanishing' ? readout.at : undefined;
 		overlay.visible = !!at;
@@ -1238,7 +1258,7 @@ export function createStage(
 
 	function render() {
 		if (!last) return;
-		const [view, pose, camera, zoom, , readout, gaze = STRAIGHT] = last;
+		const [view, pose, camera, zoom, shift, , readout, gaze = STRAIGHT] = last;
 		head.rotation.set(-rad(pose.up), rad(pose.yaw), rad(pose.roll), 'ZXY');
 		near.scale.x = facingSide(pose);
 		beside.rotation.y = -rad(pose.yaw);
@@ -1253,7 +1273,10 @@ export function createStage(
 		head.updateMatrixWorld();
 		const seen: Seen = [pose, camera, size, zoom];
 		placeOutline(...seen);
-		const eye = makeCamera(camera, zoom);
+		const by = slideOf(shift, camera, size, zoom);
+		const eye = makeCamera(camera, size, zoom, by);
+		slide(flat, size, by);
+		labels.style.translate = `${by[0]}px ${by[1]}px`;
 		renderer.clear();
 		renderer.render(scene, eye);
 		const sheet = paperLines(...seen, headIn(view));
@@ -1261,8 +1284,27 @@ export function createStage(
 		renderer.render(paper, flat);
 		placeExtensions(seen, readout);
 		if (overlay.visible) renderer.render(overlay, flat);
+		// the labels move with the element that holds them
+		eye.clearViewOffset();
+		const onSheet = (at: Vector3) => {
+			const { x, y } = at.project(eye);
+			return new Vector2(((x + 1) / 2) * size.width, ((1 - y) / 2) * size.height);
+		};
+		const corner = new Vector2(-by[0], -by[1]);
+		const frame = new Box2(corner, corner.clone().add(new Vector2(size.width, size.height)));
+		// shortcut: tests the box around a stroke, so a slanted one just past a corner counts as on the Stage; clip the stroke itself when strokes get long
+		const isOnStage = ({ strokes, holder }: { strokes: Strokes; holder: Object3D }) =>
+			strokes.some(([positions]) => {
+				const ends = Array.from({ length: positions.length / 3 }, (_, i) =>
+					onSheet(new Vector3().fromArray(positions, i * 3).applyMatrix4(holder.matrixWorld))
+				);
+				return ends.some(
+					(end, i) =>
+						i % 2 === 1 && new Box2().setFromPoints([ends[i - 1]!, end]).intersectsBox(frame)
+				);
+			});
 		for (const mark of marks) {
-			const { el, revealed, home, inside, at, normal, ahead, nearOnly, keepIn } = mark;
+			const { el, revealed, home, inside, at, normal, ahead, nearOnly, keepWith } = mark;
 			const p = at.clone().applyMatrix4(home.matrixWorld);
 			const n = normal.clone().transformDirection(home.matrixWorld);
 			const toEye =
@@ -1270,17 +1312,18 @@ export function createStage(
 			el.hidden =
 				!revealed ||
 				(!inside && n.dot(toEye) <= 0) ||
-				(!!nearOnly && !onNearSide(at.toArray(), pose));
+				(!!nearOnly && !onNearSide(at.toArray(), pose)) ||
+				(!!keepWith && !isOnStage(keepWith));
 			if (ahead) el.style.translate = facingSide(pose) === 1 ? LEFT_ABOVE : '';
 			else if (home === beside) {
 				const { translate = '' } = mark;
 				el.style.translate =
 					besideSide(pose) === 1 ? translate : (MIRRORED[translate] ?? translate);
 			}
-			p.project(eye);
-			el.style.left = `${((p.x + 1) / 2) * size.width}px`;
-			el.style.top = `${((1 - p.y) / 2) * size.height}px`;
-			if (keepIn) {
+			const place = onSheet(p);
+			el.style.left = `${place.x}px`;
+			el.style.top = `${place.y}px`;
+			if (keepWith) {
 				el.style.margin = '';
 				const [stage, label] = [canvas.getBoundingClientRect(), el.getBoundingClientRect()];
 				const out = Math.max(0, stage.left - label.left) - Math.max(0, label.right - stage.right);
@@ -1296,11 +1339,12 @@ export function createStage(
 		pose: Pose,
 		camera: Camera,
 		zoom: number,
+		shift: Shift,
 		next?: Highlight,
 		readout?: Readout,
 		gaze?: Gaze
 	) {
-		last = [view, pose, camera, zoom, next, readout, gaze];
+		last = [view, pose, camera, zoom, shift, next, readout, gaze];
 		if (next !== highlight) setHighlight(next);
 		if (view !== drawn) {
 			// a new shape can arrive before the draw-in of this Step has begun

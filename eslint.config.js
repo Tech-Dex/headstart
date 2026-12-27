@@ -37,8 +37,16 @@ export default defineConfig(
 		}
 	},
 	{
-		// Override or add rule settings here, such as:
-		// 'svelte/button-has-type': 'error'
-		rules: {}
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					paths: [{ name: 'svelte/store', message: 'Use runes (docs/code-design.md, State).' }],
+					patterns: [
+						{ group: ['$lib', '$lib/*', '../*'], message: 'Import from src/lib through #lib.' }
+					]
+				}
+			]
+		}
 	}
 );

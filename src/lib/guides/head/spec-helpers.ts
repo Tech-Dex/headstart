@@ -1,9 +1,10 @@
 import { headOf } from '#lib/guides/head/field.ts';
+import { dot, plus, size, type Field } from '#lib/guides/head/form/maths.ts';
 import type { Mesh } from '#lib/guides/head/mesher.ts';
-import { resolveHead } from '#lib/guides/head/model.ts';
+import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { ballsOf, ellipsesOf } from '#lib/guides/head/projection.ts';
-import { NEUTRAL } from '#lib/guides/head/shape.ts';
-import type { Line, Vec3 } from '#lib/guides/lesson.ts';
+import { NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
+import { settingCases, type Line, type Vec3 } from '#lib/guides/lesson.ts';
 
 export const neutral = headOf(NEUTRAL);
 export const { fieldOf } = neutral;
@@ -17,8 +18,39 @@ export const line = (id: string) => lesson.lines.find((l) => l.id === id)!;
 export const point = (id: string) => lesson.points.find((p) => p.id === id)!.at;
 export const step = (slug: string) => lesson.steps.find((s) => s.slug === slug)!;
 
+export const head = (change: Partial<Shape>) => headOf({ ...NEUTRAL, ...change });
+export const HIGH: Shape = {
+	chinLength: 0.1,
+	chinWidth: 0.2,
+	chinForward: 0.1,
+	jawWidth: 0.1,
+	cheekbones: 1,
+	eyeOpening: 0.25,
+	hollowSize: 0.1,
+	eyeSpacing: 0.1,
+	browHeight: 0.5,
+	browArch: 1,
+	browThickness: 0.5,
+	noseWidth: 0.15,
+	noseOut: 0.15,
+	noseTip: 15,
+	noseBridge: 0.04,
+	mouthWidth: 0.15,
+	upperLip: 0.25,
+	lowerLip: 0.25,
+	mouthForward: 0.25,
+	earLength: 0.15,
+	earsOut: 0.5
+};
+export const LOW = Object.fromEntries(
+	Object.entries(HIGH).map(([name, most]) => [name, -most])
+) as Shape;
+
+export const LEARNER_SHAPES = settingCases(HEAD_MODEL).map(
+	(values) => [JSON.stringify(values), values] as const
+);
+
 export const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const degrees = (u: Vec3, v: Vec3) =>
 	(Math.acos(Math.min(1, Math.abs(dot(u, v)) / Math.hypot(...u) / Math.hypot(...v))) * 180) /
 	Math.PI;
@@ -61,13 +93,14 @@ export function openEdges({ positions, index }: Mesh) {
 	return [...uses.values()].filter((n) => n % 2).length;
 }
 
+const at = (list: Float32Array, n: number): Vec3 => [
+	list[3 * n]!,
+	list[3 * n + 1]!,
+	list[3 * n + 2]!
+];
+
 // the share of the triangles round this place that face against the surface: they show as teeth
 export function foldedNear({ positions, normals, index }: Mesh, place: Vec3, reach: number) {
-	const at = (list: Float32Array, n: number): Vec3 => [
-		list[3 * n]!,
-		list[3 * n + 1]!,
-		list[3 * n + 2]!
-	];
 	let [folded, all] = [0, 0];
 	for (let t = 0; t < index.length; t += 3) {
 		const corners = [index[t]!, index[t + 1]!, index[t + 2]!];
@@ -83,4 +116,63 @@ export function foldedNear({ positions, normals, index }: Mesh, place: Vec3, rea
 		if (corners.some((n) => dot(at(normals, n), facing) < 0)) folded++;
 	}
 	return folded / all;
+}
+
+// the length over which a corner turns; a round edge of 0.01 R turns 11° over it
+const CORNER_WIDE = 0.002;
+
+type SkinPlace = { p: Vec3; out: Vec3 };
+function onSkin(field: Field, [x, y, z]: Vec3): SkinPlace {
+	const e = CORNER_WIDE / 8;
+	// four corners of a tetrahedron give the way out and the value with four samples
+	const a = field([x + e, y - e, z - e]);
+	const b = field([x - e, y - e, z + e]);
+	const c = field([x - e, y + e, z - e]);
+	const d = field([x + e, y + e, z + e]);
+	const way: Vec3 = [a - b - c + d, c + d - a - b, b + d - a - c];
+	const length = size(...way) || 1;
+	const out: Vec3 = [way[0] / length, way[1] / length, way[2] / length];
+	return { p: plus([x, y, z], out, -(a + b + c + d) / 4), out };
+}
+
+// The places where the skin turns at least this many degrees within CORNER_WIDE. It halves each edge of the mesh
+// towards its faster turn: a round edge loses its turn on the way and a corner keeps it.
+// shortcut: looks at the right half only, look at both when a form differs from side to side
+// shortcut: an edge whose two ends face nearly the same way is not halved, so a crease thinner than the mesh grid can be missed; use a finer grid when a fault gets through
+export function cornersOf(field: Field, { positions, normals, index }: Mesh, least: number) {
+	const placeOf = (n: number): SkinPlace => ({ p: at(positions, n), out: at(normals, n) });
+	const between = (a: Vec3, b: Vec3) => size(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+	const degreesOf = (chord: number) => (2 * Math.asin(Math.min(1, chord / 2)) * 180) / Math.PI;
+	const turnOf = (a: SkinPlace, b: SkinPlace) => degreesOf(between(a.out, b.out));
+
+	const corners: { at: Vec3; turn: number }[] = [];
+	const add = (p: Vec3, turn: number) => {
+		if (turn >= least) corners.push({ at: p, turn });
+	};
+	for (let t = 0; t < index.length; t += 3)
+		for (const side of [0, 1, 2]) {
+			const [m, n] = [index[t + side]!, index[t + ((side + 1) % 3)]!];
+			// the triangle on the other side has the same edge
+			if (m > n) continue;
+			let [a, b] = [placeOf(m), placeOf(n)];
+			const [ax, bx] = [a.p[0], b.p[0]];
+			if (ax * bx <= 0) {
+				// both halves are the same, so a corner on the middle plane turns as far on each side of it
+				const [, y, z] = mix(a.p, b.p, ax === bx ? 0 : ax / (ax - bx));
+				const near = onSkin(field, onSkin(field, [CORNER_WIDE / 2, y, z]).p);
+				add(near.p, degreesOf(2 * Math.abs(near.out[0])));
+			}
+			if (ax < 0 || bx < 0) continue;
+			let turn = turnOf(a, b);
+			for (let i = 0; i < 8 && turn >= least && between(a.p, b.p) > CORNER_WIDE; i++) {
+				const middle = onSkin(field, mix(a.p, b.p, 0.5));
+				const [before, after] = [turnOf(a, middle), turnOf(middle, b)];
+				if (before > after) b = middle;
+				else a = middle;
+				turn = Math.max(before, after);
+			}
+			if (turn >= least && between(a.p, b.p) <= CORNER_WIDE)
+				add(a.p, turnOf(onSkin(field, a.p), onSkin(field, b.p)));
+		}
+	return corners;
 }

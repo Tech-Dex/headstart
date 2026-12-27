@@ -5,9 +5,9 @@ export default defineConfig({
 	forbidOnly: !!process.env.CI,
 	fullyParallel: true,
 	// More workers starve software WebGL: the Stage then misses its 15 s wait.
-	workers: process.env.CI ? 2 : 4,
+	workers: process.env.CI ? 2 : 8,
 	webServer: {
-		command: 'pnpm preview --port 4174 --strictPort',
+		command: 'pnpm preview --port 4174 --strictPort --bypass-lock',
 		port: 4174,
 		reuseExistingServer: false
 	},

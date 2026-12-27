@@ -1,10 +1,6 @@
-import {
-	headOf,
-	SLICE_OUT,
-	SLICE_RADIUS,
-	surfaceDistance,
-	type Head
-} from '#lib/guides/head/field.ts';
+import { headOf, type Head } from '#lib/guides/head/field.ts';
+import { SLICE_OUT, SLICE_RADIUS } from '#lib/guides/head/form/ball.ts';
+import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import {
 	kept,

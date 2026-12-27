@@ -1,4 +1,5 @@
-import { BALL_RADIUS, SLICE_OUT, type Head } from './field.ts';
+import type { Head } from './field.ts';
+import { BALL_RADIUS, SLICE_OUT } from '#lib/guides/head/form/ball.ts';
 import { mesh, type Mesh } from './mesher.ts';
 
 // rough while the learner drags a Shape slider, full for everything else

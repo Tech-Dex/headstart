@@ -18,7 +18,10 @@
 		"format": "prettier --write .",
 		"test:unit": "vitest",
 		"test": "pnpm run test:unit --run",
-		"check:all": "pnpm lint && pnpm check --fail-on-warnings && pnpm test && pnpm build && node scripts/size-report.ts && playwright test",
+		"check:all": "pnpm build && node scripts/size-report.ts && pnpm run \"/^part:/\" && playwright test",
+		"part:lint": "pnpm lint",
+		"part:types": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+		"part:unit": "pnpm test",
 		"shots": "node scripts/shots.ts",
 		"timing": "node scripts/stage-timing.ts"
 	},

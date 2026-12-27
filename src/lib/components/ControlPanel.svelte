@@ -285,20 +285,6 @@
 					{#snippet child({ props })}
 						<div class="body" {...props}>
 							<Field
-								label="Show"
-								role="group"
-								changed={settings.layersChanged}
-								onreset={() => settings.resetLayers()}
-							>
-								<LayerList
-									lines={records.lines}
-									step={inLesson ? base.show : undefined}
-									show={view.show}
-									ontoggle={(id: string, shown: boolean) =>
-										settings.setLayer(id, shown, id in base.show)}
-								/>
-							</Field>
-							<Field
 								label="Box"
 								role="group"
 								changed={settings.box}
@@ -338,15 +324,29 @@
 									})}
 								{/snippet}
 							</Field>
-							<section>
-								<h3 class="label">Points</h3>
+							<details>
+								<summary><h3 class="label">Points</h3></summary>
 								<dl class="ui">
 									{#each records.points as point (point.id)}
 										<dt>{point.label}</dt>
 										<dd>{point.name}</dd>
 									{/each}
 								</dl>
-							</section>
+							</details>
+							<Field
+								label="Show"
+								role="group"
+								changed={settings.layersChanged}
+								onreset={() => settings.resetLayers()}
+							>
+								<LayerList
+									lines={records.lines}
+									step={inLesson ? base.show : undefined}
+									show={view.show}
+									ontoggle={(id: string, shown: boolean) =>
+										settings.setLayer(id, shown, id in base.show)}
+								/>
+							</Field>
 						</div>
 					{/snippet}
 				</Tabs.Content>
@@ -534,6 +534,14 @@
 		margin: 0;
 		opacity: 0;
 		cursor: inherit;
+	}
+
+	summary {
+		cursor: pointer;
+	}
+
+	summary h3 {
+		display: inline;
 	}
 
 	dl {

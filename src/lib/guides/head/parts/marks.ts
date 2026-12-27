@@ -1,4 +1,6 @@
-import { BALL_RADIUS, surfaceDistance, type Head } from '#lib/guides/head/field.ts';
+import type { Head } from '#lib/guides/head/field.ts';
+import { BALL_RADIUS } from '#lib/guides/head/form/ball.ts';
+import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import {
 	formatNumber,
 	kept,

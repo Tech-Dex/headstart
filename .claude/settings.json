@@ -3,5 +3,17 @@
     "mattpocock-skills@claude-plugins-official": true,
     "superpowers@anthropic-plugin-directory": false,
     "planning-with-files@planning-with-files": false
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/node-path.sh\""
+          }
+        ]
+      }
+    ]
   }
 }

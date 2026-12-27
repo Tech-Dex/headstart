@@ -1,5 +1,5 @@
 import { expect, describe, it } from 'vitest';
-import { surfaceDistance } from '#lib/guides/head/field.ts';
+import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import { plainText, type Vec3 } from '#lib/guides/lesson.ts';

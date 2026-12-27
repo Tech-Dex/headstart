@@ -1,3 +1,4 @@
+import { availableParallelism } from 'node:os';
 import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
@@ -15,6 +16,8 @@ export default defineConfig({
 		})
 	],
 	test: {
+		// More processes, or none left for lint and svelte-check beside them, push a sound test over its 5 s limit.
+		maxWorkers: Math.max(1, Math.min(8, availableParallelism() - 2)),
 		expect: { requireAssertions: true },
 		projects: [
 			{
