@@ -11,6 +11,7 @@ import {
 	openEdges,
 	sub
 } from '#lib/guides/head/spec-helpers.ts';
+import type { Shape } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
 // the most degrees the skin turns within 0.002 R, away from the creases below
@@ -24,7 +25,7 @@ type Crease = {
 	holds: (p: Vec3, head: Head) => boolean;
 };
 
-const WANTED: readonly Crease[] = [
+const CREASES: readonly Crease[] = [
 	{
 		name: 'edge of the nostril',
 		neutral: 92,
@@ -59,33 +60,12 @@ const WANTED: readonly Crease[] = [
 	}
 ];
 
-// shortcut: faults of the accepted head that are not fixed yet, take one off this list when it is fixed
-const KNOWN_FAULTS: readonly Crease[] = [
-	{
-		name: 'ridge between the nostrils',
-		neutral: 25,
-		most: 34,
-		holds: ([x, y, z], { NOSE }) => x < 0.01 && Math.abs(y - NOSE.base[1]) < 0.09 && z < 1.22
-	},
-	{
-		name: 'ridge down the middle of the bridge',
-		neutral: 42,
-		most: 48,
-		holds: ([x, y], { EYE }) => x < 0.05 && y < 0.07 && y > EYE.centre[1] - 0.24
-	},
-	{
-		name: 'jaw line in front of the jaw corner',
-		neutral: 37,
-		most: 53,
-		holds: (p, { JAW_ROUND: { corner, chin } }) =>
-			bar(p, corner, chin, 0.19, 0.19) < 0 && p[2] < 0.45
-	}
-];
-
-const CREASES = [...WANTED, ...KNOWN_FAULTS];
+// the wings come closest together, over the longest skin between the nostrils
+const PINCHED_NOSE: Partial<Shape> = { noseWidth: -0.15, noseOut: 0.15, noseTip: 15 };
+const SHAPES = [...LEARNER_SHAPES, [JSON.stringify(PINCHED_NOSE), PINCHED_NOSE] as const];
 
 describe('the skin of the finished head', () => {
-	it.each(LEARNER_SHAPES)('is closed and has no corner, ridge or kink: %s', (_, values) => {
+	it.each(SHAPES)('is closed and has no corner, ridge or kink: %s', (_, values) => {
 		const shaped = head(values);
 		const [rough, full] = [GRID.rough, GRID.full].map((h) => formMesh(shaped, 'ears-inside', h));
 		expect(openEdges(rough!), 'rough').toBe(0);

@@ -2,7 +2,7 @@ import type { Vec3 } from '#lib/guides/lesson.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import { BALL_RADIUS, EYE_LEVEL, SLICE_OUT } from './ball.ts';
 import type { Levels } from './jaw.ts';
-import { bar, clamp, dot, plus, size, soft, surfaceDistance, type Field } from './maths.ts';
+import { bar, clamp, dot, plus, shared, size, soft, surfaceDistance, type Field } from './maths.ts';
 
 const cross = (a: Vec3, b: Vec3): Vec3 => [
 	a[1] * b[2] - a[2] * b[1],
@@ -100,9 +100,11 @@ export function noseOn(browsField: Field, faceField: Field, shape: Shape, LEVELS
 			// squared, so that the bend runs out softly at the root and at the tip
 			near[2] -= shape.noseBridge * (4 * t * (1 - t)) ** 2;
 		}
+		// no crease in the middle, where the two sides of the wedge meet and the two wings
+		const eased: Vec3 = [shared(p[0], -p[0], 2 * SOFT.balls), near[1], near[2]];
+		const sidePlane = dot(plus(eased, NOSE.root, -1), shapeSide) / shapeSideLength;
 		const wedge = Math.max(
-			dot(plus(near, NOSE.root, -1), shapeSide) / shapeSideLength,
-			noseUnder(p) + SOFT.balls / 2,
+			shared(sidePlane, noseUnder(p) + SOFT.balls / 2, SOFT.balls),
 			NOSE_BACK - p[2],
 			// the brow line; without a top the soft join would run up the forehead
 			p[1]
@@ -114,7 +116,7 @@ export function noseOn(browsField: Field, faceField: Field, shape: Shape, LEVELS
 			size(...plus(near, tip.centre, -1)) - tip.radius,
 			SOFT.balls
 		);
-		const nose = soft(body, size(...plus(near, wing.centre, -1)) - wing.radius, SOFT.balls);
+		const nose = soft(body, size(...plus(eased, wing.centre, -1)) - wing.radius, SOFT.balls);
 		return soft(base, nose, SOFT.face);
 	};
 
