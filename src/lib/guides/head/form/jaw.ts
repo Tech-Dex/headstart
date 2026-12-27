@@ -75,14 +75,16 @@ export function jawOf(shape: Shape) {
 	const CHIN_RADIUS = SLICE_RADIUS / 4;
 
 	const { corner } = JAW;
+	// the height of the jaw line this far forward: level with the jaw corners behind them, and at the front with
+	// the middle of the round chin
+	const jawLine = (z: number) =>
+		corner[1] + clamp(z / CHIN_FRONT, 0, 1) * (LEVELS.chin + CHIN_RADIUS - corner[1]);
 	// How far the chin takes a place of the head along: not at all from the mouth up and behind the jaw corners,
 	// all the way at the front of the round chin. Along the jaw line it grows evenly, so that line stays straight.
 	const takenAlong = (y: number, z: number) => {
 		if (!shape.chinForward || y >= MOUTH_LEVEL || z <= 0) return 0;
-		const out = z / CHIN_FRONT;
-		const full = corner[1] + out * (LEVELS.chin + CHIN_RADIUS - corner[1]);
-		const t = clamp((MOUTH_LEVEL - y) / (MOUTH_LEVEL - full), 0, 1);
-		return shape.chinForward * out * eased(t);
+		const t = clamp((MOUTH_LEVEL - y) / (MOUTH_LEVEL - jawLine(z)), 0, 1);
+		return shape.chinForward * (z / CHIN_FRONT) * eased(t);
 	};
 	// where a place of this head is on a head with the standard chin, and back
 	const onStandard = ([x, y, z]: Vec3): Vec3 => [x, y, z - takenAlong(y, z)];
@@ -132,9 +134,9 @@ export function jawOf(shape: Shape) {
 	const roundBack = rounded(roundCorner, flip(roundCorner));
 
 	// A block with a round chin and round jaw corners. From the mouth up it is still the block,
-	// because the face rules end on it; from there it turns round little by little down to the middle of the chin ball.
+	// because the face rules end on it; from there it turns round little by little down to the jaw line.
 	const roundJaw = (block: number, p: Vec3) => {
-		const t = clamp((MOUTH_LEVEL - p[1]) / (MOUTH_LEVEL - CHIN_BALL.centre[1]), 0, 1);
+		const t = clamp((MOUTH_LEVEL - p[1]) / (MOUTH_LEVEL - jawLine(p[2])), 0, 1);
 		if (t === 0) return block;
 		const near = onStandard([Math.abs(p[0]), p[1], p[2]]);
 		const round = Math.min(roundFront(near), roundSide(near), roundBack(near));
