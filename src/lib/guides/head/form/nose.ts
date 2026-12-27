@@ -100,11 +100,11 @@ export function noseOn(browsField: Field, faceField: Field, shape: Shape, LEVELS
 			// squared, so that the bend runs out softly at the root and at the tip
 			near[2] -= shape.noseBridge * (4 * t * (1 - t)) ** 2;
 		}
-		// no ridge where the two sides of the wedge meet, down the middle
-		const side = shared(p[0], -p[0], 2 * SOFT.balls);
-		const sides = dot(plus([side, near[1], near[2]], NOSE.root, -1), shapeSide) / shapeSideLength;
+		// no crease in the middle, where the two sides of the wedge meet and the two wings
+		const eased: Vec3 = [shared(p[0], -p[0], 2 * SOFT.balls), near[1], near[2]];
+		const sidePlane = dot(plus(eased, NOSE.root, -1), shapeSide) / shapeSideLength;
 		const wedge = Math.max(
-			shared(sides, noseUnder(p) + SOFT.balls / 2, SOFT.balls),
+			shared(sidePlane, noseUnder(p) + SOFT.balls / 2, SOFT.balls),
 			NOSE_BACK - p[2],
 			// the brow line; without a top the soft join would run up the forehead
 			p[1]
@@ -116,7 +116,7 @@ export function noseOn(browsField: Field, faceField: Field, shape: Shape, LEVELS
 			size(...plus(near, tip.centre, -1)) - tip.radius,
 			SOFT.balls
 		);
-		const nose = soft(body, size(...plus(near, wing.centre, -1)) - wing.radius, SOFT.balls);
+		const nose = soft(body, size(...plus(eased, wing.centre, -1)) - wing.radius, SOFT.balls);
 		return soft(base, nose, SOFT.face);
 	};
 

@@ -11,6 +11,7 @@ import {
 	openEdges,
 	sub
 } from '#lib/guides/head/spec-helpers.ts';
+import type { Shape } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
 // the most degrees the skin turns within 0.002 R, away from the creases below
@@ -59,8 +60,12 @@ const CREASES: readonly Crease[] = [
 	}
 ];
 
+// the wings come closest together, over the longest skin between the nostrils
+const PINCHED_NOSE: Partial<Shape> = { noseWidth: -0.15, noseOut: 0.15, noseTip: 15 };
+const SHAPES = [...LEARNER_SHAPES, [JSON.stringify(PINCHED_NOSE), PINCHED_NOSE] as const];
+
 describe('the skin of the finished head', () => {
-	it.each(LEARNER_SHAPES)('is closed and has no corner, ridge or kink: %s', (_, values) => {
+	it.each(SHAPES)('is closed and has no corner, ridge or kink: %s', (_, values) => {
 		const shaped = head(values);
 		const [rough, full] = [GRID.rough, GRID.full].map((h) => formMesh(shaped, 'ears-inside', h));
 		expect(openEdges(rough!), 'rough').toBe(0);

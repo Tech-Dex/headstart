@@ -75,15 +75,15 @@ export function jawOf(shape: Shape) {
 	const CHIN_RADIUS = SLICE_RADIUS / 4;
 
 	const { corner } = JAW;
-	// the height of the jaw line this far forward: level with the jaw corners behind them, and at the front with
-	// the middle of the round chin
-	const jawLine = (z: number) =>
+	// The height at which a change down the jaw is complete, this far forward: level with the jaw corners behind them,
+	// and at the front with the middle of the round chin.
+	const fullChange = (z: number) =>
 		corner[1] + clamp(z / CHIN_FRONT, 0, 1) * (LEVELS.chin + CHIN_RADIUS - corner[1]);
 	// How far the chin takes a place of the head along: not at all from the mouth up and behind the jaw corners,
 	// all the way at the front of the round chin. Along the jaw line it grows evenly, so that line stays straight.
 	const takenAlong = (y: number, z: number) => {
 		if (!shape.chinForward || y >= MOUTH_LEVEL || z <= 0) return 0;
-		const t = clamp((MOUTH_LEVEL - y) / (MOUTH_LEVEL - jawLine(z)), 0, 1);
+		const t = clamp((MOUTH_LEVEL - y) / (MOUTH_LEVEL - fullChange(z)), 0, 1);
 		return shape.chinForward * (z / CHIN_FRONT) * eased(t);
 	};
 	// where a place of this head is on a head with the standard chin, and back
@@ -128,37 +128,37 @@ export function jawOf(shape: Shape) {
 			return scale * Math.min(front(near), side(near), back(near)) - radius;
 		};
 	};
-	const inCorner = (radius: number): Vec3 => [
-		corner[0] - 0.6 * radius,
-		corner[1] + 0.8 * radius,
-		0
-	];
+	// the middle of a ball inside a mark at the side, which touches the mark
+	const inside = ([x, y, z]: Vec3, radius: number): Vec3 => [x - 0.6 * radius, y + 0.8 * radius, z];
 	const CHIN_SIDE = 0.09 + (BALL_RADIUS / 4) * shape.chinWidth;
 	const roundChin: Vec3 = [CHIN_SIDE, CHIN_BALL.centre[1], CHIN_BALL.centre[2]];
-	const roundCorner = inCorner(CHIN_RADIUS);
+	const roundCorner = inside(corner, CHIN_RADIUS);
 	// the middles of the round jaw: along it the jaw line is straight out from here
 	const JAW_ROUND = { chin: withChin(roundChin), corner: roundCorner };
 	const roundSkin = jawOverBalls(roundChin, roundCorner, CHIN_RADIUS);
-	// the block with its sharp jaw line taken off
+	// set by eye: a bigger ball stands out above the jaw corner, a smaller one leaves a crease
 	const EDGE_RADIUS = 0.03;
 	const [endX, endY, endZ] = STANDARD_CHIN_END;
+	// the block without its sharp jaw line and its flat sides, which end above the mouth
 	const bluntBlock = jawOverBalls(
-		[endX - 0.6 * EDGE_RADIUS, endY + 0.8 * EDGE_RADIUS, endZ - EDGE_RADIUS],
-		inCorner(EDGE_RADIUS),
+		inside([endX, endY, endZ - EDGE_RADIUS], EDGE_RADIUS),
+		inside(corner, EDGE_RADIUS),
 		EDGE_RADIUS
 	);
 
 	// A block with a round chin and round jaw corners. From the mouth up it is still the block, because the face
-	// rules end on it. From there it turns round little by little down to the middle of the chin ball; its sharp
-	// edge is gone sooner, at the jaw line.
+	// rules end on it. From there it turns round little by little down to the middle of the chin ball; towards
+	// the jaw corners its sharp edge is gone sooner.
 	const roundJaw = (block: number, p: Vec3) => {
 		const down = MOUTH_LEVEL - p[1];
 		if (down <= 0) return block;
 		const near = onStandard([Math.abs(p[0]), p[1], p[2]]);
-		const blunt = eased(clamp(down / (MOUTH_LEVEL - jawLine(p[2])), 0, 1));
+		const blunt = eased(clamp(down / (MOUTH_LEVEL - fullChange(p[2])), 0, 1));
 		const round = eased(clamp(down / (MOUTH_LEVEL - CHIN_BALL.centre[1]), 0, 1));
-		const edged = block + blunt * (bluntBlock(near) - block);
-		return edged + round * (roundSkin(near) - edged);
+		const skin = roundSkin(near);
+		if (round === 1) return skin;
+		const blunted = block + blunt * (bluntBlock(near) - block);
+		return blunted + round * (skin - blunted);
 	};
 	const jawShapeField: Field = (p) => roundJaw(jawField(p), p);
 
