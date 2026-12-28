@@ -4,8 +4,11 @@
 	import Button from '#lib/components/Button.svelte';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import { aimed, STRAIGHT, type Gaze } from '#lib/guides/head/gaze.ts';
+	import { headIn, type Head } from '#lib/guides/head/field.ts';
+	import type { Field } from '#lib/guides/head/form/maths.ts';
+	import { framed } from '#lib/guides/head/framing.ts';
 	import { pick } from '#lib/guides/head/pick.ts';
-	import { pixelsPerR, readout, slideOf } from '#lib/guides/head/projection.ts';
+	import { readout, slideOf } from '#lib/guides/head/projection.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
 	import type { View } from '#lib/guides/lesson.ts';
 	import type { Stage3D } from '#lib/guides/head/scene.ts';
@@ -97,9 +100,36 @@
 		};
 	});
 
+	const head = $derived(headIn(view));
+	const picture = $derived(
+		framed(
+			neck ? head : undefined,
+			settings.pose,
+			settings.camera,
+			size,
+			settings.view.zoom,
+			settings.shift
+		)
+	);
+
+	$effect.pre(() => {
+		settings.figureShown = neck;
+	});
+
+	// the skin of the neck and the torso for the pointer; it brings the grid of the torso along, so it loads only
+	// when the neck is shown
+	let bodyFieldOf = $state.raw<(head: Head) => Field>();
+	const body = $derived(neck ? bodyFieldOf?.(head) : undefined);
+	$effect(() => {
+		if (!neck || bodyFieldOf) return;
+		import('#lib/guides/head/form/neck.ts')
+			.then((module) => (bodyFieldOf = module.bodyFieldOf))
+			.catch((error: unknown) => console.error('neck:', error));
+	});
+
 	const read = $derived(
 		highlight?.reference &&
-			readout(highlight.reference.along, settings.pose, settings.camera, size, settings.view.zoom)
+			readout(highlight.reference.along, settings.pose, settings.camera, size, picture.zoom)
 	);
 	// one line alone is parallel to nothing drawn, so it gets no words about parallels
 	const words = $derived.by(() => {
@@ -116,8 +146,8 @@
 			view,
 			settings.pose,
 			settings.camera,
-			settings.view.zoom,
-			settings.shift,
+			picture.zoom,
+			picture.shift,
 			highlight,
 			read,
 			gaze
@@ -154,8 +184,7 @@
 	}
 
 	function movePicture(right: number, down: number) {
-		const scale = pixelsPerR(settings.camera, size, settings.view.zoom);
-		settings.move(right / scale, -down / scale);
+		settings.move(right / picture.pixelsPerShift, -down / picture.pixelsPerShift);
 	}
 
 	function down(event: PointerEvent) {
@@ -173,14 +202,15 @@
 	function under(event: PointerEvent) {
 		if (!stage || drawing) return undefined;
 		const box = canvas.getBoundingClientRect();
-		const [right, down] = slideOf(settings.shift, settings.camera, size, settings.view.zoom);
+		const [right, down] = slideOf(picture.shift, settings.camera, size, picture.zoom);
 		return pick(
 			[event.clientX - box.left - right, event.clientY - box.top - down],
 			aimed(view, gaze),
 			settings.pose,
 			settings.camera,
 			size,
-			settings.view.zoom
+			picture.zoom,
+			body
 		);
 	}
 

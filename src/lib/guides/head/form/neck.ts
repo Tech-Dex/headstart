@@ -219,3 +219,10 @@ export function neckOn(head: Head, { width, turn, lean }: NeckPose) {
 		} satisfies Record<string, Bounds>
 	};
 }
+
+// The skin of the neck and the torso together, for the pointer, in the frame of the head.
+// shortcut: the straight pose only, take the bend when the page can turn the body
+export function bodyFieldOf(head: Head): Field {
+	const { neck, torso } = neckOn(head, PLAIN_NECK).formsOf(FINISHED_NECK);
+	return (p) => Math.min(neck(p), torso(p));
+}

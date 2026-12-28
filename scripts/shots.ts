@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 import { headOf } from '#lib/guides/head/field.ts';
+import { FIGURE_ZOOM, framed } from '#lib/guides/head/framing.ts';
 import { neckOn, PLAIN_NECK, type Neck } from '#lib/guides/head/form/neck.ts';
 import { HEAD_MODEL } from '#lib/guides/head/model.ts';
 import { cameraOf, LENSES } from '#lib/guides/head/lens.ts';
@@ -125,7 +126,19 @@ try {
 			? [ofNeck(neckOn(headOf({ ...NEUTRAL, ...shape }), PLAIN_NECK).places)]
 			: PARTS[part]!.map((id) => points.find((point) => point.id === id)!.at);
 		const near = places.map(([x, y, z]): Vec3 => [facingSide(view) * x, y, z]);
-		return shiftTo(near, view, cameraOf(view.lens));
+		const to = shiftTo(near, view, cameraOf(view.lens));
+		if (!neck) return to;
+		// from the middle of the figure, where its picture stands
+		const size = { width: 2, height: 2 };
+		const middle = framed(headOf({ ...NEUTRAL, ...shape }), view, cameraOf(view.lens), size, 1, {
+			right: 0,
+			up: 0
+		});
+		const smaller = middle.zoom / FIGURE_ZOOM;
+		return {
+			right: smaller * (to.right - middle.shift.right),
+			up: smaller * (to.up - middle.shift.up)
+		};
 	};
 
 	const stored = ({ view, shape }: Shot) => {
@@ -139,9 +152,8 @@ try {
 		settings.adjust(view);
 		settings.neck = neck;
 		if (values.zoom) {
-			settings.adjust({ zoom: VIEW_RANGES.zoom.max });
+			settings.adjust({ zoom: VIEW_RANGES.zoom.max / (neck ? FIGURE_ZOOM : 1) });
 			const { right, up } = partShift(values.zoom, settings.view, shape);
-			// not move(): it stops before a low chin is in the middle
 			settings.adjust({ shiftRight: right, shiftUp: up });
 		}
 		return items;

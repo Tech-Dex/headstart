@@ -251,6 +251,7 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 	let worker: Worker | undefined;
 	let start = 0;
 	let onStage: Made | undefined;
+	let torsoLevel = 0;
 	const queue = formQueue<Made>(
 		(order) => {
 			start = performance.now();
@@ -268,7 +269,10 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 		};
 		started.onmessage = ({ data }: MessageEvent<BuiltNeck>) => {
 			const from = start;
-			if (data.torso) torso.geometry = geometryOf(data.torso);
+			if (data.torso) {
+				torso.geometry = geometryOf(data.torso);
+				torsoLevel = 0;
+			}
 			const made = { geometry: geometryOf(data.neck), pitLevel: data.pitLevel };
 			const order = queue.built(made);
 			performance.measure(`neck ${order?.rough ? 'rough' : 'full'}`, { start: from });
@@ -283,13 +287,17 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 		if (onStage && onStage !== made && !queue.keeps(onStage)) onStage.geometry.dispose();
 		onStage = made;
 		neck.geometry = made.geometry;
-		torso.position.y = made.pitLevel;
+		torso.geometry.translate(0, made.pitLevel - torsoLevel, 0);
+		torsoLevel = made.pitLevel;
 		shown = true;
 		onShown();
 	}
 
 	return {
 		group,
+		get geometries() {
+			return [neck.geometry, torso.geometry];
+		},
 		get shown() {
 			return shown;
 		},
@@ -410,7 +418,12 @@ export function createStage(
 	}[] = [];
 	let places: Place[] = [];
 	let outline:
-		| { made: LineSegments2; revealed: number; placedFor?: string; form?: BufferGeometry }
+		| {
+				made: LineSegments2;
+				revealed: number;
+				placedFor?: string;
+				forms?: readonly BufferGeometry[];
+		  }
 		| undefined;
 	// far: drawn only while it is on the side away from the learner
 	const sided: { object: Object3D; at: Vec3; far?: boolean }[] = [];
@@ -794,26 +807,36 @@ export function createStage(
 
 	function placeOutline(...[pose, camera, size]: Seen) {
 		if (!outline) return;
-		const { position, normal } = form.geometry.attributes;
 		const { made, revealed } = outline;
-		made.visible = inStep() && !!position && revealed > 0;
+		made.visible = inStep() && !!form.geometry.attributes.position && revealed > 0;
 		const placedFor = JSON.stringify([pose, camera, size]);
-		if (!made.visible || (outline.placedFor === placedFor && outline.form === form.geometry))
-			return;
-		Object.assign(outline, { placedFor, form: form.geometry });
+		const forms = [form.geometry, ...(neck.group.visible ? neck.geometries : [])];
+		const same =
+			outline.placedFor === placedFor &&
+			forms.length === outline.forms?.length &&
+			forms.every((each, i) => each === outline!.forms![i]);
+		if (!made.visible || same) return;
+		Object.assign(outline, { placedFor, forms });
 		made.geometry.dispose();
-		made.geometry = new LineSegmentsGeometry().setPositions(
+		const pairs = forms.map(({ attributes: { position, normal }, index }) =>
 			contour(
 				{
 					positions: position!.array as Float32Array,
 					normals: normal!.array as Float32Array,
-					index: form.geometry.index!.array as Uint32Array
+					index: index!.array as Uint32Array
 				},
 				pose,
 				camera,
 				size
 			)
 		);
+		const all = new Float32Array(pairs.reduce((sum, { length }) => sum + length, 0));
+		let from = 0;
+		for (const each of pairs) {
+			all.set(each, from);
+			from += each.length;
+		}
+		made.geometry = new LineSegmentsGeometry().setPositions(all);
 	}
 
 	function addPaper(line: Line, show: Show, shaped: Head) {
@@ -1364,10 +1387,10 @@ export function createStage(
 		}
 		head.updateMatrixWorld();
 		const seen: Seen = [pose, camera, size, zoom];
-		placeOutline(...seen);
-		const by = slideOf(shift, camera, size, zoom);
 		// never without the head that it carries
 		neck.group.visible = neck.shown && form.visible && !!form.geometry.attributes.position;
+		placeOutline(...seen);
+		const by = slideOf(shift, camera, size, zoom);
 		const eye = makeCamera(camera, size, zoom, by, neck.group.visible ? REACH.figure : REACH.head);
 		slide(flat, size, by);
 		labels.style.translate = `${by[0]}px ${by[1]}px`;
