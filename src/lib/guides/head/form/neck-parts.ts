@@ -1,5 +1,5 @@
 import type { Vec3 } from '#lib/guides/lesson.ts';
-import { clamp, normal, plus, size, soft, type Field } from './maths.ts';
+import { clamp, normal, plus, size, soft, surfaceDistance, type Field } from './maths.ts';
 import { between, strandThrough } from './strand.ts';
 
 // What the parts of the neck are laid on, in the frame of the body.
@@ -125,6 +125,23 @@ export function throatOn(bed: Bed): Field {
 		fromPit(bed, [0, 0.12, -0.12])
 	];
 	return strandThrough(places, [0.13, 0.14, 0.1]).field;
+}
+
+// A small, soft bump on the throat, steepest at the top: from here to here below the chin, how far under the skin,
+// and how thick on the way. Its middle line is straight, because a bent one leaves a corner on the skin.
+const APPLE = { down: [0.18, 0.56], under: 0.09, radii: [0.04, 0.108, 0.112, 0.09, 0.05] } as const;
+
+export function adamsAppleOn({ chin, follow }: Bed, skin: Field): Field {
+	const [top, bottom] = APPLE.down.map((down): Vec3 => {
+		const inside = follow([0, chin - down, 0], 0.55);
+		const forward = plus(follow([0, chin - down, 1], 0.55), inside, -1);
+		return plus(inside, forward, surfaceDistance(skin, inside, forward, 1.5) - APPLE.under);
+	}) as [Vec3, Vec3];
+	const last = APPLE.radii.length - 1;
+	return strandThrough(
+		APPLE.radii.map((_, i) => between(top, bottom, i / last)),
+		APPLE.radii
+	).field;
 }
 
 // its places on the skin, how far under it, and how thick; the join lifts it to a low ridge

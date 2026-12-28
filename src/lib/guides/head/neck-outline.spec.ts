@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest';
 import type { Field } from '#lib/guides/head/form/maths.ts';
 import { GRID, neckMesh, outlinedFirst, torsoMesh } from './form-mesh.ts';
-import { FINISHED_NECK, neckOn, PLAIN_NECK } from './form/neck.ts';
+import { FINISHED_NECK, neckOf } from './form/neck.ts';
 import type { Mesh } from './mesher.ts';
 import { contour, type Camera } from './projection.ts';
-import { head, HIGH, LOW } from './spec-helpers.ts';
+import { NEUTRAL } from './shape.ts';
+import { HIGH, LOW } from './spec-helpers.ts';
 
 const size = { width: 800, height: 800 };
 const POSES = [0, 35, 90, -45, 145, 180].flatMap((yaw) =>
@@ -28,7 +29,7 @@ it.each([
 	['smallest face', LOW],
 	['largest face', HIGH]
 ])('the outline has no line where the neck and the torso meet: %s', (_, shape) => {
-	const made = neckOn(head(shape), PLAIN_NECK);
+	const made = neckOf({ ...NEUTRAL, ...shape });
 	const { neck, torso } = made.formsOf(FINISHED_NECK);
 	const parts = [
 		{ part: 'neck', mesh: neckMesh(made, GRID.rough), other: torso },

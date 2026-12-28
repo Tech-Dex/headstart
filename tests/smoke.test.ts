@@ -1346,6 +1346,54 @@ test('Neck and shoulders joins the head in the Free view only, and stays after a
 	}
 });
 
+test('Neck width shows with the neck, changes the neck and never the head, and stays after a reload', async ({
+	page
+}) => {
+	test.setTimeout(90_000);
+	const controls = rail(page);
+	const box = controls.getByRole('checkbox', { name: 'Neck and shoulders' });
+	const width = controls.getByRole('slider', { name: 'Neck width' });
+	const picture = () => page.getByRole('region', { name: 'Stage' }).locator('canvas').screenshot();
+	const headBuilds = () =>
+		page.evaluate(
+			() =>
+				performance
+					.getEntriesByType('measure')
+					.filter(({ name }) => /^(mesh|rough|lines)\b/.test(name)).length
+		);
+	await page.goto('/head/');
+	await stageInk(page);
+	await openPart(page, 'Face');
+	await expect(controls.getByRole('slider')).toHaveCount(5);
+	await expect(width).toHaveCount(0);
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	await box.check();
+	await stageInk(page);
+
+	await openPart(page, 'Face');
+	await expect(controls.getByRole('slider')).toHaveCount(6);
+	const built = await headBuilds();
+	const plain = await picture();
+	await width.press('End');
+	await expect(width).toHaveAttribute('aria-valuetext', '+15%');
+	await expect.poll(() => changedPixels(page, plain)).toBeGreaterThan(100);
+	expect(await headBuilds()).toBe(built);
+	await controls.getByRole('button', { name: 'Reset Neck width' }).click();
+	await expect.poll(() => changedPixels(page, plain)).toBe(0);
+
+	await controls.getByRole('radio', { name: 'Man', exact: true }).check();
+	await expect(width).toHaveAttribute('aria-valuetext', '+6%');
+	await width.press('ArrowRight');
+	await page.reload();
+	await stageInk(page);
+	await expect(width).toHaveAttribute('aria-valuetext', '+7%');
+
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	await box.uncheck();
+	await openPart(page, 'Face');
+	await expect(width).toHaveCount(0);
+});
+
 // the edges of the drawing in a saved picture, as parts of its size, and how much of its lowest third is inked
 async function inkIn(page: Page, png: Buffer) {
 	return page.evaluate(async (data) => {

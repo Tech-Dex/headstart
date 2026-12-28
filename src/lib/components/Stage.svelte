@@ -4,7 +4,7 @@
 	import Button from '#lib/components/Button.svelte';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import { aimed, STRAIGHT, type Gaze } from '#lib/guides/head/gaze.ts';
-	import { headIn, type Head } from '#lib/guides/head/field.ts';
+	import { headIn } from '#lib/guides/head/field.ts';
 	import type { Field } from '#lib/guides/head/form/maths.ts';
 	import { framed } from '#lib/guides/head/framing.ts';
 	import { pick } from '#lib/guides/head/pick.ts';
@@ -118,8 +118,8 @@
 
 	// the skin of the neck and the torso for the pointer; it brings the grid of the torso along, so it loads only
 	// when the neck is shown
-	let bodyFieldOf = $state.raw<(head: Head) => Field>();
-	const body = $derived(neck ? bodyFieldOf?.(head) : undefined);
+	let bodyFieldOf = $state.raw<(shape: Shape) => Field>();
+	const body = $derived(neck ? bodyFieldOf?.(settings.shape) : undefined);
 	$effect(() => {
 		if (!neck || bodyFieldOf) return;
 		import('#lib/guides/head/form/neck.ts')

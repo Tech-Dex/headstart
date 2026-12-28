@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { bodyFieldOf } from '#lib/guides/head/form/neck.ts';
-import { headOf } from '#lib/guides/head/field.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import { COVERED_LABELS, exceptedAt, HIDDEN_LINES } from '#lib/guides/head/exceptions.ts';
 import { hiddenLines, pick } from '#lib/guides/head/pick.ts';
@@ -193,7 +192,7 @@ describe.each([
 	['flat', flat],
 	['strong', strong]
 ])('with the neck on, %s', (_, camera) => {
-	const body = bodyFieldOf(headOf(NEUTRAL));
+	const body = bodyFieldOf(NEUTRAL);
 	const front = { yaw: 0, up: 0, roll: 0 };
 	const zoom = 0.5;
 	const across = (id: string, y: number, z: number) =>

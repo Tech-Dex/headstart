@@ -1,4 +1,4 @@
-import { SHAPE_SETTINGS } from '#lib/guides/head/shape.ts';
+import { SHAPE_SETTINGS, STARTING_POINTS } from '#lib/guides/head/shape.ts';
 import { defaultValues, type SettingValues } from '#lib/guides/lesson.ts';
 
 export function stop(message: string): never {
@@ -24,8 +24,8 @@ const everyAt = (end: 'min' | 'max'): SettingValues =>
 
 const NAMED_SHAPES: Record<string, SettingValues> = {
 	low: everyAt('min'),
-	neutral: defaultValues(SHAPE_SETTINGS),
-	high: everyAt('max')
+	high: everyAt('max'),
+	...Object.fromEntries(STARTING_POINTS.map(({ id, shape }) => [id, { ...shape }]))
 };
 
 function settingWithValue(text: string): [string, number] {
@@ -48,4 +48,7 @@ function settingWithValue(text: string): [string, number] {
 export const shapeNamed = (name: string): SettingValues =>
 	Object.hasOwn(NAMED_SHAPES, name)
 		? NAMED_SHAPES[name]!
-		: { ...NAMED_SHAPES.neutral, ...Object.fromEntries(name.split(',').map(settingWithValue)) };
+		: {
+				...defaultValues(SHAPE_SETTINGS),
+				...Object.fromEntries(name.split(',').map(settingWithValue))
+			};

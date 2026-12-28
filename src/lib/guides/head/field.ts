@@ -8,7 +8,7 @@ import { plus, surfaceDistance, type Field } from '#lib/guides/head/form/maths.t
 import { mouthOn } from '#lib/guides/head/form/mouth.ts';
 import { noseOn } from '#lib/guides/head/form/nose.ts';
 import { softSideOf } from '#lib/guides/head/form/soft-side.ts';
-import { NEUTRAL, type Shape } from './shape.ts';
+import { headOnly, NEUTRAL, type Shape } from './shape.ts';
 
 // the head that every feature is built on and every line of the face is laid on
 export const FACE_FORM = 'cheekbone';
@@ -101,7 +101,7 @@ const NEUTRAL_HEAD = buildHead(NEUTRAL);
 const heads = new WeakMap<Shape, Head>();
 // the fields, the named places and the reach of every form, for a head of this shape
 export function headOf(shape: Shape): Head {
-	if (Object.values(shape).every((change) => change === 0)) return NEUTRAL_HEAD;
+	if (Object.values(headOnly(shape)).every((change) => change === 0)) return NEUTRAL_HEAD;
 	const head = heads.get(shape) ?? buildHead(shape, NEUTRAL_HEAD.MOUTH.half);
 	heads.set(shape, head);
 	return head;

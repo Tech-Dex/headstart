@@ -5,6 +5,7 @@ import {
 	FINISHED_NECK,
 	framesOf,
 	NECK_FORMS,
+	neckOf,
 	neckOn,
 	PIVOT,
 	PLAIN_NECK,
@@ -16,8 +17,8 @@ import { faceOnly, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts
 import { close, head, HIGH, LOW, neutral, sub } from '#lib/guides/head/spec-helpers.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
-const neckOf = (change: Partial<Shape>) => neckOn(head(change), PLAIN_NECK);
-const plain = neckOf({});
+const changed = (change: Partial<Shape>) => neckOn(head(change), PLAIN_NECK);
+const plain = changed({});
 const SKIN: readonly Vec3[] = [
 	[0.6, -1.2, -0.1],
 	[0, -1.5, 0.45],
@@ -39,8 +40,8 @@ describe('places of the neck', () => {
 	});
 
 	it('follow the chin and the jaw corners, and the shoulder points keep their distance', () => {
-		const long = neckOf({ chinLength: 0.1 }).places;
-		const wide = neckOf({ jawWidth: 0.1 }).places;
+		const long = changed({ chinLength: 0.1 }).places;
+		const wide = changed({ jawWidth: 0.1 }).places;
 		const down = head({ chinLength: 0.1 }).LEVELS.chin - neutral.LEVELS.chin;
 		const out = head({ jawWidth: 0.1 }).JAW.corner[0] - neutral.JAW.corner[0];
 		expect(long.PIT[1] - plain.places.PIT[1]).toBeCloseTo((4 / 3) * down, 9);
@@ -78,7 +79,7 @@ describe('form of the neck', () => {
 		'is as wide and as big round below the chin as measured people: %s',
 		(id, shape) => {
 			const [width, round] = SURVEY[id];
-			const made = neckOn(head(shape), { ...PLAIN_NECK, width });
+			const made = neckOf(shape);
 			const { neck } = made.formsOf(FINISHED_NECK);
 			// a tape lies across the neck, which leans forward
 			const from: Vec3 = [0, made.places.KNOB[1], -0.15];
@@ -95,7 +96,7 @@ describe('form of the neck', () => {
 
 	it('leaves the torso the same, only higher or lower with the pit', () => {
 		for (const shape of [LOW, HIGH]) {
-			const other = neckOf(shape);
+			const other = changed(shape);
 			for (const [x, y, z] of SKIN) {
 				const [here, there] = [plain, other].map(({ formsOf, places }) =>
 					formsOf(FINISHED_NECK).torso([x, y + 1.5 + places.PIT[1], z])
@@ -107,7 +108,7 @@ describe('form of the neck', () => {
 
 	it('is the same for two heads that differ only above the jaw', () => {
 		const same = neckOn(headOf(faceOnly(HIGH)), PLAIN_NECK);
-		const [one, other] = [same, neckOf(HIGH)].map((made) => made.formsOf(FINISHED_NECK).neck);
+		const [one, other] = [same, changed(HIGH)].map((made) => made.formsOf(FINISHED_NECK).neck);
 		for (const place of SKIN) expect(one!(place)).toBe(other!(place));
 	});
 });
@@ -189,19 +190,31 @@ describe('the form grows one part at a time', () => {
 	});
 
 	it.each(STARTING_POINTS.map(({ id, shape }) => [id, shape] as const))(
-		'with a throat that has no Adam’s apple: %s',
-		(_, shape) => {
+		'with an Adam’s apple on Man only: %s',
+		(id, shape) => {
 			const made = neckOf(shape);
 			const { neck } = made.formsOf(FINISHED_NECK);
 			const { PIT } = made.places;
-			const front = Array.from({ length: 12 }, (_, i) =>
+			const front = Array.from({ length: 15 }, (_, i) =>
 				surfaceDistance(neck, [0, PIT[1] + 0.05 + i * 0.05, -0.15], [0, 0, 1])
 			);
-			// it only goes forward on its way up to the corner under the chin
-			for (const [i, z] of front.slice(1).entries())
-				expect(z, `${i}`).toBeGreaterThan(front[i]! - 0.002);
+			// without one the throat only goes forward on its way up to the corner under the chin
+			const back = Math.max(...front.slice(1).map((z, i) => front[i]! - z));
+			if (id === 'man') expect(back).toBeGreaterThan(0.008);
+			else expect(back).toBeLessThan(0.004);
 		}
 	);
+
+	it('with an Adam’s apple that is small and lies in the middle of the throat', () => {
+		const made = neckOn(neutral, { ...PLAIN_NECK, adamsApple: true });
+		const lift = (up: number, round: number) =>
+			reach(made, FINISHED_NECK, up, round) - reach(plain, FINISHED_NECK, up, round);
+		const heights = Array.from({ length: 16 }, (_, i) => 0.05 * i);
+		const most = Math.max(...heights.map((up) => lift(up, 0)));
+		expect(most).toBeGreaterThan(0.04);
+		expect(most).toBeLessThan(0.08);
+		for (const up of heights) expect(Math.abs(lift(up, 25)), `${up}`).toBeLessThan(0.005);
+	});
 
 	it('with a vein that is a low ridge', () => {
 		const heights = [0.3, 0.5].map((up) =>

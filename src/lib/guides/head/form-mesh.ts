@@ -6,7 +6,7 @@ import { mesh, type Mesh } from './mesher.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
 // rough while the learner drags a Shape slider, full for everything else
-export const GRID = { rough: 0.06, full: 0.03, torso: 0.05 };
+export const GRID = { rough: 0.06, full: 0.03, torso: 0.05, roughTorso: 0.08 };
 
 export function formMesh({ fieldOf, reachOf, EAR }: Head, form: string, h: number): Mesh {
 	// shortcut: the top and the back are those of the ball, take them from reachOf when a part stands out above or behind it
@@ -27,8 +27,8 @@ const partMesh = (field: Field, [from, to]: Bounds, h: number) =>
 // shortcut: samples one half, sample both when the neck turns or leans
 export const neckMesh = ({ formsOf, bounds }: Neck, h: number, form = FINISHED_NECK) =>
 	partMesh(formsOf(form).neck, bounds.neck, h);
-export const torsoMesh = ({ formsOf, bounds }: Neck, form = FINISHED_NECK) =>
-	partMesh(formsOf(form).torso, bounds.torso, GRID.torso);
+export const torsoMesh = ({ formsOf, bounds }: Neck, form = FINISHED_NECK, h = GRID.torso) =>
+	partMesh(formsOf(form).torso, bounds.torso, h);
 
 export type Outlined = Mesh & { outlined: number };
 // Puts the triangles on the skin of the figure first and counts their corners. The outline leaves out the rest:

@@ -33,7 +33,11 @@ The pit, the knob, the shoulder points and the base stay with the body when the 
 | `throat` | the corner under the chin and a low column down to the pit |
 | `vein` | a ridge about 0.01 high, from the jaw corner across the side muscle to behind its second end (0.8 out) |
 
-There is no Adam's apple on any head yet.
+The Adam's apple is part of `throat`. It is a bump about 0.05 high from 0.18 to 0.56 below the chin, and it shows only when the shape has `adamsApple`. That follows the Starting point: Man has one, Neutral and Woman have none, and no slider changes it. Its middle line is straight: with a bent one the skin had a small corner in the middle of the bump, and a thinner, higher one looked like a knob.
+
+## Neck width
+
+A Shape setting in the part Face: a share of 1.2, from -15% to +15%, Man +6%, Woman -7%. The head does not know it (`headOnly` in `shape.ts`), so a change builds the neck and the torso again and never the head. The torso is built again only for another width, because its skin under the neck moves by up to 0.033; for another chin it only moves up or down. While the slider is held the torso is rough too.
 
 The bones and the lower ends of the muscles are fixed numbers from the pit, because the torso is the same for every head. The muscles get thicker and thinner with the neck width.
 
@@ -54,14 +58,14 @@ The muscle that stands out is shortened and working. Never write that it is stre
 
 - The outline goes round each mesh on its own, so it would also draw the cut edge of a mesh that runs on under its neighbour. `outlinedFirst` leaves those triangles out; the two meshes change over halfway along their overlap.
 
-`neck-skin.spec.ts` checks the skin on every form, and the finished form at both ends of the sliders for chin and jaw. `pnpm shots free --zoom pit`, `nape` or `shoulder` shows it close up.
+`neck-skin.spec.ts` checks the skin on every form, and the finished form on Man and Woman and at both ends of the sliders for chin, jaw and neck width. `pnpm shots free --zoom pit`, `nape` or `shoulder` shows it close up.
 
 ## Compared with references
 
 - **Richer, plate 108 (front) and 73 (side)**, scaled from the top of the head to the chin: our neck is a little narrower than his muscular man, and its slope into the shoulder lies near his line. Our nape is a little further forward.
 - **Richer, plate 88 (head turned, seen from the front of the body)**: the side muscle away from the face runs nearly upright from the ear to the pit and stands out, as in the plate.
 - **MakeHuman base mesh**: front, side, turned and back outlines of the neck lie close, also under the ear and along the throat.
-- **Distance round the neck**, at its thinnest from the chin down: Neutral 3.75, a width of 1.27 (Man) 3.96, a width of 1.12 (Woman) 3.54. The survey gives 3.75 (the middle of men and women), 3.98 and 3.52. `neck.spec.ts` keeps them within 5%, a little lower down.
+- **Distance round the neck**, at its thinnest from the chin down: Neutral 3.75, Man 3.96, Woman 3.54. The survey gives 3.75 (the middle of men and women), 3.98 and 3.52. `neck.spec.ts` keeps them within 5%, a little lower down.
 
 A first finished neck was 4.10, 4.31 and 3.88 round, and the user found it too thick to look human. Its back was right. The throat and the front of its sides stood about 0.1 too far forward, and under the ear it was 0.06 too wide on each side. Making only the width smaller would not have found that: compare the cut across the neck with the reference, not only the front outline.
 

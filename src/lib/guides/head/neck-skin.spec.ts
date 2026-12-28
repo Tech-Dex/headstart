@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { GRID, neckMesh, torsoMesh } from '#lib/guides/head/form-mesh.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
-import { FINISHED_NECK, NECK_FORMS, neckOn, PLAIN_NECK } from '#lib/guides/head/form/neck.ts';
+import { FINISHED_NECK, NECK_FORMS, neckOf } from '#lib/guides/head/form/neck.ts';
 import { NEUTRAL, STARTING_POINTS } from '#lib/guides/head/shape.ts';
 import { cornersOf, head, HIGH, LOW } from '#lib/guides/head/spec-helpers.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
@@ -12,28 +12,32 @@ it.each([
 	['low', LOW] as const,
 	['high', HIGH] as const,
 	['wide jaw', { ...NEUTRAL, jawWidth: 0.1 }] as const,
-	['narrow jaw', { ...NEUTRAL, jawWidth: -0.1 }] as const
+	['narrow jaw', { ...NEUTRAL, jawWidth: -0.1 }] as const,
+	['wide neck', { ...NEUTRAL, neckWidth: 0.15 }] as const,
+	['thin neck', { ...NEUTRAL, neckWidth: -0.15 }] as const
 ])('the end of the neck stays inside the head: %s', (_, shape) => {
-	const made = neckOn(head(shape), PLAIN_NECK);
+	const made = neckOf(shape);
 	const finished = head(shape).fieldOf(resolveHead(shape).free.form);
 	for (const grid of [GRID.rough, GRID.full]) {
 		const { positions } = neckMesh(made, grid);
 		const out: Vec3[] = [];
 		for (let i = 0; i < positions.length; i += 3) {
 			const at: Vec3 = [positions[i]!, positions[i + 1]!, positions[i + 2]!];
-			if (at[1] > -0.5 && finished(at) > 0) out.push(at);
+			// a wide neck joins the nape a little higher, up to -0.48
+			if (at[1] > -0.47 && finished(at) > 0) out.push(at);
 		}
 		expect(out).toEqual([]);
 	}
 });
 
-const CHIN_AND_JAW = ['chinLength', 'chinWidth', 'chinForward', 'jawWidth'] as const;
+const MOVE_THE_NECK = ['chinLength', 'chinWidth', 'chinForward', 'jawWidth', 'neckWidth'] as const;
 
 it.each([
 	...NECK_FORMS.map((form) => [`Neutral, ${form}`, NEUTRAL, form] as const),
+	...STARTING_POINTS.slice(1).map(({ id, shape }) => [id, shape, FINISHED_NECK] as const),
 	['low', LOW, FINISHED_NECK] as const,
 	['high', HIGH, FINISHED_NECK] as const,
-	...CHIN_AND_JAW.flatMap((name) =>
+	...MOVE_THE_NECK.flatMap((name) =>
 		[LOW, HIGH].map(
 			(end) => [`${name} ${end[name]}`, { ...NEUTRAL, [name]: end[name] }, FINISHED_NECK] as const
 		)
@@ -41,7 +45,7 @@ it.each([
 ])(
 	'shows no corner on the neck, the torso and where they meet each other and the head: %s',
 	(_, shape, form) => {
-		const made = neckOn(head(shape), PLAIN_NECK);
+		const made = neckOf(shape);
 		const face = head(shape).fieldOf('cheekbone');
 		const { neck, torso } = made.formsOf(form);
 		const floor = made.bounds.torso[0][1];

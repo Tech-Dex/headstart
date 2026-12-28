@@ -17,9 +17,9 @@ import {
 } from '#lib/guides/head/spec-helpers.ts';
 
 describe('Starting points', () => {
-	it('are among the 67 shapes of the Claim test', () => {
-		const cases = settingCases(HEAD_MODEL);
-		expect(cases).toHaveLength(67);
+	it('are among the 69 shapes of the Claim test', () => {
+		const cases = settingCases(HEAD_MODEL).map((values) => ({ ...NEUTRAL, ...values }));
+		expect(cases).toHaveLength(69);
 		for (const { shape } of STARTING_POINTS) expect(cases).toContainEqual(shape);
 	});
 

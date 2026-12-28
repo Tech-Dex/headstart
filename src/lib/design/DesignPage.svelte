@@ -105,6 +105,7 @@
 	});
 	const lockedHead = demoSettings((settings) => void (settings.headLocked = true));
 	const neckOn = (settings: HeadSettings) => void (settings.neck = true);
+	const onFigure = (settings: HeadSettings) => void (settings.figureShown = true);
 	const boxOn = (settings: HeadSettings) => void (settings.box = true);
 	const longerEar = (settings: HeadSettings) => {
 		settings.part = 'ears';
@@ -141,6 +142,17 @@
 			settings: demoSettings(change, (settings) => void (settings.headLocked = true))
 		},
 		{ label: 'Shape, Neutral', settings: demoSettings(onTab('shape')) },
+		{
+			label: 'Shape, Neutral, with the neck on the Stage',
+			settings: demoSettings(onTab('shape'), onFigure)
+		},
+		{
+			label: 'Shape, Man, with a thinner neck',
+			settings: demoSettings(onTab('shape'), onFigure, (settings) => {
+				settings.startFrom('man');
+				settings.reshape({ neckWidth: -0.05 });
+			})
+		},
 		{
 			label: 'Shape, part Ears with a longer ear',
 			settings: demoSettings(onTab('shape'), longerEar)
