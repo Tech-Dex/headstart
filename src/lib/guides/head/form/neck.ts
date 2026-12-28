@@ -79,7 +79,9 @@ const FLOOR = -1.55;
 const GRID_TOP = 0.75;
 const PIT_FORWARD = 0.3;
 // how far behind the ear-to-ear axis the middle of the neck is, under the jaw
-const BACK_AT_JAW = -0.1;
+const BACK_AT_JAW = -0.16;
+// the muscles fill the tube out to the width of the neck, so it is thinner itself
+const TUBE = [0.91, 0.91, 0.92, 0.99] as const;
 const STANDARD_CORNER = 0.75 * SLICE_OUT;
 
 export type Neck = ReturnType<typeof neckOn>;
@@ -107,12 +109,15 @@ export function neckOn(head: Head, { width, turn, lean }: NeckPose) {
 		framesOf({ turn: share * turn, lean: share * lean }).toBody(place);
 	// from the pit, except for the first, so that the torso only moves up and down with the pit
 	const axis: readonly Vec3[] = [
-		follow([0, -0.45, -0.06], 1),
+		follow([0, -0.45, -0.12], 1),
 		follow([0, pitLevel + 1.1, BACK_AT_JAW], 0.75),
-		follow([0, pitLevel + 0.62, -0.17], 0.35),
-		[0, pitLevel + 0.1, -0.36]
+		follow([0, pitLevel + 0.62, -0.23], 0.35),
+		[0, pitLevel + 0.1, -0.37]
 	];
-	const tube = strandThrough(axis, [atJaw - 0.05, atJaw, half, half]);
+	const tube = strandThrough(
+		axis,
+		[atJaw - 0.05, atJaw, half, half].map((radius, i) => TUBE[i]! * radius)
+	);
 
 	const torso: Field = ([x, y, z]) => {
 		const down = y - pitLevel;

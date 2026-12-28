@@ -105,13 +105,13 @@ export function trapeziusOn(bed: Bed): Field {
 		const places: Vec3[] = [
 			follow([side * 0.17, -0.72, -0.57], 1),
 			follow([side * 0.27, -1.15, -0.52], 0.55),
-			fromPit(bed, [side * 0.5, 0.38, -0.8]),
+			fromPit(bed, [side * 0.5, 0.48, -0.8]),
 			fromPit(bed, [side * 0.9, 0.17, -0.72]),
 			fromPit(bed, [side * 1.35, 0.02, -0.6])
 		];
 		return strandThrough(
 			places,
-			[0.1, 0.16, 0.19, 0.19, 0.14].map((radius) => radius * thick)
+			[0.09, 0.13, 0.18, 0.19, 0.14].map((radius) => radius * thick)
 		).field;
 	}, 0.2);
 }
@@ -120,7 +120,7 @@ export function trapeziusOn(bed: Bed): Field {
 export function throatOn(bed: Bed): Field {
 	const { chin, follow } = bed;
 	const places = [
-		follow([0, chin - 0.1, 0.36], 0.9),
+		follow([0, chin + 0.05, 0.27], 0.9),
 		onTube(bed, follow([0, chin - 0.35, 0.36], 0.55), -0.12),
 		fromPit(bed, [0, 0.12, -0.12])
 	];

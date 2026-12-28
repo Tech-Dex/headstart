@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { headOf } from '#lib/guides/head/field.ts';
-import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
+import { plus, size, surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import {
 	FINISHED_NECK,
 	framesOf,
@@ -71,13 +71,27 @@ it('turns and leans the head as the pose of the Stage does, and back', () => {
 });
 
 describe('form of the neck', () => {
-	it.each([1.12, 1.2, 1.27])('is %s R wide halfway from the jaw to the shoulders', (width) => {
-		const made = neckOn(neutral, { ...PLAIN_NECK, width });
-		for (const form of ['tube', FINISHED_NECK] as const) {
-			const { neck } = made.formsOf(form);
-			expect(2 * surfaceDistance(neck, [0, -1.3, -0.13], [1, 0, 0]), form).toBeCloseTo(width, 1);
+	// how wide each neck is, and the distance round it in the survey (ANSUR II, 2012)
+	const SURVEY = { neutral: [1.2, 3.75], man: [1.27, 3.98], woman: [1.12, 3.52] } as const;
+
+	it.each(STARTING_POINTS.map(({ id, shape }) => [id, shape] as const))(
+		'is as wide and as big round below the chin as measured people: %s',
+		(id, shape) => {
+			const [width, round] = SURVEY[id];
+			const made = neckOn(head(shape), { ...PLAIN_NECK, width });
+			const { neck } = made.formsOf(FINISHED_NECK);
+			// a tape lies across the neck, which leans forward
+			const from: Vec3 = [0, made.places.KNOB[1], -0.15];
+			const tape = Array.from({ length: 121 }, (_, i): Vec3 => {
+				const turned = (i / 60) * Math.PI;
+				const way: Vec3 = [Math.sin(turned), -0.3 * Math.cos(turned), Math.cos(turned)];
+				return plus(from, way, surfaceDistance(neck, from, way) / size(...way));
+			});
+			const long = tape.slice(1).reduce((sum, at, i) => sum + size(...sub(at, tape[i]!)), 0);
+			expect(Math.abs(long / round - 1)).toBeLessThan(0.05);
+			expect(Math.abs(2 * Math.max(...tape.map(([x]) => x)) - width)).toBeLessThan(0.06);
 		}
-	});
+	);
 
 	it('leaves the torso the same, only higher or lower with the pit', () => {
 		for (const shape of [LOW, HIGH]) {
