@@ -149,7 +149,7 @@ export const GUIDES: readonly Guide[] = [
 		technicalSources: [
 			{
 				author: 'MakeHuman',
-				title: '3D base mesh, to compare our head with',
+				title: '3D base mesh (CC0). Our torso is made from it, and we compare our head with it',
 				url: 'https://github.com/makehumancommunity/makehuman'
 			},
 			{

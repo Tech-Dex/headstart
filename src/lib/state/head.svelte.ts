@@ -53,6 +53,8 @@ type Values = SavedView & {
 	moves?: Moves;
 	turn?: number;
 	lean?: number;
+	// missing in settings saved before the head had a neck
+	neck?: boolean;
 	// missing in settings saved before the Shape tab existed
 	shape?: Partial<Shape>;
 	// missing in settings saved before there were Starting points
@@ -460,6 +462,15 @@ export class HeadSettings {
 
 	set hover(hover: boolean) {
 		this.#save({ hover });
+	}
+
+	// the learner's choice; only the Free view shows it
+	get neck() {
+		return this.#saved.value.neck === true;
+	}
+
+	set neck(neck: boolean) {
+		this.#save({ neck });
 	}
 
 	get box() {

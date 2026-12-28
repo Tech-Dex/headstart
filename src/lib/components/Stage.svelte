@@ -16,20 +16,24 @@
 		view,
 		at,
 		gaze = STRAIGHT,
+		neck = false,
 		highlight,
 		highlighted = $bindable(),
 		ready = $bindable(false),
 		drawing = $bindable(false),
+		neckReady = $bindable(false),
 		onshape = () => {},
 		settings = getHeadSettings()
 	}: {
 		view: View;
 		at?: number;
 		gaze?: Gaze;
+		neck?: boolean;
 		highlight?: Highlight;
 		highlighted?: string;
 		ready?: boolean;
 		drawing?: boolean;
+		neckReady?: boolean;
 		// the Stage has the form of this shape ready and needs its lines
 		onshape?: (shape: Shape) => void;
 		settings?: HeadSettings;
@@ -79,7 +83,8 @@
 					labels,
 					() => (ready = true),
 					(on) => (drawing = on),
-					(shape) => onshape(shape)
+					(shape) => onshape(shape),
+					(shown) => (neckReady = shown)
 				);
 				measure();
 				resize.observe(frame);
@@ -120,6 +125,8 @@
 	);
 
 	$effect(() => stage?.reshape(settings.shape, settings.shaping));
+
+	$effect(() => stage?.showNeck(neck));
 
 	$effect(() => {
 		if (!stage) return;

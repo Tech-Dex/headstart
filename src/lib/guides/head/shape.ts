@@ -153,4 +153,12 @@ export function fromNeutral(value: number, unit: ShapeSetting['unit']) {
 	return `${sign}${Math.round(value * 100)}%`;
 }
 
+// the settings that the neck follows: two shapes that differ elsewhere only have the same neck
+export const faceOnly = (shape: Shape): Shape => ({
+	...NEUTRAL,
+	...Object.fromEntries(
+		SHAPE_SETTINGS.filter(({ part }) => part === 'face').map(({ id }) => [id, shape[id]])
+	)
+});
+
 export const shapeKey = (shape: Shape) => Object.values(shape).join(' ');

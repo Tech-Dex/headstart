@@ -72,7 +72,7 @@
 		{
 			value: 'layers',
 			label: 'Layers',
-			changed: settings.layersChanged || settings.chords !== 'wrap' || settings.box
+			changed: settings.layersChanged || settings.chords !== 'wrap' || settings.box || settings.neck
 		}
 	]);
 	const canBox = $derived(boxReady(base, records));
@@ -302,6 +302,28 @@
 				<Tabs.Content value="layers">
 					{#snippet child({ props })}
 						<div class="body" {...props}>
+							<Field
+								label="Neck"
+								role="group"
+								changed={settings.neck}
+								onreset={inLesson ? undefined : () => (settings.neck = false)}
+								hint={inLesson
+									? 'This Lesson builds the head alone. Close it to use this in the Free view.'
+									: undefined}
+							>
+								{#snippet children({ describedby })}
+									<label class="check ui">
+										<input
+											type="checkbox"
+											disabled={inLesson}
+											checked={settings.neck}
+											aria-describedby={describedby}
+											onchange={(event) => (settings.neck = event.currentTarget.checked)}
+										/>
+										Neck and shoulders
+									</label>
+								{/snippet}
+							</Field>
 							<Field
 								label="Box"
 								role="group"

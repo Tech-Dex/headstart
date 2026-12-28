@@ -29,6 +29,7 @@
 	let stage = $state<{ savePng: (name: string) => Promise<void> }>();
 	let ready = $state(false);
 	let drawing = $state(false);
+	let neckReady = $state(false);
 	let highlighted = $state<string>();
 	let comparing = $state(false);
 	let [width, height] = $state([1, 1]);
@@ -40,6 +41,7 @@
 	const step = $derived(stepAt(lessons, data.rest)?.step);
 	const base = $derived(step ?? free);
 	const view = $derived(learnerView(base, records, settings));
+	const neck = $derived(settings.neck && !step);
 
 	const gaze = $derived(
 		settings.lookAtViewer
@@ -106,7 +108,7 @@
 			<section
 				class="stage"
 				aria-label="Stage"
-				aria-busy={!ready || drawing}
+				aria-busy={!ready || drawing || (neck && !neckReady)}
 				bind:clientWidth={width}
 				bind:clientHeight={height}
 			>
@@ -115,10 +117,12 @@
 					{view}
 					at={data.number}
 					gaze={showsGaze(step) ? gaze : STRAIGHT}
+					{neck}
 					{highlight}
 					bind:highlighted
 					bind:ready
 					bind:drawing
+					bind:neckReady
 					onshape={drawShape}
 				/>
 			</section>

@@ -1291,6 +1291,45 @@ test('the Layers tab shows Box, Face chords and Points without scrolling', async
 	}
 });
 
+test('Neck and shoulders joins the head in the Free view only, and stays after a reload', async ({
+	page
+}) => {
+	const controls = rail(page);
+	const box = controls.getByRole('checkbox', { name: 'Neck and shoulders' });
+	const headMeshes = () =>
+		page.evaluate(
+			() => performance.getEntriesByType('measure').filter(({ name }) => /^mesh /.test(name)).length
+		);
+	await page.goto('/head/');
+	const alone = await stageInk(page);
+	const built = await headMeshes();
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	await expect(box).not.toBeChecked();
+	expect(page.workers()).toHaveLength(1);
+
+	await box.check();
+	const withNeck = await stageInk(page);
+	expect(withNeck).toBeGreaterThan(alone + 0.02);
+	expect(await headMeshes()).toBe(built);
+	expect(page.workers()).toHaveLength(2);
+	await box.uncheck();
+	expect(await stageInk(page)).toBeCloseTo(alone, 4);
+	await box.check();
+	expect(await stageInk(page)).toBeCloseTo(withNeck, 4);
+
+	await page.reload();
+	expect(await stageInk(page)).toBeCloseTo(withNeck, 4);
+	await expect(box).toBeChecked();
+
+	for (const lesson of ['construction', 'simple']) {
+		await page.goto(`/head/${lesson}/circle/`);
+		await stageInk(page);
+		await expect(box).toBeDisabled();
+		await expect(box).toHaveAccessibleDescription(/builds the head alone/);
+		expect(page.workers()).toHaveLength(1);
+	}
+});
+
 test('Box and Face chords each show a dot on the Layers tab and reset', async ({ page }) => {
 	await page.goto('/head/');
 	await stageInk(page);
