@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { framesOf, PIVOT } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import { plus, size, surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import {
 	FINISHED_NECK,
-	framesOf,
 	NECK_FORMS,
 	neckOf,
 	neckOn,
-	PIVOT,
 	PLAIN_NECK,
 	type Neck,
 	type NeckForm

@@ -1,5 +1,5 @@
 import type { Vec3 } from '#lib/guides/lesson.ts';
-import { clamp, normal, plus, size, soft, surfaceDistance, type Field } from './maths.ts';
+import { clamp, normal, plus, soft, surfaceDistance, type Field } from './maths.ts';
 import { between, strandThrough } from './strand.ts';
 
 // What the parts of the neck are laid on, in the frame of the body.
@@ -10,9 +10,10 @@ export type Bed = {
 	// 1 on Neutral: a slim neck has slim muscles
 	thick: number;
 	turn: number;
-	tube: ReturnType<typeof strandThrough>;
-	// part of the way from the body to the head
-	follow: (place: Vec3, share: number) => Vec3;
+	// a place moved straight away from the middle line, until it lies this far outside the plain tube
+	onTube: (place: Vec3, out: number) => Vec3;
+	// where a place on the straight neck goes when the head turns and leans
+	bent: (place: Vec3) => Vec3;
 };
 
 const SIDES = [1, -1] as const;
@@ -23,12 +24,6 @@ const pair = (made: (side: Side) => Field, wide: number): Field => {
 	const [right, left] = SIDES.map(made) as [Field, Field];
 	return (p) => soft(right(p), left(p), wide);
 };
-
-// moved straight away from the middle line, until it lies this far outside the plain tube
-function onTube({ tube }: Bed, place: Vec3, out: number): Vec3 {
-	const { at, radius } = tube.nearest(place);
-	return between(at, place, (radius + out) / size(...plus(place, at, -1)));
-}
 
 // The bones and the lower ends of the muscles are placed from the pit, because the torso is the same for every head with the same neck width.
 const fromPit = ({ PIT }: Bed, place: Vec3) => plus(PIT, place, 1);
@@ -52,35 +47,43 @@ export function collarbonesOn(bed: Bed): Field {
 const AT_REST = -0.045;
 const WORKING = 0.05;
 const SLACK = -0.06;
+// at the skull it stays flat in every pose, until this part of its length
+const FLAT = 0.4;
 // how much further out its second end lies, or the wide base of the neck would hide it
 const SECOND_OUT = 0.045;
 
 // The side muscle: its cord from behind the ear to the pit with the broad sheet at the skull, and its second end.
 // The one away from the face stands out, the other sinks in.
 export function sideMuscleOn(bed: Bed) {
-	const { follow, thick, turn } = bed;
+	const { bent, onTube, thick, turn } = bed;
 	const sideOf = (side: Side) => {
 		const pull = clamp((-side * turn) / 60, -1, 1);
-		const out = AT_REST + (pull > 0 ? pull * (WORKING - AT_REST) : -pull * (SLACK - AT_REST));
-		const skull = follow([side * 0.6, -0.5, -0.2], 1);
+		const moved = pull > 0 ? pull * (WORKING - AT_REST) : -pull * (SLACK - AT_REST);
+		const skull: Vec3 = [side * 0.6, -0.5, -0.2];
 		const breast = fromPit(bed, [side * 0.17, 0, -0.07]);
-		const laid = (from: Vec3, to: Vec3, t: number, radius: number) =>
-			onTube(bed, between(from, to, t), out - radius);
+		const laid = (place: Vec3, t: number, radius: number) =>
+			onTube(place, AT_REST + Math.min(1, t / FLAT) * moved - radius);
 		const strand = (places: readonly Vec3[], radii: readonly number[]) =>
 			strandThrough(
 				places,
 				radii.map((radius) => radius * thick)
 			).field;
+		// The working muscle runs straight from the skull to the pit. The slack one goes round the neck with the skin: a
+		// straight way would lead through the middle of the neck.
+		const wayDown = (t: number) =>
+			between(between(bent(skull), breast, t), bent(between(skull, breast, t)), clamp(-pull, 0, 1));
 		const cord = [0.07, 0.1, 0.12, 0.11, 0.085].map((radius, i) =>
-			laid(skull, breast, i / 5, radius * thick)
+			laid(wayDown(i / 5), i / 5, radius * thick)
 		);
 		// where the sheet runs into the cord and the second end leaves it
 		const joint = cord[2]!;
-		const back = follow([side * 0.46, -0.5, -0.5], 1);
-		const sheet = [0, 0.5, 1].map((t) => laid(back, joint, t, 0.075 * thick));
+		const back = bent([side * 0.46, -0.5, -0.5]);
+		const sheet = [0, 0.5, 1].map((t) => laid(between(back, joint, t), t, 0.075 * thick));
 		// a wider neck covers more of the collarbone, so the end moves out with it
 		const collar = fromPit(bed, [side * 0.52, 0.05, -0.175 + 0.4 * (thick - 1)]);
-		const second = [0, 1 / 3, 2 / 3].map((t) => laid(joint, collar, t, 0.07 * thick - SECOND_OUT));
+		const second = [0, 1 / 3, 2 / 3].map((t) =>
+			laid(between(joint, collar, t), 1, 0.07 * thick - SECOND_OUT)
+		);
 		const strands = [
 			strand([...cord, breast], [0.07, 0.1, 0.12, 0.11, 0.085, 0.06]),
 			strand(sheet, [0.05, 0.075, 0.09]),
@@ -98,13 +101,13 @@ export function sideMuscleOn(bed: Bed) {
 	};
 }
 
-// from the base of the skull, down the nape and out to the outer third of the collarbone
+// On the straight neck, from the base of the skull, down the nape and out to the outer third of the collarbone.
 export function trapeziusOn(bed: Bed): Field {
-	const { follow, thick } = bed;
+	const { thick } = bed;
 	return pair((side) => {
 		const places: Vec3[] = [
-			follow([side * 0.17, -0.72, -0.57], 1),
-			follow([side * 0.27, -1.15, -0.52], 0.55),
+			[side * 0.17, -0.72, -0.57],
+			[side * 0.27, -1.15, -0.52],
 			fromPit(bed, [side * 0.5, 0.48, -0.8]),
 			fromPit(bed, [side * 0.9, 0.17, -0.72]),
 			fromPit(bed, [side * 1.35, 0.02, -0.6])
@@ -116,12 +119,12 @@ export function trapeziusOn(bed: Bed): Field {
 	}, 0.2);
 }
 
-// from the corner under the chin down to the pit
+// On the straight neck, from the corner under the chin down to the pit.
 export function throatOn(bed: Bed): Field {
-	const { chin, follow } = bed;
+	const { chin, onTube } = bed;
 	const places = [
-		follow([0, chin + 0.05, 0.27], 0.9),
-		onTube(bed, follow([0, chin - 0.35, 0.36], 0.55), -0.12),
+		[0, chin + 0.05, 0.27],
+		onTube([0, chin - 0.35, 0.36], -0.12),
 		fromPit(bed, [0, 0.12, -0.12])
 	];
 	return strandThrough(places, [0.13, 0.14, 0.1]).field;
@@ -131,10 +134,10 @@ export function throatOn(bed: Bed): Field {
 // and how thick on the way. Its middle line is straight, because a bent one leaves a corner on the skin.
 const APPLE = { down: [0.18, 0.56], under: 0.09, radii: [0.04, 0.108, 0.112, 0.09, 0.05] } as const;
 
-export function adamsAppleOn({ chin, follow }: Bed, skin: Field): Field {
+export function adamsAppleOn({ chin, bent }: Bed, skin: Field): Field {
 	const [top, bottom] = APPLE.down.map((down): Vec3 => {
-		const inside = follow([0, chin - down, 0], 0.55);
-		const forward = plus(follow([0, chin - down, 1], 0.55), inside, -1);
+		const inside = bent([0, chin - down, 0]);
+		const forward = plus(bent([0, chin - down, 1]), inside, -1);
 		return plus(inside, forward, surfaceDistance(skin, inside, forward, 1.5) - APPLE.under);
 	}) as [Vec3, Vec3];
 	const last = APPLE.radii.length - 1;
@@ -149,14 +152,14 @@ const VEIN = { places: 7, under: 0.037, radius: 0.03 };
 
 // The vein lies on the skin made so far: from the jaw corner across the side muscle to behind its second end.
 export function veinOn(bed: Bed, skin: Field): Field {
-	const { corner, follow } = bed;
+	const { corner, bent } = bed;
 	const under = (place: Vec3) => {
 		let at = place;
 		for (let step = 0; step < 6; step++) at = plus(at, normal(skin, at), -(skin(at) + VEIN.under));
 		return at;
 	};
 	return pair((side) => {
-		const from = follow([side * (corner[0] + 0.05), corner[1] - 0.12, 0], 1);
+		const from = bent([side * (corner[0] + 0.05), corner[1] - 0.12, 0]);
 		const to = fromPit(bed, [side * 0.8, 0.14, -0.2]);
 		const places = Array.from({ length: VEIN.places }, (_, i) =>
 			under(between(from, to, i / (VEIN.places - 1)))

@@ -1,9 +1,10 @@
-import { clamp } from '#lib/guides/head/form/maths.ts';
+import { clamp, plus } from '#lib/guides/head/form/maths.ts';
 import { rotated, type Pose } from '#lib/guides/head/projection.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
 // the head against the body, in degrees: from the body's frame the head turns first, then leans to its shoulder
 export type Bend = { turn: number; lean: number };
+export const LINED_UP: Bend = { turn: 0, lean: 0 };
 export type Figure = { head: Pose; bend: Bend };
 
 // the same angle, from -180 to 180
@@ -15,6 +16,28 @@ type Rotation = readonly [Vec3, Vec3, Vec3];
 
 const degrees = (angle: number) => (angle * 180) / Math.PI;
 const radians = (angle: number) => (angle * Math.PI) / 180;
+
+// the head turns and leans about this place inside the neck
+export const PIVOT: Vec3 = [0, -1.25, -0.2];
+
+// From the frame of the head to that of the body and back, as the poses turn and lean. The mesher calls this for
+// every sample, so the angles are worked out once.
+export function framesOf({ turn, lean }: Bend) {
+	const [c, s] = [Math.cos(radians(turn)), Math.sin(radians(turn))];
+	const [d, t] = [Math.cos(radians(lean)), Math.sin(radians(lean))];
+	return {
+		toBody: (p: Vec3): Vec3 => {
+			const [x, y, z] = plus(p, PIVOT, -1);
+			const turned = c * x + s * z;
+			return plus([d * turned - t * y, t * turned + d * y, c * z - s * x], PIVOT, 1);
+		},
+		toHead: (p: Vec3): Vec3 => {
+			const [x, y, z] = plus(p, PIVOT, -1);
+			const upright = d * x + t * y;
+			return plus([c * upright - s * z, d * y - t * x, s * upright + c * z], PIVOT, 1);
+		}
+	};
+}
 
 export const withinLimits = ({ turn, lean }: Bend): Bend => ({
 	turn: clamp(turn, -LIMITS.turn, LIMITS.turn),
