@@ -1,5 +1,5 @@
 import type { Vec3 } from '#lib/guides/lesson.ts';
-import { clamp, normal, plus, size, soft, type Field } from './maths.ts';
+import { clamp, normal, plus, size, soft, surfaceDistance, type Field } from './maths.ts';
 import { between, strandThrough } from './strand.ts';
 
 // What the parts of the neck are laid on, in the frame of the body.
@@ -30,7 +30,7 @@ function onTube({ tube }: Bed, place: Vec3, out: number): Vec3 {
 	return between(at, place, (radius + out) / size(...plus(place, at, -1)));
 }
 
-// The bones and the lower ends of the muscles are placed from the pit, because the torso is the same for every head.
+// The bones and the lower ends of the muscles are placed from the pit, because the torso is the same for every head with the same neck width.
 const fromPit = ({ PIT }: Bed, place: Vec3) => plus(PIT, place, 1);
 
 // a shallow S from one eyeball apart at the pit to the shoulder point: forward near the pit, back near the shoulder
@@ -105,13 +105,13 @@ export function trapeziusOn(bed: Bed): Field {
 		const places: Vec3[] = [
 			follow([side * 0.17, -0.72, -0.57], 1),
 			follow([side * 0.27, -1.15, -0.52], 0.55),
-			fromPit(bed, [side * 0.5, 0.38, -0.8]),
+			fromPit(bed, [side * 0.5, 0.48, -0.8]),
 			fromPit(bed, [side * 0.9, 0.17, -0.72]),
 			fromPit(bed, [side * 1.35, 0.02, -0.6])
 		];
 		return strandThrough(
 			places,
-			[0.1, 0.16, 0.19, 0.19, 0.14].map((radius) => radius * thick)
+			[0.09, 0.13, 0.18, 0.19, 0.14].map((radius) => radius * thick)
 		).field;
 	}, 0.2);
 }
@@ -120,11 +120,28 @@ export function trapeziusOn(bed: Bed): Field {
 export function throatOn(bed: Bed): Field {
 	const { chin, follow } = bed;
 	const places = [
-		follow([0, chin - 0.1, 0.36], 0.9),
+		follow([0, chin + 0.05, 0.27], 0.9),
 		onTube(bed, follow([0, chin - 0.35, 0.36], 0.55), -0.12),
 		fromPit(bed, [0, 0.12, -0.12])
 	];
 	return strandThrough(places, [0.13, 0.14, 0.1]).field;
+}
+
+// A small, soft bump on the throat, steepest at the top: from here to here below the chin, how far under the skin,
+// and how thick on the way. Its middle line is straight, because a bent one leaves a corner on the skin.
+const APPLE = { down: [0.18, 0.56], under: 0.09, radii: [0.04, 0.108, 0.112, 0.09, 0.05] } as const;
+
+export function adamsAppleOn({ chin, follow }: Bed, skin: Field): Field {
+	const [top, bottom] = APPLE.down.map((down): Vec3 => {
+		const inside = follow([0, chin - down, 0], 0.55);
+		const forward = plus(follow([0, chin - down, 1], 0.55), inside, -1);
+		return plus(inside, forward, surfaceDistance(skin, inside, forward, 1.5) - APPLE.under);
+	}) as [Vec3, Vec3];
+	const last = APPLE.radii.length - 1;
+	return strandThrough(
+		APPLE.radii.map((_, i) => between(top, bottom, i / last)),
+		APPLE.radii
+	).field;
 }
 
 // its places on the skin, how far under it, and how thick; the join lifts it to a low ridge

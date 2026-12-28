@@ -5,12 +5,7 @@
 	import { describeGaze, GAZE_REACH, type Gaze } from '#lib/guides/head/gaze.ts';
 	import { LENSES } from '#lib/guides/head/lens.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
-	import {
-		fromNeutral,
-		SHAPE_PARTS,
-		SHAPE_SETTINGS,
-		STARTING_POINTS
-	} from '#lib/guides/head/shape.ts';
+	import { fromNeutral, SHAPE_PARTS, STARTING_POINTS } from '#lib/guides/head/shape.ts';
 	import { boxReady, type Records, type View } from '#lib/guides/lesson.ts';
 	import {
 		getHeadSettings,
@@ -252,7 +247,7 @@
 									})}
 								{/snippet}
 							</Field>
-							{#each SHAPE_SETTINGS.filter(({ part }) => part === settings.part) as setting (setting.id)}
+							{#each settings.sliders.filter(({ part }) => part === settings.part) as setting (setting.id)}
 								<RangeField
 									label={setting.label}
 									readout={fromNeutral(settings.shape[setting.id], setting.unit)}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { flushSync } from 'svelte';
-import { NEUTRAL, type ShapePart } from '#lib/guides/head/shape.ts';
+import { NEUTRAL, STARTING_POINTS, type ShapePart } from '#lib/guides/head/shape.ts';
 import { project, type Pose } from '#lib/guides/head/projection.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import { HeadSettings, type Tab } from './head.svelte.ts';
@@ -12,6 +12,12 @@ function memoryBackend() {
 		setItem: (key: string, value: string) => void items.set(key, value)
 	};
 	return { storage, target: new EventTarget(), items };
+}
+
+function savedAs(values: object) {
+	const backend = memoryBackend();
+	backend.storage.setItem('headstart:v2:head', JSON.stringify(values));
+	return backend;
 }
 
 describe('HeadSettings defaults', () => {
@@ -924,6 +930,53 @@ describe('HeadSettings Starting point', () => {
 		settings.startFrom('man');
 		settings.resetView();
 		expect(settings.start.id).toBe('man');
+	});
+});
+
+describe('HeadSettings neck width and Adam’s apple', () => {
+	it.each(STARTING_POINTS)(
+		'settings saved before there was a neck width take that of $label',
+		({ id, shape }) => {
+			const { neckWidth, adamsApple, ...old } = shape;
+			const settings = new HeadSettings(savedAs({ start: id, shape: old }));
+			settings.figureShown = true;
+			expect(settings.shape).toEqual({ ...old, neckWidth, adamsApple });
+			expect(settings.sliderChanged('neckWidth')).toBe(false);
+			expect(settings.partChanged('face')).toBe(false);
+			expect(settings.slidersChanged).toBe(false);
+		}
+	);
+
+	it('gives the Adam’s apple to Man only, and sliders leave it alone', () => {
+		const settings = new HeadSettings(memoryBackend());
+		expect(settings.shape.adamsApple).toBe(0);
+		settings.startFrom('man');
+		settings.reshape({ neckWidth: -0.15, chinLength: -0.1 });
+		expect(settings.shape.adamsApple).toBe(1);
+		settings.resetSliders();
+		expect(settings.shape.adamsApple).toBe(1);
+		settings.startFrom('woman');
+		expect(settings.shape.adamsApple).toBe(0);
+		settings.undoStart();
+		expect(settings.shape.adamsApple).toBe(1);
+	});
+
+	it('offers the slider, and counts it as changed, only while the neck is on the Stage', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.reshape({ neckWidth: 0.1 });
+		const offered = () => settings.sliders.some(({ id }) => id === 'neckWidth');
+		const changed = () => [
+			settings.shapeChanged,
+			settings.partChanged('face'),
+			settings.slidersChanged
+		];
+		expect(offered()).toBe(false);
+		expect(changed()).toEqual([false, false, false]);
+		settings.figureShown = true;
+		expect(offered()).toBe(true);
+		expect(changed()).toEqual([true, true, true]);
+		settings.resetShape('neckWidth');
+		expect(changed()).toEqual([false, false, false]);
 	});
 });
 

@@ -406,7 +406,7 @@ describe('a slider', () => {
 		form: MOUTH_FORM,
 		onSkin: [[/^(mouth-line|upper-lip-edge)$/, 0.0012]]
 	};
-	const OWN: Record<keyof Shape, Own> = {
+	const OWN: Record<Exclude<keyof Shape, 'neckWidth' | 'adamsApple'>, Own> = {
 		mouthWidth: MOUTH_WIDTH,
 		upperLip: UPPER_LIP,
 		lowerLip: LOWER_LIP,
@@ -442,27 +442,39 @@ describe('a slider', () => {
 	const steps = Array.from({ length: 21 }, (_, i) => (i - 10) * 0.14);
 	const grid = steps.flatMap((x) => steps.flatMap((y) => steps.map((z): Vec3 => [x, y, z])));
 
-	it.each(SHAPE_SETTINGS.flatMap(({ id, min, max }) => [[id, min] as const, [id, max] as const]))(
-		'moves only its own feature: %s %d',
-		(id, value) => {
-			const own = OWN[id];
-			const shape = { ...NEUTRAL, [id]: value };
-			const changed = [...placesOf(resolveHead(shape).records)]
-				.filter(([name, at]) => {
-					const [a, b] = [numbers(at ?? []), numbers(before.get(name) ?? [])];
-					const most = own.onSkin.find(([ids]) => ids.test(name))?.[1] ?? 1e-6;
-					return a.length !== b.length || a.some((n, i) => Math.abs(n - b[i]!) > most);
-				})
-				.map(([name]) => name);
-			expect(changed.length).toBeGreaterThan(0);
-			expect(changed.filter((name) => !own.records.test(name))).toEqual([]);
+	it('leaves the head alone for the neck width and the Adam’s apple', () => {
+		const other = resolveHead({ ...NEUTRAL, neckWidth: 0.1, adamsApple: 1 });
+		expect(placesOf(other.records)).toEqual(before);
+		expect(headOf({ ...NEUTRAL, neckWidth: 0.1, adamsApple: 1 })).toBe(headOf(NEUTRAL));
+	});
 
-			const [is, was] = [shape, NEUTRAL].map((each) => headOf(each).fieldOf('ears-inside'));
-			const inside = (p: Vec3) => [is!(p) < 0, was!(p) < 0];
-			const moved = grid.filter((p) => inside(p)[0] !== inside(p)[1]);
-			expect(moved.filter((p) => !own.form(p))).toEqual([]);
-		}
-	);
+	it.each(
+		SHAPE_SETTINGS.flatMap(({ id, min, max }) =>
+			id === 'neckWidth'
+				? []
+				: ([
+						[id as keyof typeof OWN, min],
+						[id as keyof typeof OWN, max]
+					] as const)
+		)
+	)('moves only its own feature: %s %d', (id, value) => {
+		const own = OWN[id];
+		const shape = { ...NEUTRAL, [id]: value };
+		const changed = [...placesOf(resolveHead(shape).records)]
+			.filter(([name, at]) => {
+				const [a, b] = [numbers(at ?? []), numbers(before.get(name) ?? [])];
+				const most = own.onSkin.find(([ids]) => ids.test(name))?.[1] ?? 1e-6;
+				return a.length !== b.length || a.some((n, i) => Math.abs(n - b[i]!) > most);
+			})
+			.map(([name]) => name);
+		expect(changed.length).toBeGreaterThan(0);
+		expect(changed.filter((name) => !own.records.test(name))).toEqual([]);
+
+		const [is, was] = [shape, NEUTRAL].map((each) => headOf(each).fieldOf('ears-inside'));
+		const inside = (p: Vec3) => [is!(p) < 0, was!(p) < 0];
+		const moved = grid.filter((p) => inside(p)[0] !== inside(p)[1]);
+		expect(moved.filter((p) => !own.form(p))).toEqual([]);
+	});
 });
 
 describe('what the jaw Steps say', () => {

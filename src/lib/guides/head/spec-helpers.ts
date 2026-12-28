@@ -40,10 +40,12 @@ export const HIGH: Shape = {
 	lowerLip: 0.25,
 	mouthForward: 0.25,
 	earLength: 0.15,
-	earsOut: 0.5
+	earsOut: 0.5,
+	neckWidth: 0.15,
+	adamsApple: 0
 };
 export const LOW = Object.fromEntries(
-	Object.entries(HIGH).map(([name, most]) => [name, -most])
+	Object.entries(HIGH).map(([name, most]) => [name, 0 - most])
 ) as Shape;
 
 export const LEARNER_SHAPES = settingCases(HEAD_MODEL).map(

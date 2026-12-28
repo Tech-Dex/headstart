@@ -5,11 +5,11 @@ import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 import { headOf } from '#lib/guides/head/field.ts';
 import { FIGURE_ZOOM, framed } from '#lib/guides/head/framing.ts';
-import { neckOn, PLAIN_NECK, type Neck } from '#lib/guides/head/form/neck.ts';
+import { neckOf, type Neck } from '#lib/guides/head/form/neck.ts';
 import { HEAD_MODEL } from '#lib/guides/head/model.ts';
 import { cameraOf, LENSES } from '#lib/guides/head/lens.ts';
 import { facingSide, shiftTo } from '#lib/guides/head/projection.ts';
-import { NEUTRAL } from '#lib/guides/head/shape.ts';
+import { NEUTRAL, STARTING_POINTS } from '#lib/guides/head/shape.ts';
 import { defaultValues, type SettingValues, type Vec3 } from '#lib/guides/lesson.ts';
 import { addressesOf } from '#lib/guides/route.ts';
 import type { HeadView } from '#lib/state/head.svelte.ts';
@@ -22,7 +22,7 @@ const FREE = 'free';
 const USAGE = `usage: pnpm shots [options] <lesson>/<step> | ${FREE} ...
   --neck             the neck and shoulders too, in the Free view
   --mild, --strong   these lenses too
-  --shape <shape>    low, neutral, high or <setting>=<value>,...; give it again to compare shapes
+  --shape <shape>    low, neutral, high, man, woman or <setting>=<value>,...; give it again to compare shapes
   --zoom <part>      a close-up of this part of the head
   --pages            the whole page at 1280x800 and 390x844, in the default pose
   --out <name>       the name of the picture, for one Step`;
@@ -100,6 +100,7 @@ const shots = lenses.flatMap(({ label, fov }) =>
 		(values.pages ? Object.entries(PAGES) : [['', [1280, 1200]] as const]).flatMap(
 			([size, [width, height]]) =>
 				shapes.map(({ name: shapeName, shape }) => ({
+					start: STARTING_POINTS.find(({ id }) => id === shapeName)?.id ?? 'neutral',
 					label: [name, `${label} lens`, size, shapeName].filter(Boolean).join(', '),
 					view: { ...view, lens: fov },
 					viewport: { width, height },
@@ -123,7 +124,7 @@ try {
 		const { points } = HEAD_MODEL.resolve(shape).records;
 		const ofNeck = NECK_PARTS[part];
 		const places = ofNeck
-			? [ofNeck(neckOn(headOf({ ...NEUTRAL, ...shape }), PLAIN_NECK).places)]
+			? [ofNeck(neckOf({ ...NEUTRAL, ...shape }).places)]
 			: PARTS[part]!.map((id) => points.find((point) => point.id === id)!.at);
 		const near = places.map(([x, y, z]): Vec3 => [facingSide(view) * x, y, z]);
 		const to = shiftTo(near, view, cameraOf(view.lens));
@@ -141,13 +142,14 @@ try {
 		};
 	};
 
-	const stored = ({ view, shape }: Shot) => {
+	const stored = ({ view, shape, start }: Shot) => {
 		const items: [string, string][] = [];
 		const storage = {
 			getItem: () => null,
 			setItem: (key: string, value: string) => void items.push([key, value])
 		};
 		const settings = new HeadSettings({ storage, target: new EventTarget() });
+		settings.startFrom(start);
 		settings.reshape(shape);
 		settings.adjust(view);
 		settings.neck = neck;

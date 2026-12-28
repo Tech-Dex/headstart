@@ -43,8 +43,8 @@ import { DOT as SMALL_DOT, isPupil, isStraight, pupilsAt, STRAIGHT, type Gaze } 
 import { grow, slid } from './grow.ts';
 import { formQueue } from './forms.ts';
 import type { Mesh as Built } from './mesher.ts';
-import type { BuiltNeck } from './neck.worker.ts';
-import { faceOnly, NEUTRAL, shapeKey, type Shape } from './shape.ts';
+import type { BuiltNeck, NeckOrder } from './neck.worker.ts';
+import { faceOnly, headOnly, NEUTRAL, shapeKey, type Shape } from './shape.ts';
 import {
 	carryBars,
 	contour,
@@ -246,7 +246,9 @@ function geometryOf({ positions, normals, index, outlined }: Built & { outlined?
 
 // The neck and the torso. Their worker starts when they are first shown, and the head never waits for it.
 function createNeck(material: MeshLambertMaterial, onShown: () => void) {
-	type Made = { geometry: BufferGeometry; pitLevel: number };
+	// a neck comes with a torso when the one on the Stage is not for its width: otherwise that one moves with the pit
+	type Torso = { geometry: BufferGeometry; width: number; rough: boolean };
+	type Made = { geometry: BufferGeometry; pitLevel: number; torso?: Torso };
 	const group = new Group();
 	let shown = false;
 	let wanted = '';
@@ -255,14 +257,27 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 	let worker: Worker | undefined;
 	let start = 0;
 	let onStage: Made | undefined;
+	let torsoOnStage: Torso | undefined;
 	let torsoLevel = 0;
+	let ordered: NeckOrder;
+	const discard = (made: Made) => {
+		made.geometry.dispose();
+		if (made.torso !== torsoOnStage) made.torso?.geometry.dispose();
+	};
 	const queue = formQueue<Made>(
 		(order) => {
 			start = performance.now();
 			worker ??= startWorker();
-			worker.postMessage(order);
+			const to = worker;
+			// the queue starts the next build before the finished neck and its torso are on the Stage
+			queueMicrotask(() => {
+				const fits =
+					torsoOnStage?.width === order.shape.neckWidth && (order.rough || !torsoOnStage.rough);
+				ordered = { ...order, withTorso: !fits };
+				to.postMessage(ordered);
+			});
 		},
-		(made) => made !== onStage && made.geometry.dispose()
+		(made) => made !== onStage && discard(made)
 	);
 
 	function startWorker() {
@@ -273,16 +288,21 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 		};
 		started.onmessage = ({ data }: MessageEvent<BuiltNeck>) => {
 			const from = start;
-			if (data.torso) {
-				torso.geometry = geometryOf(data.torso);
-				torsoLevel = 0;
-			}
-			const made = { geometry: geometryOf(data.neck), pitLevel: data.pitLevel };
+			const { shape, rough } = ordered;
+			const made: Made = {
+				geometry: geometryOf(data.neck),
+				pitLevel: data.pitLevel,
+				torso: data.torso && {
+					geometry: geometryOf(data.torso),
+					width: shape.neckWidth,
+					rough
+				}
+			};
 			const order = queue.built(made);
-			performance.measure(`neck ${order?.rough ? 'rough' : 'full'}`, { start: from });
+			performance.measure(`neck ${rough ? 'rough' : 'full'}`, { start: from });
 			// behind a slider an older shape will do, but not as the first neck on the Stage
 			if (order && (shown || shapeKey(order.shape) === wanted)) show(made);
-			else if (!queue.keeps(made)) made.geometry.dispose();
+			else if (!queue.keeps(made)) discard(made);
 		};
 		return started;
 	}
@@ -291,6 +311,12 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 		if (onStage && onStage !== made && !queue.keeps(onStage)) onStage.geometry.dispose();
 		onStage = made;
 		neck.geometry = made.geometry;
+		if (made.torso && made.torso !== torsoOnStage) {
+			torso.geometry.dispose();
+			torso.geometry = made.torso.geometry;
+			torsoOnStage = made.torso;
+			torsoLevel = 0;
+		}
 		torso.geometry.translate(0, made.pitLevel - torsoLevel, 0);
 		torsoLevel = made.pitLevel;
 		shown = true;
@@ -594,7 +620,8 @@ export function createStage(
 	function askForm() {
 		if (!drawn) return;
 		const name = drawn.form;
-		const { shape, rough } = wished ?? { shape: drawnShape(), rough: false };
+		const rough = wished?.rough ?? false;
+		const shape = wished ? headOnly(wished.shape) : drawnShape();
 		if (name === 'none') {
 			queue.forget();
 			form.visible = false;

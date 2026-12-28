@@ -140,18 +140,21 @@ const built = (await measured()).length - measures.length;
 
 // the last Step shows every line that the Free view has, so it is the slowest one to reshape
 await page.getByRole('radio', { name: partName }).check();
-const sliderInput = page.getByRole('slider', { name: sliderName, exact: true });
-await sliderInput.scrollIntoViewIfNeeded();
-const slider = (await sliderInput.boundingBox())!;
 const SLIDE = { ms: 6000, every: 50 };
-const slideAt = (part: number) =>
-	page.mouse.move(slider.x + slider.width * (0.5 + 0.45 * part), slider.y + slider.height / 2);
-await slideAt(0);
-await page.mouse.down();
-for (let ms = 0; ms < SLIDE.ms; ms += SLIDE.every) {
-	await slideAt(Math.sin(ms / 700));
-	await page.waitForTimeout(SLIDE.every);
+async function holdSlider(name: string) {
+	const input = page.getByRole('slider', { name, exact: true });
+	await input.scrollIntoViewIfNeeded();
+	const box = (await input.boundingBox())!;
+	const slideAt = (part: number) =>
+		page.mouse.move(box.x + box.width * (0.5 + 0.45 * part), box.y + box.height / 2);
+	await slideAt(0);
+	await page.mouse.down();
+	for (let ms = 0; ms < SLIDE.ms; ms += SLIDE.every) {
+		await slideAt(Math.sin(ms / 700));
+		await page.waitForTimeout(SLIDE.every);
+	}
 }
+await holdSlider(sliderName);
 const whileHeld = (await measured()).slice(measures.length);
 await page.evaluate(() =>
 	addEventListener(
@@ -187,12 +190,21 @@ const neckWait = Date.now() - asked;
 const neckBuilds = (await measured()).slice(beforeNeck);
 const neckDrag = await turnHead();
 
-for (const [name, ms] of measures) console.log(`${name}: ${ms.toFixed(0)} ms`);
-console.log(`drag: ${drag}`);
-for (const [name, ms] of neckBuilds) console.log(`${name}, with the torso: ${ms.toFixed(0)} ms`);
-console.log(`neck switched on to neck on the Stage: ${neckWait} ms`);
-console.log(`drag, neck on: ${neckDrag}`);
-console.log(`drag, eyes on the viewer: ${gazeDrag}, ${built} forms or lines built`);
+await page.getByRole('tab', { name: 'Shape' }).click();
+await page.getByRole('radio', { name: 'Face' }).check();
+const beforeWidth = (await measured()).length;
+await holdSlider('Neck width');
+await page.mouse.up();
+const settled = await page.waitForFunction(
+	(from) =>
+		performance
+			.getEntriesByType('measure')
+			.slice(from)
+			.some(({ name }) => name === 'neck full'),
+	beforeWidth
+);
+await settled.dispose();
+const widthBuilds = (await measured()).slice(beforeWidth);
 
 const spread = (name: string, from: typeof measures) => {
 	const all = from
@@ -202,6 +214,16 @@ const spread = (name: string, from: typeof measures) => {
 	const at = (part: number) => all[Math.floor(part * (all.length - 1))]?.toFixed(0);
 	return `median ${at(0.5)} ms, slowest ${at(1)} ms, ${all.length} times`;
 };
+
+for (const [name, ms] of measures) console.log(`${name}: ${ms.toFixed(0)} ms`);
+console.log(`drag: ${drag}`);
+for (const [name, ms] of neckBuilds) console.log(`${name}, with the torso: ${ms.toFixed(0)} ms`);
+console.log(`neck switched on to neck on the Stage: ${neckWait} ms`);
+console.log(`drag, neck on: ${neckDrag}`);
+console.log(`Neck width, rough neck and torso: ${spread('neck rough', widthBuilds)}`);
+console.log(`Neck width, full neck and torso: ${spread('neck full', widthBuilds)}`);
+console.log(`drag, eyes on the viewer: ${gazeDrag}, ${built} forms or lines built`);
+
 console.log(`${sliderName}, rough mesh: ${spread('rough ', whileHeld)}`);
 console.log(`${sliderName}, lines on the main thread: ${spread('lines', whileHeld)}`);
 console.log(`${sliderName}, new shape on the Stage: ${spread('shape on the Stage', whileHeld)}`);

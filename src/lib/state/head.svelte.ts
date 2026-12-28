@@ -102,15 +102,22 @@ const DEFAULTS: Values = {
 };
 
 // saved values can be older than a range, or not from this page at all
-const inRange = (saved: Partial<Record<string, unknown>> | null | undefined): Shape => ({
-	...NEUTRAL,
-	...Object.fromEntries(
-		SHAPE_SETTINGS.map(({ id, min, max, default: neutral }) => {
-			const value = saved?.[id];
-			return [id, typeof value === 'number' ? Math.min(max, Math.max(min, value)) : neutral];
-		})
-	)
-});
+const inRange = (
+	saved: Partial<Record<string, unknown>> | null | undefined,
+	{ neckWidth, adamsApple }: Shape
+): Shape => {
+	// a shape saved before there was a neck width has that of its Starting point
+	const missing: Shape = { ...NEUTRAL, neckWidth, adamsApple };
+	return {
+		...missing,
+		...Object.fromEntries(
+			SHAPE_SETTINGS.map(({ id, min, max }) => {
+				const value = saved?.[id];
+				return [id, typeof value === 'number' ? Math.min(max, Math.max(min, value)) : missing[id]];
+			})
+		)
+	};
+};
 
 const inReach = (saved: Partial<Record<keyof Gaze, unknown>> | null | undefined): Gaze =>
 	withinReach({ right: finite(saved?.right), up: finite(saved?.up) });
@@ -131,6 +138,7 @@ export class HeadSettings {
 	#chords: ChordDisplay;
 	#box: boolean;
 	#savedShape: Partial<Shape> | undefined;
+	#start: StartingPoint;
 	#shape: Shape;
 	// what a change of Starting point replaced; Undo lasts for as long as the shape it made is the saved one
 	#replaced = $state.raw<{
@@ -145,7 +153,10 @@ export class HeadSettings {
 		this.#chords = $derived(this.#saved.value.chords);
 		this.#box = $derived(this.#saved.value.box);
 		this.#savedShape = $derived(this.#saved.value.shape);
-		this.#shape = $derived(inRange(this.#savedShape));
+		this.#start = $derived(
+			STARTING_POINTS.find(({ id }) => id === this.#saved.value.start) ?? STARTING_POINTS[0]
+		);
+		this.#shape = $derived(inRange(this.#savedShape, this.#start.shape));
 	}
 
 	#save(change: Partial<Values>) {
@@ -348,12 +359,16 @@ export class HeadSettings {
 		return this.#shape;
 	}
 
+	get sliders() {
+		return SHAPE_SETTINGS.filter(({ id }) => id !== 'neckWidth' || this.figureShown);
+	}
+
 	get shapeChanged() {
-		return SHAPE_SETTINGS.some(({ id }) => this.#shape[id] !== NEUTRAL[id]);
+		return this.sliders.some(({ id }) => this.#shape[id] !== NEUTRAL[id]);
 	}
 
 	get start(): StartingPoint {
-		return STARTING_POINTS.find(({ id }) => id === this.#saved.value.start) ?? STARTING_POINTS[0];
+		return this.#start;
 	}
 
 	startFrom(id: StartingPoint['id']) {
@@ -380,12 +395,12 @@ export class HeadSettings {
 	partChanged(part: ShapePart) {
 		return (
 			(part === 'eyes' && this.gazeChanged) ||
-			SHAPE_SETTINGS.some((each) => each.part === part && this.sliderChanged(each.id))
+			this.sliders.some((each) => each.part === part && this.sliderChanged(each.id))
 		);
 	}
 
 	get slidersChanged() {
-		return SHAPE_SETTINGS.some(({ id }) => this.sliderChanged(id));
+		return this.sliders.some(({ id }) => this.sliderChanged(id));
 	}
 
 	reshape(change: Partial<Shape>) {

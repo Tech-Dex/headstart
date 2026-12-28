@@ -25,7 +25,7 @@ The pit, the knob, the shoulder points and the base stay with the body when the 
 | Form | What it adds |
 |---|---|
 | `torso` | the torso, its own neck cut off along the tilted base |
-| `tube` | a round tube as wide as the neck, leaning forward as it rises, joined softly with the torso |
+| `tube` | a round tube, leaning forward as it rises, joined softly with the torso. Under the jaw it is 0.91 of the neck width, because the muscles fill the neck out to its width |
 | `collarbones` | two shallow S curves and the hollow of the pit. The skin rises 0.19 from the middle on each side, so the gap between them is one eyeball (0.375). They end on top of the shoulder, 1.75 out and 0.6 behind the pit |
 | `side-muscle` | on each side a cord from behind the ear to the pit, with a broad, thin sheet at the skull |
 | `side-muscle-end` | the second, flatter end, on the inner third of the collarbone (0.52 out) |
@@ -33,9 +33,13 @@ The pit, the knob, the shoulder points and the base stay with the body when the 
 | `throat` | the corner under the chin and a low column down to the pit |
 | `vein` | a ridge about 0.01 high, from the jaw corner across the side muscle to behind its second end (0.8 out) |
 
-There is no Adam's apple on any head yet.
+The Adam's apple is part of `throat`. It is a bump about 0.05 high from 0.18 to 0.56 below the chin, and it shows only when the shape has `adamsApple`. That follows the Starting point: Man has one, Neutral and Woman have none, and no slider changes it. Its middle line is straight: with a bent one the skin had a small corner in the middle of the bump, and a thinner, higher one looked like a knob.
 
-The bones and the lower ends of the muscles are fixed numbers from the pit, because the torso is the same for every head. The muscles get thicker and thinner with the neck width.
+## Neck width
+
+A Shape setting in the part Face: a share of 1.2, from -15% to +15%, Man +6%, Woman -7%. The head does not know it (`headOnly` in `shape.ts`), so a change builds the neck and the torso again and never the head. The torso is built again only for another width, because its skin under the neck moves by up to 0.033; for another chin it only moves up or down. While the slider is held the torso is rough too.
+
+The bones and the lower ends of the muscles are placed from the pit, because the torso is the same for every head with the same neck width. Only the second end of the side muscle moves with that width. The muscles get thicker and thinner with the neck width.
 
 ## The side muscle
 
@@ -47,20 +51,23 @@ The muscle that stands out is shortened and working. Never write that it is stre
 
 - A strand (`form/strand.ts`) measures the distance to a smooth curve. A first version measured to straight pieces of it, which left rings round the nape and the throat.
 - Its radius follows the same kind of curve as its places.
+- A strand must not bend sharply under the skin. With a sharper bend of the trapezius at the shoulder, a long or wide neck had a crease there.
 - A strand may skip its exact distance only for places further away than the widest join (0.5). With 0.3 the skin tore along the border of the two meshes.
 - The grid of the torso ends 0.84 above the pit. Without the soft limit below that height (`GRID_TOP`) a faint line ran across the nape.
-- The meshes of the neck and the torso overlap from 0.22 to 0.5 below the pit, on the smooth chest. Higher up, under the inner ends of the collarbones, the coarser torso came through in small specks. At the sides they overlap from 0.91 to 1.19 out, across the collarbone, where it is lower and no speck was seen. An overlap of 0.14 left a thin line across the chest and over the shoulder. It must not start nearer the neck, because the page builds the torso once and there the skin follows the head.
+- The meshes of the neck and the torso overlap from 0.22 to 0.5 below the pit, on the smooth chest. Higher up, under the inner ends of the collarbones, the coarser torso came through in small specks. At the sides they overlap from 0.91 to 1.19 out, across the collarbone, where it is lower and no speck was seen. An overlap of 0.14 left a thin line across the chest and over the shoulder. It must not start nearer the neck, because there the skin follows the head, and the page keeps one torso for every head with the same neck width.
 
 - The outline goes round each mesh on its own, so it would also draw the cut edge of a mesh that runs on under its neighbour. `outlinedFirst` leaves those triangles out; the two meshes change over halfway along their overlap.
 
-`neck-skin.spec.ts` checks the skin on every form, and the finished form at both ends of the sliders for chin and jaw. `pnpm shots free --zoom pit`, `nape` or `shoulder` shows it close up.
+`neck-skin.spec.ts` checks the skin on every form, and the finished form on Man and Woman and at both ends of the sliders for chin, jaw and neck width. `pnpm shots free --zoom pit`, `nape` or `shoulder` shows it close up.
 
 ## Compared with references
 
-- **Richer, plate 108 (front) and 73 (side)**, scaled from the top of the head to the chin: the sides of the neck and its slope into the shoulder lie on his line. Our nape is a little further forward.
+- **Richer, plate 108 (front) and 73 (side)**, scaled from the top of the head to the chin: our neck is a little narrower than his muscular man, and its slope into the shoulder lies near his line. Our nape is a little further forward.
 - **Richer, plate 88 (head turned, seen from the front of the body)**: the side muscle away from the face runs nearly upright from the ear to the pit and stands out, as in the plate.
-- **MakeHuman base mesh**: front, side, turned and back outlines of the neck lie close. Its neck is narrower under the ear.
-- **Distance round the neck**, at its thinnest below the chin: the survey gives about 3.98 for men and 3.52 for women. Ours, with the widths 1.27 and 1.12 that Man and Woman will get, is 4.38 and 3.92, so 10% and 11% over. The plain tube alone is 4.17 and 3.60. The front view fits the plate, so the extra is in the depth and in the trapezius.
+- **MakeHuman base mesh**: front, side, turned and back outlines of the neck lie close, also under the ear and along the throat.
+- **Distance round the neck**, at its thinnest from the chin down: Neutral 3.75, Man 3.96, Woman 3.54. The survey gives 3.75 (the middle of men and women), 3.98 and 3.52. `neck.spec.ts` keeps them within 5%, a little lower down.
+
+A first finished neck was 4.10, 4.31 and 3.88 round, and the user found it too thick to look human. Its back was right. The throat and the front of its sides stood about 0.1 too far forward, and under the ear it was 0.06 too wide on each side. Making only the width smaller would not have found that: compare the cut across the neck with the reference, not only the front outline.
 
 ## Sources
 

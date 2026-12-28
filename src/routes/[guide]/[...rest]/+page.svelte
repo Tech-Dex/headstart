@@ -15,7 +15,7 @@
 	import Stage from '#lib/components/Stage.svelte';
 	import { headOf } from '#lib/guides/head/field.ts';
 	import { atViewer, showsGaze, STRAIGHT } from '#lib/guides/head/gaze.ts';
-	import type { Shape } from '#lib/guides/head/shape.ts';
+	import { headOnly, type Shape } from '#lib/guides/head/shape.ts';
 	import { highlightOf } from '#lib/guides/highlight.ts';
 	import { groupOf, type Source } from '#lib/guides/index.ts';
 	import { learnerView, shapeNotes, type ResolvedLesson } from '#lib/guides/lesson.ts';
@@ -35,7 +35,7 @@
 	let [width, height] = $state([1, 1]);
 
 	// the shape of the form on the Stage: it follows the sliders as fast as the forms are built
-	let shape = $state.raw(settings.shape);
+	let shape = $state.raw(headOnly(settings.shape));
 	const drawShape = (ready: Shape) => (shape = ready);
 	const { lessons, free, records } = $derived(data.model.resolve(shape));
 	const step = $derived(stepAt(lessons, data.rest)?.step);

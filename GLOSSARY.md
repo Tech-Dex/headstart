@@ -177,7 +177,7 @@ The cosmetic surface of the head that the learner can switch on: skin colour, li
 _Avoid_: skin, realistic mode
 
 **Starting point**:
-A named set of values for all shape settings: Neutral, Man or Woman. Neutral uses standard drawing proportions and is not an average.
+A named set of values for all shape settings: Neutral, Man or Woman. It also decides whether the neck has an Adam's apple. Neutral uses standard drawing proportions and is not an average.
 _Avoid_: preset, head type
 
 **Standard mark**:
