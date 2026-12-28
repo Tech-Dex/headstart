@@ -67,7 +67,7 @@
 	const letGo = () => (settings.shaping = false);
 
 	const tabs = $derived<{ value: Tab; label: string; changed: boolean }[]>([
-		{ value: 'pose', label: 'Pose', changed: settings.viewChanged },
+		{ value: 'pose', label: 'Pose', changed: settings.viewChanged || settings.headLocked },
 		{ value: 'shape', label: 'Shape', changed: settings.shapeChanged || settings.gazeChanged },
 		{
 			value: 'layers',
@@ -164,15 +164,33 @@
 				<Tabs.Content value="pose">
 					{#snippet child({ props })}
 						<div class="body" {...props}>
+							<Field
+								label="Lock"
+								role="group"
+								changed={settings.headLocked}
+								onreset={() => (settings.headLocked = false)}
+							>
+								<label class="check ui">
+									<input
+										type="checkbox"
+										checked={settings.headLocked}
+										onchange={(event) => (settings.headLocked = event.currentTarget.checked)}
+									/>
+									Lock head
+								</label>
+							</Field>
 							{#each FIELDS as { name, label, readout } (name)}
+								{@const locked = settings.stopped(name)}
 								<RangeField
 									{label}
 									readout={readout(settings.view[name])}
 									range={VIEW_RANGES[name]}
 									value={settings.view[name]}
 									changed={settings.changed(name)}
+									disabled={locked}
+									hint={locked ? 'Locked. Untick Lock head to change it.' : undefined}
 									onvalue={(value: number) => settings.adjust({ [name]: value })}
-									onreset={() => settings.reset(name)}
+									onreset={locked ? undefined : () => settings.reset(name)}
 								/>
 								{#if name === 'lens'}
 									<div class="row">
@@ -355,7 +373,7 @@
 	</Tabs.Root>
 	{#if highlight}<RailCard {highlight} />{/if}
 	<div class="foot">
-		<Button disabled={!settings.viewChanged} onclick={() => settings.resetView()}>
+		<Button disabled={!settings.canResetView} onclick={() => settings.resetView()}>
 			Reset view
 		</Button>
 		<Button disabled={!onsave} onclick={onsave}>Save PNG</Button>

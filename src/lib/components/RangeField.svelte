@@ -5,6 +5,7 @@
 	type Props = Omit<HTMLInputAttributes, 'value' | 'oninput'> & {
 		label: string;
 		readout: string;
+		hint?: string;
 		range: { min: number; max: number; step: number; default: number };
 		value: number;
 		changed?: boolean;
@@ -17,6 +18,7 @@
 	let {
 		label,
 		readout,
+		hint,
 		range,
 		value,
 		changed,
@@ -30,8 +32,8 @@
 	const tick = $derived((range.default - range.min) / (range.max - range.min));
 </script>
 
-<Field {label} {readout} {changed} {onreset}>
-	{#snippet children({ id })}
+<Field {label} {readout} {hint} {changed} {onreset}>
+	{#snippet children({ id, describedby })}
 		<input
 			{id}
 			class={className}
@@ -41,6 +43,7 @@
 			step={range.step}
 			{value}
 			aria-valuetext={readout}
+			aria-describedby={describedby}
 			style:--tick={tick}
 			oninput={(event) => onvalue(event.currentTarget.valueAsNumber)}
 			{...rest}

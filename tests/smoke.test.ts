@@ -574,6 +574,43 @@ test('the arrow keys turn the head on a focused Stage', async ({ page }) => {
 	expect(await storedPose(page)).not.toBeNull();
 });
 
+test('a locked head stays still for a drag, a key and Reset view, also after a reload', async ({
+	page
+}) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const controls = rail(page);
+	const yaw = controls.getByRole('slider', { name: 'Yaw' });
+	const zoom = controls.getByRole('slider', { name: 'Zoom' });
+	await yaw.fill('-50');
+	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
+	for (const name of ['Yaw', 'Up', 'Roll']) {
+		const slider = controls.getByRole('slider', { name });
+		await expect(slider).toBeDisabled();
+		await expect(slider).toHaveAccessibleDescription(/Untick Lock head/);
+	}
+	await zoom.fill('1.5');
+
+	await page.reload();
+	await stageInk(page);
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	const box = (await canvas.boundingBox())!;
+	const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + 60, y + 20, { steps: 5 });
+	await page.mouse.up();
+	await canvas.press('ArrowRight');
+	await expect(zoom).toHaveValue('1.5');
+	await controls.getByRole('button', { name: 'Reset view' }).click();
+	await expect(zoom).toHaveValue('1');
+	await expect(yaw).toHaveValue('-50');
+
+	await controls.getByRole('checkbox', { name: 'Lock head' }).uncheck();
+	await canvas.press('ArrowRight');
+	await expect(yaw).toHaveValue('-45');
+});
+
 async function watchDrawIn(page: Page) {
 	await page.getByRole('region', { name: 'Stage' }).evaluate((stage) => {
 		const seen = window as unknown as { drewIn: boolean };

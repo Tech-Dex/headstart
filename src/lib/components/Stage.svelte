@@ -58,6 +58,7 @@
 	let size = $state.raw({ width: 1, height: 1 });
 	let drag = $state.raw<{ finger: number; x: number; y: number; moving: boolean }>();
 	const movesView = $derived(settings.drags === 'view');
+	const locked = $derived(!movesView && !settings.canTurn && !settings.canTip);
 	let hovered = $state<string>();
 	let pinned: string | undefined;
 	let previousStep: number | undefined;
@@ -217,8 +218,11 @@
 		tabindex="0"
 		aria-label={movesView
 			? 'Head: drag or use the arrow keys to move the picture'
-			: 'Head: drag or use the arrow keys to turn it'}
+			: locked
+				? 'Head: locked, untick Lock head in the Pose tab to turn it'
+				: 'Head: drag or use the arrow keys to turn it'}
 		onkeydown={key}
+		class:locked
 		class:hovered
 		class:held={movesView && drag?.moving}
 		onpointerdown={down}
@@ -265,6 +269,10 @@
 		height: 100%;
 		touch-action: none;
 		cursor: grab;
+	}
+
+	canvas.locked {
+		cursor: default;
 	}
 
 	canvas.hovered {

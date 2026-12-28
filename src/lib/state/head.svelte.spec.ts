@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { flushSync } from 'svelte';
 import { NEUTRAL, type ShapePart } from '#lib/guides/head/shape.ts';
+import { project, type Pose } from '#lib/guides/head/projection.ts';
+import type { Vec3 } from '#lib/guides/lesson.ts';
 import { HeadSettings, type Tab } from './head.svelte.ts';
 
 function memoryBackend() {
@@ -178,6 +180,468 @@ describe('HeadSettings move', () => {
 		settings.move(0.5, 0.5);
 		settings.restoreView();
 		expect(settings.view).toEqual({ ...old, shiftRight: 0, shiftUp: 0 });
+	});
+});
+
+describe('HeadSettings Lock head', () => {
+	it('keeps the angle through sliders, their arrows, drags and keys, until it is unlocked', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.adjust({ yaw: -60, up: 20, roll: 15 });
+		const pose = settings.pose;
+		expect(settings.canTurn && settings.canTip).toBe(true);
+		settings.headLocked = true;
+		expect(settings.canTurn || settings.canTip).toBe(false);
+		settings.adjust({ yaw: 5, up: 5, roll: 5 });
+		settings.rotate(30, 10);
+		settings.reset('yaw');
+		settings.reset('up');
+		settings.reset('roll');
+		expect(settings.pose).toEqual(pose);
+		settings.headLocked = false;
+		settings.rotate(30, 10);
+		expect(settings.pose).toEqual({ yaw: -30, up: 30, roll: 15 });
+	});
+
+	it('leaves lens, zoom and the place of the picture free', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.headLocked = true;
+		settings.adjust({ lens: 28, zoom: 2 });
+		settings.move(0.5, 0.25);
+		expect(settings.view).toMatchObject({ lens: 28, zoom: 2, shiftRight: 0.5, shiftUp: 0.25 });
+	});
+
+	it('lets both resets set lens, zoom and place, and never the angle', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.adjust({ yaw: 80, up: 30, roll: 10, lens: 28, zoom: 2 });
+		settings.move(0.5, 0.25);
+		settings.storeView();
+		settings.adjust({ yaw: -60, up: 20, roll: 15 });
+		const pose = settings.pose;
+		settings.headLocked = true;
+		settings.resetView();
+		expect(settings.view).toEqual({ ...pose, lens: 0, zoom: 1, shiftRight: 0, shiftUp: 0 });
+		settings.restoreView();
+		expect(settings.view).toEqual({ ...pose, lens: 28, zoom: 2, shiftRight: 0.5, shiftUp: 0.25 });
+	});
+
+	it('leaves nothing to reset when only the locked angle is changed', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.adjust({ yaw: -60 });
+		expect(settings.canResetView).toBe(true);
+		settings.headLocked = true;
+		expect(settings.viewChanged).toBe(true);
+		expect(settings.canResetView).toBe(false);
+		settings.adjust({ zoom: 2 });
+		expect(settings.canResetView).toBe(true);
+	});
+
+	it('is off at first, stays on for the next visit, and no reset switches it off', () => {
+		const backend = memoryBackend();
+		const settings = new HeadSettings(backend);
+		expect(settings.headLocked).toBe(false);
+		settings.headLocked = true;
+		settings.resetView();
+		expect(new HeadSettings(backend).headLocked).toBe(true);
+	});
+});
+
+// where the ends of the three axes land on the Stage: two poses that look the same give the same places
+const AXES: Vec3[] = [
+	[1, 0, 0],
+	[0, 1, 0],
+	[0, 0, 1]
+];
+const seen = (pose: Pose) =>
+	AXES.flatMap((axis) => project(axis, pose, { kind: 'orthographic' }, { width: 2, height: 2 }, 1));
+const apart = (a: Pose, b: Pose) =>
+	Math.max(...seen(a).map((place, i) => Math.abs(place - seen(b)[i]!)));
+const expectStill = (now: Pose, before: Pose) => expect(apart(now, before)).toBeLessThan(1e-9);
+
+const withBody = (pose: Partial<Pose> = {}, backend = memoryBackend()) => {
+	const settings = new HeadSettings(backend);
+	settings.bodyShown = true;
+	settings.adjust({ yaw: 0, up: 0, roll: 0, ...pose });
+	return settings;
+};
+const bend = (settings: HeadSettings, turn: number, lean: number) => {
+	const before = settings.moves;
+	settings.moves = 'body';
+	settings.adjust({ yaw: -turn, roll: -lean });
+	settings.moves = before;
+};
+const expectBend = ({ bend: { turn, lean } }: HeadSettings, wanted: [number, number]) => {
+	expect(turn).toBeCloseTo(wanted[0], 9);
+	expect(lean).toBeCloseTo(wanted[1], 9);
+};
+
+describe('HeadSettings head and body', () => {
+	it('starts lined up, with Both', () => {
+		const settings = withBody({ yaw: 35, up: -12, roll: 8 });
+		expect(settings.moves).toBe('both');
+		expect(settings.bend).toEqual({ turn: 0, lean: 0 });
+		expectStill(settings.body, settings.pose);
+	});
+
+	it('Both turns the figure and keeps turn and lean', () => {
+		const settings = withBody();
+		bend(settings, 20, 10);
+		settings.rotate(30, 15);
+		settings.adjust({ roll: 12 });
+		expect(settings.pose).toEqual({ yaw: 30, up: 15, roll: 12 });
+		expect(settings.bend).toEqual({ turn: 20, lean: 10 });
+	});
+
+	it('Head turns the head and leaves the body still', () => {
+		const settings = withBody({ yaw: 35 });
+		settings.moves = 'head';
+		const body = settings.body;
+		settings.rotate(20, 0);
+		expectStill(settings.pose, { yaw: 55, up: 0, roll: 0 });
+		expectStill(settings.body, body);
+		expectBend(settings, [20, 0]);
+		settings.adjust({ yaw: -10, roll: 25 });
+		expectStill(settings.body, body);
+		expectBend(settings, [-10, 25]);
+	});
+
+	it('Body turns the body the way of the drag and leaves the head still', () => {
+		const settings = withBody({ yaw: 35, up: 20, roll: 5 });
+		settings.moves = 'body';
+		const head = settings.pose;
+		settings.rotate(20, 0);
+		expect(settings.pose).toEqual(head);
+		expectStill(settings.body, { yaw: 55, up: 20, roll: 5 });
+		expectBend(settings, [-20, 0]);
+		settings.adjust({ roll: 15 });
+		expect(settings.pose).toEqual(head);
+		expectBend(settings, [-20, -15]);
+	});
+
+	it.each([
+		['the front', 0, { yaw: 0, up: 0, roll: 30 }],
+		['the side', 90, { yaw: 90, up: -30, roll: 0 }],
+		['the back', 180, { yaw: 180, up: 0, roll: -30 }]
+	])('the head leans to the shoulder of the body, seen from %s', (_, yaw, head) => {
+		const settings = withBody({ yaw });
+		settings.moves = 'head';
+		settings.adjust({ roll: 30 });
+		expectStill(settings.pose, head);
+		expectStill(settings.body, { yaw, up: 0, roll: 0 });
+	});
+
+	it('Yaw and Roll show the angle on the Stage, or that of the moved part against the other', () => {
+		const settings = withBody({ yaw: 35, up: 10, roll: 5 });
+		bend(settings, 20, -10);
+		expect(settings.angles).toEqual({ yaw: 35, up: 10, roll: 5 });
+		settings.moves = 'head';
+		expect(settings.angles).toEqual({ yaw: 20, up: 10, roll: -10 });
+		expect(settings.changed('yaw')).toBe(true);
+		settings.moves = 'body';
+		expect(settings.angles).toEqual({ yaw: -20, up: 10, roll: 10 });
+		settings.reset('yaw');
+		settings.reset('roll');
+		expect(settings.bend).toEqual({ turn: 0, lean: 0 });
+		expect(settings.changed('yaw')).toBe(false);
+	});
+
+	it.each(['both', 'head', 'body'] as const)('Up tips the whole figure with %s', (move) => {
+		const settings = withBody({ yaw: 35 });
+		bend(settings, 20, 10);
+		settings.moves = move;
+		settings.rotate(0, 25);
+		expect(settings.pose).toEqual({ yaw: 35, up: 25, roll: 0 });
+		expect(settings.bend).toEqual({ turn: 20, lean: 10 });
+		settings.adjust({ up: -40 });
+		expect(settings.pose).toEqual({ yaw: 35, up: -40, roll: 0 });
+	});
+});
+
+describe('HeadSettings limits between head and body', () => {
+	it.each(['head', 'body'] as const)('at 60° of turn the %s pulls the other along', (move) => {
+		const settings = withBody();
+		settings.moves = move;
+		const [moved, other] =
+			move === 'head'
+				? [() => settings.pose, () => settings.body]
+				: [() => settings.body, () => settings.pose];
+		settings.rotate(50, 0);
+		expectStill(other(), { yaw: 0, up: 0, roll: 0 });
+		settings.rotate(50, 0);
+		expectStill(moved(), { yaw: 100, up: 0, roll: 0 });
+		expectStill(other(), { yaw: 40, up: 0, roll: 0 });
+		settings.rotate(-10, 0);
+		expectStill(other(), { yaw: 40, up: 0, roll: 0 });
+	});
+
+	it('at 30° of lean the head pulls the body along', () => {
+		const settings = withBody();
+		settings.moves = 'head';
+		settings.adjust({ roll: 45 });
+		expectStill(settings.pose, { yaw: 0, up: 0, roll: 45 });
+		expectStill(settings.body, { yaw: 0, up: 0, roll: 15 });
+	});
+
+	it('stops at the limit when the other part is locked', () => {
+		const head = withBody({ yaw: 35 });
+		head.bodyLocked = true;
+		const body = head.body;
+		head.rotate(100, 0);
+		head.adjust({ roll: -80 });
+		expectStill(head.body, body);
+		expectBend(head, [60, -30]);
+
+		const settings = withBody({ yaw: 35 });
+		settings.headLocked = true;
+		const pose = settings.pose;
+		settings.rotate(100, 0);
+		settings.adjust({ roll: 80 });
+		expect(settings.pose).toEqual(pose);
+		expectBend(settings, [-60, -30]);
+	});
+});
+
+describe('HeadSettings locks with a body', () => {
+	it('one lock gives Move to the free part and stops Up', () => {
+		const settings = withBody();
+		settings.headLocked = true;
+		expect(settings.moves).toBe('body');
+		expect([settings.canTurn, settings.canTip]).toEqual([true, false]);
+		settings.headLocked = false;
+		settings.bodyLocked = true;
+		expect(settings.moves).toBe('head');
+		expect([settings.canTurn, settings.canTip]).toEqual([true, false]);
+		const body = settings.body;
+		settings.rotate(10, 40);
+		settings.adjust({ up: 30 });
+		expectStill(settings.body, body);
+		expectBend(settings, [10, 0]);
+	});
+
+	it('both locks stop every angle, and no lens, zoom or place', () => {
+		const settings = withBody({ yaw: 35 });
+		bend(settings, 20, 10);
+		settings.headLocked = settings.bodyLocked = true;
+		const { pose, bend: held } = settings;
+		expect([settings.canTurn, settings.canTip]).toEqual([false, false]);
+		settings.rotate(10, 10);
+		settings.adjust({ yaw: 1, up: 1, roll: 1, lens: 28, zoom: 2 });
+		settings.resetView();
+		expect(settings.pose).toEqual(pose);
+		expect(settings.bend).toEqual(held);
+		settings.move(0.5, 0);
+		expect(settings.view).toMatchObject({ lens: 0, zoom: 1, shiftRight: 0.5 });
+	});
+
+	it('a locked body stays still through both resets, and the head goes as near as it can', () => {
+		const settings = withBody({ yaw: 170 });
+		settings.storeView();
+		settings.adjust({ yaw: -90, up: 20, roll: 10, lens: 28 });
+		bend(settings, 20, 10);
+		settings.bodyLocked = true;
+		const body = settings.body;
+		settings.resetView();
+		expect(settings.view.lens).toBe(0);
+		expectStill(settings.body, body);
+		settings.restoreView();
+		expectStill(settings.body, body);
+		expect(Math.abs(settings.bend.turn)).toBeLessThanOrEqual(60);
+		expect(Math.abs(settings.bend.lean)).toBeLessThanOrEqual(30);
+	});
+
+	it('a hidden body plays no part, and its lock does not act', () => {
+		const settings = withBody({ yaw: 35 });
+		bend(settings, 20, 10);
+		settings.moves = 'head';
+		settings.bodyLocked = true;
+		const pose = settings.pose;
+		settings.bodyShown = false;
+		expect(settings.pose).toEqual(pose);
+		expect(settings.moves).toBe('both');
+		expect([settings.canTurn, settings.canTip]).toEqual([true, true]);
+		settings.rotate(100, 10);
+		expect(settings.pose).toEqual({ yaw: 135, up: 10, roll: 0 });
+		settings.bodyShown = true;
+		expect(settings.pose).toEqual({ yaw: 135, up: 10, roll: 0 });
+		expect(settings.bend).toEqual({ turn: 20, lean: 10 });
+	});
+});
+
+describe('HeadSettings resets with a body', () => {
+	const DEFAULT = { yaw: 35, up: -12, roll: 0 };
+
+	it('Both takes the body along', () => {
+		const settings = withBody({ yaw: -50, up: 30 });
+		bend(settings, 20, 10);
+		settings.resetView();
+		expect(settings.pose).toEqual(DEFAULT);
+		expect(settings.bend).toEqual({ turn: 20, lean: 10 });
+	});
+
+	it.each(['head', 'body'] as const)('%s leaves a body that fits where it is', (move) => {
+		const settings = withBody(DEFAULT);
+		settings.moves = 'head';
+		settings.adjust({ yaw: 40, roll: 25 });
+		settings.storeView();
+		const { body, pose: liked } = settings;
+		settings.moves = move;
+		settings.resetView();
+		expect(settings.pose).toEqual(DEFAULT);
+		expectStill(settings.body, body);
+		expectBend(settings, [0, 0]);
+		settings.restoreView();
+		expect(settings.pose).toEqual(liked);
+		expectStill(settings.body, body);
+		expectBend(settings, [40, 25]);
+	});
+
+	it('pulls the body along only as far as the limit needs', () => {
+		const settings = withBody({ yaw: 135, up: -12 });
+		settings.moves = 'head';
+		settings.resetView();
+		expect(settings.pose).toEqual(DEFAULT);
+		expectStill(settings.body, { ...DEFAULT, yaw: 95 });
+		expectBend(settings, [-60, 0]);
+	});
+
+	it('tips the body with the head, because the neck cannot nod', () => {
+		const settings = withBody({ yaw: 35, up: 40 });
+		settings.moves = 'head';
+		settings.adjust({ yaw: 30 });
+		settings.resetView();
+		expect(settings.pose).toEqual(DEFAULT);
+		expectBend(settings, [0, 0]);
+		expectStill(settings.body, DEFAULT);
+	});
+
+	it('leaves the body still when the head goes back to an angle that fits', () => {
+		for (const yaw of [-180, -90, -60, 0, 35, 89.999, 90])
+			for (const up of [-90, -89.999, -30, 0, 45, 90])
+				for (const roll of [-90, -20, 0, 45, 90])
+					for (const [turn, lean] of [
+						[20, 20],
+						[-60, 30],
+						[0, -15]
+					] as const) {
+						const settings = withBody({ yaw, up, roll });
+						settings.moves = 'head';
+						settings.adjust({ yaw: turn, roll: lean });
+						const { body } = settings;
+						settings.storeView();
+						settings.restoreView();
+						expect(apart(settings.body, body)).toBeLessThan(1e-6);
+						settings.adjust({ yaw: -10, roll: 5 });
+						settings.restoreView();
+						expect(apart(settings.body, body)).toBeLessThan(1e-6);
+					}
+	});
+
+	it('only tips the body when a tip is enough, also when that bends the neck more', () => {
+		const settings = withBody({ yaw: -20, up: 40 });
+		settings.moves = 'head';
+		settings.resetView();
+		expectStill(settings.body, { yaw: -20, up: -12, roll: 0 });
+		expectBend(settings, [55, 0]);
+	});
+
+	it('never tips the body further than the head moved', () => {
+		const settings = withBody({ yaw: 35, roll: 20 });
+		settings.storeView();
+		settings.adjust({ yaw: 60, roll: 0 });
+		settings.moves = 'head';
+		settings.adjust({ yaw: -25 });
+		const { body } = settings;
+		settings.restoreView();
+		expect(apart(settings.body, body)).toBeLessThan(0.6 * 2 * Math.sin((10 * Math.PI) / 180));
+	});
+
+	it('gives the head any wanted angle exactly, within the limits', () => {
+		for (const yaw of [-180, -95, -20, 90, 140])
+			for (const up of [-90, -35, 60, 90])
+				for (const roll of [-90, -20, 45]) {
+					const settings = withBody({ yaw, up, roll });
+					settings.storeView();
+					settings.adjust({ yaw: 60, up: 25, roll: 10 });
+					bend(settings, -30, 20);
+					settings.moves = 'head';
+					settings.restoreView();
+					expect(settings.pose).toEqual({ yaw, up, roll });
+					expect(Math.abs(settings.bend.turn)).toBeLessThanOrEqual(60);
+					expect(Math.abs(settings.bend.lean)).toBeLessThanOrEqual(30);
+				}
+	});
+});
+
+describe('HeadSettings near straight up and straight down', () => {
+	it.each([90, 89.9999999, 89, 75, -75, -89, -89.9999999, -90])(
+		'at %s° a turn and a lean of the head move it smoothly over a still body',
+		(up) => {
+			const settings = withBody({ yaw: 35, up, roll: 10 });
+			settings.moves = 'head';
+			const body = settings.body;
+			for (const part of ['roll', 'yaw'] as const)
+				for (let angle = 1; angle <= 30; angle++) {
+					const before = settings.pose;
+					settings.adjust({ [part]: angle });
+					// one degree moves the end of an axis by at most 0.0175 R, and R is under 0.6 here
+					expect(apart(settings.pose, before)).toBeLessThan(0.0175);
+					expect(apart(settings.pose, before)).toBeGreaterThan(0.001);
+					expectStill(settings.body, body);
+				}
+			expectBend(settings, [30, 30]);
+		}
+	);
+
+	it('goes past the range of the Roll slider and comes back', () => {
+		const settings = withBody({ up: 80 });
+		settings.moves = 'head';
+		const pose = settings.pose;
+		settings.rotate(50, 0);
+		settings.adjust({ roll: 30 });
+		settings.adjust({ yaw: 0, roll: 0 });
+		expectStill(settings.pose, pose);
+	});
+});
+
+describe('HeadSettings saved head and body', () => {
+	it('keeps locks, Move, turn and lean for the next visit', () => {
+		const backend = memoryBackend();
+		const settings = withBody({ yaw: 35 }, backend);
+		bend(settings, 20, -10);
+		settings.moves = 'head';
+		settings.headLocked = settings.bodyLocked = true;
+		const later = new HeadSettings(backend);
+		later.bodyShown = true;
+		expect([later.headLocked, later.bodyLocked]).toEqual([true, true]);
+		expect(later.bend).toEqual({ turn: 20, lean: -10 });
+		later.headLocked = later.bodyLocked = false;
+		expect(later.moves).toBe('head');
+	});
+
+	it('loads a view and a stored view saved before there was a body', () => {
+		const backend = memoryBackend();
+		const old = { yaw: 10, up: 5, roll: -20, lens: 28, zoom: 2 };
+		const rest = { chords: 'wrap', box: false, layers: {} };
+		backend.items.set('headstart:v2:head', JSON.stringify({ ...old, stored: old, ...rest }));
+		const settings = new HeadSettings(backend);
+		settings.bodyShown = true;
+		expect(settings.view).toMatchObject(old);
+		expect([settings.headLocked, settings.bodyLocked, settings.moves]).toEqual([
+			false,
+			false,
+			'both'
+		]);
+		expect(settings.bend).toEqual({ turn: 0, lean: 0 });
+		settings.resetView();
+		settings.restoreView();
+		expect(settings.view).toMatchObject(old);
+	});
+
+	it('brings a saved turn and lean back within the limits', () => {
+		const backend = memoryBackend();
+		withBody({}, backend);
+		const [[key, text]] = [...backend.items] as [[string, string]];
+		backend.items.set(key, JSON.stringify({ ...JSON.parse(text), turn: 400, lean: 'far' }));
+		expect(new HeadSettings(backend).bend).toEqual({ turn: 60, lean: 0 });
 	});
 });
 

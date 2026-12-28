@@ -98,6 +98,7 @@
 		settings.move(-0.6, 0.2);
 		settings.drags = 'view';
 	});
+	const lockedHead = demoSettings((settings) => void (settings.headLocked = true));
 	const boxOn = (settings: HeadSettings) => void (settings.box = true);
 	const longerEar = (settings: HeadSettings) => {
 		settings.part = 'ears';
@@ -129,6 +130,10 @@
 	}[] = [
 		{ label: 'Pose, defaults, no stored view', settings: demoSettings() },
 		{ label: 'Pose, changed, with a stored view', settings: demoSettings(change) },
+		{
+			label: 'Pose, changed, with the head locked',
+			settings: demoSettings(change, (settings) => void (settings.headLocked = true))
+		},
 		{ label: 'Shape, Neutral', settings: demoSettings(onTab('shape')) },
 		{
 			label: 'Shape, part Ears with a longer ear',
@@ -291,6 +296,10 @@
 		<p class="small muted">Move view on: zoomed in and moved; a drag moves the picture</p>
 		<div class="stage-sample">
 			<Stage view={free} settings={movedView} />
+		</div>
+		<p class="small muted">Head locked: a drag turns nothing, a click still lights a line</p>
+		<div class="stage-sample">
+			<Stage view={free} settings={lockedHead} />
 		</div>
 	</div>
 {/snippet}

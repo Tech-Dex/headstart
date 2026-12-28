@@ -76,6 +76,18 @@ _Avoid_: midline plane, sagittal plane
 The plane that cuts the torso into its left and right halves. The pit of the neck lies on it. It lies on the Middle plane while the body is not turned or leaned against the head.
 _Avoid_: torso middle plane, second middle plane
 
+**Turn**:
+How far the head is turned to one side against the body, up to 60° either way. The angle of the head on the Stage is its yaw, not its turn.
+_Avoid_: twist, body yaw
+
+**Lean**:
+How far the head is tipped towards a shoulder of the body, up to 30° either way. It is measured on the body, so it stays a lean from every view; the angle of the head on the page is its roll. The head turns first and then leans.
+_Avoid_: tilt, body roll, nod
+
+**Lined up**:
+Said of a head and a body with no turn and no lean between them. The Middle plane and the Body plane are then one plane.
+_Avoid_: neutral
+
 **Centre line**:
 The curve where the middle plane meets the surface of the head. It runs down the middle of the face.
 _Avoid_: middle line, midline
