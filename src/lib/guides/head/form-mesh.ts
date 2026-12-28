@@ -1,5 +1,5 @@
 import type { Head } from './field.ts';
-import type { Bounds, Neck } from '#lib/guides/head/form/neck.ts';
+import { FINISHED_NECK, type Bounds, type Neck } from '#lib/guides/head/form/neck.ts';
 import { BALL_RADIUS, SLICE_OUT } from '#lib/guides/head/form/ball.ts';
 import { plus, type Field } from '#lib/guides/head/form/maths.ts';
 import { mesh, type Mesh } from './mesher.ts';
@@ -24,7 +24,7 @@ const partMesh = (field: Field, [from, to]: Bounds, h: number) =>
 	mesh(field, h, plus(from, [h, h, h], -2), plus(to, [h, h, h], 2));
 
 // shortcut: samples one half, sample both when the neck turns or leans
-export const neckMesh = ({ forms, bounds }: Neck, h: number) =>
-	partMesh(forms.neck, bounds.neck, h);
-export const torsoMesh = ({ forms, bounds }: Neck) =>
-	partMesh(forms.torso, bounds.torso, GRID.torso);
+export const neckMesh = ({ formsOf, bounds }: Neck, h: number, form = FINISHED_NECK) =>
+	partMesh(formsOf(form).neck, bounds.neck, h);
+export const torsoMesh = ({ formsOf, bounds }: Neck, form = FINISHED_NECK) =>
+	partMesh(formsOf(form).torso, bounds.torso, GRID.torso);

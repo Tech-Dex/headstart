@@ -1,0 +1,70 @@
+# Neck and shoulders
+
+The form that carries the head: a torso, a neck and what lies on them. The Free view shows the finished form with the switch Neck and shoulders. The Neck Lesson will show it one part at a time.
+
+The numbers are in R, the radius of the circle. "Up", "out" and "forward" are measured from the pit of the neck unless a line says otherwise.
+
+## Places
+
+| Place | Where | Follows |
+|---|---|---|
+| Pit of the neck | a third of the head's height below the chin, 0.3 forward of the ear-to-ear axis | the chin |
+| Knob | 0.1 below the chin, 1.1 behind the pit | the chin |
+| Shoulder points | 2.0 to each side, at the height of the pit | the pit; they stay 4.0 apart |
+| Neck side at the jaw | half the neck width, further out or in with the jaw corner | the jaw corner |
+| Neck side at the base | half the neck width, halfway from the pit to the knob | the chin |
+
+The pit, the knob, the shoulder points and the base stay with the body when the head turns or leans. The upper end of every muscle, of the throat and of the vein goes with the head.
+
+## Forms
+
+`NECK_FORMS` in `form/neck.ts` lists them in the order of the Lesson. Each one is the form before it plus one part from `form/neck-parts.ts`.
+
+| Form | What it adds |
+|---|---|
+| `torso` | the torso, its own neck cut off along the tilted base |
+| `tube` | a round tube as wide as the neck, leaning forward as it rises, joined softly with the torso |
+| `collarbones` | two shallow S curves and the hollow of the pit. They start 0.21 from the middle, so that the gap between them is about one eyeball (0.375), and end near the shoulder points |
+| `side-muscle` | on each side a cord from behind the ear to the pit, with a broad, thin sheet at the skull |
+| `side-muscle-end` | the second, flatter end, on the inner third of the collarbone (0.52 out) |
+| `trapezius` | from the base of the skull down the nape and out to the outer third of the collarbone (1.35 out) |
+| `throat` | the corner under the chin and a low column down to the pit |
+| `vein` | a ridge about 0.01 high, from the jaw corner across the side muscle to behind its second end (0.8 out) |
+
+There is no Adam's apple on any head yet.
+
+The bones and the lower ends of the muscles are fixed numbers from the pit, because the torso is the same for every head. The muscles get thicker and thinner with the neck width.
+
+## The side muscle
+
+It is laid on the tube, not modelled as a free cord: at rest it lifts the skin by about 0.02, so it hardly shows while the head looks ahead. When the head turns 60°, the muscle on the side away from the face lifts it by about 0.07, and the other one sinks in. Richer's plate 88 shows the same. A first prototype used a round cord all the way up; the user saw that it looked wrong behind the ear, where the real muscle is broad and thin.
+
+The muscle that stands out is shortened and working. Never write that it is stretched.
+
+## Skin without lines
+
+- A strand (`form/strand.ts`) measures the distance to a smooth curve. A first version measured to straight pieces of it, which left rings round the nape and the throat.
+- Its radius follows the same kind of curve as its places.
+- A strand may skip its exact distance only for places further away than the widest join (0.5). With 0.3 the skin tore along the border of the two meshes.
+- The grid of the torso ends 0.84 above the pit. Without the soft limit below that height (`GRID_TOP`) a faint line ran across the nape.
+- The meshes of the neck and the torso overlap from 0.22 to 0.36 below the pit, on the smooth chest. Higher up, where the collarbones are, the coarser torso came through in small specks.
+
+`neck-skin.spec.ts` checks the skin on every form, and the finished form at both ends of the sliders for chin and jaw. `pnpm shots free --zoom pit`, `nape` or `shoulder` shows it close up.
+
+## Compared with references
+
+- **Richer, plate 108 (front) and 73 (side)**, scaled from the top of the head to the chin: the sides of the neck and its slope into the shoulder lie on his line. Our nape is a little further forward.
+- **Richer, plate 88 (head turned, seen from the front of the body)**: the side muscle away from the face runs nearly upright from the ear to the pit and stands out, as in the plate.
+- **MakeHuman base mesh**: front, side, turned and back outlines of the neck lie close. Its neck is narrower under the ear.
+- **Distance round the neck**, at its thinnest below the chin: the survey gives about 3.98 for men and 3.52 for women. Ours, with the widths 1.27 and 1.12 that Man and Woman will get, is 4.36 and 3.90, so 10% and 11% over. The plain tube alone is 4.17 and 3.60. The front view fits the plate, so the extra is in the depth and in the trapezius.
+
+## Sources
+
+The numbers, with a tag for measured, convention or own, come from the neck research of the revamp (private tracker). Its main sources:
+
+- Paul Richer, *Artistic Anatomy*, translated by R. B. Hale, plates 73, 87, 88 and 108.
+- Henry Gray, *Anatomy of the Human Body* (1918).
+- George Bridgman, *Constructive Anatomy*.
+- [ANSUR II](https://www.openlab.psu.edu/ansur2/) (2012), body measurements.
+- Proko, [How to Draw Neck Muscles, Form](https://www.proko.com/course-lesson/how-to-draw-neck-muscles-form).
+- The [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh (CC0). The torso is made from it by `scripts/torso-grid.ts`.

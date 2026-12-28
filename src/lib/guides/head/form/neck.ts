@@ -2,7 +2,16 @@ import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import { BALL_RADIUS, SLICE_OUT } from './ball.ts';
-import { clamp, plus, shared, size, type Field } from './maths.ts';
+import { clamp, plus, shared, size, soft, type Field } from './maths.ts';
+import {
+	collarbonesOn,
+	sideMuscleOn,
+	throatOn,
+	trapeziusOn,
+	veinOn,
+	type Bed
+} from './neck-parts.ts';
+import { strandThrough } from './strand.ts';
 import { torsoAt } from './torso.ts';
 
 // the width in R
@@ -35,42 +44,22 @@ export function framesOf({ turn, lean }: Bend) {
 	};
 }
 
-type Bar = { from: Vec3; along: Vec3; long: number; start: number; grows: number };
-
-// a round tube along a smooth curve through these places, so that a bent one has no crease on its inner side
-function tubeThrough(places: readonly Vec3[], radii: readonly number[], pieces: number): Field {
-	const at = (i: number) => places[clamp(i, 0, places.length - 1)]!;
-	const curve = (i: number, t: number) =>
-		([0, 1, 2] as const).map((k) => {
-			const [a, b, c, d] = [at(i - 1)[k], at(i)[k], at(i + 1)[k], at(i + 2)[k]];
-			const bends = (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3;
-			return b + ((c - a) * t + bends) / 2;
-		}) as unknown as Vec3;
-	const bars = places.slice(1).flatMap((_, i) =>
-		Array.from({ length: pieces }, (_, j): Bar => {
-			const [t, next] = [j / pieces, (j + 1) / pieces];
-			const radius = (part: number) =>
-				radii[i]! + part * part * (3 - 2 * part) * (radii[i + 1]! - radii[i]!);
-			const from = curve(i, t);
-			const along = plus(curve(i, next), from, -1);
-			const long = along[0] ** 2 + along[1] ** 2 + along[2] ** 2;
-			return { from, along, long, start: radius(t), grows: radius(next) - radius(t) };
-		})
-	);
-	return ([x, y, z]) => {
-		let least = Infinity;
-		for (const { from, along, long, start, grows } of bars) {
-			const [px, py, pz] = [x - from[0], y - from[1], z - from[2]];
-			const t = clamp((px * along[0] + py * along[1] + pz * along[2]) / long, 0, 1);
-			const far = size(px - t * along[0], py - t * along[1], pz - t * along[2]);
-			least = Math.min(least, far - start - t * grows);
-		}
-		return least;
-	};
-}
+// one form per Step that adds to the figure, in the order of the Lesson
+export const NECK_FORMS = [
+	'torso',
+	'tube',
+	'collarbones',
+	'side-muscle',
+	'side-muscle-end',
+	'trapezius',
+	'throat',
+	'vein'
+] as const;
+export type NeckForm = (typeof NECK_FORMS)[number];
+export const FINISHED_NECK: NeckForm = 'vein';
 
 // how much of the body belongs to the mesh of the neck, from the pit: this far to each side, and this far down
-const OWN = { out: 1.05, down: 0.2 };
+const OWN = { out: 1.05, down: 0.36 };
 // Two meshes overlap by this much, and each one sinks under the other towards its own end, so no edge shows.
 const LAP = 0.14;
 const SINK = 0.001;
@@ -87,6 +76,7 @@ const CLOSED = JOIN + Math.sqrt(BALL_RADIUS / STEEP);
 const sunk = (part: number) => SINK * clamp(part, 0, 1) + DEEP * clamp(4 * part - 3, 0, 1);
 
 const FLOOR = -1.55;
+const GRID_TOP = 0.75;
 const PIT_FORWARD = 0.3;
 // how far behind the ear-to-ear axis the middle of the neck is, under the jaw
 const BACK_AT_JAW = -0.1;
@@ -122,44 +112,86 @@ export function neckOn(head: Head, { width, turn, lean }: NeckPose) {
 		follow([0, pitLevel + 0.62, -0.17], 0.35),
 		[0, pitLevel + 0.1, -0.36]
 	];
-	const tube = tubeThrough(axis, [atJaw - 0.05, atJaw, half, half], 16);
+	const tube = strandThrough(axis, [atJaw - 0.05, atJaw, half, half]);
 
 	const torso: Field = ([x, y, z]) => {
 		const down = y - pitLevel;
 		// its own neck is cut off along the tilted base of ours
 		const above = 0.858 * (down - 0.12) + 0.515 * (z - PIT_FORWARD);
-		const cut = shared(torsoAt([x, down, z - PIT_FORWARD]), above, 0.35);
+		// the grid of distances ends there, and its edge would show as a line across the nape
+		const within = blended(down, GRID_TOP, 0.3);
+		const cut = shared(torsoAt([x, within, z - PIT_FORWARD]), above, 0.35);
 		return shared(cut, FLOOR - down, 0.08);
 	};
-	const body: Field = (p) => blended(tube(p), torso(p), 0.5);
+	const plain: Field = (p) => blended(tube.field(p), torso(p), 0.5);
+	const bed: Bed = {
+		PIT,
+		chin,
+		corner,
+		thick: width / PLAIN_NECK.width,
+		turn,
+		tube,
+		follow
+	};
+	// each part goes on the form before it
+	const add =
+		(before: Field, part: Field, wide: number): Field =>
+		(p) =>
+			soft(before(p), part(p), wide);
+	const hollow: Field = ([x, y, z]) => size(x, y - PIT[1] - 0.09, z - PIT[2] - 0.12) - 0.1;
+	const withBones = add(plain, collarbonesOn(bed), 0.1);
+	const withPit: Field = (p) => shared(withBones(p), -hollow(p), 0.12);
+	const muscle = sideMuscleOn(bed);
+	const withMuscle = add(withPit, muscle.first, 0.16);
+	const withEnd = add(withMuscle, muscle.second, 0.08);
+	const withTrapezius = add(withEnd, trapeziusOn(bed), 0.25);
+	const withThroat = add(withTrapezius, throatOn(bed), 0.12);
+	const grown: Record<NeckForm, Field> = {
+		torso,
+		tube: plain,
+		collarbones: withPit,
+		'side-muscle': withMuscle,
+		'side-muscle-end': withEnd,
+		trapezius: withTrapezius,
+		throat: withThroat,
+		vein: add(withThroat, veinOn(bed, withThroat), 0.05)
+	};
 
 	// the skin where it runs from the body into the head
 	const face = head.fieldOf('cheekbone');
-	const joined: Field = (p) => {
-		const own = body(p);
-		if (p[1] < chin - 0.6) return own;
-		if (own > CLOSED + 0.05) return own - CLOSED;
-		const place = toHead(p);
-		const near = face(place);
-		const past = Math.max(0, own - JOIN);
-		const under =
-			SINK * clamp(1 - (near - own) / JOIN, 0, 1) +
-			STEEP * past ** 2 +
-			HOLLOW.deep *
-				clamp((place[1] - HOLLOW.from[0]) / 0.08, 0, 1) ** 2 *
-				clamp((place[2] - HOLLOW.from[1]) / 0.15, 0, 1);
-		// never more than the way to the skin, or the mesher skips it
-		return (blended(own, near, JOIN) + under) / (1 + 2 * STEEP * past);
-	};
+	const joinedTo =
+		(body: Field): Field =>
+		(p) => {
+			const own = body(p);
+			if (p[1] < chin - 0.6) return own;
+			if (own > CLOSED + 0.05) return own - CLOSED;
+			const place = toHead(p);
+			const near = face(place);
+			const past = Math.max(0, own - JOIN);
+			const under =
+				SINK * clamp(1 - (near - own) / JOIN, 0, 1) +
+				STEEP * past ** 2 +
+				HOLLOW.deep *
+					clamp((place[1] - HOLLOW.from[0]) / 0.08, 0, 1) ** 2 *
+					clamp((place[2] - HOLLOW.from[1]) / 0.15, 0, 1);
+			// never more than the way to the skin, or the mesher skips it
+			return (blended(own, near, JOIN) + under) / (1 + 2 * STEEP * past);
+		};
 	// how far a place lies outside the part of the neck
 	const outOf = ([x, y]: Vec3) => Math.max(Math.abs(x) - OWN.out, pitLevel - OWN.down - y);
-	const neck: Field = (p) => {
-		const out = outOf(p);
-		return Math.max(joined(p) + sunk(out / LAP + 1), out);
-	};
-	const torsoPart: Field = (p) => {
-		const out = outOf(p);
-		return Math.max(body(p) + sunk(-out / LAP), -out - LAP);
+	const formsOf = (form: NeckForm): Record<'neck' | 'torso', Field> => {
+		const body = grown[form];
+		const joined = form === 'torso' ? body : joinedTo(body);
+		return {
+			neck: (p) => {
+				const out = outOf(p);
+				return Math.max(joined(p) + sunk(out / LAP + 1), out);
+			},
+			torso: (p) => {
+				const out = outOf(p);
+				return Math.max(body(p) + sunk(-out / LAP), -out - LAP);
+			}
+		};
 	};
 
 	return {
@@ -174,7 +206,7 @@ export function neckOn(head: Head, { width, turn, lean }: NeckPose) {
 				base: [half, (PIT[1] + KNOB[1]) / 2, (PIT[2] + KNOB[2]) / 2] as Vec3
 			}
 		},
-		forms: { neck, torso: torsoPart },
+		formsOf,
 		bounds: {
 			neck: [
 				[-OWN.out, pitLevel - OWN.down, -1.7],
