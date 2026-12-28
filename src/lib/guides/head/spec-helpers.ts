@@ -1,6 +1,6 @@
 import { headOf } from '#lib/guides/head/field.ts';
 import { dot, plus, size, type Field } from '#lib/guides/head/form/maths.ts';
-import type { Mesh } from '#lib/guides/head/mesher.ts';
+import { mesh, type Mesh } from '#lib/guides/head/mesher.ts';
 import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { ballsOf, ellipsesOf } from '#lib/guides/head/projection.ts';
 import { NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
@@ -77,6 +77,14 @@ export const tickHeight = (id: string) => point(id)[1];
 export const close = (a: Vec3, b: Vec3, reach = 1e-6) => Math.hypot(...sub(a, b)) < reach;
 export const both = (id: string) => [[id, 1] as const, [`far-${id}`, -1] as const];
 
+// a ball with a smaller one on its left side only, and the sharp crease where they meet
+export const BIG = 0.8;
+export const LUMP = { centre: [-0.7, 0.2, 0.1] as Vec3, radius: 0.4 };
+export const lopsided: Field = ([x, y, z]) =>
+	Math.min(size(x, y, z) - BIG, size(...sub([x, y, z], LUMP.centre)) - LUMP.radius);
+export const lopsidedMesh = (h: number) =>
+	mesh(lopsided, h, [-1.3, -1, -1], [1, 1, 1], [0, 0], false);
+
 // how many edges of a mesh have an open side
 export function openEdges({ positions, index }: Mesh) {
 	const uses = new Map<number, number>();
@@ -137,9 +145,14 @@ function onSkin(field: Field, [x, y, z]: Vec3): SkinPlace {
 
 // The places where the skin turns at least this many degrees within CORNER_WIDE. It halves each edge of the mesh
 // towards its faster turn: a round edge loses its turn on the way and a corner keeps it.
-// shortcut: looks at the right half only, look at both when a form differs from side to side
+// Of a mirrored form it looks at the right half only.
 // shortcut: an edge whose two ends face nearly the same way is not halved, so a crease thinner than the mesh grid can be missed; use a finer grid when a fault gets through
-export function cornersOf(field: Field, { positions, normals, index }: Mesh, least: number) {
+export function cornersOf(
+	field: Field,
+	{ positions, normals, index }: Mesh,
+	least: number,
+	mirrored = true
+) {
 	const placeOf = (n: number): SkinPlace => ({ p: at(positions, n), out: at(normals, n) });
 	const between = (a: Vec3, b: Vec3) => size(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 	const degreesOf = (chord: number) => (2 * Math.asin(Math.min(1, chord / 2)) * 180) / Math.PI;
@@ -157,12 +170,13 @@ export function cornersOf(field: Field, { positions, normals, index }: Mesh, lea
 			let [a, b] = [placeOf(m), placeOf(n)];
 			const [ax, bx] = [a.p[0], b.p[0]];
 			if (ax * bx <= 0) {
-				// both halves are the same, so a corner on the middle plane turns as far on each side of it
 				const [, y, z] = mix(a.p, b.p, ax === bx ? 0 : ax / (ax - bx));
-				const near = onSkin(field, onSkin(field, [CORNER_WIDE / 2, y, z]).p);
-				add(near.p, degreesOf(2 * Math.abs(near.out[0])));
+				const [right, left] = [1, -1].map((way) =>
+					onSkin(field, onSkin(field, [(way * CORNER_WIDE) / 2, y, z]).p)
+				) as [SkinPlace, SkinPlace];
+				add(right.p, turnOf(right, left));
 			}
-			if (ax < 0 || bx < 0) continue;
+			if (mirrored && (ax < 0 || bx < 0)) continue;
 			let turn = turnOf(a, b);
 			for (let i = 0; i < 8 && turn >= least && between(a.p, b.p) > CORNER_WIDE; i++) {
 				const middle = onSkin(field, mix(a.p, b.p, 0.5));

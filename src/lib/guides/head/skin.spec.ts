@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { Head } from '#lib/guides/head/field.ts';
 import { SLICE_OUT } from '#lib/guides/head/form/ball.ts';
-import { bar, size } from '#lib/guides/head/form/maths.ts';
+import { bar, size, type Field } from '#lib/guides/head/form/maths.ts';
 import { formMesh, GRID } from '#lib/guides/head/form-mesh.ts';
+import { mesh } from '#lib/guides/head/mesher.ts';
 import {
+	BIG,
 	cornersOf,
 	head,
 	LEARNER_SHAPES,
+	lopsided,
+	lopsidedMesh,
+	LUMP,
 	neutral,
 	openEdges,
 	sub
@@ -94,5 +99,29 @@ describe('the skin of the finished head', () => {
 		);
 		expect(corners.length).toBeGreaterThan(50);
 		for (const { at } of corners) expect(at[0]).toBeCloseTo(SLICE_OUT, 2);
+	});
+
+	it('finds a thin groove on the middle plane, looking at one half or at both', () => {
+		const groove: Field = (p) =>
+			Math.max(size(...p) - 1, 0.006 - Math.abs(p[0]) - (1 - size(...p)));
+		const found = [true, false].map((mirrored) => {
+			const made = mesh(groove, GRID.full, [-1.1, -1.1, -1.1], [1.1, 1.1, 1.1], [0, 0], mirrored);
+			return cornersOf(groove, made, 20, mirrored).filter(({ at }) => Math.abs(at[0]) < 0.005);
+		});
+		expect(found[0]!.length).toBeGreaterThan(50);
+		expect(found[1]!.length).toBeGreaterThan(0.9 * found[0]!.length);
+	});
+
+	it('finds a crease that is on the left half only, when it looks at both', () => {
+		const made = lopsidedMesh(GRID.full);
+		expect(cornersOf(lopsided, made, MOST_TURN)).toEqual([]);
+		const corners = cornersOf(lopsided, made, MOST_TURN, false);
+		expect(corners.length).toBeGreaterThan(50);
+		// the crease is where both balls have their surface
+		for (const { at } of corners) {
+			expect(at[0]).toBeLessThan(0);
+			expect(size(...at)).toBeCloseTo(BIG, 2);
+			expect(size(...sub(at, LUMP.centre))).toBeCloseTo(LUMP.radius, 2);
+		}
 	});
 });

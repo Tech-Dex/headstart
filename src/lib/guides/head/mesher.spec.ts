@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { fieldOf, openEdges } from '#lib/guides/head/spec-helpers.ts';
+import {
+	BIG,
+	fieldOf,
+	lopsided,
+	lopsidedMesh,
+	LUMP,
+	openEdges
+} from '#lib/guides/head/spec-helpers.ts';
 import { normal } from '#lib/guides/head/form/maths.ts';
 import { mesh } from './mesher.ts';
 
@@ -45,6 +52,40 @@ describe('mesh of the finished head', () => {
 		expect(Math.abs(left.length / right.length - 1)).toBeLessThan(0.01);
 		expect(normals).toHaveLength(positions.length);
 	});
+});
+
+describe('mesh of a form with two different sides', () => {
+	const h = 0.05;
+	const made = lopsidedMesh(h);
+	const places = Array.from({ length: made.positions.length / 3 }, (_, n) => [
+		...made.positions.slice(3 * n, 3 * n + 3)
+	]) as [number, number, number][];
+
+	it('is closed', () => {
+		expect(made.index.length).toBeGreaterThan(0);
+		expect(openEdges(made)).toBe(0);
+	});
+
+	it('lies on the form on both sides', () => {
+		for (const place of places) expect(Math.abs(lopsided(place))).toBeLessThan(h / 4);
+	});
+
+	it('has the lump on the left side only, even where the left reaches further than the right', () => {
+		const xs = places.map(([x]) => x);
+		expect(Math.min(...xs)).toBeCloseTo(LUMP.centre[0] - LUMP.radius, 2);
+		expect(Math.max(...xs)).toBeCloseTo(BIG, 2);
+	});
+});
+
+it('looks at one half only of a form with two equal sides', () => {
+	const samples = (mirrored: boolean) => {
+		let count = 0;
+		const ball = fieldOf('ball');
+		const counted = (p: Parameters<typeof ball>[0]) => (count++, ball(p));
+		mesh(counted, 0.05, [-1.2, -1.2, -1.2], [1.2, 1.2, 1.2], [0, 0], mirrored);
+		return count;
+	};
+	expect(samples(true) / samples(false)).toBeLessThan(0.6);
 });
 
 describe('sliced form', () => {
