@@ -1408,8 +1408,8 @@ test('with the neck on, 100% shows and saves the whole figure, and Move view rea
 	await zoom.fill('3');
 	await stage.getByRole('button', { name: 'Move view' }).click();
 	const savedShift = async () => {
-		const { shiftRight, shiftUp } = JSON.parse((await storedPose(page))!);
-		return { right: shiftRight as number, up: shiftUp as number };
+		const saved = JSON.parse((await storedPose(page))!) as Record<'shiftRight' | 'shiftUp', number>;
+		return { right: saved.shiftRight, up: saved.shiftUp };
 	};
 	const shoulder = [-2, -2.1, 0.3] as const;
 	const box = (await canvas.boundingBox())!;

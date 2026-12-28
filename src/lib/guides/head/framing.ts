@@ -18,10 +18,11 @@ export const MAX_SHIFT = { head: 1.25, figure: 2.1 };
 // 100% zoom with the neck on is this part of the size of the head alone, or less where the figure would not fit
 export const FIGURE_ZOOM = 0.72;
 const MARGIN = 1.03;
-// shortcut: parts of the body nearer to the eye than this, in R, are not fitted, so from below a strong lens cuts the shoulders off; move the eye back when that view must show them
+// shortcut: a part of the body nearer to the eye than this, in R, is fitted as if it were this far away, so from below a strong lens cuts the shoulders off; move the eye back when that view must show them
 const NEAREST = 0.85;
 
-// the furthest places of the torso on its right side, from the pit of the neck
+// the furthest places of the torso on its right side, from the pit of the neck; measure them again when
+// scripts/torso-grid.ts makes another torso
 const TORSO: readonly Vec3[] = [
 	[0.9, -1.56, -1.3],
 	[0.9, -1.56, 0.96],
@@ -36,6 +37,8 @@ const TORSO: readonly Vec3[] = [
 	[1.95, -0.15, -0.3],
 	[1.67, -0.13, -0.79],
 	[2.14, -0.42, -0.24],
+	[2.14, -0.6, -0.72],
+	[2.26, -0.85, 0],
 	[0.99, 0.1, -0.97]
 ];
 const NOSE: Vec3 = [0, -0.35, 1.25];
@@ -54,7 +57,7 @@ function* figureOf({ LEVELS: { chin } }: Head): Generator<Vec3> {
 // The zoom and the shift that draw the learner's picture. With a head on its neck, 100% zoom shows the whole
 // figure in the middle of the Stage. The eye stays where it is, so the perspective of the head does not change.
 export function framed(
-	carried: Head | undefined,
+	headOnNeck: Head | undefined,
 	pose: Pose,
 	camera: Camera,
 	size: StageSize,
@@ -62,12 +65,12 @@ export function framed(
 	shift: Shift
 ): { zoom: number; shift: Shift; pixelsPerShift: number } {
 	const scale = pixelsPerR(camera, size, 1);
-	if (!carried) return { zoom, shift, pixelsPerShift: scale * zoom };
+	if (!headOnNeck) return { zoom, shift, pixelsPerShift: scale * zoom };
 	const eye = camera.kind === 'perspective' ? eyeDistance(camera.fov, size) : undefined;
 	// the edge of the ball, which a lens shows a little larger
 	const ball = eye ? (R * eye) / Math.sqrt(eye ** 2 - R ** 2) : R;
 	let [left, bottom, right, top] = [-ball, -ball, ball, ball];
-	for (const place of figureOf(carried)) {
+	for (const place of figureOf(headOnNeck)) {
 		const [x, y, z] = rotated(place, pose);
 		const larger = eye ? eye / Math.max(NEAREST, eye - z) : 1;
 		[left, right] = [Math.min(left, larger * x), Math.max(right, larger * x)];

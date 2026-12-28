@@ -825,7 +825,7 @@ export function createStage(
 				{
 					positions: position!.array as Float32Array,
 					normals: normal!.array as Float32Array,
-					index: (index!.array as Uint32Array).subarray(0, userData.outlined)
+					index: (index!.array as Uint32Array).subarray(0, userData.outlined as number)
 				},
 				pose,
 				camera,

@@ -22,7 +22,9 @@ const SQUARE = { width: 356, height: 356 };
 const none = { right: 0, up: 0 };
 
 const POSES: Pose[] = [-180, -145, -90, -45, 0, 35, 90, 135].flatMap((yaw) =>
-	[-90, -45, -12, 0, 45, 90].flatMap((up) => [-90, -30, 0, 45].map((roll) => ({ yaw, up, roll })))
+	[-90, -45, -12, 0, 30, 45, 60, 90].flatMap((up) =>
+		[-90, -30, 0, 45].map((roll) => ({ yaw, up, roll }))
+	)
 );
 const figureOf = (made: Head): Vec3[] => {
 	const neck = neckOn(made, PLAIN_NECK);
@@ -69,7 +71,7 @@ describe('the picture with the neck on, at 100% zoom', () => {
 		['largest face', head(HIGH), figureOf(head(HIGH))]
 	] as const)('fits the whole figure in every pose, Flat and Mild: %s', (_, made, points) => {
 		for (const size of [WIDE, SQUARE])
-			for (const camera of [flat, lens(28)])
+			for (const camera of [flat, lens(15), lens(28)])
 				for (const pose of POSES)
 					expect(
 						offStage(points, made, { pose, camera, size }),

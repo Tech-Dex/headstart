@@ -69,8 +69,8 @@ function enters(point: Vec3, from: number, to: number, deep: number, form: Form,
 	for (let t = from; t < Math.min(to, eye);) {
 		const away = form.field([point[0] + t * x, point[1] + t * y, point[2] + t * z]);
 		if (away < -deep) return true;
-		// the skin is never nearer than the field says
-		t += Math.max(STEP, away);
+		// half the way, because far from the torso its field says a little too much
+		t += Math.max(STEP, away / 2);
 	}
 	return false;
 }
