@@ -24,6 +24,7 @@ const USAGE = `usage: pnpm shots [options] <lesson>/<step> | ${FREE} ...
   --neck             the neck and shoulders too, in the Free view
   --turn <degrees>   the head turned against the body, -60 to 60; it switches the neck on
   --lean <degrees>   the head leaned against the body, -30 to 30; it switches the neck on
+                     write a negative number as --lean=-30
   --mild, --strong   these lenses too
   --shape <shape>    low, neutral, high, man, woman or <setting>=<value>,...; give it again to compare shapes
   --zoom <part>      a close-up of this part of the head

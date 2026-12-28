@@ -1572,7 +1572,6 @@ test('the head turns alone against the body, stops at a locked one, and all of i
 	await stageInk(page);
 	await expect(lockBody).toBeChecked();
 	await expect(yaw).toHaveValue('55');
-	const turned = await canvas.screenshot();
 	expect(await headBuilds()).toBe(built);
 
 	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
@@ -1580,15 +1579,17 @@ test('the head turns alone against the body, stops at a locked one, and all of i
 	await expect(yaw).toHaveAccessibleDescription(
 		'Locked. Untick Lock head or Lock body to change it.'
 	);
+	const bothLocked = await stored();
 	await canvas.press('ArrowLeft');
-	expect(await changedPixels(page, turned)).toBe(0);
-	const { yaw: headYaw } = await stored();
+	expect(await stored()).toEqual(bothLocked);
+	// it shows the whole figure again, because neither part moves
+	await expect(yaw).toHaveValue('100');
 	await controls.getByRole('tab', { name: 'Layers' }).click();
 	await controls.getByRole('checkbox', { name: 'Neck and shoulders' }).uncheck();
 	await pose.click();
 	await expect(lockBody).toHaveCount(0);
 	await expect(yaw).toBeDisabled();
-	expect((await stored()).yaw).toBe(headYaw);
+	expect((await stored()).yaw).toBe(bothLocked.yaw);
 });
 
 test('Box and Face chords each show a dot on the Layers tab and reset', async ({ page }) => {
