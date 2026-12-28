@@ -187,7 +187,7 @@ const asked = Date.now();
 await page.getByRole('checkbox', { name: 'Neck and shoulders' }).check();
 await stage.and(page.locator('[aria-busy="false"]')).waitFor();
 const neckWait = Date.now() - asked;
-const neckBuilds = (await measured()).slice(beforeNeck);
+const neckBuilds = (await measured()).slice(beforeNeck).filter(([name]) => name !== 'torso');
 const neckDrag = await turnHead();
 
 await page.getByRole('tab', { name: 'Shape' }).click();
