@@ -244,7 +244,8 @@ function geometryOf({ positions, normals, index }: Built) {
 function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 	type Made = { geometry: BufferGeometry; pitLevel: number };
 	const group = new Group();
-	group.visible = false;
+	let shown = false;
+	let wanted = '';
 	const [neck, torso] = [new Mesh(new BufferGeometry(), material), new Mesh(undefined, material)];
 	group.add(neck, torso);
 	let worker: Worker | undefined;
@@ -271,7 +272,8 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 			const made = { geometry: geometryOf(data.neck), pitLevel: data.pitLevel };
 			const order = queue.built(made);
 			performance.measure(`neck ${order?.rough ? 'rough' : 'full'}`, { start: from });
-			if (order) show(made);
+			// behind a slider an older shape will do, but not as the first neck on the Stage
+			if (order && (shown || shapeKey(order.shape) === wanted)) show(made);
 			else if (!queue.keeps(made)) made.geometry.dispose();
 		};
 		return started;
@@ -282,19 +284,24 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 		onStage = made;
 		neck.geometry = made.geometry;
 		torso.position.y = made.pitLevel;
-		group.visible = true;
+		shown = true;
 		onShown();
 	}
 
 	return {
 		group,
+		get shown() {
+			return shown;
+		},
 		want(shape: Shape, rough: boolean) {
-			const made = queue.want({ form: 'neck', shape: faceOnly(shape), rough });
+			const order = { form: 'neck', shape: faceOnly(shape), rough };
+			wanted = shapeKey(order.shape);
+			const made = queue.want(order);
 			if (made) show(made);
 		},
 		hide() {
 			queue.forget();
-			group.visible = false;
+			shown = false;
 		},
 		dispose() {
 			worker?.terminate();
@@ -1359,6 +1366,8 @@ export function createStage(
 		const seen: Seen = [pose, camera, size, zoom];
 		placeOutline(...seen);
 		const by = slideOf(shift, camera, size, zoom);
+		// never without the head that it carries
+		neck.group.visible = neck.shown && form.visible && !!form.geometry.attributes.position;
 		const eye = makeCamera(camera, size, zoom, by, neck.group.visible ? REACH.figure : REACH.head);
 		slide(flat, size, by);
 		labels.style.translate = `${by[0]}px ${by[1]}px`;

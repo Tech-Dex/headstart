@@ -1,6 +1,6 @@
 import { headOf } from './field.ts';
 import { GRID, neckMesh, torsoMesh } from './form-mesh.ts';
-import { neckOn, PLAIN_NECK } from './form/neck.ts';
+import { neckOn, PLAIN_NECK } from '#lib/guides/head/form/neck.ts';
 import type { Order } from './forms.ts';
 import type { Mesh } from './mesher.ts';
 
@@ -15,7 +15,7 @@ onmessage = ({ data: { shape, rough } }: MessageEvent<Order>) => {
 	const built: BuiltNeck = { neck: neckMesh(made, rough ? GRID.rough : GRID.full), pitLevel };
 	if (!torsoSent) {
 		built.torso = torsoMesh(made);
-		// in the frame of the pit
+		// from the pit, so that the Stage can move it
 		const { positions } = built.torso;
 		for (let i = 1; i < positions.length; i += 3) positions[i]! -= pitLevel;
 		torsoSent = true;

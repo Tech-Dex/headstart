@@ -1321,6 +1321,20 @@ test('Neck and shoulders joins the head in the Free view only, and stays after a
 	expect(await stageInk(page)).toBeCloseTo(withNeck, 4);
 	await expect(box).toBeChecked();
 
+	// a neck still being built for another chin is not the first one to show
+	await controls.getByRole('button', { name: 'Reset Neck' }).click();
+	await controls.getByRole('tab', { name: 'Shape' }).click();
+	await controls.getByRole('slider', { name: 'Chin length' }).fill('0.1');
+	await stageInk(page);
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	await box.check();
+	await box.uncheck();
+	await controls.getByRole('tab', { name: 'Shape' }).click();
+	await controls.getByRole('slider', { name: 'Chin length' }).fill('0');
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	await box.check();
+	await expect.poll(() => stageInk(page)).toBeCloseTo(withNeck, 4);
+
 	for (const lesson of ['construction', 'simple']) {
 		await page.goto(`/head/${lesson}/circle/`);
 		await stageInk(page);

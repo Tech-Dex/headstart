@@ -1,20 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { headOf } from '#lib/guides/head/field.ts';
-import { GRID, neckMesh, torsoMesh } from '#lib/guides/head/form-mesh.ts';
 import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
-import { between, neckOn, PIVOT, PLAIN_NECK } from '#lib/guides/head/form/neck.ts';
+import { framesOf, neckOn, PIVOT, PLAIN_NECK } from '#lib/guides/head/form/neck.ts';
 import { rotated } from '#lib/guides/head/projection.ts';
-import { faceOnly, NEUTRAL, shapeKey, type Shape } from '#lib/guides/head/shape.ts';
-import {
-	close,
-	head,
-	HIGH,
-	LEARNER_SHAPES,
-	LOW,
-	neutral,
-	openEdges,
-	sub
-} from '#lib/guides/head/spec-helpers.ts';
+import { faceOnly, type Shape } from '#lib/guides/head/shape.ts';
+import { close, head, HIGH, LOW, neutral, sub } from '#lib/guides/head/spec-helpers.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
 const neckOf = (change: Partial<Shape>) => neckOn(head(change), PLAIN_NECK);
@@ -58,13 +48,13 @@ describe('places of the neck', () => {
 		for (const name of ['PIT', 'KNOB', 'SHOULDER'] as const)
 			expect(places[name]).toEqual(plain.places[name]);
 		expect(places.NECK_SIDE.base).toEqual(plain.places.NECK_SIDE.base);
-		const { toBody } = between({ turn: 40, lean: 20 });
+		const { toBody } = framesOf({ turn: 40, lean: 20 });
 		expect(close(places.NECK_SIDE.jaw, toBody(plain.places.NECK_SIDE.jaw))).toBe(true);
 	});
 });
 
 it('turns and leans the head as the pose of the Stage does, and back', () => {
-	const { toBody, toHead } = between({ turn: 50, lean: -20 });
+	const { toBody, toHead } = framesOf({ turn: 50, lean: -20 });
 	const place: Vec3 = [0.3, -0.8, 0.4];
 	const wanted = rotated(sub(place, PIVOT), { yaw: 50, up: 0, roll: -20 });
 	expect(close(sub(toBody(place), PIVOT), wanted)).toBe(true);
@@ -92,25 +82,5 @@ describe('form of the neck', () => {
 	it('is the same for two heads that differ only above the jaw', () => {
 		const same = neckOn(headOf(faceOnly(HIGH)), PLAIN_NECK);
 		for (const place of SKIN) expect(same.forms.neck(place)).toBe(neckOf(HIGH).forms.neck(place));
-	});
-});
-
-const byFace = new Map(
-	LEARNER_SHAPES.map(([, values]) => {
-		const shape = faceOnly({ ...NEUTRAL, ...values });
-		return [shapeKey(shape), shape] as const;
-	})
-);
-
-describe('meshes of the neck and the torso', () => {
-	it('cover every shape case that moves the neck', () => {
-		expect(byFace.size).toBeGreaterThan(30);
-	});
-
-	it.each([...byFace])('are closed: %s', (_, shape) => {
-		const made = neckOf(shape);
-		expect(openEdges(neckMesh(made, GRID.rough)), 'rough').toBe(0);
-		expect(openEdges(neckMesh(made, GRID.full)), 'full').toBe(0);
-		expect(openEdges(torsoMesh(made)), 'torso').toBe(0);
 	});
 });

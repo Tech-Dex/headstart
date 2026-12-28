@@ -1,11 +1,12 @@
+import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import { BALL_RADIUS, SLICE_OUT } from './ball.ts';
 import { clamp, plus, shared, size, type Field } from './maths.ts';
 import { torsoAt } from './torso.ts';
 
-// the width in R; the head against the body in degrees
-export type NeckPose = { width: number; turn: number; lean: number };
+// the width in R
+export type NeckPose = Bend & { width: number };
 export const PLAIN_NECK: NeckPose = { width: 1.2, turn: 0, lean: 0 };
 
 export type Bounds = readonly [Vec3, Vec3];
@@ -15,8 +16,9 @@ export const PIVOT: Vec3 = [0, -1.25, -0.2];
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
-// from the frame of the head to that of the body and back: the head turns first, then leans to a shoulder
-export function between({ turn, lean }: Pick<NeckPose, 'turn' | 'lean'>) {
+// From the frame of the head to that of the body and back, as bend.ts turns and leans. The mesher calls this for
+// every sample, so the angles are worked out once.
+export function framesOf({ turn, lean }: Bend) {
 	const [c, s] = [Math.cos(rad(turn)), Math.sin(rad(turn))];
 	const [d, t] = [Math.cos(rad(lean)), Math.sin(rad(lean))];
 	return {
@@ -47,7 +49,8 @@ function tubeThrough(places: readonly Vec3[], radii: readonly number[], pieces: 
 	const bars = places.slice(1).flatMap((_, i) =>
 		Array.from({ length: pieces }, (_, j): Bar => {
 			const [t, next] = [j / pieces, (j + 1) / pieces];
-			const radius = (part: number) => radii[i]! + part * (radii[i + 1]! - radii[i]!);
+			const radius = (part: number) =>
+				radii[i]! + part * part * (3 - 2 * part) * (radii[i + 1]! - radii[i]!);
 			const from = curve(i, t);
 			const along = plus(curve(i, next), from, -1);
 			const long = along[0] ** 2 + along[1] ** 2 + along[2] ** 2;
@@ -74,6 +77,12 @@ const SINK = 0.001;
 // the edge itself goes deeper, because a mesh is not exact on an edge
 const DEEP = 0.015;
 const JOIN = 0.2;
+// Past the join the neck sinks ever deeper into the head until it closes there. A sharp rim just under the cheek
+// would come through it, because the mesh is not exact on an edge.
+const STEEP = 10;
+// The ear makes a hollow in the cheek beside it, down to the neck inside, so there the neck sinks further.
+const HOLLOW = { deep: 0.09, from: [-0.55, -0.35] } as const;
+const CLOSED = JOIN + Math.sqrt(BALL_RADIUS / STEEP);
 // from 0 where a mesh begins to go under the other one, to 1 at its edge
 const sunk = (part: number) => SINK * clamp(part, 0, 1) + DEEP * clamp(4 * part - 3, 0, 1);
 
@@ -91,7 +100,7 @@ const blended = (a: number, b: number, wide: number) =>
 
 // The neck and the torso under this head, in the frame of the body.
 export function neckOn(head: Head, { width, turn, lean }: NeckPose) {
-	const { toBody, toHead } = between({ turn, lean });
+	const { toBody, toHead } = framesOf({ turn, lean });
 	const {
 		LEVELS: { chin },
 		JAW: { corner }
@@ -105,7 +114,7 @@ export function neckOn(head: Head, { width, turn, lean }: NeckPose) {
 
 	// part of the way from the body to the head
 	const follow = (place: Vec3, share: number) =>
-		between({ turn: share * turn, lean: share * lean }).toBody(place);
+		framesOf({ turn: share * turn, lean: share * lean }).toBody(place);
 	// from the pit, except for the first, so that the torso only moves up and down with the pit
 	const axis: readonly Vec3[] = [
 		follow([0, -0.45, -0.06], 1),
@@ -113,7 +122,7 @@ export function neckOn(head: Head, { width, turn, lean }: NeckPose) {
 		follow([0, pitLevel + 0.62, -0.17], 0.35),
 		[0, pitLevel + 0.1, -0.36]
 	];
-	const tube = tubeThrough(axis, [atJaw - 0.05, atJaw, half, half], 5);
+	const tube = tubeThrough(axis, [atJaw - 0.05, atJaw, half, half], 16);
 
 	const torso: Field = ([x, y, z]) => {
 		const down = y - pitLevel;
@@ -122,19 +131,25 @@ export function neckOn(head: Head, { width, turn, lean }: NeckPose) {
 		const cut = shared(torsoAt([x, down, z - PIT_FORWARD]), above, 0.35);
 		return shared(cut, FLOOR - down, 0.08);
 	};
-	const body: Field = (p) => blended(tube(p), torso(p), 0.45);
+	const body: Field = (p) => blended(tube(p), torso(p), 0.5);
 
 	// the skin where it runs from the body into the head
 	const face = head.fieldOf('cheekbone');
 	const joined: Field = (p) => {
 		const own = body(p);
 		if (p[1] < chin - 0.6) return own;
-		// never more than the way to the skin, or the mesher skips it
-		if (own > JOIN) return own - JOIN;
-		const near = face(toHead(p));
+		if (own > CLOSED + 0.05) return own - CLOSED;
+		const place = toHead(p);
+		const near = face(place);
+		const past = Math.max(0, own - JOIN);
 		const under =
-			SINK * clamp(1 - (near - own) / JOIN, 0, 1) + DEEP * clamp((own - JOIN) / 0.04 + 1, 0, 1);
-		return Math.max(blended(own, near, JOIN) + under, own - JOIN);
+			SINK * clamp(1 - (near - own) / JOIN, 0, 1) +
+			STEEP * past ** 2 +
+			HOLLOW.deep *
+				clamp((place[1] - HOLLOW.from[0]) / 0.08, 0, 1) ** 2 *
+				clamp((place[2] - HOLLOW.from[1]) / 0.15, 0, 1);
+		// never more than the way to the skin, or the mesher skips it
+		return (blended(own, near, JOIN) + under) / (1 + 2 * STEEP * past);
 	};
 	// how far a place lies outside the part of the neck
 	const outOf = ([x, y]: Vec3) => Math.max(Math.abs(x) - OWN.out, pitLevel - OWN.down - y);
@@ -142,7 +157,7 @@ export function neckOn(head: Head, { width, turn, lean }: NeckPose) {
 		const out = outOf(p);
 		return Math.max(joined(p) + sunk(out / LAP + 1), out);
 	};
-	const rest: Field = (p) => {
+	const torsoPart: Field = (p) => {
 		const out = outOf(p);
 		return Math.max(body(p) + sunk(-out / LAP), -out - LAP);
 	};
@@ -159,11 +174,11 @@ export function neckOn(head: Head, { width, turn, lean }: NeckPose) {
 				base: [half, (PIT[1] + KNOB[1]) / 2, (PIT[2] + KNOB[2]) / 2] as Vec3
 			}
 		},
-		forms: { neck, torso: rest },
+		forms: { neck, torso: torsoPart },
 		bounds: {
 			neck: [
 				[-OWN.out, pitLevel - OWN.down, -1.7],
-				[OWN.out, 0.4, 0.95]
+				[OWN.out, 0.7, 0.95]
 			],
 			torso: [
 				[-2.55, pitLevel + FLOOR, -1.72],
