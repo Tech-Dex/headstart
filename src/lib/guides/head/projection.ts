@@ -466,10 +466,15 @@ export function contour(
 	const flat = camera.kind === 'orthographic';
 	const far = flat ? 1 : eyeDistance(camera.fov, size);
 	const facing = new Float32Array(positions.length / 3);
+	const away = new Uint8Array(facing.length);
 	for (let i = 0, n = 0; i < facing.length; i++, n += 3) {
-		const [x, y, z] = [normals[n]!, normals[n + 1]!, normals[n + 2]!];
-		facing[i] = far * (x * sx + y * sy + z * sz);
-		if (!flat) facing[i]! -= x * positions[n]! + y * positions[n + 1]! + z * positions[n + 2]!;
+		const x = normals[n]!;
+		const y = normals[n + 1]!;
+		const z = normals[n + 2]!;
+		let toEye = far * (x * sx + y * sy + z * sz);
+		if (!flat) toEye -= x * positions[n]! + y * positions[n + 1]! + z * positions[n + 2]!;
+		facing[i] = toEye;
+		away[i] = facing[i]! < 0 ? 1 : 0;
 	}
 	const pairs: number[] = [];
 	const cross = (a: number, b: number) => {
@@ -480,11 +485,15 @@ export function contour(
 		}
 	};
 	for (let i = 0; i < index.length; i += 3) {
-		const [a, b, c] = [index[i]!, index[i + 1]!, index[i + 2]!];
-		const [fa, fb, fc] = [facing[a]! < 0, facing[b]! < 0, facing[c]! < 0];
-		if (fa !== fb) cross(a, b);
-		if (fb !== fc) cross(b, c);
-		if (fc !== fa) cross(c, a);
+		const a = index[i]!;
+		const b = index[i + 1]!;
+		const c = index[i + 2]!;
+		// nearly every triangle has its three corners on one side
+		const turned = away[a]! + away[b]! + away[c]!;
+		if (turned === 0 || turned === 3) continue;
+		if (away[a] !== away[b]) cross(a, b);
+		if (away[b] !== away[c]) cross(b, c);
+		if (away[c] !== away[a]) cross(c, a);
 	}
 	return new Float32Array(pairs);
 }
