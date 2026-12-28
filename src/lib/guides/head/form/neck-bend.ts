@@ -11,17 +11,28 @@ const eased = (part: number) => {
 	const t = clamp(part, 0, 1);
 	return t * t * (3 - 2 * t);
 };
-export function bentAbove(pitLevel: number, { turn, lean }: Bend) {
+const radiansOf = ({ turn, lean }: Bend) =>
+	[(turn * Math.PI) / 180, (lean * Math.PI) / 180] as const;
+
+// from the base to the skull: the part of the way up at each height, and how fast its share of the bend grows there
+function heightsAbove(pitLevel: number) {
 	const base = pitLevel + 0.1;
-	const partOf = (y: number) => clamp((y - base) / (SKULL - base), 0, 1);
-	const slopeOf = (t: number) => 6 * t * (1 - t);
+	const long = SKULL - base;
+	const partOf = (y: number) => clamp((y - base) / long, 0, 1);
+	const fasterAt = (y: number) => {
+		const t = partOf(y);
+		return (6 * t * (1 - t)) / long;
+	};
+	return { base, long, partOf, fasterAt };
+}
+
+export function bentAbove(pitLevel: number, { turn, lean }: Bend) {
+	const { partOf, fasterAt } = heightsAbove(pitLevel);
 	const framesAt = (y: number) => {
 		const share = eased(partOf(y));
 		return framesOf({ turn: share * turn, lean: share * lean });
 	};
-	const long = SKULL - base;
-	const leant = (lean * Math.PI) / 180;
-	const turned = (turn * Math.PI) / 180;
+	const [turned, leant] = radiansOf({ turn, lean });
 	// the height that a place has on the straight neck
 	const heightOf = ([x, y]: Vec3) => {
 		const [right, up] = [x - PIVOT[0], y - PIVOT[1]];
@@ -30,7 +41,7 @@ export function bentAbove(pitLevel: number, { turn, lean }: Bend) {
 			const t = partOf(at);
 			const [c, s] = [Math.cos(eased(t) * leant), Math.sin(eased(t) * leant)];
 			const off = at - PIVOT[1] - (c * up - s * right);
-			at -= off / Math.max(0.3, 1 + ((slopeOf(t) * leant) / long) * (s * up + c * right));
+			at -= off / Math.max(0.3, 1 + fasterAt(at) * leant * (s * up + c * right));
 		}
 		return at;
 	};
@@ -41,8 +52,7 @@ export function bentAbove(pitLevel: number, { turn, lean }: Bend) {
 			return { place: framesAt(y).toHead(p), y };
 		},
 		// about how much faster than the distance a field can change where the space is bent
-		steepnessAt: (y: number) =>
-			1 + (slopeOf(partOf(y)) * (0.6 * Math.abs(leant) + 0.15 * Math.abs(turned))) / long
+		steepnessAt: (y: number) => 1 + fasterAt(y) * (0.6 * Math.abs(leant) + 0.15 * Math.abs(turned))
 	};
 }
 
@@ -51,7 +61,7 @@ export const shoulderShare = ([x, y]: Vec3, pitLevel: number) =>
 	eased((Math.abs(x) - 0.6) / 0.3) * eased((pitLevel + 0.9 - y) / 0.3);
 
 export type Skin = Pick<Mesh, 'positions' | 'normals'>;
-// A built neck laid out straight: `moves` is 0 where a place stays with the torso, `held` is 1 where it stays on the head.
+// A built neck laid out straight: `moves` is 0 where a place stays with the torso, `onHead` is 1 where it stays on the head.
 export type Straightened = {
 	from: Bend;
 	pitLevel: number;
@@ -59,24 +69,19 @@ export type Straightened = {
 	straight: Float32Array;
 	upright: Float32Array;
 	moves: Float32Array;
-	held: Float32Array;
+	onHead: Float32Array;
 };
 
 // The skin this near to the head goes along with it, or the jaw would leave its join with the neck behind.
 const HELD_WITHIN = 0.3;
 
-const radiansOf = ({ turn, lean }: Bend) =>
-	[(turn * Math.PI) / 180, (lean * Math.PI) / 180] as const;
-
 // how each height turns and leans, and how fast that changes on the way up
 function anglesAbove(pitLevel: number, bend: Bend) {
-	const base = pitLevel + 0.1;
-	const long = SKULL - base;
+	const { partOf, fasterAt } = heightsAbove(pitLevel);
 	const [turn, lean] = radiansOf(bend);
 	return (y: number) => {
-		const t = clamp((y - base) / long, 0, 1);
-		const share = eased(t);
-		const faster = (6 * t * (1 - t)) / long;
+		const share = eased(partOf(y));
+		const faster = fasterAt(y);
 		return {
 			c: Math.cos(share * turn),
 			s: Math.sin(share * turn),
@@ -98,13 +103,13 @@ export function straightenedNeck(
 	const count = positions.length / 3;
 	const straight = new Float32Array(positions.length);
 	const upright = new Float32Array(positions.length);
-	const [moves, held] = [new Float32Array(count), new Float32Array(count)];
+	const [moves, onHead] = [new Float32Array(count), new Float32Array(count)];
 	const { straightened } = bentAbove(pitLevel, from);
 	const anglesAt = anglesAbove(pitLevel, from);
 	for (let i = 0, n = 0; i < count; i++, n += 3) {
 		const p: Vec3 = [positions[n]!, positions[n + 1]!, positions[n + 2]!];
 		moves[i] = 1 - shoulderShare(p, pitLevel);
-		held[i] = 1 - eased(awayFromHead(p) / HELD_WITHIN);
+		onHead[i] = 1 - eased(awayFromHead(p) / HELD_WITHIN);
 		const { place, y } = straightened(p);
 		straight.set(place, n);
 		const { c, s, d, t, turning, leaning } = anglesAt(y);
@@ -118,7 +123,7 @@ export function straightenedNeck(
 		const nr = d * nx + t * ny;
 		upright.set([c * nr - s * nz, d * ny - t * nx + along, s * nr + c * nz], n);
 	}
-	return { from, pitLevel, skin: { positions, normals }, straight, upright, moves, held };
+	return { from, pitLevel, skin: { positions, normals }, straight, upright, moves, onHead };
 }
 
 // The heights between the base and the skull at which the turn and the lean are worked out; between two of them the
@@ -126,11 +131,10 @@ export function straightenedNeck(
 const LEVELS = 256;
 const PER_LEVEL = 6;
 
-// Bends a neck that was built for one pose to another one, by the same rule and without the mesher. The muscles only
-// go along with the space: they do not start to work or rest.
-// shortcut: far from the pose it was built for, the skin over a shoulder can fold a little until the rough neck comes; bend from a nearer neck when that shows
+// Bends a neck that was built for one pose to another one, by the same rule and without the mesher.
+// shortcut: the muscles only go along with the space and do not start to work or rest, and far from the pose it was built for, the skin over a shoulder can fold a little until the rough neck comes; build the rough neck faster when that shows
 export function rebent(
-	{ from, pitLevel, skin: { positions, normals }, straight, upright, moves, held }: Straightened,
+	{ from, pitLevel, skin: { positions, normals }, straight, upright, moves, onHead }: Straightened,
 	to: Bend,
 	into: Skin
 ) {
@@ -139,8 +143,7 @@ export function rebent(
 		into.normals.set(normals);
 		return;
 	}
-	const base = pitLevel + 0.1;
-	const long = SKULL - base;
+	const { base, long } = heightsAbove(pitLevel);
 	const anglesAt = anglesAbove(pitLevel, to);
 	const levels = new Float64Array((LEVELS + 2) * PER_LEVEL);
 	for (let i = 0; i < LEVELS + 2; i++) {
@@ -159,15 +162,15 @@ export function rebent(
 	for (let i = 0, n = 0; i < moves.length; i++, n += 3) {
 		const [p0, p1, p2] = [positions[n]!, positions[n + 1]!, positions[n + 2]!];
 		const [n0, n1, n2] = [normals[n]!, normals[n + 1]!, normals[n + 2]!];
-		const onHead = held[i]!;
-		const part = (1 - onHead) * moves[i]!;
-		const rest = 1 - onHead - part;
-		let x = rest * p0 + onHead * (m0 + p0 * ax + p1 * bx + p2 * cx);
-		let y = rest * p1 + onHead * (m1 + p0 * ay + p1 * by + p2 * cy);
-		let z = rest * p2 + onHead * (m2 + p0 * az + p1 * bz + p2 * cz);
-		let nx = rest * n0 + onHead * (n0 * ax + n1 * bx + n2 * cx);
-		let ny = rest * n1 + onHead * (n0 * ay + n1 * by + n2 * cy);
-		let nz = rest * n2 + onHead * (n0 * az + n1 * bz + n2 * cz);
+		const stuck = onHead[i]!;
+		const part = (1 - stuck) * moves[i]!;
+		const rest = 1 - stuck - part;
+		let x = rest * p0 + stuck * (m0 + p0 * ax + p1 * bx + p2 * cx);
+		let y = rest * p1 + stuck * (m1 + p0 * ay + p1 * by + p2 * cy);
+		let z = rest * p2 + stuck * (m2 + p0 * az + p1 * bz + p2 * cz);
+		let nx = rest * n0 + stuck * (n0 * ax + n1 * bx + n2 * cx);
+		let ny = rest * n1 + stuck * (n0 * ay + n1 * by + n2 * cy);
+		let nz = rest * n2 + stuck * (n0 * az + n1 * bz + n2 * cz);
 		if (part > 0) {
 			const height = straight[n + 1]!;
 			const level = Math.min(1, Math.max(0, (height - base) / long)) * LEVELS;

@@ -262,8 +262,11 @@
 		}
 		drag = { ...drag, x: event.clientX, y: event.clientY, moving: true };
 		if (movesView) movePicture(right, down);
-		else if (starts) settings.held = true;
-		else settings.rotate(right * DEGREES_PER_PIXEL, -down * DEGREES_PER_PIXEL);
+		else {
+			// on every move, because another finger that lets go ends the hold for the whole page
+			settings.held = true;
+			if (!starts) settings.rotate(right * DEGREES_PER_PIXEL, -down * DEGREES_PER_PIXEL);
+		}
 	}
 </script>
 

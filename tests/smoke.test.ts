@@ -1586,8 +1586,11 @@ test('the head turns alone against the body, stops at a locked one, and all of i
 	await expect(yaw).toHaveValue('35');
 	await expect.poll(() => builds(bends)).toBeGreaterThan(bentBefore);
 	await expect.poll(() => builds(rough)).toBeGreaterThan(roughBefore);
-	const fullBefore = await builds(necks);
+	// a build begun before the drag has ended by now
+	const [fullBefore, roughSoFar] = [await builds(necks), await builds(rough)];
 	await page.mouse.move(x - 10, y);
+	await expect.poll(() => builds(rough)).toBeGreaterThan(roughSoFar);
+	expect(await builds(necks)).toBe(fullBefore);
 	await page.mouse.up();
 	await expect(yaw).toHaveValue('55');
 	await expect.poll(() => builds(necks)).toBeGreaterThan(fullBefore);

@@ -28,11 +28,11 @@ onmessage = ({ data: { shape, bend = LINED_UP, rough, withTorso } }: MessageEven
 		for (let i = 1; i < positions.length; i += 3) positions[i]! -= pitLevel;
 	}
 	const parts = [built.neck, ...(built.torso ? [built.torso] : [])];
-	const { straight, upright, moves, held } = follows;
+	const { straight, upright, moves, onHead } = follows;
 	postMessage(built, {
 		transfer: [
 			...parts.flatMap(({ positions, normals, index }) => [positions, normals, index]),
-			...[straight, upright, moves, held]
+			...[straight, upright, moves, onHead]
 		].map(({ buffer }) => buffer)
 	});
 };
