@@ -433,6 +433,22 @@ describe('HeadSettings in the Rail, with a body', () => {
 		}
 	});
 
+	it('a turn of one part leaves no dot on Up, nor on Yaw and Roll after it is turned back', () => {
+		for (const move of ['head', 'body'] as const) {
+			const settings = withBody({ yaw: 35, up: -12 });
+			settings.moves = move;
+			for (const yaw of [40, -25, 13]) {
+				settings.adjust({ yaw });
+				expect(settings.changed('up')).toBe(false);
+			}
+			settings.adjust({ roll: 7 });
+			settings.reset('roll');
+			settings.reset('yaw');
+			expect(['yaw', 'up', 'roll'].filter((name) => settings.changed(name as 'yaw'))).toEqual([]);
+			expect(settings.canResetView).toBe(false);
+		}
+	});
+
 	it('a turn of the whole figure does not announce a new turn or lean', () => {
 		const settings = withBody();
 		bend(settings, 20, 10);

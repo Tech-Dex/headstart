@@ -98,6 +98,9 @@ const withDefaults = (saved: SavedView) =>
 export const isAngle = (name: string): name is keyof Pose =>
 	name === 'yaw' || name === 'up' || name === 'roll';
 
+// a turn of one part against the other leaves a rounding error in the angles
+const differs = (a: number, b: number) => Math.abs(a - b) > 1e-6;
+
 const finite = (value: unknown) => (Number.isFinite(value) ? (value as number) : 0);
 
 const DEFAULTS: Values = {
@@ -212,12 +215,12 @@ export class HeadSettings {
 	// a setting as the Rail shows it
 	changed(name: keyof HeadView) {
 		return isAngle(name)
-			? this.angles[name] !== this.rangeOf(name).default
+			? differs(this.angles[name], this.rangeOf(name).default)
 			: this.#viewDiffers(name);
 	}
 
 	#viewDiffers(name: keyof HeadView) {
-		return this.view[name] !== VIEW_RANGES[name].default;
+		return differs(this.view[name], VIEW_RANGES[name].default);
 	}
 
 	// the range of a setting as the Rail shows it
