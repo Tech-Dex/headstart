@@ -1,9 +1,10 @@
-import { framesOf, isLinedUp, LINED_UP, PIVOT, type Bend } from '#lib/guides/head/bend.ts';
+import { framesOf, isLinedUp, LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
 import { headOf, type Head } from '#lib/guides/head/field.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import { BALL_RADIUS, pitLevelUnder, SLICE_OUT } from './ball.ts';
 import { clamp, plus, shared, size, soft, type Field } from './maths.ts';
+import { bentAbove, shoulderShare } from './neck-bend.ts';
 import {
 	adamsAppleOn,
 	collarbonesOn,
@@ -62,48 +63,6 @@ const BACK_AT_JAW = -0.16;
 const TUBE = [0.91, 0.91, 0.92, 0.99] as const;
 const STANDARD_CORNER = 0.75 * SLICE_OUT;
 
-// The neck is laid out straight. Then the space round it turns and leans, each height by its own share: not at all at
-// the base, wholly at the skull. A tube along a bent line instead has a fold on the inside of the bend.
-const SKULL = -0.5;
-// from 0 to 1, slow at both ends
-const eased = (part: number) => {
-	const t = clamp(part, 0, 1);
-	return t * t * (3 - 2 * t);
-};
-function bentAbove(base: number, { turn, lean }: Bend) {
-	const partOf = (y: number) => clamp((y - base) / (SKULL - base), 0, 1);
-	const slopeOf = (t: number) => 6 * t * (1 - t);
-	const framesAt = (y: number) => {
-		const share = eased(partOf(y));
-		return framesOf({ turn: share * turn, lean: share * lean });
-	};
-	const long = SKULL - base;
-	const leant = (lean * Math.PI) / 180;
-	const turned = (turn * Math.PI) / 180;
-	// the height that a place has on the straight neck
-	const heightOf = ([x, y]: Vec3) => {
-		const [right, up] = [x - PIVOT[0], y - PIVOT[1]];
-		let at = y;
-		for (let step = 0; lean !== 0 && step < 5; step++) {
-			const t = partOf(at);
-			const [c, s] = [Math.cos(eased(t) * leant), Math.sin(eased(t) * leant)];
-			const off = at - PIVOT[1] - (c * up - s * right);
-			at -= off / Math.max(0.3, 1 + ((slopeOf(t) * leant) / long) * (s * up + c * right));
-		}
-		return at;
-	};
-	return {
-		bent: (p: Vec3) => framesAt(p[1]).toBody(p),
-		straightened: (p: Vec3) => {
-			const y = heightOf(p);
-			return { place: framesAt(y).toHead(p), y };
-		},
-		// about how much faster than the distance a field can change where the space is bent
-		steepnessAt: (y: number) =>
-			1 + (slopeOf(partOf(y)) * (0.6 * Math.abs(leant) + 0.15 * Math.abs(turned))) / long
-	};
-}
-
 export type Neck = ReturnType<typeof neckOn>;
 
 // like soft(), but the skin also starts to bend slowly, so light shows no line where the join begins
@@ -137,7 +96,7 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 	);
 
 	const isStraight = isLinedUp({ turn, lean });
-	const bends = bentAbove(pitLevel + 0.1, { turn, lean });
+	const bends = bentAbove(pitLevel, { turn, lean });
 	const bentField =
 		(field: Field): Field =>
 		(p) => {
@@ -186,7 +145,7 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 	const nape = trapeziusOn(straightBed);
 	const bentNape = bentField(nape);
 	const trapezius: Field = (p) => {
-		const out = eased((Math.abs(p[0]) - 0.6) / 0.3) * eased((pitLevel + 0.9 - p[1]) / 0.3);
+		const out = shoulderShare(p, pitLevel);
 		if (isStraight || out === 1) return nape(p);
 		return out === 0 ? bentNape(p) : (1 - out) * bentNape(p) + out * nape(p);
 	};
@@ -263,6 +222,7 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 			}
 		},
 		formsOf,
+		awayFromHead: (p: Vec3) => face(toHead(p)),
 		bounds: {
 			neck: [
 				[-OWN.out, pitLevel - OWN.down, -1.7],

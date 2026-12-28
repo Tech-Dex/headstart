@@ -42,7 +42,8 @@ import { SLICE_OUT } from '#lib/guides/head/form/ball.ts';
 import { normal } from '#lib/guides/head/form/maths.ts';
 import { DOT as SMALL_DOT, isPupil, isStraight, pupilsAt, STRAIGHT, type Gaze } from './gaze.ts';
 import { grow, slid } from './grow.ts';
-import { formQueue, orderKey } from './forms.ts';
+import { rebent, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
+import { formQueue } from './forms.ts';
 import type { Mesh as Built } from './mesher.ts';
 import type { BuiltNeck, NeckOrder } from './neck.worker.ts';
 import { faceOnly, headOnly, NEUTRAL, shapeKey, type Shape } from './shape.ts';
@@ -249,14 +250,24 @@ function geometryOf({ positions, normals, index, outlined }: Built & { outlined?
 function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 	// a neck comes with a torso when the one on the Stage is not for its width: otherwise that one moves with the pit
 	type Torso = { geometry: BufferGeometry; width: number; rough: boolean };
-	type Made = { geometry: BufferGeometry; pitLevel: number; torso?: Torso };
+	type Made = {
+		geometry: BufferGeometry;
+		follows: Straightened;
+		// the pose that it is bent to now
+		bentTo: Bend;
+		pitLevel: number;
+		torso?: Torso;
+	};
 	const group = new Group();
 	// the neck and the torso are built in the frame of the body
 	group.matrixAutoUpdate = false;
 	let shown = false;
-	let wanted = '';
+	let wantedShape = '';
+	let bend = LINED_UP;
 	const [neck, torso] = [new Mesh(new BufferGeometry(), material), new Mesh(undefined, material)];
 	group.add(neck, torso);
+	// a bend moves its places out of the ball that three.js worked out for it
+	neck.frustumCulled = false;
 	let worker: Worker | undefined;
 	let start = 0;
 	let onStage: Made | undefined;
@@ -293,7 +304,14 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 			const from = start;
 			const { shape, rough } = ordered;
 			const made: Made = {
-				geometry: geometryOf(data.neck),
+				// a copy, because the bend starts from the neck as it was built
+				geometry: geometryOf({
+					...data.neck,
+					positions: data.neck.positions.slice(),
+					normals: data.neck.normals.slice()
+				}),
+				follows: data.follows,
+				bentTo: data.follows.from,
 				pitLevel: data.pitLevel,
 				torso: data.torso && {
 					geometry: geometryOf(data.torso),
@@ -305,16 +323,31 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 			performance.measure(`neck ${rough ? 'rough' : 'full'}`, { start: from });
 			if (data.torso) performance.measure('torso', { start: from });
 			// behind a slider an older shape will do, but not as the first neck on the Stage
-			if (order && (shown || orderKey(order) === wanted)) show(made);
+			if (order && (shown || shapeKey(order.shape) === wantedShape)) show(made);
 			else if (!queue.keeps(made)) discard(made);
 		};
 		return started;
+	}
+
+	function follow() {
+		if (!onStage || (onStage.bentTo.turn === bend.turn && onStage.bentTo.lean === bend.lean))
+			return;
+		const start = performance.now();
+		const { position, normal } = onStage.geometry.attributes as Record<string, BufferAttribute>;
+		rebent(onStage.follows, bend, {
+			positions: position!.array as Float32Array,
+			normals: normal!.array as Float32Array
+		});
+		position!.needsUpdate = normal!.needsUpdate = true;
+		onStage.bentTo = bend;
+		performance.measure('neck bend', { start });
 	}
 
 	function show(made: Made) {
 		if (onStage && onStage !== made && !queue.keeps(onStage)) onStage.geometry.dispose();
 		onStage = made;
 		neck.geometry = made.geometry;
+		follow();
 		if (made.torso && made.torso !== torsoOnStage) {
 			torso.geometry.dispose();
 			torso.geometry = made.torso.geometry;
@@ -335,15 +368,17 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 		get shown() {
 			return shown;
 		},
-		want(shape: Shape, bend: Bend, rough: boolean) {
+		want(shape: Shape, to: Bend, rough: boolean) {
+			bend = to;
 			const { toHead } = framesOf(bend);
 			const middle = new Vector3(...toHead([0, 0, 0]));
 			const along = (...end: Vec3) => new Vector3(...toHead(end)).sub(middle);
 			group.matrix.makeBasis(along(1, 0, 0), along(0, 1, 0), along(0, 0, 1)).setPosition(middle);
 			const order = { form: 'neck', shape: faceOnly(shape), bend, rough };
-			wanted = orderKey(order);
+			wantedShape = shapeKey(order.shape);
 			const made = queue.want(order);
 			if (made) show(made);
+			else follow();
 		},
 		hide() {
 			queue.forget();

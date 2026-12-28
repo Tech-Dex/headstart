@@ -1574,6 +1574,25 @@ test('the head turns alone against the body, stops at a locked one, and all of i
 	await expect.poll(() => builds(necks)).toBeGreaterThan(builtNecks);
 	expect(await builds(others)).toBe(built);
 
+	// while the head is dragged the neck bends with it and a rough one follows; the full one waits for the release
+	const [bends, rough] = [/^neck bend/, /^neck rough/];
+	const [bentBefore, roughBefore] = [await builds(bends), await builds(rough)];
+	const box = (await canvas.boundingBox())!;
+	const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x - 10, y);
+	await page.mouse.move(x - 60, y);
+	await expect(yaw).toHaveValue('35');
+	await expect.poll(() => builds(bends)).toBeGreaterThan(bentBefore);
+	await expect.poll(() => builds(rough)).toBeGreaterThan(roughBefore);
+	const fullBefore = await builds(necks);
+	await page.mouse.move(x - 10, y);
+	await page.mouse.up();
+	await expect(yaw).toHaveValue('55');
+	await expect.poll(() => builds(necks)).toBeGreaterThan(fullBefore);
+	expect(await builds(others)).toBe(built);
+
 	await page.reload();
 	await stageInk(page);
 	await expect(lockBody).toBeChecked();
