@@ -14,8 +14,6 @@ export type Pose = { yaw: number; up: number; roll: number };
 export type Camera = { kind: 'orthographic' } | { kind: 'perspective'; fov: number };
 // how far the picture is moved over the Stage, in R at the middle of the ball
 export type Shift = { right: number; up: number };
-// at every zoom, lens and pose a part of the head stays on the Stage
-export const MAX_SHIFT = 1.25;
 export type StageSize = { width: number; height: number };
 export type Seen = readonly [pose: Pose, camera: Camera, size: StageSize, zoom: number];
 export type Readout =

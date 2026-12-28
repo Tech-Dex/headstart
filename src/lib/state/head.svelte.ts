@@ -9,9 +9,10 @@ import {
 	type Bend,
 	type Figure
 } from '#lib/guides/head/bend.ts';
+import { MAX_SHIFT } from '#lib/guides/head/framing.ts';
 import { isStraight, STRAIGHT, withinReach, type Gaze } from '#lib/guides/head/gaze.ts';
 import { cameraOf } from '#lib/guides/head/lens.ts';
-import { MAX_SHIFT, type Camera, type Pose, type Shift } from '#lib/guides/head/projection.ts';
+import type { Camera, Pose, Shift } from '#lib/guides/head/projection.ts';
 import {
 	NEUTRAL,
 	SHAPE_PARTS,
@@ -75,8 +76,8 @@ export const VIEW_RANGES: Record<
 	roll: { min: -90, max: 90, step: 1, default: 0 },
 	lens: { min: 0, max: 60, step: 1, default: 0 },
 	zoom: { min: 0.6, max: 3, step: 0.1, default: 1 },
-	shiftRight: { min: -MAX_SHIFT, max: MAX_SHIFT, step: 0.01, default: 0 },
-	shiftUp: { min: -MAX_SHIFT, max: MAX_SHIFT, step: 0.01, default: 0 }
+	shiftRight: { min: -MAX_SHIFT.figure, max: MAX_SHIFT.figure, step: 0.01, default: 0 },
+	shiftUp: { min: -MAX_SHIFT.figure, max: MAX_SHIFT.figure, step: 0.01, default: 0 }
 };
 
 const NAMES = Object.keys(VIEW_RANGES) as (keyof HeadView)[];
@@ -121,6 +122,9 @@ export class HeadSettings {
 	drags = $state<'head' | 'view'>('head');
 	// the neck and the body are on the Stage; without them a turn is that of the head alone
 	bodyShown = $state(false);
+	// The picture shows the whole figure, so it can be moved further.
+	// shortcut: apart from bodyShown while the page draws the body straight, make them one when it can turn
+	figureShown = $state(false);
 	#saved: ReturnType<typeof persisted<Values>>;
 	// $derived, so a turn of the head does not make readers rebuild the lines
 	#layers: Layers;
@@ -148,8 +152,17 @@ export class HeadSettings {
 		this.#saved.value = { ...this.#saved.value, ...change };
 	}
 
+	// the saved place can be out of reach while the neck is off: it stays saved for when the neck is on again
 	get view(): HeadView {
-		return withDefaults(this.#saved.value);
+		const view = withDefaults(this.#saved.value);
+		const { right, up } = this.#withinShift(view.shiftRight, view.shiftUp);
+		return { ...view, shiftRight: right, shiftUp: up };
+	}
+
+	#withinShift(right: number, up: number): Shift {
+		const most = this.figureShown ? MAX_SHIFT.figure : MAX_SHIFT.head;
+		const far = Math.hypot(right, up);
+		return far > most ? { right: (right * most) / far, up: (up * most) / far } : { right, up };
 	}
 
 	get pose(): Pose {
@@ -296,9 +309,8 @@ export class HeadSettings {
 	}
 
 	move(right: number, up: number) {
-		const [x, y] = [this.shift.right + right, this.shift.up + up];
-		const inside = Math.min(1, MAX_SHIFT / Math.hypot(x, y));
-		this.#save({ shiftRight: x * inside, shiftUp: y * inside });
+		const to = this.#withinShift(this.shift.right + right, this.shift.up + up);
+		this.#save({ shiftRight: to.right, shiftUp: to.up });
 	}
 
 	get moved() {

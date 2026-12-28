@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { neutral, fieldOf, BALLS, ELLIPSE_AXES } from '#lib/guides/head/spec-helpers.ts';
+import { MAX_SHIFT } from '#lib/guides/head/framing.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
 import {
 	contour,
@@ -14,7 +15,6 @@ import {
 	placed,
 	project,
 	extension,
-	MAX_SHIFT,
 	pixelsPerR,
 	readout,
 	shiftTo,
@@ -945,8 +945,8 @@ describe('slide of the picture', () => {
 					for (let turn = 0; turn < 16; turn++) {
 						const angle = (turn * Math.PI) / 8;
 						const shift = {
-							right: MAX_SHIFT * Math.cos(angle),
-							up: MAX_SHIFT * Math.sin(angle)
+							right: MAX_SHIFT.head * Math.cos(angle),
+							up: MAX_SHIFT.head * Math.sin(angle)
 						};
 						const [right, down] = slideOf(shift, camera, stage, 3);
 						const xs = corners

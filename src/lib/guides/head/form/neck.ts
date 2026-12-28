@@ -1,7 +1,7 @@
 import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
-import { BALL_RADIUS, SLICE_OUT } from './ball.ts';
+import { BALL_RADIUS, pitLevelUnder, SLICE_OUT } from './ball.ts';
 import { clamp, plus, shared, size, soft, type Field } from './maths.ts';
 import {
 	collarbonesOn,
@@ -95,7 +95,7 @@ export function neckOn(head: Head, { width, turn, lean }: NeckPose) {
 		LEVELS: { chin },
 		JAW: { corner }
 	} = head;
-	const pitLevel = chin - (BALL_RADIUS - chin) / 3;
+	const pitLevel = pitLevelUnder(chin);
 	const PIT: Vec3 = [0, pitLevel, PIT_FORWARD];
 	const KNOB: Vec3 = [0, chin - 0.1, PIT_FORWARD - 1.1];
 	const half = width / 2;
