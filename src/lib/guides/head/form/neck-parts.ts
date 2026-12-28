@@ -35,7 +35,7 @@ const fromPit = ({ PIT }: Bed, place: Vec3) => plus(PIT, place, 1);
 
 // a shallow S from one eyeball apart at the pit to the shoulder point: forward near the pit, back near the shoulder
 const COLLARBONE: readonly Vec3[] = [
-	[0.21, -0.02, -0.058],
+	[0.27, -0.015, -0.07],
 	[0.6, 0.02, -0.21],
 	[1.05, 0.08, -0.43],
 	[1.45, 0.045, -0.53],
@@ -52,6 +52,8 @@ export function collarbonesOn(bed: Bed): Field {
 const AT_REST = -0.045;
 const WORKING = 0.05;
 const SLACK = -0.06;
+// how much further out its second end lies, or the wide base of the neck would hide it
+const SECOND_OUT = 0.045;
 
 // The side muscle: its cord from behind the ear to the pit with the broad sheet at the skull, and its second end.
 // The one away from the face stands out, the other sinks in.
@@ -61,21 +63,28 @@ export function sideMuscleOn(bed: Bed) {
 		const pull = clamp((-side * turn) / 60, -1, 1);
 		const out = AT_REST + (pull > 0 ? pull * (WORKING - AT_REST) : -pull * (SLACK - AT_REST));
 		const skull = follow([side * 0.6, -0.5, -0.2], 1);
-		const breast = fromPit(bed, [side * 0.12, 0.02, -0.03]);
+		const breast = fromPit(bed, [side * 0.17, 0, -0.07]);
 		const laid = (from: Vec3, to: Vec3, t: number, radius: number) =>
 			onTube(bed, between(from, to, t), out - radius);
-		const radii = [0.07, 0.1, 0.12, 0.11, 0.085, 0.06].map((radius) => radius * thick);
-		const cord = radii.map((radius, i) => (i === 5 ? breast : laid(skull, breast, i / 5, radius)));
-		const back = follow([side * 0.46, -0.5, -0.5], 1);
-		const sheet = [0, 0.5, 1].map((t) => laid(back, cord[2]!, t, 0.075 * thick));
-		const collar = fromPit(bed, [side * 0.52, 0.05, -0.19]);
-		const second = [0, 1 / 3, 2 / 3, 1].map((t) =>
-			t === 1 ? collar : laid(cord[2]!, collar, t, 0.07 * thick)
+		const strand = (places: readonly Vec3[], radii: readonly number[]) =>
+			strandThrough(
+				places,
+				radii.map((radius) => radius * thick)
+			).field;
+		const cord = [0.07, 0.1, 0.12, 0.11, 0.085].map((radius, i) =>
+			laid(skull, breast, i / 5, radius * thick)
 		);
+		// where the sheet runs into the cord and the second end leaves it
+		const joint = cord[2]!;
+		const back = follow([side * 0.46, -0.5, -0.5], 1);
+		const sheet = [0, 0.5, 1].map((t) => laid(back, joint, t, 0.075 * thick));
+		// a wider neck covers more of the collarbone, so the end moves out with it
+		const collar = fromPit(bed, [side * 0.52, 0.05, -0.175 + 0.4 * (thick - 1)]);
+		const second = [0, 1 / 3, 2 / 3].map((t) => laid(joint, collar, t, 0.07 * thick - SECOND_OUT));
 		const strands = [
-			strandThrough(cord, radii).field,
-			strandThrough(sheet, [0.05, 0.075, 0.09]).field,
-			strandThrough(second, [0.09, 0.075, 0.06, 0.05]).field
+			strand([...cord, breast], [0.07, 0.1, 0.12, 0.11, 0.085, 0.06]),
+			strand(sheet, [0.05, 0.075, 0.09]),
+			strand([...second, collar], [0.09, 0.075, 0.06, 0.05])
 		] as const;
 		return {
 			first: ((p) => soft(strands[0](p), strands[1](p), 0.22)) as Field,

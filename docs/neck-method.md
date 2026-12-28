@@ -14,7 +14,9 @@ The numbers are in R, the radius of the circle. "Up", "out" and "forward" are me
 | Neck side at the jaw | half the neck width, further out or in with the jaw corner | the jaw corner |
 | Neck side at the base | half the neck width, halfway from the pit to the knob | the chin |
 
-The pit, the knob, the shoulder points and the base stay with the body when the head turns or leans. The upper end of every muscle, of the throat and of the vein goes with the head.
+The shoulder points are marks for the drawing, level with the pit from front to back too. The top of the shoulder on the form lies about 0.6 further back.
+
+The pit, the knob, the shoulder points and the base stay with the body when the head turns or leans. The upper end of every muscle and of the vein goes with the head, and the corner of the throat nearly so (0.9 of the way).
 
 ## Forms
 
@@ -24,7 +26,7 @@ The pit, the knob, the shoulder points and the base stay with the body when the 
 |---|---|
 | `torso` | the torso, its own neck cut off along the tilted base |
 | `tube` | a round tube as wide as the neck, leaning forward as it rises, joined softly with the torso |
-| `collarbones` | two shallow S curves and the hollow of the pit. They start 0.21 from the middle, so that the gap between them is about one eyeball (0.375), and end near the shoulder points |
+| `collarbones` | two shallow S curves and the hollow of the pit. The skin rises 0.19 from the middle on each side, so the gap between them is one eyeball (0.375). They end on top of the shoulder, 1.75 out and 0.6 behind the pit |
 | `side-muscle` | on each side a cord from behind the ear to the pit, with a broad, thin sheet at the skull |
 | `side-muscle-end` | the second, flatter end, on the inner third of the collarbone (0.52 out) |
 | `trapezius` | from the base of the skull down the nape and out to the outer third of the collarbone (1.35 out) |
@@ -47,7 +49,7 @@ The muscle that stands out is shortened and working. Never write that it is stre
 - Its radius follows the same kind of curve as its places.
 - A strand may skip its exact distance only for places further away than the widest join (0.5). With 0.3 the skin tore along the border of the two meshes.
 - The grid of the torso ends 0.84 above the pit. Without the soft limit below that height (`GRID_TOP`) a faint line ran across the nape.
-- The meshes of the neck and the torso overlap from 0.22 to 0.36 below the pit, on the smooth chest. Higher up, where the collarbones are, the coarser torso came through in small specks.
+- The meshes of the neck and the torso overlap from 0.22 to 0.36 below the pit, on the smooth chest. Higher up, under the inner ends of the collarbones, the coarser torso came through in small specks. At the sides they overlap from 0.91 to 1.05 out, across the collarbone, where it is lower and no speck was seen.
 
 `neck-skin.spec.ts` checks the skin on every form, and the finished form at both ends of the sliders for chin and jaw. `pnpm shots free --zoom pit`, `nape` or `shoulder` shows it close up.
 
@@ -56,7 +58,7 @@ The muscle that stands out is shortened and working. Never write that it is stre
 - **Richer, plate 108 (front) and 73 (side)**, scaled from the top of the head to the chin: the sides of the neck and its slope into the shoulder lie on his line. Our nape is a little further forward.
 - **Richer, plate 88 (head turned, seen from the front of the body)**: the side muscle away from the face runs nearly upright from the ear to the pit and stands out, as in the plate.
 - **MakeHuman base mesh**: front, side, turned and back outlines of the neck lie close. Its neck is narrower under the ear.
-- **Distance round the neck**, at its thinnest below the chin: the survey gives about 3.98 for men and 3.52 for women. Ours, with the widths 1.27 and 1.12 that Man and Woman will get, is 4.36 and 3.90, so 10% and 11% over. The plain tube alone is 4.17 and 3.60. The front view fits the plate, so the extra is in the depth and in the trapezius.
+- **Distance round the neck**, at its thinnest below the chin: the survey gives about 3.98 for men and 3.52 for women. Ours, with the widths 1.27 and 1.12 that Man and Woman will get, is 4.38 and 3.92, so 10% and 11% over. The plain tube alone is 4.17 and 3.60. The front view fits the plate, so the extra is in the depth and in the trapezius.
 
 ## Sources
 

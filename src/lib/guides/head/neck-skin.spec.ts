@@ -30,7 +30,7 @@ it.each([
 const CHIN_AND_JAW = ['chinLength', 'chinWidth', 'chinForward', 'jawWidth'] as const;
 
 it.each([
-	...NECK_FORMS.slice(1).map((form) => [`Neutral, ${form}`, NEUTRAL, form] as const),
+	...NECK_FORMS.map((form) => [`Neutral, ${form}`, NEUTRAL, form] as const),
 	['low', LOW, FINISHED_NECK] as const,
 	['high', HIGH, FINISHED_NECK] as const,
 	...CHIN_AND_JAW.flatMap((name) =>
@@ -44,15 +44,14 @@ it.each([
 		const made = neckOn(head(shape), PLAIN_NECK);
 		const face = head(shape).fieldOf('cheekbone');
 		const { neck, torso } = made.formsOf(form);
+		const floor = made.bounds.torso[0][1];
 		// an edge that lies under another mesh does not show
 		const shown = (field: typeof neck, mesh: ReturnType<typeof torsoMesh>, over: typeof neck) =>
 			cornersOf(field, mesh, 12)
-				.filter(({ at }) => face(at) > 0 && over(at) > 0)
+				// the cut at the chest is an edge
+				.filter(({ at }) => at[1] > floor + 0.1 && face(at) > 0 && over(at) > 0)
 				.map(({ at, turn }) => `${turn.toFixed()}° at ${at.map((n) => n.toFixed(2)).join(', ')}`);
-		const floor = made.bounds.torso[0][1];
 		expect(shown(neck, neckMesh(made, GRID.full, form), torso)).toEqual([]);
-		// the cut at the chest is an edge
-		const above = (place: string) => Number(place.split(', ')[1]) > floor + 0.1;
-		expect(shown(torso, torsoMesh(made, form), neck).filter(above)).toEqual([]);
+		expect(shown(torso, torsoMesh(made, form), neck)).toEqual([]);
 	}
 );

@@ -11,7 +11,7 @@ import {
 	veinOn,
 	type Bed
 } from './neck-parts.ts';
-import { strandThrough } from './strand.ts';
+import { strandThrough, WIDEST_JOIN } from './strand.ts';
 import { torsoAt } from './torso.ts';
 
 // the width in R
@@ -123,7 +123,7 @@ export function neckOn(head: Head, { width, turn, lean }: NeckPose) {
 		const cut = shared(torsoAt([x, within, z - PIT_FORWARD]), above, 0.35);
 		return shared(cut, FLOOR - down, 0.08);
 	};
-	const plain: Field = (p) => blended(tube.field(p), torso(p), 0.5);
+	const plain: Field = (p) => blended(tube.field(p), torso(p), WIDEST_JOIN);
 	const bed: Bed = {
 		PIT,
 		chin,

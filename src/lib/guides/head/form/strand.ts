@@ -5,9 +5,9 @@ export const between = (a: Vec3, b: Vec3, t: number) => plus(a, plus(b, a, -1), 
 
 // straight pieces from one place to the next, to find about where on the curve the nearest place is
 const PIECES = 4;
-// The widest join of the neck. A place further than this from a strand is not blended with it, so there a shorter
-// way will do.
-const FAR = 0.5;
+// how wide the widest join is that a strand takes part in
+export const WIDEST_JOIN = 0.5;
+// shortcut: further away than the widest join the distance is only a lower bound, raise WIDEST_JOIN when a join gets wider
 
 // A round strand along a smooth curve through these places. The distance is to the curve itself and not to straight
 // pieces of it, so the skin has no rings.
@@ -78,12 +78,11 @@ export function strandThrough(places: readonly Vec3[], radii: readonly number[])
 	};
 	const field: Field = (p) => {
 		const off = size(p[0] - middle[0], p[1] - middle[1], p[2] - middle[2]) - round;
-		if (off > FAR) return off;
+		if (off > WIDEST_JOIN) return off;
 		const { along, far } = guess(p);
-		if (far - thickest > FAR) return far - thickest;
+		if (far - thickest > WIDEST_JOIN) return far - thickest;
 		const { at, radius } = refined(p, along);
 		return size(p[0] - at[0], p[1] - at[1], p[2] - at[2]) - radius;
 	};
-	// the nearest place on the curve
 	return { field, nearest: (p: Vec3) => refined(p, guess(p).along) };
 }

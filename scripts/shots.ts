@@ -53,7 +53,6 @@ const PARTS: Record<string, readonly string[]> = {
 	cheek: ['cheek-point'],
 	ear: ['ear-corner', 'ear-lobe']
 };
-// the places of the neck to look at
 const NECK_PARTS: Record<string, (places: Neck['places']) => Vec3> = {
 	pit: ({ PIT }) => PIT,
 	nape: ({ KNOB: [x, y, z] }) => [x, y + 0.3, z],

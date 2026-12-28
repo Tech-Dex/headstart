@@ -122,7 +122,7 @@ describe('the form grows one part at a time', () => {
 		]);
 	});
 
-	it('and the tube, the muscles, the throat and the vein never cut into the form before', () => {
+	it('and the muscles, the throat and the vein never cut into the form before', () => {
 		for (const form of ['side-muscle', 'side-muscle-end', 'trapezius', 'throat', 'vein'] as const)
 			for (const up of [0.2, 0.4, 0.6])
 				for (let round = 0; round <= 180; round += 15)
@@ -142,8 +142,17 @@ describe('the form grows one part at a time', () => {
 					(up) => outAt('collarbones', x, up) - outAt('tube', x, up)
 				)
 			);
-		expect(added(0)).toBeLessThan(0.005);
-		for (const x of [0.3, 0.6, 0.9]) expect(added(x), `${x}`).toBeGreaterThan(0.01);
+		// the skin rises half an eyeball from the middle, 0.19
+		for (const x of [0, 0.1, 0.15]) expect(added(x), `${x}`).toBeLessThan(0.005);
+		for (const x of [0.23, 0.3, 0.6, 0.9]) expect(added(x), `${x}`).toBeGreaterThan(0.01);
+	});
+
+	it.each([1.12, 1.2, 1.27])('with a second end that shows on a neck %s R wide', (width) => {
+		const made = neckOn(neutral, { ...PLAIN_NECK, width });
+		const lifts = [0.1, 0.2, 0.3].flatMap((up) =>
+			[45, 55, 65, 75, 85].map((round) => grownAt(made, 'side-muscle-end', up, round))
+		);
+		expect(Math.max(...lifts)).toBeGreaterThan(0.01);
 	});
 
 	it('with a side muscle that hardly shows while the head looks ahead', () => {
