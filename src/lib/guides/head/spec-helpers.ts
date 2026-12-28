@@ -1,6 +1,6 @@
 import { headOf } from '#lib/guides/head/field.ts';
 import { dot, plus, size, type Field } from '#lib/guides/head/form/maths.ts';
-import type { Mesh } from '#lib/guides/head/mesher.ts';
+import { mesh, type Mesh } from '#lib/guides/head/mesher.ts';
 import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { ballsOf, ellipsesOf } from '#lib/guides/head/projection.ts';
 import { NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
@@ -78,9 +78,12 @@ export const close = (a: Vec3, b: Vec3, reach = 1e-6) => Math.hypot(...sub(a, b)
 export const both = (id: string) => [[id, 1] as const, [`far-${id}`, -1] as const];
 
 // a ball with a smaller one on its left side only, and the sharp crease where they meet
+export const BIG = 0.8;
 export const LUMP = { centre: [-0.7, 0.2, 0.1] as Vec3, radius: 0.4 };
 export const lopsided: Field = ([x, y, z]) =>
-	Math.min(size(x, y, z) - 0.8, size(...sub([x, y, z], LUMP.centre)) - LUMP.radius);
+	Math.min(size(x, y, z) - BIG, size(...sub([x, y, z], LUMP.centre)) - LUMP.radius);
+export const lopsidedMesh = (h: number) =>
+	mesh(lopsided, h, [-1.3, -1, -1], [1, 1, 1], [0, 0], false);
 
 // how many edges of a mesh have an open side
 export function openEdges({ positions, index }: Mesh) {
@@ -166,11 +169,12 @@ export function cornersOf(
 			if (m > n) continue;
 			let [a, b] = [placeOf(m), placeOf(n)];
 			const [ax, bx] = [a.p[0], b.p[0]];
-			if (mirrored && ax * bx <= 0) {
-				// both halves are the same, so a corner on the middle plane turns as far on each side of it
+			if (ax * bx <= 0) {
 				const [, y, z] = mix(a.p, b.p, ax === bx ? 0 : ax / (ax - bx));
-				const near = onSkin(field, onSkin(field, [CORNER_WIDE / 2, y, z]).p);
-				add(near.p, degreesOf(2 * Math.abs(near.out[0])));
+				const [right, left] = [1, -1].map((way) =>
+					onSkin(field, onSkin(field, [(way * CORNER_WIDE) / 2, y, z]).p)
+				) as [SkinPlace, SkinPlace];
+				add(right.p, turnOf(right, left));
 			}
 			if (mirrored && (ax < 0 || bx < 0)) continue;
 			let turn = turnOf(a, b);

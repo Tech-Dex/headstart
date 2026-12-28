@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { fieldOf, lopsided, LUMP, openEdges } from '#lib/guides/head/spec-helpers.ts';
+import {
+	BIG,
+	fieldOf,
+	lopsided,
+	lopsidedMesh,
+	LUMP,
+	openEdges
+} from '#lib/guides/head/spec-helpers.ts';
 import { normal } from '#lib/guides/head/form/maths.ts';
 import { mesh } from './mesher.ts';
 
@@ -49,7 +56,7 @@ describe('mesh of the finished head', () => {
 
 describe('mesh of a form with two different sides', () => {
 	const h = 0.05;
-	const made = mesh(lopsided, h, [-1.3, -1, -1], [1, 1, 1], [0, 0], false);
+	const made = lopsidedMesh(h);
 	const places = Array.from({ length: made.positions.length / 3 }, (_, n) => [
 		...made.positions.slice(3 * n, 3 * n + 3)
 	]) as [number, number, number][];
@@ -66,7 +73,7 @@ describe('mesh of a form with two different sides', () => {
 	it('has the lump on the left side only, even where the left reaches further than the right', () => {
 		const xs = places.map(([x]) => x);
 		expect(Math.min(...xs)).toBeCloseTo(LUMP.centre[0] - LUMP.radius, 2);
-		expect(Math.max(...xs)).toBeCloseTo(0.8, 2);
+		expect(Math.max(...xs)).toBeCloseTo(BIG, 2);
 	});
 });
 
