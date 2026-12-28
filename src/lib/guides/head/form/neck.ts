@@ -59,10 +59,10 @@ export type NeckForm = (typeof NECK_FORMS)[number];
 export const FINISHED_NECK: NeckForm = 'vein';
 
 // how much of the body belongs to the mesh of the neck, from the pit: this far to each side, and this far down
-const OWN = { out: 1.05, down: 0.36 };
+const OWN = { out: 1.19, down: 0.5 };
 // Two meshes overlap by this much, and each one sinks under the other towards its own end, so no edge shows.
-const LAP = 0.14;
-const SINK = 0.001;
+const LAP = 0.28;
+const SINK = 0.003;
 // the edge itself goes deeper, because a mesh is not exact on an edge
 const DEEP = 0.015;
 const JOIN = 0.2;

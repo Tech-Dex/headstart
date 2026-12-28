@@ -49,7 +49,7 @@ The muscle that stands out is shortened and working. Never write that it is stre
 - Its radius follows the same kind of curve as its places.
 - A strand may skip its exact distance only for places further away than the widest join (0.5). With 0.3 the skin tore along the border of the two meshes.
 - The grid of the torso ends 0.84 above the pit. Without the soft limit below that height (`GRID_TOP`) a faint line ran across the nape.
-- The meshes of the neck and the torso overlap from 0.22 to 0.36 below the pit, on the smooth chest. Higher up, under the inner ends of the collarbones, the coarser torso came through in small specks. At the sides they overlap from 0.91 to 1.05 out, across the collarbone, where it is lower and no speck was seen.
+- The meshes of the neck and the torso overlap from 0.22 to 0.5 below the pit, on the smooth chest. Higher up, under the inner ends of the collarbones, the coarser torso came through in small specks. At the sides they overlap from 0.91 to 1.19 out, across the collarbone, where it is lower and no speck was seen. An overlap of 0.14 left a thin line across the chest and over the shoulder. It must not start nearer the neck, because the page builds the torso once and there the skin follows the head.
 
 `neck-skin.spec.ts` checks the skin on every form, and the finished form at both ends of the sliders for chin and jaw. `pnpm shots free --zoom pit`, `nape` or `shoulder` shows it close up.
 
