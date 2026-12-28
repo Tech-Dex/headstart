@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { GRID, neckMesh, torsoMesh } from '#lib/guides/head/form-mesh.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
-import { neckOn, PLAIN_NECK } from '#lib/guides/head/form/neck.ts';
+import { FINISHED_NECK, NECK_FORMS, neckOn, PLAIN_NECK } from '#lib/guides/head/form/neck.ts';
 import { NEUTRAL, STARTING_POINTS } from '#lib/guides/head/shape.ts';
 import { cornersOf, head, HIGH, LOW } from '#lib/guides/head/spec-helpers.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
@@ -27,19 +27,31 @@ it.each([
 	}
 });
 
+const CHIN_AND_JAW = ['chinLength', 'chinWidth', 'chinForward', 'jawWidth'] as const;
+
 it.each([
-	['Neutral', NEUTRAL],
-	['low', LOW],
-	['high', HIGH]
-])('show no corner where they meet each other and the head: %s', (_, shape) => {
-	const made = neckOn(head(shape), PLAIN_NECK);
-	const face = head(shape).fieldOf('cheekbone');
-	const { neck, torso } = made.forms;
-	// an edge that lies under another mesh does not show
-	const shown = (field: typeof neck, mesh: ReturnType<typeof torsoMesh>, over: typeof neck) =>
-		cornersOf(field, mesh, 12).filter(({ at }) => face(at) > 0 && over(at) > 0);
-	const floor = made.bounds.torso[0][1];
-	expect(shown(neck, neckMesh(made, GRID.full), torso)).toEqual([]);
-	// the cut at the chest is an edge
-	expect(shown(torso, torsoMesh(made), neck).filter(({ at }) => at[1] > floor + 0.1)).toEqual([]);
-});
+	...NECK_FORMS.map((form) => [`Neutral, ${form}`, NEUTRAL, form] as const),
+	['low', LOW, FINISHED_NECK] as const,
+	['high', HIGH, FINISHED_NECK] as const,
+	...CHIN_AND_JAW.flatMap((name) =>
+		[LOW, HIGH].map(
+			(end) => [`${name} ${end[name]}`, { ...NEUTRAL, [name]: end[name] }, FINISHED_NECK] as const
+		)
+	)
+])(
+	'shows no corner on the neck, the torso and where they meet each other and the head: %s',
+	(_, shape, form) => {
+		const made = neckOn(head(shape), PLAIN_NECK);
+		const face = head(shape).fieldOf('cheekbone');
+		const { neck, torso } = made.formsOf(form);
+		const floor = made.bounds.torso[0][1];
+		// an edge that lies under another mesh does not show
+		const shown = (field: typeof neck, mesh: ReturnType<typeof torsoMesh>, over: typeof neck) =>
+			cornersOf(field, mesh, 12)
+				// the cut at the chest is an edge
+				.filter(({ at }) => at[1] > floor + 0.1 && face(at) > 0 && over(at) > 0)
+				.map(({ at, turn }) => `${turn.toFixed()}° at ${at.map((n) => n.toFixed(2)).join(', ')}`);
+		expect(shown(neck, neckMesh(made, GRID.full, form), torso)).toEqual([]);
+		expect(shown(torso, torsoMesh(made, form), neck)).toEqual([]);
+	}
+);

@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { headOf } from '#lib/guides/head/field.ts';
 import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
-import { framesOf, neckOn, PIVOT, PLAIN_NECK } from '#lib/guides/head/form/neck.ts';
+import {
+	FINISHED_NECK,
+	framesOf,
+	NECK_FORMS,
+	neckOn,
+	PIVOT,
+	PLAIN_NECK,
+	type Neck,
+	type NeckForm
+} from '#lib/guides/head/form/neck.ts';
 import { rotated } from '#lib/guides/head/projection.ts';
-import { faceOnly, type Shape } from '#lib/guides/head/shape.ts';
+import { faceOnly, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
 import { close, head, HIGH, LOW, neutral, sub } from '#lib/guides/head/spec-helpers.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
@@ -63,16 +72,19 @@ it('turns and leans the head as the pose of the Stage does, and back', () => {
 
 describe('form of the neck', () => {
 	it.each([1.12, 1.2, 1.27])('is %s R wide halfway from the jaw to the shoulders', (width) => {
-		const { forms } = neckOn(neutral, { ...PLAIN_NECK, width });
-		expect(2 * surfaceDistance(forms.neck, [0, -1.3, -0.13], [1, 0, 0])).toBeCloseTo(width, 1);
+		const made = neckOn(neutral, { ...PLAIN_NECK, width });
+		for (const form of ['tube', FINISHED_NECK] as const) {
+			const { neck } = made.formsOf(form);
+			expect(2 * surfaceDistance(neck, [0, -1.3, -0.13], [1, 0, 0]), form).toBeCloseTo(width, 1);
+		}
 	});
 
 	it('leaves the torso the same, only higher or lower with the pit', () => {
 		for (const shape of [LOW, HIGH]) {
 			const other = neckOf(shape);
 			for (const [x, y, z] of SKIN) {
-				const [here, there] = [plain, other].map(({ forms, places }) =>
-					forms.torso([x, y + 1.5 + places.PIT[1], z])
+				const [here, there] = [plain, other].map(({ formsOf, places }) =>
+					formsOf(FINISHED_NECK).torso([x, y + 1.5 + places.PIT[1], z])
 				);
 				expect(there).toBeCloseTo(here!, 9);
 			}
@@ -81,6 +93,109 @@ describe('form of the neck', () => {
 
 	it('is the same for two heads that differ only above the jaw', () => {
 		const same = neckOn(headOf(faceOnly(HIGH)), PLAIN_NECK);
-		for (const place of SKIN) expect(same.forms.neck(place)).toBe(neckOf(HIGH).forms.neck(place));
+		const [one, other] = [same, neckOf(HIGH)].map((made) => made.formsOf(FINISHED_NECK).neck);
+		for (const place of SKIN) expect(one!(place)).toBe(other!(place));
+	});
+});
+
+// how far the skin lies from the middle of the neck at this height, towards a place this far round from the front
+const MIDDLE_FORWARD = -0.15;
+const reach = (made: Neck, form: NeckForm, up: number, round: number) => {
+	const turned = (round * Math.PI) / 180;
+	const from: Vec3 = [0, made.places.PIT[1] + up, MIDDLE_FORWARD];
+	return surfaceDistance(made.formsOf(form).neck, from, [Math.sin(turned), 0, Math.cos(turned)]);
+};
+const grownAt = (made: Neck, form: NeckForm, up: number, round: number) =>
+	reach(made, form, up, round) - reach(made, NECK_FORMS[NECK_FORMS.indexOf(form) - 1]!, up, round);
+
+describe('the form grows one part at a time', () => {
+	it('in the order of the Lesson', () => {
+		expect(NECK_FORMS).toEqual([
+			'torso',
+			'tube',
+			'collarbones',
+			'side-muscle',
+			'side-muscle-end',
+			'trapezius',
+			'throat',
+			'vein'
+		]);
+	});
+
+	it('and the muscles, the throat and the vein never cut into the form before', () => {
+		for (const form of ['side-muscle', 'side-muscle-end', 'trapezius', 'throat', 'vein'] as const)
+			for (const up of [0.2, 0.4, 0.6])
+				for (let round = 0; round <= 180; round += 15)
+					expect(grownAt(plain, form, up, round), `${form} ${up} ${round}`).toBeGreaterThan(-1e-6);
+	});
+
+	it('with each collarbone on the front of the torso, one eyeball apart', () => {
+		const { PIT } = plain.places;
+		const outAt = (form: NeckForm, x: number, up: number) => {
+			const { neck, torso } = plain.formsOf(form);
+			const field = (p: Vec3) => Math.min(neck(p), torso(p));
+			return surfaceDistance(field, [x, PIT[1] + up, -0.3], [0, 0, 1]);
+		};
+		const added = (x: number) =>
+			Math.max(
+				...[-0.1, -0.05, 0, 0.05, 0.1].map(
+					(up) => outAt('collarbones', x, up) - outAt('tube', x, up)
+				)
+			);
+		// the skin rises half an eyeball from the middle, 0.19
+		for (const x of [0, 0.1, 0.15]) expect(added(x), `${x}`).toBeLessThan(0.005);
+		for (const x of [0.23, 0.3, 0.6, 0.9]) expect(added(x), `${x}`).toBeGreaterThan(0.01);
+	});
+
+	it.each([1.12, 1.2, 1.27])('with a second end that shows on a neck %s R wide', (width) => {
+		const made = neckOn(neutral, { ...PLAIN_NECK, width });
+		const lifts = [0.1, 0.2, 0.3].flatMap((up) =>
+			[45, 55, 65, 75, 85].map((round) => grownAt(made, 'side-muscle-end', up, round))
+		);
+		expect(Math.max(...lifts)).toBeGreaterThan(0.01);
+	});
+
+	it('with a side muscle that hardly shows while the head looks ahead', () => {
+		for (const up of [0.4, 0.6, 0.8])
+			for (let round = 20; round <= 120; round += 10)
+				expect(grownAt(plain, 'side-muscle', up, round), `${up} ${round}`).toBeLessThan(0.045);
+	});
+
+	it('and stands out on the side away from the face when the head turns', () => {
+		const turned = neckOn(neutral, { ...PLAIN_NECK, turn: 60 });
+		const most = (made: Neck, side: number) =>
+			Math.max(
+				...[5, 15, 25, 35, 45, 55, 65].map((round) =>
+					grownAt(made, 'side-muscle', 0.4, side * round)
+				)
+			);
+		// a turn above 0 brings the face to the right
+		expect(most(turned, -1)).toBeGreaterThan(most(plain, -1) + 0.03);
+		expect(most(turned, 1)).toBeLessThan(most(plain, 1) + 0.001);
+	});
+
+	it.each(STARTING_POINTS.map(({ id, shape }) => [id, shape] as const))(
+		'with a throat that has no Adam’s apple: %s',
+		(_, shape) => {
+			const made = neckOf(shape);
+			const { neck } = made.formsOf(FINISHED_NECK);
+			const { PIT } = made.places;
+			const front = Array.from({ length: 12 }, (_, i) =>
+				surfaceDistance(neck, [0, PIT[1] + 0.05 + i * 0.05, -0.15], [0, 0, 1])
+			);
+			// it only goes forward on its way up to the corner under the chin
+			for (const [i, z] of front.slice(1).entries())
+				expect(z, `${i}`).toBeGreaterThan(front[i]! - 0.002);
+		}
+	);
+
+	it('with a vein that is a low ridge', () => {
+		const heights = [0.3, 0.5].map((up) =>
+			Math.max(...Array.from({ length: 90 }, (_, i) => grownAt(plain, 'vein', up, 30 + i)))
+		);
+		for (const height of heights) {
+			expect(height).toBeGreaterThan(0.004);
+			expect(height).toBeLessThan(0.02);
+		}
 	});
 });
