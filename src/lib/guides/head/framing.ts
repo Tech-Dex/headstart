@@ -15,20 +15,22 @@ import type { Vec3 } from '#lib/guides/lesson.ts';
 // The figure can be moved far enough to see a shoulder at 300%, so there its thin side can leave the Stage.
 export const MAX_SHIFT = { head: 1.25, figure: 2.1 };
 
-// 100% zoom with the neck on: in the flat view the figure fits at this size in every pose, so a turn never resizes it
-export const FIGURE_ZOOM = 0.6;
-const MARGIN = 1.08;
+// 100% zoom with the neck on is this part of the size of the head alone, or less where the figure would not fit
+export const FIGURE_ZOOM = 0.72;
+const MARGIN = 1.03;
 // shortcut: parts of the body nearer to the eye than this, in R, are not fitted, so from below a strong lens cuts the shoulders off; move the eye back when that view must show them
 const NEAREST = 0.85;
 
 // the furthest places of the torso on its right side, from the pit of the neck
 const TORSO: readonly Vec3[] = [
-	[0.9, -1.54, -1.3],
-	[0.9, -1.54, 0.96],
-	[1.26, -1.54, 0.82],
-	[2.18, -1.54, -0.7],
-	[2.32, -1.54, -0.35],
-	[2.15, -1.54, 0.06],
+	[0.9, -1.56, -1.3],
+	[0.9, -1.56, 0.96],
+	[1.26, -1.56, 0.82],
+	[1.8, -1.56, 0.45],
+	[1.7, -1.56, -1.05],
+	[2.18, -1.56, -0.7],
+	[2.32, -1.56, -0.35],
+	[2.15, -1.56, 0.06],
 	[2.09, -0.93, 0.17],
 	[1.92, -0.28, 0.05],
 	[1.95, -0.15, -0.3],
@@ -36,25 +38,12 @@ const TORSO: readonly Vec3[] = [
 	[2.14, -0.42, -0.24],
 	[0.99, 0.1, -0.97]
 ];
-const D = R / Math.SQRT2;
-const SKULL: readonly Vec3[] = [
-	[0, R, 0],
-	[0, D, D],
-	[0, D, -D],
-	[0, 0, -R],
-	[0.6, 0.6, 0.53],
-	[0.6, 0.6, -0.53],
-	[0.87, 0, -0.3],
-	[0, -0.35, 1.25]
-];
+const NOSE: Vec3 = [0, -0.35, 1.25];
 
 function* figureOf({ LEVELS: { chin } }: Head): Generator<Vec3> {
 	const pit = pitLevelUnder(chin);
-	for (const [x, y, z] of [...SKULL, [0, chin, 0.8] as const])
-		yield* [
-			[x, y, z],
-			[-x, y, z]
-		] as Vec3[];
+	yield NOSE;
+	yield [0, chin, 0.8];
 	for (const [x, y, z] of TORSO)
 		yield* [
 			[x, pit + y, z],
@@ -75,7 +64,9 @@ export function framed(
 	const scale = pixelsPerR(camera, size, 1);
 	if (!carried) return { zoom, shift, pixelsPerShift: scale * zoom };
 	const eye = camera.kind === 'perspective' ? eyeDistance(camera.fov, size) : undefined;
-	let [left, bottom, right, top] = [Infinity, Infinity, -Infinity, -Infinity];
+	// the edge of the ball, which a lens shows a little larger
+	const ball = eye ? (R * eye) / Math.sqrt(eye ** 2 - R ** 2) : R;
+	let [left, bottom, right, top] = [-ball, -ball, ball, ball];
 	for (const place of figureOf(carried)) {
 		const [x, y, z] = rotated(place, pose);
 		const larger = eye ? eye / Math.max(NEAREST, eye - z) : 1;

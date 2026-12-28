@@ -104,9 +104,15 @@ describe('the picture with the neck on, at 100% zoom', () => {
 			}
 	});
 
-	it('keeps one size in the flat view, however the figure is turned', () => {
+	it('fills the Stage in the flat view, and a turn hardly changes the size', () => {
 		const sizes = POSES.map((pose) => framed(neutral, pose, flat, WIDE, 1, none).zoom);
-		expect(new Set(sizes).size).toBe(1);
+		expect(Math.min(...sizes)).toBeGreaterThan(0.85 * Math.max(...sizes));
+		const { top, bottom } = edgesOf(FIGURE, neutral, {
+			pose: { yaw: 35, up: -12, roll: 0 },
+			camera: flat,
+			size: WIDE
+		});
+		expect(bottom - top).toBeGreaterThan(0.94 * WIDE.height);
 	});
 
 	it('stays in sight when a lens brings the eye into the body', () => {
