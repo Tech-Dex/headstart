@@ -232,11 +232,13 @@ export function makeCamera(
 	return lens;
 }
 
-function geometryOf({ positions, normals, index }: Built) {
+function geometryOf({ positions, normals, index, outlined }: Built & { outlined?: number }) {
 	const geometry = new BufferGeometry();
 	geometry.setAttribute('position', new BufferAttribute(positions, 3));
 	geometry.setAttribute('normal', new BufferAttribute(normals, 3));
 	geometry.setIndex(new BufferAttribute(index, 1));
+	// how much of the index the outline goes round
+	geometry.userData.outlined = outlined ?? index.length;
 	return geometry;
 }
 
@@ -818,12 +820,12 @@ export function createStage(
 		if (!made.visible || same) return;
 		Object.assign(outline, { placedFor, forms });
 		made.geometry.dispose();
-		const pairs = forms.map(({ attributes: { position, normal }, index }) =>
+		const pairs = forms.map(({ attributes: { position, normal }, index, userData }) =>
 			contour(
 				{
 					positions: position!.array as Float32Array,
 					normals: normal!.array as Float32Array,
-					index: index!.array as Uint32Array
+					index: (index!.array as Uint32Array).subarray(0, userData.outlined)
 				},
 				pose,
 				camera,

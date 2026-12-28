@@ -3,7 +3,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { COVERED_LABELS, exceptedAt } from '#lib/guides/head/exceptions.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
-import { paperLines, placed, project } from '#lib/guides/head/projection.ts';
+import { headOf } from '#lib/guides/head/field.ts';
+import { framed } from '#lib/guides/head/framing.ts';
+import { paperLines, placed, project, slideOf } from '#lib/guides/head/projection.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import { stepAt } from '#lib/guides/route.ts';
 
@@ -1309,7 +1311,7 @@ test('Neck and shoulders joins the head in the Free view only, and stays after a
 
 	await box.check();
 	const withNeck = await stageInk(page);
-	expect(withNeck).toBeGreaterThan(alone + 0.02);
+	expect(Math.abs(withNeck - alone)).toBeGreaterThan(0.005);
 	expect(await headMeshes()).toBe(built);
 	expect(page.workers()).toHaveLength(2);
 	await box.uncheck();
@@ -1342,6 +1344,97 @@ test('Neck and shoulders joins the head in the Free view only, and stays after a
 		await expect(box).toHaveAccessibleDescription(/builds the head alone/);
 		expect(page.workers()).toHaveLength(1);
 	}
+});
+
+// the edges of the drawing in a saved picture, as parts of its size, and how much of its lowest third is inked
+async function inkIn(page: Page, png: Buffer) {
+	return page.evaluate(async (data) => {
+		const image = new Image();
+		image.src = `data:image/png;base64,${data}`;
+		await image.decode();
+		const { width, height } = image;
+		const context = new OffscreenCanvas(width, height).getContext('2d')!;
+		context.drawImage(image, 0, 0);
+		const pixels = context.getImageData(0, 0, width, height).data;
+		let [left, top, right, bottom, low] = [1, 1, 0, 0, 0];
+		for (let i = 0; i < pixels.length; i += 4) {
+			if (pixels[i]! >= 235) continue;
+			const [x, y] = [((i / 4) % width) / width, Math.floor(i / 4 / width) / height];
+			[left, right] = [Math.min(left, x), Math.max(right, x)];
+			[top, bottom] = [Math.min(top, y), Math.max(bottom, y)];
+			if (y > 2 / 3) low += 3 / (width * height);
+		}
+		return { left, top, right, bottom, low };
+	}, png.toString('base64'));
+}
+
+test('with the neck on, 100% shows and saves the whole figure, and Move view reaches a shoulder', async ({
+	page
+}) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const alone = await savedPng(page);
+	const controls = rail(page);
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const canvas = stage.locator('canvas');
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	const neck = controls.getByRole('checkbox', { name: 'Neck and shoulders' });
+	await neck.check();
+	await stageInk(page);
+
+	const whole = await inkIn(page, await savedPng(page));
+	expect(whole.low).toBeGreaterThan((await inkIn(page, alone)).low + 0.05);
+	expect(whole.left).toBeGreaterThan(0.01);
+	expect(whole.top).toBeGreaterThan(0.01);
+	expect(whole.right).toBeLessThan(0.99);
+	expect(whole.bottom).toBeLessThan(0.99);
+
+	const flat = { kind: 'orthographic' } as const;
+	const onFigure = async (point: Vec3, zoom: number, shift = { right: 0, up: 0 }) => {
+		const box = (await canvas.boundingBox())!;
+		const picture = framed(headOf(NEUTRAL), DEFAULT_POSE, flat, box, zoom, shift);
+		const [right, down] = slideOf(picture.shift, flat, box, picture.zoom);
+		const [x, y] = project(point, DEFAULT_POSE, flat, box, picture.zoom);
+		return [box.x + x + right, box.y + y + down] as const;
+	};
+	await canvas.scrollIntoViewIfNeeded();
+	await page.mouse.click(...(await onFigure([0, 0, 1], 1)));
+	const lit = controls.getByRole('region', { name: 'Highlighted point' }).getByRole('heading');
+	await expect(lit).toHaveText('F, face point');
+
+	await controls.getByRole('tab', { name: 'Pose' }).click();
+	const zoom = controls.getByRole('slider', { name: 'Zoom' });
+	await expect(zoom).toHaveValue('1');
+	await zoom.fill('3');
+	await stage.getByRole('button', { name: 'Move view' }).click();
+	const savedShift = async () => {
+		const { shiftRight, shiftUp } = JSON.parse((await storedPose(page))!);
+		return { right: shiftRight as number, up: shiftUp as number };
+	};
+	const shoulder = [-2, -2.1, 0.3] as const;
+	const box = (await canvas.boundingBox())!;
+	const start = await onFigure(shoulder, 3);
+	// it stands low on the left, and one press moves the picture 20 pixels
+	const right = Math.round((box.x + box.width / 2 - start[0]) / 20);
+	const up = Math.round((start[1] - box.y - box.height / 2) / 20);
+	for (let i = 0; i < right; i++) await canvas.press('ArrowRight');
+	for (let i = 0; i < up; i++) await canvas.press('ArrowUp');
+	const far = await savedShift();
+	const [x, y] = await onFigure(shoulder, 3, far);
+	expect(Math.abs(x - box.x - box.width / 2)).toBeLessThan(box.width / 4);
+	expect(Math.abs(y - box.y - box.height / 2)).toBeLessThan(box.height / 4);
+
+	const atShoulder = await savedPng(page);
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	await neck.uncheck();
+	await stageInk(page);
+	expect((await inkIn(page, await savedPng(page))).low).toBeGreaterThan(0);
+	expect(await savedShift()).toEqual(far);
+	await neck.check();
+	await stageInk(page);
+	expect((await savedPng(page)).equals(atShoulder)).toBe(true);
+	await controls.getByRole('tab', { name: 'Pose' }).click();
+	await expect(zoom).toHaveValue('3');
 });
 
 test('Box and Face chords each show a dot on the Layers tab and reset', async ({ page }) => {

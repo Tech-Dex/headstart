@@ -51,6 +51,8 @@ The muscle that stands out is shortened and working. Never write that it is stre
 - The grid of the torso ends 0.84 above the pit. Without the soft limit below that height (`GRID_TOP`) a faint line ran across the nape.
 - The meshes of the neck and the torso overlap from 0.22 to 0.5 below the pit, on the smooth chest. Higher up, under the inner ends of the collarbones, the coarser torso came through in small specks. At the sides they overlap from 0.91 to 1.19 out, across the collarbone, where it is lower and no speck was seen. An overlap of 0.14 left a thin line across the chest and over the shoulder. It must not start nearer the neck, because the page builds the torso once and there the skin follows the head.
 
+- The outline goes round each mesh on its own, so it would also draw the cut edge of a mesh that runs on under its neighbour. `outlinedFirst` leaves those triangles out; the two meshes change over halfway along their overlap.
+
 `neck-skin.spec.ts` checks the skin on every form, and the finished form at both ends of the sliders for chin and jaw. `pnpm shots free --zoom pit`, `nape` or `shoulder` shows it close up.
 
 ## Compared with references

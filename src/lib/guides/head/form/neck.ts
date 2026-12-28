@@ -195,6 +195,11 @@ export function neckOn(head: Head, { width, turn, lean }: NeckPose) {
 	};
 
 	return {
+		// where each mesh gives the skin of the figure; they change over halfway along the overlap
+		ownSkin: {
+			neck: (p) => outOf(p) <= -LAP / 2,
+			torso: (p) => outOf(p) >= -LAP / 2
+		} satisfies Record<string, (p: Vec3) => boolean>,
 		places: {
 			PIT,
 			KNOB,
