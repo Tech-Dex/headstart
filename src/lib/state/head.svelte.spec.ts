@@ -513,6 +513,47 @@ describe('HeadSettings resets with a body', () => {
 		expectStill(settings.body, DEFAULT);
 	});
 
+	it('leaves the body still when the head goes back to an angle that fits', () => {
+		for (const yaw of [-180, -90, -60, 0, 35, 89.999, 90])
+			for (const up of [-90, -89.999, -30, 0, 45, 90])
+				for (const roll of [-90, -20, 0, 45, 90])
+					for (const [turn, lean] of [
+						[20, 20],
+						[-60, 30],
+						[0, -15]
+					] as const) {
+						const settings = withBody({ yaw, up, roll });
+						settings.moves = 'head';
+						settings.adjust({ yaw: turn, roll: lean });
+						const { body } = settings;
+						settings.storeView();
+						settings.restoreView();
+						expect(apart(settings.body, body)).toBeLessThan(1e-6);
+						settings.adjust({ yaw: -10, roll: 5 });
+						settings.restoreView();
+						expect(apart(settings.body, body)).toBeLessThan(1e-6);
+					}
+	});
+
+	it('only tips the body when a tip is enough, also when that bends the neck more', () => {
+		const settings = withBody({ yaw: -20, up: 40 });
+		settings.moves = 'head';
+		settings.resetView();
+		expectStill(settings.body, { yaw: -20, up: -12, roll: 0 });
+		expectBend(settings, [55, 0]);
+	});
+
+	it('never tips the body further than the head moved', () => {
+		const settings = withBody({ yaw: 35, roll: 20 });
+		settings.storeView();
+		settings.adjust({ yaw: 60, roll: 0 });
+		settings.moves = 'head';
+		settings.adjust({ yaw: -25 });
+		const { body } = settings;
+		settings.restoreView();
+		expect(apart(settings.body, body)).toBeLessThan(0.6 * 2 * Math.sin((10 * Math.PI) / 180));
+	});
+
 	it('gives the head any wanted angle exactly, within the limits', () => {
 		for (const yaw of [-180, -95, -20, 90, 140])
 			for (const up of [-90, -35, 60, 90])

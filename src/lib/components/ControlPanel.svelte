@@ -64,10 +64,6 @@
 		{ id: 'straight', label: 'Straight' }
 	] as const;
 
-	const held = (name: keyof HeadView) =>
-		((name === 'yaw' || name === 'roll') && !settings.canTurn) ||
-		(name === 'up' && !settings.canTip);
-
 	const letGo = () => (settings.shaping = false);
 
 	const tabs = $derived<{ value: Tab; label: string; changed: boolean }[]>([
@@ -184,7 +180,7 @@
 								</label>
 							</Field>
 							{#each FIELDS as { name, label, readout } (name)}
-								{@const locked = held(name)}
+								{@const locked = settings.stopped(name)}
 								<RangeField
 									{label}
 									readout={readout(settings.view[name])}
@@ -192,7 +188,7 @@
 									value={settings.view[name]}
 									changed={settings.changed(name)}
 									disabled={locked}
-									hint={locked ? 'The head is locked. Untick Lock head to change this.' : undefined}
+									hint={locked ? 'Locked. Untick Lock head to change it.' : undefined}
 									onvalue={(value: number) => settings.adjust({ [name]: value })}
 									onreset={locked ? undefined : () => settings.reset(name)}
 								/>

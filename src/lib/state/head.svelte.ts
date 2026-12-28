@@ -1,6 +1,7 @@
 import { createContext } from 'svelte';
 import {
 	bodyOf,
+	halfTurn,
 	moveBody,
 	moveHead,
 	placeHead,
@@ -209,6 +210,10 @@ export class HeadSettings {
 		return !this.headLocked && !this.#bodyHeld;
 	}
 
+	stopped(name: keyof HeadView) {
+		return isAngle(name) && !(name === 'up' ? this.canTip : this.canTurn);
+	}
+
 	// which part Yaw, Roll, a drag and the arrow keys turn
 	get moves(): Moves {
 		if (!this.bodyShown) return 'both';
@@ -220,7 +225,6 @@ export class HeadSettings {
 		this.#save({ moves });
 	}
 
-	// the head against the body
 	get bend(): Bend {
 		const { turn, lean } = this.#saved.value;
 		return withinLimits({ turn: finite(turn), lean: finite(lean) });
@@ -230,7 +234,6 @@ export class HeadSettings {
 		return { head: this.pose, bend: this.bend };
 	}
 
-	// the angle of the body on the Stage
 	get body(): Pose {
 		return bodyOf(this.#figure);
 	}
@@ -285,7 +288,7 @@ export class HeadSettings {
 		const { min, max } = VIEW_RANGES.up;
 		this.adjust({
 			// against the other part a turn past the limit pulls, so it must not wrap
-			yaw: this.moves === 'both' ? ((((turned + 180) % 360) + 360) % 360) - 180 : turned,
+			yaw: this.moves === 'both' ? halfTurn(turned) : turned,
 			up: Math.max(min, Math.min(max, now.up + up))
 		});
 	}

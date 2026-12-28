@@ -98,7 +98,7 @@ const END_ON = 0.03;
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
-export function turn([x, y, z]: Vec3, { yaw, up, roll }: Pose): Vec3 {
+export function rotated([x, y, z]: Vec3, { yaw, up, roll }: Pose): Vec3 {
 	const [a, b, c] = [rad(yaw), rad(up), rad(roll)];
 	[x, z] = [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
 	[y, z] = [y * Math.cos(b) + z * Math.sin(b), -y * Math.sin(b) + z * Math.cos(b)];
@@ -151,11 +151,11 @@ function screen([x, y, z]: Vec3, camera: Camera, size: StageSize, zoom: number):
 }
 
 export const project = (point: Vec3, pose: Pose, camera: Camera, size: StageSize, zoom: number) =>
-	screen(turn(point, pose), camera, size, zoom);
+	screen(rotated(point, pose), camera, size, zoom);
 
 // the eye sees a point of the ball only when it lies in front of the plane where the sight lines touch
 export const facesEye = (point: Vec3, pose: Pose, camera: Camera, size: StageSize) =>
-	turn(point, pose)[2] >=
+	rotated(point, pose)[2] >=
 	(camera.kind === 'orthographic' ? 0 : R ** 2 / eyeDistance(camera.fov, size));
 
 const ARC_PIECES = 16;
@@ -205,7 +205,7 @@ function ballRulers(
 	...seen: Seen
 ): PaperLines['ball'] {
 	const [pose] = seen;
-	const back = turn([0, 0, 1], pose)[0] >= 0 ? 1 : -1;
+	const back = rotated([0, 0, 1], pose)[0] >= 0 ? 1 : -1;
 	const [ux, uy] = [back * RULER_WAY[0], -RULER_WAY[1]];
 	const from = (start: ScreenPoint, length: number) =>
 		[start, [start[0] + length * radius * ux, start[1] + length * radius * uy]] as const;
@@ -239,7 +239,7 @@ export function paperLines(
 			: (focal(camera.fov, size, zoom) * R) /
 				Math.sqrt(eyeDistance(camera.fov, size) ** 2 - R ** 2);
 	const [c, s] = [Math.cos(rad(pose.roll)), Math.sin(rad(pose.roll))];
-	const [ex, ey] = turn([1, 0, 0], pose);
+	const [ex, ey] = rotated([1, 0, 0], pose);
 	const across = Math.hypot(ex, ey);
 	const at = (dx: number, dy: number) =>
 		[centre[0] + radius * dx, centre[1] - radius * dy] as const;
@@ -314,7 +314,7 @@ export function endDots(
 	size: StageSize,
 	zoom: number
 ): readonly [ScreenPoint, ScreenPoint] | undefined {
-	const [nx, ny, nz] = turn(axis, pose);
+	const [nx, ny, nz] = rotated(axis, pose);
 	const depth = camera.kind === 'orthographic' ? 0 : R ** 2 / eyeDistance(camera.fov, size);
 	const across = Math.hypot(nx, ny);
 	if (across < MIN_ACROSS) return undefined;
@@ -340,7 +340,7 @@ export function ellipseAxes(
 	zoom: number,
 	{ out, radius, nearer }: Cut = WHOLE
 ): EllipseAxes | undefined {
-	const [nx, ny, nz] = turn(axis, pose);
+	const [nx, ny, nz] = rotated(axis, pose);
 	const across = Math.hypot(nx, ny);
 	if (across < MIN_ACROSS) return undefined;
 	const [ux, uy] = [nx / across, ny / across];
@@ -371,7 +371,7 @@ export function ballOutline(
 	...[pose, camera, size, zoom]: Seen
 ) {
 	const [bx, by, bz] = centre;
-	const [x, y, z] = turn([facing ? facingSide(pose) * bx : bx, by, bz], pose);
+	const [x, y, z] = rotated([facing ? facingSide(pose) * bx : bx, by, bz], pose);
 	const angle = Math.atan2(-y, x);
 	const at = (out: number): ScreenPoint => [
 		size.width / 2 + out * Math.cos(angle),
@@ -403,7 +403,7 @@ export function readout(
 	size: StageSize,
 	zoom: number
 ): Readout {
-	const [dx, dy, dz] = turn(direction, pose);
+	const [dx, dy, dz] = rotated(direction, pose);
 	if (camera.kind === 'orthographic')
 		return Math.hypot(dx, dy) < END_ON * Math.hypot(dx, dy, dz)
 			? { kind: 'end-on' }
@@ -416,7 +416,7 @@ export function readout(
 	return { kind: 'vanishing', at: [size.width / 2 + ox, size.height / 2 + oy] };
 }
 
-export const facingSide = (pose: Pose): 1 | -1 => (turn([1, 0, 0], pose)[2] >= 0 ? 1 : -1);
+export const facingSide = (pose: Pose): 1 | -1 => (rotated([1, 0, 0], pose)[2] >= 0 ? 1 : -1);
 
 export const onNearSide = ([x]: Vec3, pose: Pose) => x * facingSide(pose) > 0;
 
@@ -452,9 +452,9 @@ export function extension(
 }
 
 const sightOf = (pose: Pose): Vec3 => [
-	turn([1, 0, 0], pose)[2],
-	turn([0, 1, 0], pose)[2],
-	turn([0, 0, 1], pose)[2]
+	rotated([1, 0, 0], pose)[2],
+	rotated([0, 1, 0], pose)[2],
+	rotated([0, 0, 1], pose)[2]
 ];
 
 // where the surface turns away from the eye: pairs of points in head space, one pair for each triangle it crosses
@@ -496,7 +496,7 @@ export function underPointer([x, y]: ScreenPoint, ...[pose, camera, size, zoom]:
 	const scale = pixelsPerR(camera, size, zoom);
 	const [dx, dy] = [(x - size.width / 2) / scale, (size.height / 2 - y) / scale];
 	const along = (axis: Vec3) => {
-		const [right, up] = turn(axis, pose);
+		const [right, up] = rotated(axis, pose);
 		return dx * right + dy * up;
 	};
 	return [along([1, 0, 0]), along([0, 1, 0]), along([0, 0, 1])];
