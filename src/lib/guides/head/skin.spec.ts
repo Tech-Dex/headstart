@@ -3,10 +3,13 @@ import type { Head } from '#lib/guides/head/field.ts';
 import { SLICE_OUT } from '#lib/guides/head/form/ball.ts';
 import { bar, size } from '#lib/guides/head/form/maths.ts';
 import { formMesh, GRID } from '#lib/guides/head/form-mesh.ts';
+import { mesh } from '#lib/guides/head/mesher.ts';
 import {
 	cornersOf,
 	head,
 	LEARNER_SHAPES,
+	lopsided,
+	LUMP,
 	neutral,
 	openEdges,
 	sub
@@ -94,5 +97,18 @@ describe('the skin of the finished head', () => {
 		);
 		expect(corners.length).toBeGreaterThan(50);
 		for (const { at } of corners) expect(at[0]).toBeCloseTo(SLICE_OUT, 2);
+	});
+
+	it('finds a crease that is on the left half only, when it looks at both', () => {
+		const made = mesh(lopsided, GRID.full, [-1.3, -1, -1], [1, 1, 1], [0, 0], false);
+		expect(cornersOf(lopsided, made, MOST_TURN)).toEqual([]);
+		const corners = cornersOf(lopsided, made, MOST_TURN, false);
+		expect(corners.length).toBeGreaterThan(50);
+		// the crease is where both balls have their surface
+		for (const { at } of corners) {
+			expect(at[0]).toBeLessThan(0);
+			expect(size(...at)).toBeCloseTo(0.8, 2);
+			expect(size(...sub(at, LUMP.centre))).toBeCloseTo(LUMP.radius, 2);
+		}
 	});
 });

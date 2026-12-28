@@ -15,21 +15,24 @@ const EDGES = [1, 2, 4].flatMap((bit) =>
 // tells when the surface cannot reach it.
 const BLOCK = 4;
 
-// shortcut: the field must be the same on both sides of x = 0, because only one half is sampled; sample both halves when a form differs from side to side
+// A mirrored form is the same on both sides of x = 0, so only one half is sampled.
 // Between the two distances from the middle in fine, the layers from side to side lie half as far apart.
 export function mesh(
 	field: Field,
 	h: number,
 	from: Vec3,
 	hi: Vec3,
-	fine: readonly [number, number] = [0, 0]
+	fine: readonly [number, number] = [0, 0],
+	mirrored = true
 ): Mesh {
 	const out = [0];
-	for (let x = 0; x < hi[0]; out.push(x)) x += x >= fine[0] && x < fine[1] ? h / 2 : h;
+	const wide = Math.max(hi[0], -from[0]);
+	for (let x = 0; x < wide; out.push(x)) x += x >= fine[0] && x < fine[1] ? h / 2 : h;
 	const half = out.length - 1;
 	const across = (i: number) => (i < half ? -out[half - i]! : out[i - half]!);
 	const lo = [from[1], from[2]] as const;
 	const nx = 2 * half + 1;
+	const last = mirrored ? half : nx - 1;
 	const [ny, nz] = ([1, 2] as const).map((axis) => Math.ceil((hi[axis] - from[axis]) / h) + 1) as [
 		number,
 		number
@@ -41,14 +44,17 @@ export function mesh(
 	const reach = (middle * Math.sqrt(3) + 1) * h;
 	for (let bk = 0; bk < nz; bk += BLOCK)
 		for (let bj = 0; bj < ny; bj += BLOCK)
-			for (let bi = 0; bi <= half; bi += BLOCK) {
-				const x = (across(bi) + across(bi + BLOCK - 1)) / 2;
+			for (let bi = 0; bi <= last; bi += BLOCK) {
+				const x = (across(bi) + across(Math.min(bi + BLOCK - 1, nx - 1))) / 2;
 				const mid = sample(x, bj + middle, bk + middle);
 				const far = Math.abs(mid) > reach;
 				for (let k = bk; k < Math.min(bk + BLOCK, nz); k++)
 					for (let j = bj; j < Math.min(bj + BLOCK, ny); j++)
-						for (let i = bi; i <= Math.min(bi + BLOCK - 1, half); i++)
-							v[at(i, j, k)] = v[at(nx - 1 - i, j, k)] = far ? mid : sample(across(i), j, k);
+						for (let i = bi; i <= Math.min(bi + BLOCK - 1, last); i++) {
+							const sampled = far ? mid : sample(across(i), j, k);
+							v[at(i, j, k)] = sampled;
+							if (mirrored) v[at(nx - 1 - i, j, k)] = sampled;
+						}
 			}
 	const value = (n: number) => v[n]!;
 
@@ -101,12 +107,13 @@ export function mesh(
 			}
 
 	const twin: number[] = [];
-	for (let k = 0; k < nz - 1; k++)
-		for (let j = 0; j < ny - 1; j++)
-			for (let i = 0; i < nx - 1; i++) {
-				const n = cellAt(at(i, j, k));
-				if (n >= 0) twin[n] = cellAt(at(nx - 2 - i, j, k));
-			}
+	if (mirrored)
+		for (let k = 0; k < nz - 1; k++)
+			for (let j = 0; j < ny - 1; j++)
+				for (let i = 0; i < nx - 1; i++) {
+					const n = cellAt(at(i, j, k));
+					if (n >= 0) twin[n] = cellAt(at(nx - 2 - i, j, k));
+				}
 	return smooth(field, h, positions, quads, twin);
 }
 
