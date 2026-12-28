@@ -3,7 +3,7 @@ import { dot, plus, size, type Field } from '#lib/guides/head/form/maths.ts';
 import { mesh, type Mesh } from '#lib/guides/head/mesher.ts';
 import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { ballsOf, ellipsesOf } from '#lib/guides/head/projection.ts';
-import { NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
+import { NEUTRAL, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
 import { settingCases, type Line, type Vec3 } from '#lib/guides/lesson.ts';
 
 export const neutral = headOf(NEUTRAL);
@@ -47,6 +47,23 @@ export const HIGH: Shape = {
 export const LOW = Object.fromEntries(
 	Object.entries(HIGH).map(([name, most]) => [name, 0 - most])
 ) as Shape;
+
+// the furthest a head turns and leans against the body; a turn above 0 brings the face to the right, a lean above 0
+// the top of the head to the left
+export const FURTHEST = [
+	['60° turn', { turn: 60, lean: 0 }],
+	['30° lean', { turn: 0, lean: 30 }],
+	['turn and lean to the same side', { turn: 60, lean: -30 }],
+	['turn and lean to opposite sides', { turn: 60, lean: 30 }]
+] as const;
+const BENT_SHAPES = [
+	...STARTING_POINTS.map(({ id, shape }) => [id, shape] as const),
+	['low', LOW],
+	['high', HIGH]
+] as const;
+export const BENT_NECKS = BENT_SHAPES.flatMap(([name, shape]) =>
+	FURTHEST.map(([pose, bend]) => [`${name}, ${pose}`, shape, bend] as const)
+);
 
 export const LEARNER_SHAPES = settingCases(HEAD_MODEL).map(
 	(values) => [JSON.stringify(values), values] as const

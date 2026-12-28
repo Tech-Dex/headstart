@@ -1,4 +1,4 @@
-import type { Bend } from '#lib/guides/head/bend.ts';
+import { framesOf, isLinedUp, LINED_UP, PIVOT, type Bend } from '#lib/guides/head/bend.ts';
 import { headOf, type Head } from '#lib/guides/head/field.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
@@ -13,38 +13,14 @@ import {
 	veinOn,
 	type Bed
 } from './neck-parts.ts';
-import { strandThrough, WIDEST_JOIN } from './strand.ts';
+import { between, strandThrough, WIDEST_JOIN } from './strand.ts';
 import { torsoAt } from './torso.ts';
 
 // the width in R
 export type NeckPose = Bend & { width: number; adamsApple?: boolean };
-export const PLAIN_NECK: NeckPose = { width: 1.2, turn: 0, lean: 0 };
+export const PLAIN_NECK: NeckPose = { width: 1.2, ...LINED_UP };
 
 export type Bounds = readonly [Vec3, Vec3];
-
-// the head turns and leans about this place inside the neck
-export const PIVOT: Vec3 = [0, -1.25, -0.2];
-
-const rad = (degrees: number) => (degrees * Math.PI) / 180;
-
-// From the frame of the head to that of the body and back, as bend.ts turns and leans. The mesher calls this for
-// every sample, so the angles are worked out once.
-export function framesOf({ turn, lean }: Bend) {
-	const [c, s] = [Math.cos(rad(turn)), Math.sin(rad(turn))];
-	const [d, t] = [Math.cos(rad(lean)), Math.sin(rad(lean))];
-	return {
-		toBody: (p: Vec3): Vec3 => {
-			const [x, y, z] = plus(p, PIVOT, -1);
-			const turned = c * x + s * z;
-			return plus([d * turned - t * y, t * turned + d * y, c * z - s * x], PIVOT, 1);
-		},
-		toHead: (p: Vec3): Vec3 => {
-			const [x, y, z] = plus(p, PIVOT, -1);
-			const upright = d * x + t * y;
-			return plus([c * upright - s * z, d * y - t * x, s * upright + c * z], PIVOT, 1);
-		}
-	};
-}
 
 // one form per Step that adds to the figure, in the order of the Lesson
 export const NECK_FORMS = [
@@ -86,6 +62,48 @@ const BACK_AT_JAW = -0.16;
 const TUBE = [0.91, 0.91, 0.92, 0.99] as const;
 const STANDARD_CORNER = 0.75 * SLICE_OUT;
 
+// The neck is laid out straight. Then the space round it turns and leans, each height by its own share: not at all at
+// the base, wholly at the skull. A tube along a bent line instead has a fold on the inside of the bend.
+const SKULL = -0.5;
+// from 0 to 1, slow at both ends
+const eased = (part: number) => {
+	const t = clamp(part, 0, 1);
+	return t * t * (3 - 2 * t);
+};
+function bentAbove(base: number, { turn, lean }: Bend) {
+	const partOf = (y: number) => clamp((y - base) / (SKULL - base), 0, 1);
+	const slopeOf = (t: number) => 6 * t * (1 - t);
+	const framesAt = (y: number) => {
+		const share = eased(partOf(y));
+		return framesOf({ turn: share * turn, lean: share * lean });
+	};
+	const long = SKULL - base;
+	const leant = (lean * Math.PI) / 180;
+	const turned = (turn * Math.PI) / 180;
+	// the height that a place has on the straight neck
+	const heightOf = ([x, y]: Vec3) => {
+		const [right, up] = [x - PIVOT[0], y - PIVOT[1]];
+		let at = y;
+		for (let step = 0; lean !== 0 && step < 5; step++) {
+			const t = partOf(at);
+			const [c, s] = [Math.cos(eased(t) * leant), Math.sin(eased(t) * leant)];
+			const off = at - PIVOT[1] - (c * up - s * right);
+			at -= off / Math.max(0.3, 1 + ((slopeOf(t) * leant) / long) * (s * up + c * right));
+		}
+		return at;
+	};
+	return {
+		bent: (p: Vec3) => framesAt(p[1]).toBody(p),
+		straightened: (p: Vec3) => {
+			const y = heightOf(p);
+			return { place: framesAt(y).toHead(p), y };
+		},
+		// about how much faster than the distance a field can change where the space is bent
+		steepnessAt: (y: number) =>
+			1 + (slopeOf(partOf(y)) * (0.6 * Math.abs(leant) + 0.15 * Math.abs(turned))) / long
+	};
+}
+
 export type Neck = ReturnType<typeof neckOn>;
 
 // like soft(), but the skin also starts to bend slowly, so light shows no line where the join begins
@@ -106,20 +124,32 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 	// a neck side starts as far from the jaw corner as on a standard jaw
 	const atJaw = half + corner[0] - STANDARD_CORNER;
 
-	// part of the way from the body to the head
-	const follow = (place: Vec3, share: number) =>
-		framesOf({ turn: share * turn, lean: share * lean }).toBody(place);
 	// from the pit, except for the first, so that the torso only moves up and down with the pit
 	const axis: readonly Vec3[] = [
-		follow([0, -0.45, -0.12], 1),
-		follow([0, pitLevel + 1.1, BACK_AT_JAW], 0.75),
-		follow([0, pitLevel + 0.62, -0.23], 0.35),
+		[0, -0.45, -0.12],
+		[0, pitLevel + 1.1, BACK_AT_JAW],
+		[0, pitLevel + 0.62, -0.23],
 		[0, pitLevel + 0.1, -0.37]
 	];
-	const tube = strandThrough(
+	const straight = strandThrough(
 		axis,
 		[atJaw - 0.05, atJaw, half, half].map((radius, i) => TUBE[i]! * radius)
 	);
+
+	const isStraight = isLinedUp({ turn, lean });
+	const bends = bentAbove(pitLevel + 0.1, { turn, lean });
+	const bentField =
+		(field: Field): Field =>
+		(p) => {
+			if (isStraight) return field(p);
+			const { place, y } = bends.straightened(p);
+			return field(place) / bends.steepnessAt(y);
+		};
+	const tube = bentField(straight.field);
+	const onStraightTube = (place: Vec3, out: number) => {
+		const { at, radius } = straight.nearest(place);
+		return between(at, place, (radius + out) / size(...plus(place, at, -1)));
+	};
 
 	const torso: Field = ([x, y, z]) => {
 		const down = y - pitLevel;
@@ -130,16 +160,17 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 		const cut = shared(torsoAt([x, within, z - PIT_FORWARD]), above, 0.35);
 		return shared(cut, FLOOR - down, 0.08);
 	};
-	const plain: Field = (p) => blended(tube.field(p), torso(p), WIDEST_JOIN);
+	const plain: Field = (p) => blended(tube(p), torso(p), WIDEST_JOIN);
 	const bed: Bed = {
 		PIT,
 		chin,
 		corner,
 		thick: width / PLAIN_NECK.width,
 		turn,
-		tube,
-		follow
+		onTube: (place, out) => bends.bent(onStraightTube(bends.straightened(place).place, out)),
+		bent: bends.bent
 	};
+	const straightBed: Bed = { ...bed, onTube: onStraightTube, bent: (place) => place };
 	// each part goes on the form before it
 	const add =
 		(before: Field, part: Field, wide: number): Field =>
@@ -151,8 +182,18 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 	const muscle = sideMuscleOn(bed);
 	const withMuscle = add(withPit, muscle.first, 0.16);
 	const withEnd = add(withMuscle, muscle.second, 0.08);
-	const withTrapezius = add(withEnd, trapeziusOn(bed), 0.25);
-	const withColumn = add(withTrapezius, throatOn(bed), 0.12);
+	// over the shoulders it stays still with the torso
+	const nape = trapeziusOn(straightBed);
+	const bentNape = bentField(nape);
+	const trapezius: Field = (p) => {
+		const out = eased((Math.abs(p[0]) - 0.6) / 0.3) * eased((pitLevel + 0.9 - p[1]) / 0.3);
+		if (isStraight || out === 1) return nape(p);
+		return out === 0 ? bentNape(p) : (1 - out) * bentNape(p) + out * nape(p);
+	};
+	const withTrapezius = add(withEnd, trapezius, 0.25);
+	// a side muscle comes near the throat when the head turns and leans to one side
+	const near = 0.12 + Math.abs(turn * lean) / 30_000;
+	const withColumn = add(withTrapezius, bentField(throatOn(straightBed)), near);
 	const withThroat = adamsApple ? add(withColumn, adamsAppleOn(bed, withColumn), 0.1) : withColumn;
 	const grown: Record<NeckForm, Field> = {
 		torso,
@@ -181,7 +222,7 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 				STEEP * past ** 2 +
 				HOLLOW.deep *
 					clamp((place[1] - HOLLOW.from[0]) / 0.08, 0, 1) ** 2 *
-					clamp((place[2] - HOLLOW.from[1]) / 0.15, 0, 1);
+					clamp((place[2] - HOLLOW.from[1]) / 0.15, 0, 1) ** 2;
 			// never more than the way to the skin, or the mesher skips it
 			return (blended(own, near, JOIN) + under) / (1 + 2 * STEEP * past);
 		};
@@ -203,6 +244,8 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 	};
 
 	return {
+		// the same on both sides
+		mirrored: isStraight,
 		// where each mesh gives the skin of the figure; they change over halfway along the overlap
 		ownSkin: {
 			neck: (p) => outOf(p) <= -LAP / 2,
@@ -233,16 +276,27 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 	};
 }
 
-// shortcut: the straight pose only, take the bend when the page can turn the body
-export const neckOf = (shape: Shape) =>
+export const neckOf = (shape: Shape, bend: Bend = LINED_UP) =>
 	neckOn(headOf(shape), {
-		...PLAIN_NECK,
+		...bend,
 		width: PLAIN_NECK.width * (1 + shape.neckWidth),
 		adamsApple: shape.adamsApple > 0
 	});
 
 // The skin of the neck and the torso together, for the pointer, in the frame of the head.
-export function bodyFieldOf(shape: Shape): Field {
-	const { neck, torso } = neckOf(shape).formsOf(FINISHED_NECK);
-	return (p) => Math.min(neck(p), torso(p));
+export function bodyFieldOf(shape: Shape, bend: Bend): Field {
+	const { neck, torso } = neckOf(shape, bend).formsOf(FINISHED_NECK);
+	const { toBody } = framesOf(bend);
+	return (p) => {
+		const place = toBody(p);
+		return Math.min(neck(place), torso(place));
+	};
+}
+
+// The head in this form with its neck and torso as one, in the frame of the body.
+export function figureFieldOf(shape: Shape, bend: Bend, headForm: string): Field {
+	const { neck, torso } = neckOf(shape, bend).formsOf(FINISHED_NECK);
+	const head = headOf(shape).fieldOf(headForm);
+	const { toHead } = framesOf(bend);
+	return (p) => Math.min(head(toHead(p)), neck(p), torso(p));
 }

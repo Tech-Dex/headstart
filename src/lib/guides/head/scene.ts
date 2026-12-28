@@ -36,12 +36,13 @@ import {
 	type Vec3,
 	type View
 } from '#lib/guides/lesson.ts';
+import { framesOf, LINED_UP, type Bend } from './bend.ts';
 import { headIn, type Head } from './field.ts';
 import { SLICE_OUT } from '#lib/guides/head/form/ball.ts';
 import { normal } from '#lib/guides/head/form/maths.ts';
 import { DOT as SMALL_DOT, isPupil, isStraight, pupilsAt, STRAIGHT, type Gaze } from './gaze.ts';
 import { grow, slid } from './grow.ts';
-import { formQueue } from './forms.ts';
+import { formQueue, orderKey } from './forms.ts';
 import type { Mesh as Built } from './mesher.ts';
 import type { BuiltNeck, NeckOrder } from './neck.worker.ts';
 import { faceOnly, headOnly, NEUTRAL, shapeKey, type Shape } from './shape.ts';
@@ -250,6 +251,8 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 	type Torso = { geometry: BufferGeometry; width: number; rough: boolean };
 	type Made = { geometry: BufferGeometry; pitLevel: number; torso?: Torso };
 	const group = new Group();
+	// the neck and the torso are built in the frame of the body
+	group.matrixAutoUpdate = false;
 	let shown = false;
 	let wanted = '';
 	const [neck, torso] = [new Mesh(new BufferGeometry(), material), new Mesh(undefined, material)];
@@ -300,8 +303,9 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 			};
 			const order = queue.built(made);
 			performance.measure(`neck ${rough ? 'rough' : 'full'}`, { start: from });
+			if (data.torso) performance.measure('torso', { start: from });
 			// behind a slider an older shape will do, but not as the first neck on the Stage
-			if (order && (shown || shapeKey(order.shape) === wanted)) show(made);
+			if (order && (shown || orderKey(order) === wanted)) show(made);
 			else if (!queue.keeps(made)) discard(made);
 		};
 		return started;
@@ -331,9 +335,13 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 		get shown() {
 			return shown;
 		},
-		want(shape: Shape, rough: boolean) {
-			const order = { form: 'neck', shape: faceOnly(shape), rough };
-			wanted = shapeKey(order.shape);
+		want(shape: Shape, bend: Bend, rough: boolean) {
+			const { toHead } = framesOf(bend);
+			const middle = new Vector3(...toHead([0, 0, 0]));
+			const along = (...end: Vec3) => new Vector3(...toHead(end)).sub(middle);
+			group.matrix.makeBasis(along(1, 0, 0), along(0, 1, 0), along(0, 0, 1)).setPosition(middle);
+			const order = { form: 'neck', shape: faceOnly(shape), bend, rough };
+			wanted = orderKey(order);
 			const made = queue.want(order);
 			if (made) show(made);
 		},
@@ -423,6 +431,7 @@ export function createStage(
 	// the learner's shape, once the Rail has set one
 	let wished: { shape: Shape; rough: boolean } | undefined;
 	let neckWanted = false;
+	let bend = LINED_UP;
 	let next: Made | undefined;
 	let shown = '';
 	// when this build and the lines for it began, until both are on the Stage
@@ -842,7 +851,7 @@ export function createStage(
 		if (!outline) return;
 		const { made, revealed } = outline;
 		made.visible = inStep() && !!form.geometry.attributes.position && revealed > 0;
-		const placedFor = JSON.stringify([pose, camera, size]);
+		const placedFor = JSON.stringify([pose, camera, size, bend]);
 		const forms = [form.geometry, ...(neck.group.visible ? neck.geometries : [])];
 		const same =
 			outline.placedFor === placedFor &&
@@ -851,8 +860,10 @@ export function createStage(
 		if (!made.visible || same) return;
 		Object.assign(outline, { placedFor, forms });
 		made.geometry.dispose();
-		const pairs = forms.map(({ attributes: { position, normal }, index, userData }) =>
-			contour(
+		const { toBody } = framesOf(bend);
+		const pairs = forms.map(({ attributes: { position, normal }, index, userData }, i) => {
+			const ofBody = i > 0;
+			const pairs = contour(
 				{
 					positions: position!.array as Float32Array,
 					normals: normal!.array as Float32Array,
@@ -860,9 +871,12 @@ export function createStage(
 				},
 				pose,
 				camera,
-				size
-			)
-		);
+				size,
+				ofBody ? toBody : undefined
+			);
+			if (ofBody) new BufferAttribute(pairs, 3).applyMatrix4(neck.group.matrix);
+			return pairs;
+		});
 		const all = new Float32Array(pairs.reduce((sum, { length }) => sum + length, 0));
 		let from = 0;
 		for (const each of pairs) {
@@ -1503,9 +1517,14 @@ export function createStage(
 		shift: Shift,
 		next?: Highlight,
 		readout?: Readout,
-		gaze?: Gaze
+		gaze?: Gaze,
+		against = LINED_UP
 	) {
 		last = [view, pose, camera, zoom, shift, next, readout, gaze];
+		if (against !== bend) {
+			bend = against;
+			askNeck();
+		}
 		if (next !== highlight) setHighlight(next);
 		if (view !== drawn) {
 			// a new shape can arrive before the draw-in of this Step has begun
@@ -1533,12 +1552,16 @@ export function createStage(
 	function reshape(shape: Shape, rough: boolean) {
 		wished = { shape, rough };
 		askForm();
-		if (neckWanted) neck.want(shape, rough);
+		askNeck();
+	}
+
+	function askNeck() {
+		if (neckWanted) neck.want(wished?.shape ?? NEUTRAL, bend, wished?.rough ?? false);
 	}
 
 	function showNeck(shown: boolean) {
 		neckWanted = shown;
-		if (shown) return neck.want(wished?.shape ?? NEUTRAL, wished?.rough ?? false);
+		if (shown) return askNeck();
 		neck.hide();
 		onNeck(false);
 		render();

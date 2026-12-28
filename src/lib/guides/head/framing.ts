@@ -1,3 +1,4 @@
+import { framesOf, type Bend } from './bend.ts';
 import type { Head } from './field.ts';
 import { BALL_RADIUS as R, pitLevelUnder } from '#lib/guides/head/form/ball.ts';
 import {
@@ -39,25 +40,27 @@ const TORSO: readonly Vec3[] = [
 	[2.14, -0.42, -0.24],
 	[2.14, -0.6, -0.72],
 	[2.26, -0.85, 0],
-	[0.99, 0.1, -0.97]
+	[0.99, 0.1, -0.97],
+	[1.1, -0.95, -1.33]
 ];
 const NOSE: Vec3 = [0, -0.35, 1.25];
 
-function* figureOf({ LEVELS: { chin } }: Head): Generator<Vec3> {
+// the head, and how it turns and leans against the body
+export type OnBody = { head: Head; bend: Bend };
+
+function* figureOf({ head, bend }: OnBody): Generator<Vec3> {
+	const { chin } = head.LEVELS;
+	const { toHead } = framesOf(bend);
 	const pit = pitLevelUnder(chin);
 	yield NOSE;
 	yield [0, chin, 0.8];
-	for (const [x, y, z] of TORSO)
-		yield* [
-			[x, pit + y, z],
-			[-x, pit + y, z]
-		] as Vec3[];
+	for (const [x, y, z] of TORSO) yield* [toHead([x, pit + y, z]), toHead([-x, pit + y, z])];
 }
 
 // The zoom and the shift that draw the learner's picture. With a head on its neck, 100% zoom shows the whole
 // figure in the middle of the Stage. The eye stays where it is, so the perspective of the head does not change.
 export function framed(
-	headOnNeck: Head | undefined,
+	onBody: OnBody | undefined,
 	pose: Pose,
 	camera: Camera,
 	size: StageSize,
@@ -65,12 +68,12 @@ export function framed(
 	shift: Shift
 ): { zoom: number; shift: Shift; pixelsPerShift: number } {
 	const scale = pixelsPerR(camera, size, 1);
-	if (!headOnNeck) return { zoom, shift, pixelsPerShift: scale * zoom };
+	if (!onBody) return { zoom, shift, pixelsPerShift: scale * zoom };
 	const eye = camera.kind === 'perspective' ? eyeDistance(camera.fov, size) : undefined;
 	// the edge of the ball, which a lens shows a little larger
 	const ball = eye ? (R * eye) / Math.sqrt(eye ** 2 - R ** 2) : R;
 	let [left, bottom, right, top] = [-ball, -ball, ball, ball];
-	for (const place of figureOf(headOnNeck)) {
+	for (const place of figureOf(onBody)) {
 		const [x, y, z] = rotated(place, pose);
 		const larger = eye ? eye / Math.max(NEAREST, eye - z) : 1;
 		[left, right] = [Math.min(left, larger * x), Math.max(right, larger * x)];

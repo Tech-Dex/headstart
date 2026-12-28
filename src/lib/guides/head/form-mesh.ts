@@ -21,12 +21,11 @@ export function formMesh({ fieldOf, reachOf, EAR }: Head, form: string, h: numbe
 	return mesh(fieldOf(form), h, [-wide, floor, -edge], [wide, edge, front], ears);
 }
 
-const partMesh = (field: Field, [from, to]: Bounds, h: number) =>
-	mesh(field, h, plus(from, [h, h, h], -2), plus(to, [h, h, h], 2));
+const partMesh = (field: Field, [from, to]: Bounds, h: number, mirrored = true) =>
+	mesh(field, h, plus(from, [h, h, h], -2), plus(to, [h, h, h], 2), undefined, mirrored);
 
-// shortcut: samples one half, sample both when the neck turns or leans
-export const neckMesh = ({ formsOf, bounds }: Neck, h: number, form = FINISHED_NECK) =>
-	partMesh(formsOf(form).neck, bounds.neck, h);
+export const neckMesh = ({ formsOf, bounds, mirrored }: Neck, h: number, form = FINISHED_NECK) =>
+	partMesh(formsOf(form).neck, bounds.neck, h, mirrored);
 export const torsoMesh = ({ formsOf, bounds }: Neck, form = FINISHED_NECK, h = GRID.torso) =>
 	partMesh(formsOf(form).torso, bounds.torso, h);
 

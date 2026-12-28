@@ -455,14 +455,18 @@ const sightOf = (pose: Pose): Vec3 => [
 	rotated([0, 0, 1], pose)[2]
 ];
 
-// where the surface turns away from the eye: pairs of points in head space, one pair for each triangle it crosses
+// Where the surface turns away from the eye: pairs of points, one pair for each triangle it crosses. They are in the
+// frame of the mesh; when that is not the frame of the head, `toMesh` leads from the head to it.
 export function contour(
 	{ positions, normals, index }: Mesh,
 	pose: Pose,
 	camera: Camera,
-	size: StageSize
+	size: StageSize,
+	toMesh: (p: Vec3) => Vec3 = (p) => p
 ): Float32Array {
-	const [sx, sy, sz] = sightOf(pose);
+	const middle = toMesh([0, 0, 0]);
+	const towards = toMesh(sightOf(pose));
+	const [sx, sy, sz] = [towards[0] - middle[0], towards[1] - middle[1], towards[2] - middle[2]];
 	const flat = camera.kind === 'orthographic';
 	const far = flat ? 1 : eyeDistance(camera.fov, size);
 	const facing = new Float32Array(positions.length / 3);
@@ -472,7 +476,11 @@ export function contour(
 		const y = normals[n + 1]!;
 		const z = normals[n + 2]!;
 		let toEye = far * (x * sx + y * sy + z * sz);
-		if (!flat) toEye -= x * positions[n]! + y * positions[n + 1]! + z * positions[n + 2]!;
+		if (!flat)
+			toEye -=
+				x * (positions[n]! - middle[0]) +
+				y * (positions[n + 1]! - middle[1]) +
+				z * (positions[n + 2]! - middle[2]);
 		facing[i] = toEye;
 		away[i] = facing[i]! < 0 ? 1 : 0;
 	}

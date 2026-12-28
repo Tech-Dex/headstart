@@ -1,13 +1,19 @@
+import type { Bend } from './bend.ts';
 import { shapeKey, type Shape } from './shape.ts';
 
-export type Order = { form: string; shape: Shape; rough: boolean };
+// the neck has the turn and lean of the head too
+export type Order = { form: string; shape: Shape; bend?: Bend; rough: boolean };
+
+// two orders with the same key are for the same head or neck
+export const orderKey = ({ shape, bend }: Pick<Order, 'shape' | 'bend'>) =>
+	bend ? `${shapeKey(shape)} ${bend.turn} ${bend.lean}` : shapeKey(shape);
 
 // a full form also does where a rough one is asked for
 const goodFor = (made: Order | undefined, wanted: Order | undefined) =>
 	!!made &&
 	!!wanted &&
 	made.form === wanted.form &&
-	shapeKey(made.shape) === shapeKey(wanted.shape) &&
+	orderKey(made) === orderKey(wanted) &&
 	(wanted.rough || !made.rough);
 
 // Which form to build next, and which built ones to keep. One build runs and at most one waits: a newer
@@ -44,12 +50,12 @@ export function formQueue<Geometry>(
 		want(order: Order): Geometry | undefined {
 			wanted = order;
 			waiting = undefined;
-			const key = shapeKey(order.shape);
+			const key = orderKey(order);
 			if (key !== fullOf) {
 				const old = [...full.values()];
 				full.clear();
 				fullOf = key;
-				if (shown && !shown.rough && shapeKey(shown.shape) === key) full.set(shown.form, onStage!);
+				if (shown && !shown.rough && orderKey(shown) === key) full.set(shown.form, onStage!);
 				old.forEach(drop);
 			}
 			const made = full.get(order.form);
@@ -66,7 +72,7 @@ export function formQueue<Geometry>(
 		built(geometry: Geometry): Order | undefined {
 			const order = running!;
 			running = undefined;
-			if (!order.rough && shapeKey(order.shape) === fullOf) full.set(order.form, geometry);
+			if (!order.rough && orderKey(order) === fullOf) full.set(order.form, geometry);
 			const news = order.form === wanted?.form && (!!waiting || goodFor(order, wanted));
 			if (news) show(order, geometry);
 			runWaiting();

@@ -16,7 +16,7 @@ The numbers are in R, the radius of the circle. "Up", "out" and "forward" are me
 
 The shoulder points are marks for the drawing, level with the pit from front to back too. The top of the shoulder on the form lies about 0.6 further back.
 
-The pit, the knob, the shoulder points and the base stay with the body when the head turns or leans. The upper end of every muscle and of the vein goes with the head, and the corner of the throat nearly so (0.9 of the way).
+The pit, the knob, the shoulder points and the base stay with the body when the head turns or leans. In between, each height of the neck follows the head by its own share: wholly from 0.5 below the ball's middle up, where the side muscles start, about 0.9 at the top of the trapezius, and about half at the corner of the throat.
 
 ## Forms
 
@@ -43,7 +43,7 @@ The bones and the lower ends of the muscles are placed from the pit, because the
 
 ## The side muscle
 
-It is laid on the tube, not modelled as a free cord: at rest it lifts the skin by about 0.02, so it hardly shows while the head looks ahead. When the head turns 60°, the muscle on the side away from the face lifts it by about 0.07, and the other one sinks in. Richer's plate 88 shows the same. A first prototype used a round cord all the way up; the user saw that it looked wrong behind the ear, where the real muscle is broad and thin.
+It is laid on the tube, not modelled as a free cord: at rest it lifts the skin by about 0.02, so it hardly shows while the head looks ahead. When the head turns 60°, the muscle on the side away from the face runs straight from behind the ear to the pit and stands out more and more on the way down, and the other one goes round the neck and sinks in. Richer's plate 88 shows the same. Under the jaw corner the sheet, the cord and the second end meet. On the working side they lie deeper there: a first version lifted them all, and the user saw a lump on the outline and a hard edge down to the collarbone. A first prototype used a round cord all the way up; the user saw that it looked wrong behind the ear, where the real muscle is broad and thin.
 
 The muscle that stands out is shortened and working. Never write that it is stretched.
 
@@ -51,6 +51,8 @@ The muscle that stands out is shortened and working. Never write that it is stre
 
 - A strand (`form/strand.ts`) measures the distance to a smooth curve. A first version measured to straight pieces of it, which left rings round the nape and the throat.
 - Its radius follows the same kind of curve as its places.
+- The neck is laid out straight, and then the space round it turns and leans (`bentAbove()` in `form/neck.ts`): not at all at the base, wholly at the skull. A tube along a bent middle line folded the skin on the inside of the bend. Over the shoulders the trapezius mixes back to its straight field, so the torso stays still (its skin moves by less than 0.006).
+- The neck and the torso are built in the frame of the body, and the Stage group carries them to the head. Only the neck is built again for another turn or lean.
 - A strand must not bend sharply under the skin. With a sharper bend of the trapezius at the shoulder, a long or wide neck had a crease there.
 - A strand may skip its exact distance only for places further away than the widest join (0.5). With 0.3 the skin tore along the border of the two meshes.
 - The grid of the torso ends 0.84 above the pit. Without the soft limit below that height (`GRID_TOP`) a faint line ran across the nape.

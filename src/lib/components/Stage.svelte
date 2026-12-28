@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
+	import type { Bend } from '#lib/guides/head/bend.ts';
 	import { aimed, STRAIGHT, type Gaze } from '#lib/guides/head/gaze.ts';
 	import { headIn } from '#lib/guides/head/field.ts';
 	import type { Field } from '#lib/guides/head/form/maths.ts';
@@ -66,6 +67,16 @@
 	let drag = $state.raw<{ finger: number; x: number; y: number; moving: boolean }>();
 	const movesView = $derived(settings.drags === 'view');
 	const locked = $derived(!movesView && !settings.canTurn && !settings.canTip);
+	const label = $derived.by(() => {
+		if (movesView) return 'Head: drag or use the arrow keys to move the picture';
+		if (locked)
+			return settings.bodyHeld
+				? 'Head and body: locked, untick Lock head or Lock body in the Pose tab to turn one'
+				: 'Head: locked, untick Lock head in the Pose tab to turn it';
+		if (settings.moves === 'both') return 'Head: drag or use the arrow keys to turn it';
+		const [moved, other] = settings.moves === 'head' ? ['Head', 'body'] : ['Body', 'head'];
+		return `${moved}: drag or use the arrow keys to turn it against the ${other}`;
+	});
 	let hovered = $state<string>();
 	let pinned: string | undefined;
 	let previousStep: number | undefined;
@@ -103,7 +114,7 @@
 	const head = $derived(headIn(view));
 	const picture = $derived(
 		framed(
-			neck ? head : undefined,
+			neck ? { head, bend: settings.bend } : undefined,
 			settings.pose,
 			settings.camera,
 			size,
@@ -113,13 +124,13 @@
 	);
 
 	$effect.pre(() => {
-		settings.figureShown = neck;
+		settings.bodyShown = neck;
 	});
 
 	// the skin of the neck and the torso for the pointer; it brings the grid of the torso along, so it loads only
 	// when the neck is shown
-	let bodyFieldOf = $state.raw<(shape: Shape) => Field>();
-	const body = $derived(neck ? bodyFieldOf?.(settings.shape) : undefined);
+	let bodyFieldOf = $state.raw<(shape: Shape, bend: Bend) => Field>();
+	const body = $derived(neck ? bodyFieldOf?.(settings.shape, settings.bend) : undefined);
 	$effect(() => {
 		if (!neck || bodyFieldOf) return;
 		import('#lib/guides/head/form/neck.ts')
@@ -150,7 +161,8 @@
 			picture.shift,
 			highlight,
 			read,
-			gaze
+			gaze,
+			settings.bend
 		)
 	);
 
@@ -253,11 +265,7 @@
 	<canvas
 		bind:this={canvas}
 		tabindex="0"
-		aria-label={movesView
-			? 'Head: drag or use the arrow keys to move the picture'
-			: locked
-				? 'Head: locked, untick Lock head in the Pose tab to turn it'
-				: 'Head: drag or use the arrow keys to turn it'}
+		aria-label={label}
 		onkeydown={key}
 		class:locked
 		class:hovered

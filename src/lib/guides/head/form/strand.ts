@@ -30,6 +30,7 @@ export function strandThrough(places: readonly Vec3[], radii: readonly number[])
 	type Numbers = (typeof stretches)[number]['thick'];
 	const valueOf = (n: Numbers, t: number) => n[0] + t * (n[1] + t * (n[2] + t * n[3]));
 	const slopeOf = (n: Numbers, t: number) => n[1] + t * (2 * n[2] + t * 3 * n[3]);
+	const bendOf = (n: Numbers, t: number) => 2 * n[2] + t * 6 * n[3];
 	const stretchAt = (along: number) => {
 		const i = Math.min(Math.floor(along), last - 1);
 		return { axes: stretches[i]!.axes, thick: stretches[i]!.thick, t: along - i };
@@ -65,13 +66,15 @@ export function strandThrough(places: readonly Vec3[], radii: readonly number[])
 		let along = start;
 		for (let step = 0; step < 2; step++) {
 			const { axes, t } = stretchAt(along);
-			let [past, long] = [0, 0];
+			let [past, long, bend] = [0, 0, 0];
 			for (const k of [0, 1, 2] as const) {
 				const way = slopeOf(axes[k], t);
-				past += (p[k] - valueOf(axes[k], t)) * way;
+				const off = p[k] - valueOf(axes[k], t);
+				past += off * way;
 				long += way * way;
+				bend += off * bendOf(axes[k], t);
 			}
-			along = clamp(along + past / long, 0, last);
+			along = clamp(along + past / Math.max(long - bend, long / 3), 0, last);
 		}
 		const { thick, t } = stretchAt(along);
 		return { at: on(along), radius: valueOf(thick, t) };

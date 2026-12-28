@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { COVERED_LABELS, exceptedAt } from '#lib/guides/head/exceptions.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
+import { LINED_UP } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import { framed } from '#lib/guides/head/framing.ts';
 import { paperLines, placed, project, slideOf } from '#lib/guides/head/projection.ts';
@@ -1451,7 +1452,14 @@ test('with the neck on, 100% shows and saves the whole figure, and Move view rea
 	const flat = { kind: 'orthographic' } as const;
 	const onFigure = async (point: Vec3, zoom: number, shift = { right: 0, up: 0 }) => {
 		const box = (await canvas.boundingBox())!;
-		const picture = framed(headOf(NEUTRAL), DEFAULT_POSE, flat, box, zoom, shift);
+		const picture = framed(
+			{ head: headOf(NEUTRAL), bend: LINED_UP },
+			DEFAULT_POSE,
+			flat,
+			box,
+			zoom,
+			shift
+		);
 		const [right, down] = slideOf(picture.shift, flat, box, picture.zoom);
 		const [x, y] = project(point, DEFAULT_POSE, flat, box, picture.zoom);
 		return [box.x + x + right, box.y + y + down] as const;
@@ -1494,6 +1502,99 @@ test('with the neck on, 100% shows and saves the whole figure, and Move view rea
 	expect((await savedPng(page)).equals(atShoulder)).toBe(true);
 	await controls.getByRole('tab', { name: 'Pose' }).click();
 	await expect(zoom).toHaveValue('3');
+});
+
+test('the head turns alone against the body, stops at a locked one, and all of it stays after a reload', async ({
+	page
+}) => {
+	test.setTimeout(90_000);
+	await page.goto('/head/');
+	await stageInk(page);
+	const controls = rail(page);
+	const pose = controls.getByRole('tab', { name: 'Pose' });
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	const move = controls.getByRole('radiogroup', { name: 'Move' });
+	const yaw = controls.getByRole('slider', { name: 'Yaw' });
+	const up = controls.getByRole('slider', { name: 'Up' });
+	const lockBody = controls.getByRole('checkbox', { name: 'Lock body' });
+	await expect(controls.getByRole('checkbox', { name: 'Lock head' })).toBeVisible();
+	await expect(move).toHaveCount(0);
+	await expect(lockBody).toHaveCount(0);
+
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	await controls.getByRole('checkbox', { name: 'Neck and shoulders' }).check();
+	await stageInk(page);
+	const builds = (names: RegExp) =>
+		page.evaluate(
+			(source) =>
+				performance.getEntriesByType('measure').filter(({ name }) => new RegExp(source).test(name))
+					.length,
+			names.source
+		);
+	const [others, necks] = [/^(mesh|rough|lines|torso)\b/, /^neck full/];
+	const built = await builds(others);
+	const builtNecks = await builds(necks);
+	await pose.click();
+	await expect(move.getByRole('radio', { name: 'Both' })).toBeChecked();
+	const lined = await canvas.screenshot();
+
+	await move.getByRole('radio', { name: 'Head' }).check();
+	await expect(yaw).toHaveValue('0');
+	await expect(yaw).toHaveAttribute('max', '60');
+	for (let i = 0; i < 4; i++) await canvas.press('ArrowRight');
+	await expect(yaw).toHaveValue('20');
+	await expect.poll(() => changedPixels(page, lined)).toBeGreaterThan(100);
+
+	// without a lock the head pulls the body along
+	for (let i = 0; i < 10; i++) await canvas.press('ArrowRight');
+	await expect(yaw).toHaveValue('60');
+	await move.getByRole('radio', { name: 'Both' }).check();
+	await expect(yaw).toHaveValue('105');
+
+	await lockBody.check();
+	await expect(move.getByRole('radio', { name: 'Head' })).toBeChecked();
+	await expect(move.getByRole('radio', { name: 'Both' })).toBeDisabled();
+	await expect(move.getByRole('radio', { name: 'Body' })).toBeDisabled();
+	await expect(move.getByRole('radio', { name: 'Body' })).toHaveAccessibleDescription(
+		/Untick Lock body/
+	);
+	await expect(up).toBeDisabled();
+	await expect(up).toHaveAccessibleDescription('Locked. Untick Lock body to change it.');
+	const stored = async () => {
+		const saved = JSON.parse((await storedPose(page))!) as Record<string, number>;
+		return { yaw: saved.yaw, turn: saved.turn };
+	};
+	const atLimit = await stored();
+	await canvas.press('ArrowRight');
+	expect(await stored()).toEqual(atLimit);
+	await canvas.press('ArrowLeft');
+	await expect(yaw).toHaveValue('55');
+
+	// only the neck is built again, neither the head and its lines nor the torso
+	await expect.poll(() => builds(necks)).toBeGreaterThan(builtNecks);
+	expect(await builds(others)).toBe(built);
+
+	await page.reload();
+	await stageInk(page);
+	await expect(lockBody).toBeChecked();
+	await expect(yaw).toHaveValue('55');
+
+	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
+	await expect(yaw).toBeDisabled();
+	await expect(yaw).toHaveAccessibleDescription(
+		'Locked. Untick Lock head or Lock body to change it.'
+	);
+	const bothLocked = await stored();
+	await canvas.press('ArrowLeft');
+	expect(await stored()).toEqual(bothLocked);
+	// it shows the whole figure again, because neither part moves
+	await expect(yaw).toHaveValue('100');
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	await controls.getByRole('checkbox', { name: 'Neck and shoulders' }).uncheck();
+	await pose.click();
+	await expect(lockBody).toHaveCount(0);
+	await expect(yaw).toBeDisabled();
+	expect((await stored()).yaw).toBe(bothLocked.yaw);
 });
 
 test('Box and Face chords each show a dot on the Layers tab and reset', async ({ page }) => {

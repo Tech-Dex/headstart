@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
+import { framesOf, isLinedUp, BEND_LIMITS } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import { FIGURE_ZOOM, framed } from '#lib/guides/head/framing.ts';
 import { neckOf, type Neck } from '#lib/guides/head/form/neck.ts';
@@ -21,6 +22,9 @@ const MAX_PAGES = 4;
 const FREE = 'free';
 const USAGE = `usage: pnpm shots [options] <lesson>/<step> | ${FREE} ...
   --neck             the neck and shoulders too, in the Free view
+  --turn <degrees>   the head turned against the body, -60 to 60; it switches the neck on
+  --lean <degrees>   the head leaned against the body, -30 to 30; it switches the neck on
+                     write a negative number as --lean=-30
   --mild, --strong   these lenses too
   --shape <shape>    low, neutral, high, man, woman or <setting>=<value>,...; give it again to compare shapes
   --zoom <part>      a close-up of this part of the head
@@ -65,6 +69,8 @@ const { values, positionals } = parseArgs({
 	allowPositionals: true,
 	options: {
 		neck: { type: 'boolean' },
+		turn: { type: 'string', default: '0' },
+		lean: { type: 'string', default: '0' },
 		mild: { type: 'boolean' },
 		strong: { type: 'boolean' },
 		shape: { type: 'string', multiple: true, default: ['neutral'] },
@@ -85,7 +91,13 @@ if (addresses.length === 0) stop(USAGE);
 if (values.out && addresses.length > 1) stop('shots: --out names one picture, so give one Step');
 if (values.zoom && !ALL_PARTS.includes(values.zoom))
 	stop(`shots: no part "${values.zoom}"; the parts are ${ALL_PARTS.join(', ')}`);
-const neck = values.neck || Object.hasOwn(NECK_PARTS, values.zoom ?? '');
+const bend = { turn: Number(values.turn), lean: Number(values.lean) };
+for (const name of ['turn', 'lean'] as const)
+	if (!(values[name].trim() && Math.abs(bend[name]) <= BEND_LIMITS[name]))
+		stop(
+			`shots: --${name} goes from ${-BEND_LIMITS[name]} to ${BEND_LIMITS[name]}, not "${values[name]}"`
+		);
+const neck = values.neck || !isLinedUp(bend) || Object.hasOwn(NECK_PARTS, values.zoom ?? '');
 if (neck && addresses.some((address) => address !== FREE))
 	stop(`shots: the neck shows in the Free view only, so ask for ${FREE}`);
 const views = values.zoom === 'nape' ? FROM_BEHIND : VIEWS;
@@ -124,17 +136,15 @@ try {
 		const { points } = HEAD_MODEL.resolve(shape).records;
 		const ofNeck = NECK_PARTS[part];
 		const places = ofNeck
-			? [ofNeck(neckOf({ ...NEUTRAL, ...shape }).places)]
+			? [framesOf(bend).toHead(ofNeck(neckOf({ ...NEUTRAL, ...shape }).places))]
 			: PARTS[part]!.map((id) => points.find((point) => point.id === id)!.at);
 		const near = places.map(([x, y, z]): Vec3 => [facingSide(view) * x, y, z]);
 		const to = shiftTo(near, view, cameraOf(view.lens));
 		if (!neck) return to;
 		// from the middle of the figure, where its picture stands
 		const size = { width: 2, height: 2 };
-		const middle = framed(headOf({ ...NEUTRAL, ...shape }), view, cameraOf(view.lens), size, 1, {
-			right: 0,
-			up: 0
-		});
+		const onBody = { head: headOf({ ...NEUTRAL, ...shape }), bend };
+		const middle = framed(onBody, view, cameraOf(view.lens), size, 1, { right: 0, up: 0 });
 		const smaller = middle.zoom / FIGURE_ZOOM;
 		return {
 			right: smaller * (to.right - middle.shift.right),
@@ -153,6 +163,12 @@ try {
 		settings.reshape(shape);
 		settings.adjust(view);
 		settings.neck = neck;
+		if (!isLinedUp(bend)) {
+			settings.bodyShown = true;
+			settings.moves = 'body';
+			settings.adjust({ yaw: -bend.turn, roll: -bend.lean });
+			settings.moves = 'both';
+		}
 		if (values.zoom) {
 			settings.adjust({ zoom: VIEW_RANGES.zoom.max / (neck ? FIGURE_ZOOM : 1) });
 			const { right, up } = partShift(values.zoom, settings.view, shape);

@@ -9,9 +9,10 @@
 	import { boxReady, type Records, type View } from '#lib/guides/lesson.ts';
 	import {
 		getHeadSettings,
-		VIEW_RANGES,
+		isAngle,
 		type HeadSettings,
 		type HeadView,
+		type Moves,
 		type Tab
 	} from '#lib/state/head.svelte.ts';
 	import Button from './Button.svelte';
@@ -54,6 +55,29 @@
 		{ name: 'lens', label: 'Lens', readout: (value) => (value === 0 ? 'Flat' : degrees(value)) },
 		{ name: 'zoom', label: 'Zoom', readout: (value) => `${Math.round(value * 100)}%` }
 	];
+	const MOVES = [
+		{ id: 'both', label: 'Both' },
+		{ id: 'head', label: 'Head' },
+		{ id: 'body', label: 'Body' }
+	] as const;
+	const MOVE_HINTS: Record<Moves, string | undefined> = {
+		both: undefined,
+		head: 'Yaw and Roll turn and lean the head against the body. Up tips both.',
+		body: 'Yaw and Roll turn and lean the body against the head. Up tips both.'
+	};
+	const moveHint = $derived(
+		settings.oneMoves
+			? settings.headLocked
+				? 'Only the body can move. Untick Lock head to change this.'
+				: 'Only the head can move. Untick Lock body to change this.'
+			: MOVE_HINTS[settings.moves]
+	);
+	// a tip needs both parts, a turn only one of them
+	const lockedHint = (name: keyof HeadView) => {
+		const locks = [settings.headLocked && 'Lock head', settings.bodyHeld && 'Lock body'];
+		const words = locks.filter(Boolean).join(name === 'up' ? ' and ' : ' or ');
+		return `Locked. Untick ${words} to change it.`;
+	};
 	const CHORDS = [
 		{ id: 'wrap', label: 'Wrap' },
 		{ id: 'straight', label: 'Straight' }
@@ -62,7 +86,7 @@
 	const letGo = () => (settings.shaping = false);
 
 	const tabs = $derived<{ value: Tab; label: string; changed: boolean }[]>([
-		{ value: 'pose', label: 'Pose', changed: settings.viewChanged || settings.headLocked },
+		{ value: 'pose', label: 'Pose', changed: settings.poseChanged },
 		{ value: 'shape', label: 'Shape', changed: settings.shapeChanged || settings.gazeChanged },
 		{
 			value: 'layers',
@@ -83,7 +107,7 @@
 	chosen,
 	onchoose,
 	changed,
-	disabled = false
+	disabled = () => false
 }: {
 	id: string;
 	describedby?: string;
@@ -91,7 +115,7 @@
 	chosen: Id;
 	onchoose: (id: Id) => void;
 	changed?: (id: Id) => boolean;
-	disabled?: boolean;
+	disabled?: (id: Id) => boolean;
 })}
 	<div class="segments">
 		{#each options as option (option.id)}
@@ -101,7 +125,7 @@
 					name={id}
 					value={option.id}
 					checked={chosen === option.id}
-					{disabled}
+					disabled={disabled(option.id)}
 					aria-describedby={describedby}
 					onchange={() => onchoose(option.id)}
 				/>
@@ -159,11 +183,31 @@
 				<Tabs.Content value="pose">
 					{#snippet child({ props })}
 						<div class="body" {...props}>
+							{#if settings.bodyShown}
+								<Field
+									label="Move"
+									role="radiogroup"
+									changed={settings.moves !== 'both'}
+									onreset={settings.oneMoves ? undefined : () => (settings.moves = 'both')}
+									hint={moveHint}
+								>
+									{#snippet children({ id, describedby }: { id: string; describedby?: string })}
+										{@render segments({
+											id,
+											describedby,
+											options: MOVES,
+											chosen: settings.moves,
+											onchoose: (moves) => (settings.moves = moves),
+											disabled: (moves) => settings.oneMoves && moves !== settings.moves
+										})}
+									{/snippet}
+								</Field>
+							{/if}
 							<Field
 								label="Lock"
 								role="group"
-								changed={settings.headLocked}
-								onreset={() => (settings.headLocked = false)}
+								changed={settings.headLocked || settings.bodyHeld}
+								onreset={() => settings.releaseLocks()}
 							>
 								<label class="check ui">
 									<input
@@ -173,17 +217,28 @@
 									/>
 									Lock head
 								</label>
+								{#if settings.bodyShown}
+									<label class="check ui">
+										<input
+											type="checkbox"
+											checked={settings.bodyLocked}
+											onchange={(event) => (settings.bodyLocked = event.currentTarget.checked)}
+										/>
+										Lock body
+									</label>
+								{/if}
 							</Field>
 							{#each FIELDS as { name, label, readout } (name)}
 								{@const locked = settings.stopped(name)}
+								{@const value = isAngle(name) ? settings.angles[name] : settings.view[name]}
 								<RangeField
 									{label}
-									readout={readout(settings.view[name])}
-									range={VIEW_RANGES[name]}
-									value={settings.view[name]}
+									readout={readout(value)}
+									range={settings.rangeOf(name)}
+									{value}
 									changed={settings.changed(name)}
 									disabled={locked}
-									hint={locked ? 'Locked. Untick Lock head to change it.' : undefined}
+									hint={locked ? lockedHint(name) : undefined}
 									onvalue={(value: number) => settings.adjust({ [name]: value })}
 									onreset={locked ? undefined : () => settings.reset(name)}
 								/>
@@ -355,7 +410,7 @@
 										options: CHORDS,
 										chosen: settings.chords,
 										onchoose: (chords) => (settings.chords = chords),
-										disabled: !hasFaceChords
+										disabled: () => !hasFaceChords
 									})}
 								{/snippet}
 							</Field>
@@ -524,7 +579,8 @@
 	}
 
 	.check:has(:disabled),
-	.segments:has(:disabled) {
+	.segments:not(:has(:enabled)),
+	.segments:has(:enabled) label:has(:disabled) {
 		opacity: 0.45;
 	}
 

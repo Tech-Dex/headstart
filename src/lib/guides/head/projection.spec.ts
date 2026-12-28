@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { framesOf } from '#lib/guides/head/bend.ts';
 import { neutral, fieldOf, BALLS, ELLIPSE_AXES } from '#lib/guides/head/spec-helpers.ts';
 import { MAX_SHIFT } from '#lib/guides/head/framing.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
@@ -887,17 +888,34 @@ describe('size of the eyeball on the paper', () => {
 describe('contour', () => {
 	const ball = mesh(fieldOf('ball'), 0.05, [-1.2, -1.2, -1.2], [1.2, 1.2, 1.2]);
 	const pose = { yaw: 35, up: -12, roll: 10 };
+	// the same ball, made in the frame of a body that the head turns and leans against
+	const { toBody, toHead } = framesOf({ turn: 60, lean: 30 });
+	const [cx, cy, cz] = toBody([0, 0, 0]);
+	const onBody = mesh(
+		([x, y, z]) => fieldOf('ball')([x - cx, y - cy, z - cz]),
+		0.05,
+		[cx - 1.2, cy - 1.2, cz - 1.2],
+		[cx + 1.2, cy + 1.2, cz + 1.2],
+		undefined,
+		false
+	);
+	const eye50 = { kind: 'perspective', fov: 50 } as const;
 
 	it.each([
-		['flat', { kind: 'orthographic' }],
-		['strong', { kind: 'perspective', fov: 50 }]
-	] as const)('runs all the way round the circle of the bare ball, %s', (_, camera) => {
-		const pairs = contour(ball, pose, camera, size);
+		['flat', flat, false],
+		['strong', eye50, false],
+		['flat, in another frame', flat, true],
+		['strong, in another frame', eye50, true]
+	] as const)('runs all the way round the circle of the bare ball, %s', (_, camera, moved) => {
+		const pairs = moved
+			? contour(onBody, pose, camera, size, toBody)
+			: contour(ball, pose, camera, size);
 		const { centre, radius } = paperLines(pose, camera, size, 1).circle;
 		const sectors = new Set<number>();
 		expect(pairs.length % 6).toBe(0);
 		for (let i = 0; i < pairs.length; i += 3) {
-			const [x, y] = project([pairs[i]!, pairs[i + 1]!, pairs[i + 2]!], pose, camera, size, 1);
+			const at: Vec3 = [pairs[i]!, pairs[i + 1]!, pairs[i + 2]!];
+			const [x, y] = project(moved ? toHead(at) : at, pose, camera, size, 1);
 			const [dx, dy] = [x - centre[0], y - centre[1]];
 			expect(Math.abs(Math.hypot(dx, dy) - radius)).toBeLessThan(0.005 * radius);
 			sectors.add(Math.floor(((Math.atan2(dy, dx) + Math.PI) / (2 * Math.PI)) * 35.99));
