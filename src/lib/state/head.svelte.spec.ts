@@ -656,6 +656,28 @@ describe('HeadSettings drags', () => {
 	});
 });
 
+describe('HeadSettings neck', () => {
+	it('is off until the learner switches it on, and stays on for the next visit', () => {
+		const backend = memoryBackend();
+		const settings = new HeadSettings(backend);
+		expect(settings.neck).toBe(false);
+		const { pose } = settings;
+		settings.neck = true;
+		expect(settings.pose).toEqual(pose);
+		expect(new HeadSettings(backend).neck).toBe(true);
+	});
+
+	it('keeps a locked head still while the neck is on', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.neck = true;
+		settings.headLocked = true;
+		const { pose, bend } = settings;
+		settings.rotate(30, 10);
+		expect(settings.pose).toEqual(pose);
+		expect(settings.bend).toEqual(bend);
+	});
+});
+
 describe('HeadSettings hover', () => {
 	it('is off until the learner switches it on, then stays on for the next visit', () => {
 		const backend = memoryBackend();

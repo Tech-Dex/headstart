@@ -1,9 +1,11 @@
 import type { Head } from './field.ts';
+import type { Bounds, Neck } from '#lib/guides/head/form/neck.ts';
 import { BALL_RADIUS, SLICE_OUT } from '#lib/guides/head/form/ball.ts';
+import { plus, type Field } from '#lib/guides/head/form/maths.ts';
 import { mesh, type Mesh } from './mesher.ts';
 
 // rough while the learner drags a Shape slider, full for everything else
-export const GRID = { rough: 0.06, full: 0.03 };
+export const GRID = { rough: 0.06, full: 0.03, torso: 0.05 };
 
 export function formMesh({ fieldOf, reachOf, EAR }: Head, form: string, h: number): Mesh {
 	// shortcut: the top and the back are those of the ball, take them from reachOf when a part stands out above or behind it
@@ -17,3 +19,12 @@ export function formMesh({ fieldOf, reachOf, EAR }: Head, form: string, h: numbe
 		: undefined;
 	return mesh(fieldOf(form), h, [-wide, floor, -edge], [wide, edge, front], ears);
 }
+
+const partMesh = (field: Field, [from, to]: Bounds, h: number) =>
+	mesh(field, h, plus(from, [h, h, h], -2), plus(to, [h, h, h], 2));
+
+// shortcut: samples one half, sample both when the neck turns or leans
+export const neckMesh = ({ forms, bounds }: Neck, h: number) =>
+	partMesh(forms.neck, bounds.neck, h);
+export const torsoMesh = ({ forms, bounds }: Neck) =>
+	partMesh(forms.torso, bounds.torso, GRID.torso);

@@ -98,7 +98,12 @@
 		settings.move(-0.6, 0.2);
 		settings.drags = 'view';
 	});
+	const withNeck = demoSettings((settings) => {
+		settings.adjust({ zoom: 0.6, shiftUp: 0.6 });
+		settings.neck = true;
+	});
 	const lockedHead = demoSettings((settings) => void (settings.headLocked = true));
+	const neckOn = (settings: HeadSettings) => void (settings.neck = true);
 	const boxOn = (settings: HeadSettings) => void (settings.box = true);
 	const longerEar = (settings: HeadSettings) => {
 		settings.part = 'ears';
@@ -196,6 +201,15 @@
 		{
 			label: 'Layers, box on, before Step 7',
 			settings: demoSettings(onTab('layers'), boxOn)
+		},
+		{
+			label: 'Layers, neck on, in the Free view',
+			settings: demoSettings(onTab('layers'), neckOn),
+			loading: true
+		},
+		{
+			label: 'Layers, neck on, but in a Lesson',
+			settings: demoSettings(onTab('layers'), neckOn)
 		},
 		{ label: 'Pose, with a line lit', settings: demoSettings(), lit: 'radius-to-f' },
 		{ label: 'Tabs hover', settings: demoSettings(), forced: 'hover' },
@@ -296,6 +310,10 @@
 		<p class="small muted">Move view on: zoomed in and moved; a drag moves the picture</p>
 		<div class="stage-sample">
 			<Stage view={free} settings={movedView} />
+		</div>
+		<p class="small muted">Neck and shoulders on, zoomed out</p>
+		<div class="stage-sample">
+			<Stage view={free} neck settings={withNeck} />
 		</div>
 		<p class="small muted">Head locked: a drag turns nothing, a click still lights a line</p>
 		<div class="stage-sample">

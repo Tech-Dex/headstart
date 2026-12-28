@@ -39,8 +39,10 @@ let workerSlowed = false;
 function slowWorker() {
 	const cpu = String(cpus().length - 1);
 	const threads = workerThreads();
-	if (threads.length !== 1) throw new Error(`expected 1 worker thread, found ${threads.length}`);
-	execFileSync('taskset', ['-cp', cpu, threads[0]!]);
+	if (threads.length === 0) throw new Error('found no worker thread');
+	for (const thread of threads) execFileSync('taskset', ['-cp', cpu, thread]);
+	// the neck has a worker of its own, which shares that CPU
+	if (workerSlowed) return;
 	const untilWeExit = `while kill -0 ${process.pid} 2>/dev/null; do :; done`;
 	for (let i = 1; i < CPU_SLOWDOWN; i++)
 		spawn('taskset', ['-c', cpu, 'sh', '-c', untilWeExit], { stdio: 'ignore' }).unref();
@@ -175,8 +177,21 @@ const full = await (
 	})
 ).jsonValue();
 
+await page.getByRole('button', { name: 'Close' }).click();
+await page.getByRole('tab', { name: 'Layers' }).click();
+const beforeNeck = (await measured()).length;
+const asked = Date.now();
+await page.getByRole('checkbox', { name: 'Neck and shoulders' }).check();
+await stage.and(page.locator('[aria-busy="false"]')).waitFor();
+const neckWait = Date.now() - asked;
+const neckBuilds = (await measured()).slice(beforeNeck);
+const neckDrag = await turnHead();
+
 for (const [name, ms] of measures) console.log(`${name}: ${ms.toFixed(0)} ms`);
 console.log(`drag: ${drag}`);
+for (const [name, ms] of neckBuilds) console.log(`${name}, with the torso: ${ms.toFixed(0)} ms`);
+console.log(`neck switched on to neck on the Stage: ${neckWait} ms`);
+console.log(`drag, neck on: ${neckDrag}`);
 console.log(`drag, eyes on the viewer: ${gazeDrag}, ${built} forms or lines built`);
 
 const spread = (name: string, from: typeof measures) => {

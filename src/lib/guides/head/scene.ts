@@ -43,7 +43,8 @@ import { DOT as SMALL_DOT, isPupil, isStraight, pupilsAt, STRAIGHT, type Gaze } 
 import { grow, slid } from './grow.ts';
 import { formQueue } from './forms.ts';
 import type { Mesh as Built } from './mesher.ts';
-import { shapeKey, type Shape } from './shape.ts';
+import type { BuiltNeck } from './neck.worker.ts';
+import { faceOnly, NEUTRAL, shapeKey, type Shape } from './shape.ts';
 import {
 	carryBars,
 	contour,
@@ -200,7 +201,16 @@ function slide(
 	camera.setViewOffset(width, height, -right, -down, width, height);
 }
 
-export function makeCamera(camera: Camera, size: StageSize, zoom: number, by: ScreenPoint) {
+// how far from the middle of the ball the form reaches: the head with its lines, or down to the cut of the torso
+const REACH = { head: 3, figure: 5 };
+
+export function makeCamera(
+	camera: Camera,
+	size: StageSize,
+	zoom: number,
+	by: ScreenPoint,
+	reach = REACH.head
+) {
 	if (camera.kind === 'orthographic') {
 		const scale = flatScale(size, zoom);
 		const [x, y] = [size.width / 2 / scale, size.height / 2 / scale];
@@ -213,13 +223,92 @@ export function makeCamera(camera: Camera, size: StageSize, zoom: number, by: Sc
 	const lens = new PerspectiveCamera(
 		camera.fov,
 		size.width / size.height,
-		Math.max(0.01, distance - 3),
-		distance + 3
+		Math.max(0.01, distance - reach),
+		distance + reach
 	);
 	lens.position.set(0, 0, distance);
 	lens.zoom = zoom * ROOM;
 	slide(lens, size, by);
 	return lens;
+}
+
+function geometryOf({ positions, normals, index }: Built) {
+	const geometry = new BufferGeometry();
+	geometry.setAttribute('position', new BufferAttribute(positions, 3));
+	geometry.setAttribute('normal', new BufferAttribute(normals, 3));
+	geometry.setIndex(new BufferAttribute(index, 1));
+	return geometry;
+}
+
+// The neck and the torso. Their worker starts when they are first shown, and the head never waits for it.
+function createNeck(material: MeshLambertMaterial, onShown: () => void) {
+	type Made = { geometry: BufferGeometry; pitLevel: number };
+	const group = new Group();
+	let shown = false;
+	let wanted = '';
+	const [neck, torso] = [new Mesh(new BufferGeometry(), material), new Mesh(undefined, material)];
+	group.add(neck, torso);
+	let worker: Worker | undefined;
+	let start = 0;
+	let onStage: Made | undefined;
+	const queue = formQueue<Made>(
+		(order) => {
+			start = performance.now();
+			worker ??= startWorker();
+			worker.postMessage(order);
+		},
+		(made) => made !== onStage && made.geometry.dispose()
+	);
+
+	function startWorker() {
+		const started = new Worker(new URL('./neck.worker.ts', import.meta.url), { type: 'module' });
+		started.onerror = (event) => {
+			console.error(`neck: ${event.message}`);
+			queue.failed();
+		};
+		started.onmessage = ({ data }: MessageEvent<BuiltNeck>) => {
+			const from = start;
+			if (data.torso) torso.geometry = geometryOf(data.torso);
+			const made = { geometry: geometryOf(data.neck), pitLevel: data.pitLevel };
+			const order = queue.built(made);
+			performance.measure(`neck ${order?.rough ? 'rough' : 'full'}`, { start: from });
+			// behind a slider an older shape will do, but not as the first neck on the Stage
+			if (order && (shown || shapeKey(order.shape) === wanted)) show(made);
+			else if (!queue.keeps(made)) made.geometry.dispose();
+		};
+		return started;
+	}
+
+	function show(made: Made) {
+		if (onStage && onStage !== made && !queue.keeps(onStage)) onStage.geometry.dispose();
+		onStage = made;
+		neck.geometry = made.geometry;
+		torso.position.y = made.pitLevel;
+		shown = true;
+		onShown();
+	}
+
+	return {
+		group,
+		get shown() {
+			return shown;
+		},
+		want(shape: Shape, rough: boolean) {
+			const order = { form: 'neck', shape: faceOnly(shape), rough };
+			wanted = shapeKey(order.shape);
+			const made = queue.want(order);
+			if (made) show(made);
+		},
+		hide() {
+			queue.forget();
+			shown = false;
+		},
+		dispose() {
+			worker?.terminate();
+			queue.clear();
+			for (const part of [neck, torso]) part.geometry.dispose();
+		}
+	};
 }
 
 type Strokes = readonly (readonly [number[], Show])[];
@@ -232,7 +321,8 @@ export function createStage(
 	onReady: () => void,
 	onDrawing: (drawing: boolean) => void,
 	// a form of another shape is ready: draw the lines of that shape with it
-	onShape: (shape: Shape) => void
+	onShape: (shape: Shape) => void,
+	onNeck: (shown: boolean) => void
 ) {
 	const token = (name: string) => getComputedStyle(canvas).getPropertyValue(name).trim();
 	const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -258,7 +348,11 @@ export function createStage(
 			polygonOffsetUnits: 1
 		})
 	);
-	head.add(form, lines, near, beside);
+	const neck = createNeck(form.material, () => {
+		render();
+		onNeck(true);
+	});
+	head.add(form, neck.group, lines, near, beside);
 	const homeOf = (line?: Pick<LineBase, 'facing' | 'beside'>) =>
 		line?.facing ? near : line?.beside ? beside : lines;
 
@@ -278,10 +372,7 @@ export function createStage(
 	worker.onmessage = ({ data }: MessageEvent<Built>) => {
 		// the queue may start the next build right away
 		const start = buildStart;
-		const geometry = new BufferGeometry();
-		geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
-		geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
-		geometry.setIndex(new BufferAttribute(data.index, 1));
+		const geometry = geometryOf(data);
 		const order = queue.built(geometry);
 		performance.measure(`${order?.rough ? 'rough' : 'mesh'} ${order?.form ?? 'not shown'}`, {
 			start
@@ -293,6 +384,7 @@ export function createStage(
 	type Made = { form: string; shape: Shape; geometry: BufferGeometry };
 	// the learner's shape, once the Rail has set one
 	let wished: { shape: Shape; rough: boolean } | undefined;
+	let neckWanted = false;
 	let next: Made | undefined;
 	let shown = '';
 	// when this build and the lines for it began, until both are on the Stage
@@ -1274,7 +1366,9 @@ export function createStage(
 		const seen: Seen = [pose, camera, size, zoom];
 		placeOutline(...seen);
 		const by = slideOf(shift, camera, size, zoom);
-		const eye = makeCamera(camera, size, zoom, by);
+		// never without the head that it carries
+		neck.group.visible = neck.shown && form.visible && !!form.geometry.attributes.position;
+		const eye = makeCamera(camera, size, zoom, by, neck.group.visible ? REACH.figure : REACH.head);
 		slide(flat, size, by);
 		labels.style.translate = `${by[0]}px ${by[1]}px`;
 		renderer.clear();
@@ -1372,6 +1466,15 @@ export function createStage(
 	function reshape(shape: Shape, rough: boolean) {
 		wished = { shape, rough };
 		askForm();
+		if (neckWanted) neck.want(shape, rough);
+	}
+
+	function showNeck(shown: boolean) {
+		neckWanted = shown;
+		if (shown) return neck.want(wished?.shape ?? NEUTRAL, wished?.rough ?? false);
+		neck.hide();
+		onNeck(false);
+		render();
 	}
 
 	function png() {
@@ -1401,6 +1504,7 @@ export function createStage(
 	return {
 		draw,
 		reshape,
+		showNeck,
 		play,
 		png,
 		resize(width: number, height: number) {
@@ -1414,6 +1518,7 @@ export function createStage(
 		dispose() {
 			cancelAnimationFrame(frame);
 			worker.terminate();
+			neck.dispose();
 			clearLines();
 			disposeGone();
 			form.geometry.dispose();
