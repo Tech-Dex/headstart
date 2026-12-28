@@ -23,7 +23,10 @@ type Side = (typeof SIDES)[number];
 // The two sides are joined with each other first, so that a straight neck is the same on both.
 const pair = (made: (side: Side) => Field, wide: number): Field => {
 	const [right, left] = SIDES.map(made) as [Field, Field];
-	return (p) => soft(right(p), left(p), wide);
+	return (p, enough = Infinity) => {
+		const first = right(p, enough + wide);
+		return soft(first, left(p, Math.min(first, enough) + wide), wide);
+	};
 };
 
 // The bones and the lower ends of the muscles are placed from the pit, because the torso is the same for every head with the same neck width.
@@ -41,7 +44,7 @@ const COLLARBONE: readonly Vec3[] = [
 export function collarbonesOn(bed: Bed): Field {
 	const places = COLLARBONE.map((place) => fromPit(bed, place));
 	const { field } = strandThrough(places, [0.085, 0.072, 0.064, 0.06, 0.03]);
-	return ([x, y, z]) => field([Math.abs(x), y, z]);
+	return ([x, y, z], enough) => field([Math.abs(x), y, z], enough);
 }
 
 // how far the outside of the side muscle lies from the plain tube: at rest, and at the furthest turn on each side
@@ -108,7 +111,10 @@ export function sideMuscleOn(bed: Bed) {
 			strand([...second, collar], [0.09, 0.075, 0.06, 0.05])
 		] as const;
 		return {
-			first: ((p) => soft(strands[0](p), strands[1](p), 0.22)) as Field,
+			first: ((p, enough = Infinity) => {
+				const cord = strands[0](p, enough + 0.22);
+				return soft(cord, strands[1](p, Math.min(cord, enough) + 0.22), 0.22);
+			}) as Field,
 			second: strands[2]
 		};
 	};

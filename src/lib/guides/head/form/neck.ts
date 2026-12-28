@@ -97,12 +97,19 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 
 	const isStraight = isLinedUp({ turn, lean });
 	const bends = bentAbove(pitLevel, { turn, lean });
+	// several parts ask for the same place one after the other
+	let [asked, answer]: [Vec3?, ReturnType<typeof bends.straightened>?] = [];
+	const straightenedOnce = (p: Vec3) => {
+		if (p !== asked) [asked, answer] = [p, bends.straightened(p)];
+		return answer!;
+	};
 	const bentField =
 		(field: Field): Field =>
-		(p) => {
-			if (isStraight) return field(p);
-			const { place, y } = bends.straightened(p);
-			return field(place) / bends.steepnessAt(y);
+		(p, enough = Infinity) => {
+			if (isStraight) return field(p, enough);
+			const { place, y } = straightenedOnce(p);
+			const steepness = bends.steepnessAt(y);
+			return field(place, enough * steepness) / steepness;
 		};
 	const tube = bentField(straight.field);
 	const onStraightTube = (place: Vec3, out: number) => {
@@ -133,8 +140,10 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 	// each part goes on the form before it
 	const add =
 		(before: Field, part: Field, wide: number): Field =>
-		(p) =>
-			soft(before(p), part(p), wide);
+		(p) => {
+			const own = before(p);
+			return soft(own, part(p, own + wide), wide);
+		};
 	const hollow: Field = ([x, y, z]) => size(x, y - PIT[1] - 0.09, z - PIT[2] - 0.12) - 0.1;
 	const withBones = add(plain, collarbonesOn(bed), 0.1);
 	const withPit: Field = (p) => shared(withBones(p), -hollow(p), 0.12);
@@ -144,10 +153,10 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 	// over the shoulders it stays still with the torso
 	const nape = trapeziusOn(straightBed);
 	const bentNape = bentField(nape);
-	const trapezius: Field = (p) => {
+	const trapezius: Field = (p, enough) => {
 		const out = shoulderShare(p, pitLevel);
-		if (isStraight || out === 1) return nape(p);
-		return out === 0 ? bentNape(p) : (1 - out) * bentNape(p) + out * nape(p);
+		if (isStraight || out === 1) return nape(p, enough);
+		return out === 0 ? bentNape(p, enough) : (1 - out) * bentNape(p) + out * nape(p);
 	};
 	const withTrapezius = add(withEnd, trapezius, 0.25);
 	// a side muscle comes near the throat when the head turns and leans to one side

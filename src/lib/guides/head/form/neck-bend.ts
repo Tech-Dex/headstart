@@ -121,8 +121,14 @@ export function straightenedNeck(
 	return { from, pitLevel, skin: { positions, normals }, straight, upright, moves, held };
 }
 
+// The heights between the base and the skull at which the turn and the lean are worked out; between two of them the
+// neck is a straight mix, which is 0.0001 off at most.
+const LEVELS = 256;
+const PER_LEVEL = 6;
+
 // Bends a neck that was built for one pose to another one, by the same rule and without the mesher. The muscles only
 // go along with the space: they do not start to work or rest.
+// shortcut: far from the pose it was built for, the skin over a shoulder can fold a little until the rough neck comes; bend from a nearer neck when that shows
 export function rebent(
 	{ from, pitLevel, skin: { positions, normals }, straight, upright, moves, held }: Straightened,
 	to: Bend,
@@ -133,54 +139,80 @@ export function rebent(
 		into.normals.set(normals);
 		return;
 	}
+	const base = pitLevel + 0.1;
+	const long = SKULL - base;
 	const anglesAt = anglesAbove(pitLevel, to);
+	const levels = new Float64Array((LEVELS + 2) * PER_LEVEL);
+	for (let i = 0; i < LEVELS + 2; i++) {
+		const { c, s, d, t, turning, leaning } = anglesAt(base + (long * i) / LEVELS);
+		levels.set([c, s, d, t, turning, leaning], i * PER_LEVEL);
+	}
 	// one matrix for all that stays on the head
 	const [before, after] = [framesOf(from), framesOf(to)];
 	const carried = (p: Vec3) => after.toBody(before.toHead(p));
-	const m0 = carried([0, 0, 0]);
-	const [mx, my, mz] = (
-		[
-			[1, 0, 0],
-			[0, 1, 0],
-			[0, 0, 1]
-		] as const
-	).map((axis) => plus(carried([...axis]), m0, -1)) as [Vec3, Vec3, Vec3];
+	const [m0, m1, m2] = carried([0, 0, 0]);
+	const [ax, ay, az] = plus(carried([1, 0, 0]), [m0, m1, m2], -1);
+	const [bx, by, bz] = plus(carried([0, 1, 0]), [m0, m1, m2], -1);
+	const [cx, cy, cz] = plus(carried([0, 0, 1]), [m0, m1, m2], -1);
 	const [px, py, pz] = PIVOT;
+	const { positions: places, normals: ways } = into;
 	for (let i = 0, n = 0; i < moves.length; i++, n += 3) {
-		const [a, b, e] = [positions[n]!, positions[n + 1]!, positions[n + 2]!];
-		const [f, g, h] = [normals[n]!, normals[n + 1]!, normals[n + 2]!];
-		const { c, s, d, t, turning, leaning } = anglesAt(straight[n + 1]!);
-		const [x0, y0, z0] = [straight[n]! - px, straight[n + 1]! - py, straight[n + 2]! - pz];
-		const xr = c * x0 + s * z0;
-		const z = c * z0 - s * x0;
-		const [x, y] = [d * xr - t * y0, t * xr + d * y0];
-		// how the place moves when it lies a little higher, apart from the turn itself
-		const wx = turning * d * z - leaning * y;
-		const wy = turning * t * z + leaning * x;
-		const wz = -turning * xr;
-		const nr = c * upright[n]! + s * upright[n + 2]!;
-		const nz = c * upright[n + 2]! - s * upright[n]!;
-		const up = upright[n + 1]!;
-		const [nx, ny] = [d * nr - t * up, t * nr + d * up];
-		const steep = (wx * nx + wy * ny + wz * nz) / Math.max(0.3, 1 - t * wx + d * wy);
-		const [ox, oy] = [nx + t * steep, ny - d * steep];
-		const long = Math.sqrt(ox * ox + oy * oy + nz * nz) || 1;
-
+		const [p0, p1, p2] = [positions[n]!, positions[n + 1]!, positions[n + 2]!];
+		const [n0, n1, n2] = [normals[n]!, normals[n + 1]!, normals[n + 2]!];
 		const onHead = held[i]!;
 		const part = (1 - onHead) * moves[i]!;
 		const rest = 1 - onHead - part;
-		into.positions[n] =
-			part * (x + px) + rest * a + onHead * (m0[0] + a * mx[0] + b * my[0] + e * mz[0]);
-		into.positions[n + 1] =
-			part * (y + py) + rest * b + onHead * (m0[1] + a * mx[1] + b * my[1] + e * mz[1]);
-		into.positions[n + 2] =
-			part * (z + pz) + rest * e + onHead * (m0[2] + a * mx[2] + b * my[2] + e * mz[2]);
-		const qx = (part * ox) / long + rest * f + onHead * (f * mx[0] + g * my[0] + h * mz[0]);
-		const qy = (part * oy) / long + rest * g + onHead * (f * mx[1] + g * my[1] + h * mz[1]);
-		const qz = (part * nz) / long + rest * h + onHead * (f * mx[2] + g * my[2] + h * mz[2]);
-		const whole = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1;
-		into.normals[n] = qx / whole;
-		into.normals[n + 1] = qy / whole;
-		into.normals[n + 2] = qz / whole;
+		let x = rest * p0 + onHead * (m0 + p0 * ax + p1 * bx + p2 * cx);
+		let y = rest * p1 + onHead * (m1 + p0 * ay + p1 * by + p2 * cy);
+		let z = rest * p2 + onHead * (m2 + p0 * az + p1 * bz + p2 * cz);
+		let nx = rest * n0 + onHead * (n0 * ax + n1 * bx + n2 * cx);
+		let ny = rest * n1 + onHead * (n0 * ay + n1 * by + n2 * cy);
+		let nz = rest * n2 + onHead * (n0 * az + n1 * bz + n2 * cz);
+		if (part > 0) {
+			const height = straight[n + 1]!;
+			const level = Math.min(1, Math.max(0, (height - base) / long)) * LEVELS;
+			const row = Math.floor(level);
+			const off = level - row;
+			const k = row * PER_LEVEL;
+			const c = levels[k]! + off * (levels[k + 6]! - levels[k]!);
+			const s = levels[k + 1]! + off * (levels[k + 7]! - levels[k + 1]!);
+			const d = levels[k + 2]! + off * (levels[k + 8]! - levels[k + 2]!);
+			const t = levels[k + 3]! + off * (levels[k + 9]! - levels[k + 3]!);
+			const turning = levels[k + 4]! + off * (levels[k + 10]! - levels[k + 4]!);
+			const leaning = levels[k + 5]! + off * (levels[k + 11]! - levels[k + 5]!);
+			const x0 = straight[n]! - px;
+			const y0 = height - py;
+			const z0 = straight[n + 2]! - pz;
+			const xr = c * x0 + s * z0;
+			const zr = c * z0 - s * x0;
+			const xl = d * xr - t * y0;
+			const yl = t * xr + d * y0;
+			// how the place moves when it lies a little higher, apart from the turn itself
+			const wx = turning * d * zr - leaning * yl;
+			const wy = turning * t * zr + leaning * xl;
+			const wz = -turning * xr;
+			const up = upright[n + 1]!;
+			const wayR = c * upright[n]! + s * upright[n + 2]!;
+			const wayZ = c * upright[n + 2]! - s * upright[n]!;
+			const wayX = d * wayR - t * up;
+			const wayY = t * wayR + d * up;
+			const steep = (wx * wayX + wy * wayY + wz * wayZ) / Math.max(0.3, 1 - t * wx + d * wy);
+			const ox = wayX + t * steep;
+			const oy = wayY - d * steep;
+			const size = part / (Math.sqrt(ox * ox + oy * oy + wayZ * wayZ) || 1);
+			x += part * (xl + px);
+			y += part * (yl + py);
+			z += part * (zr + pz);
+			nx += size * ox;
+			ny += size * oy;
+			nz += size * wayZ;
+		}
+		const whole = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+		places[n] = x;
+		places[n + 1] = y;
+		places[n + 2] = z;
+		ways[n] = nx / whole;
+		ways[n + 1] = ny / whole;
+		ways[n + 2] = nz / whole;
 	}
 }

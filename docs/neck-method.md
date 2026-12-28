@@ -47,6 +47,16 @@ It is laid on the tube, not modelled as a free cord: at rest it lifts the skin b
 
 The muscle that stands out is shortened and working. Never write that it is stretched.
 
+## While a part is dragged
+
+The neck on the Stage is always the last built one, bent to the pose of this moment by the same rule that builds it (`form/neck-bend.ts`). While a part or a slider is held a rough neck is built behind it, and after the release the full one.
+
+- The worker lays each built neck out straight once and sends that along, so the page only bends it: about 3 ms on a main thread that is slowed four times.
+- The skin within 0.3 of the head goes with the head as a whole. Without that, the skin under the chin turned only half as far as the jaw and stood up to 0.17 away from its place after a turn of 60°; now it is at most 0.10, where the muscle should work and only bends along.
+- The muscles do not start to work or rest in a bent neck. That comes with the rough one.
+
+What made the build faster, with the same skin: a part of the neck that is too far away to join is not worked out (`enough` in `Field`), a bent place is straightened once for all parts, and the mesher asks a block near the skin again in halves. The last one leaves every mesh of the head as it was, to the bit.
+
 ## Skin without lines
 
 - A strand (`form/strand.ts`) measures the distance to a smooth curve. A first version measured to straight pieces of it, which left rings round the nape and the throat.

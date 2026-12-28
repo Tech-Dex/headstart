@@ -1,6 +1,7 @@
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
-export type Field = (p: Vec3) => number;
+// A form that joins others may answer with any number from `enough` on when it is at least that far away.
+export type Field = (p: Vec3, enough?: number) => number;
 
 // Math.hypot is several times slower, and the mesher calls this for every sample
 export const size = (x: number, y: number, z: number) => Math.sqrt(x * x + y * y + z * z);
