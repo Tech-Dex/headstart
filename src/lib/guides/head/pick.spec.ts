@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolveHead } from '#lib/guides/head/model.ts';
+import { bodyFieldOf } from '#lib/guides/head/form/neck.ts';
+import { headOf } from '#lib/guides/head/field.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import { COVERED_LABELS, exceptedAt, HIDDEN_LINES } from '#lib/guides/head/exceptions.ts';
 import { hiddenLines, pick } from '#lib/guides/head/pick.ts';
@@ -184,5 +186,68 @@ describe('hidden lines', () => {
 		const bold = { ...seen(lines), show: { behind: 'bold', front: 'bold' } as const };
 		expect(hiddenLines(bold, { yaw: 0, up: 0, roll: 0 }, flat, size, 1)).toEqual(['behind']);
 		expect(hiddenLines(seen(lines), { yaw: 0, up: 0, roll: 0 }, flat, size, 1)).toEqual([]);
+	});
+});
+
+describe.each([
+	['flat', flat],
+	['strong', strong]
+])('with the neck on, %s', (_, camera) => {
+	const body = bodyFieldOf(headOf(NEUTRAL));
+	const front = { yaw: 0, up: 0, roll: 0 };
+	const zoom = 0.5;
+	const across = (id: string, y: number, z: number) =>
+		curve(id, [
+			[-0.4, y, z],
+			[0.4, y, z]
+		]);
+
+	it.each([
+		['neck', -1.6],
+		['torso', -2.9]
+	])('a line behind the %s is hidden, and one in front of it is found first', (_, y) => {
+		const lines = [across('behind', y, -1.6), across('front', y, 1.3)];
+		const at = project([0, y, -1.6], front, camera, size, zoom);
+		const sheet = { ...seen(lines), show: { behind: 'bold', front: 'bold' } as const };
+		expect(hiddenLines(sheet, front, camera, size, zoom)).toEqual([]);
+		expect(hiddenLines(sheet, front, camera, size, zoom, body)).toEqual(['behind']);
+
+		// both on one place of the screen, and the one behind leads
+		const under = curve(
+			'front',
+			[
+				[-0.4, y, 1.3],
+				[0.4, y, 1.3]
+			].map(([x, y, z]) => {
+				const deep = camera.kind === 'perspective' ? (3.194 - 1.3) / (3.194 + 1.6) : 1;
+				return [x! * deep, y! * deep, z!] as const;
+			})
+		);
+		const both = {
+			...seen([lines[0]!, under]),
+			show: { behind: 'bold', front: 'faint' } as const
+		};
+		expect(pick(at, both, front, camera, size, zoom)).toBe('behind');
+		expect(pick(at, both, front, camera, size, zoom, body)).toBe('front');
+	});
+
+	it('finds the outline round the shoulder, and not where the neck meets the head', () => {
+		const { lines, families } = resolveHead(NEUTRAL).records;
+		const sheet = view({ outline: 'bold' }, 'ears', {
+			values: NEUTRAL,
+			lines,
+			points: [],
+			families,
+			numbers: []
+		});
+		const found = (point: Vec3, body?: Parameters<typeof pick>[6]) =>
+			pick(project(point, front, camera, size, zoom), sheet, front, camera, size, zoom, body);
+		const underChin = Array.from({ length: 40 }, (_, i): Vec3 => [0, -1.1 - i / 100, 0.7]);
+		const edge = underChin.filter((point) => found(point) === 'outline');
+		expect(edge.length).toBeGreaterThan(3);
+		expect(edge.filter((point) => found(point, body))).toEqual([]);
+		const row = Array.from({ length: 40 }, (_, i): Vec3 => [1.5 + i / 20, -2.9, -0.35]);
+		expect(row.some((point) => found(point))).toBe(false);
+		expect(row.some((point) => found(point, body) === 'outline')).toBe(true);
 	});
 });

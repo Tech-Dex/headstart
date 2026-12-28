@@ -3,6 +3,7 @@ import { FINISHED_NECK, type Bounds, type Neck } from '#lib/guides/head/form/nec
 import { BALL_RADIUS, SLICE_OUT } from '#lib/guides/head/form/ball.ts';
 import { plus, type Field } from '#lib/guides/head/form/maths.ts';
 import { mesh, type Mesh } from './mesher.ts';
+import type { Vec3 } from '#lib/guides/lesson.ts';
 
 // rough while the learner drags a Shape slider, full for everything else
 export const GRID = { rough: 0.06, full: 0.03, torso: 0.05 };
@@ -28,3 +29,23 @@ export const neckMesh = ({ formsOf, bounds }: Neck, h: number, form = FINISHED_N
 	partMesh(formsOf(form).neck, bounds.neck, h);
 export const torsoMesh = ({ formsOf, bounds }: Neck, form = FINISHED_NECK) =>
 	partMesh(formsOf(form).torso, bounds.torso, GRID.torso);
+
+export type Outlined = Mesh & { outlined: number };
+// Puts the triangles on the skin of the figure first and counts their corners. The outline leaves out the rest:
+// there the mesh runs on under its neighbour, and its edge would show as a line.
+export function outlinedFirst(made: Mesh, onSkin: (p: Vec3) => boolean): Outlined {
+	const { positions, index } = made;
+	const own = Array.from({ length: positions.length / 3 }, (_, i) =>
+		onSkin([positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!])
+	);
+	const sorted = new Uint32Array(index.length);
+	let [outlined, last] = [0, index.length];
+	for (let t = 0; t < index.length; t += 3) {
+		const corners = index.subarray(t, t + 3);
+		if (corners.some((n) => own[n])) {
+			sorted.set(corners, outlined);
+			outlined += 3;
+		} else sorted.set(corners, (last -= 3));
+	}
+	return { ...made, index: sorted, outlined };
+}

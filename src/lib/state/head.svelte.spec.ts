@@ -135,6 +135,34 @@ describe('HeadSettings move', () => {
 		expect(Math.hypot(settings.shift.right, settings.shift.up)).toBeCloseTo(1.25);
 	});
 
+	it('goes further while the whole figure is on the Stage', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.figureShown = true;
+		settings.move(0, 50);
+		expect(settings.shift.up).toBeCloseTo(2.1);
+	});
+
+	it('comes back in when the neck goes off, and is where the learner left it when the neck is on again', () => {
+		const backend = memoryBackend();
+		const settings = new HeadSettings(backend);
+		settings.figureShown = true;
+		settings.adjust({ zoom: 2 });
+		settings.move(1.2, 1.6);
+		const left = settings.shift;
+		settings.figureShown = false;
+		expect(settings.shift.right).toBeCloseTo(0.75);
+		expect(settings.shift.up).toBeCloseTo(1);
+		expect(settings.view).toMatchObject({ zoom: 2, shiftRight: settings.shift.right });
+		settings.figureShown = true;
+		expect(settings.shift).toEqual(left);
+
+		settings.figureShown = false;
+		settings.move(-0.75, 0);
+		expect(settings.shift.right).toBeCloseTo(0);
+		expect(settings.shift.up).toBeCloseTo(1);
+		expect(new HeadSettings(backend).view.zoom).toBe(2);
+	});
+
 	it('goes back to the middle with Reset view', () => {
 		const settings = new HeadSettings(memoryBackend());
 		settings.move(0.5, 0.5);

@@ -1,7 +1,7 @@
 import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
-import { BALL_RADIUS, SLICE_OUT } from './ball.ts';
+import { BALL_RADIUS, pitLevelUnder, SLICE_OUT } from './ball.ts';
 import { clamp, plus, shared, size, soft, type Field } from './maths.ts';
 import {
 	collarbonesOn,
@@ -95,7 +95,7 @@ export function neckOn(head: Head, { width, turn, lean }: NeckPose) {
 		LEVELS: { chin },
 		JAW: { corner }
 	} = head;
-	const pitLevel = chin - (BALL_RADIUS - chin) / 3;
+	const pitLevel = pitLevelUnder(chin);
 	const PIT: Vec3 = [0, pitLevel, PIT_FORWARD];
 	const KNOB: Vec3 = [0, chin - 0.1, PIT_FORWARD - 1.1];
 	const half = width / 2;
@@ -195,6 +195,11 @@ export function neckOn(head: Head, { width, turn, lean }: NeckPose) {
 	};
 
 	return {
+		// where each mesh gives the skin of the figure; they change over halfway along the overlap
+		ownSkin: {
+			neck: (p) => outOf(p) <= -LAP / 2,
+			torso: (p) => outOf(p) >= -LAP / 2
+		} satisfies Record<string, (p: Vec3) => boolean>,
 		places: {
 			PIT,
 			KNOB,
@@ -218,4 +223,11 @@ export function neckOn(head: Head, { width, turn, lean }: NeckPose) {
 			]
 		} satisfies Record<string, Bounds>
 	};
+}
+
+// The skin of the neck and the torso together, for the pointer, in the frame of the head.
+// shortcut: the straight pose only, take the bend when the page can turn the body
+export function bodyFieldOf(head: Head): Field {
+	const { neck, torso } = neckOn(head, PLAIN_NECK).formsOf(FINISHED_NECK);
+	return (p) => Math.min(neck(p), torso(p));
 }

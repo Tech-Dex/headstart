@@ -98,9 +98,10 @@
 		settings.move(-0.6, 0.2);
 		settings.drags = 'view';
 	});
-	const withNeck = demoSettings((settings) => {
-		settings.adjust({ zoom: 0.6, shiftUp: 0.6 });
+	const withNeck = demoSettings((settings) => void (settings.neck = true));
+	const toShoulder = demoSettings((settings) => {
 		settings.neck = true;
+		settings.adjust({ zoom: 3, shiftRight: -0.9, shiftUp: 0.8 });
 	});
 	const lockedHead = demoSettings((settings) => void (settings.headLocked = true));
 	const neckOn = (settings: HeadSettings) => void (settings.neck = true);
@@ -311,9 +312,13 @@
 		<div class="stage-sample">
 			<Stage view={free} settings={movedView} />
 		</div>
-		<p class="small muted">Neck and shoulders on, zoomed out</p>
+		<p class="small muted">Neck and shoulders on, at 100% zoom: the whole figure, in the middle</p>
 		<div class="stage-sample">
 			<Stage view={free} neck settings={withNeck} />
+		</div>
+		<p class="small muted">Neck and shoulders on, zoomed in and moved to a shoulder</p>
+		<div class="stage-sample">
+			<Stage view={free} neck settings={toShoulder} />
 		</div>
 		<p class="small muted">Head locked: a drag turns nothing, a click still lights a line</p>
 		<div class="stage-sample">
