@@ -1,4 +1,13 @@
 import { createContext } from 'svelte';
+import {
+	bodyOf,
+	moveBody,
+	moveHead,
+	placeHead,
+	withinLimits,
+	type Bend,
+	type Figure
+} from '#lib/guides/head/bend.ts';
 import { isStraight, STRAIGHT, withinReach, type Gaze } from '#lib/guides/head/gaze.ts';
 import { cameraOf } from '#lib/guides/head/lens.ts';
 import { MAX_SHIFT, type Camera, type Pose, type Shift } from '#lib/guides/head/projection.ts';
@@ -24,6 +33,9 @@ export type HeadView = Pose & {
 const TABS = ['pose', 'shape', 'layers'] as const;
 export type Tab = (typeof TABS)[number];
 
+const MOVES = ['both', 'head', 'body'] as const;
+export type Moves = (typeof MOVES)[number];
+
 // a view saved before one of its settings existed does not have it
 type SavedView = Partial<HeadView>;
 
@@ -34,8 +46,12 @@ type Values = SavedView & {
 	layers: Layers;
 	// missing in settings saved before the switch existed
 	hover?: boolean;
-	// missing in settings saved before the head could be locked
+	// missing in settings saved before the head could be locked or had a body
 	headLocked?: boolean;
+	bodyLocked?: boolean;
+	moves?: Moves;
+	turn?: number;
+	lean?: number;
 	// missing in settings saved before the Shape tab existed
 	shape?: Partial<Shape>;
 	// missing in settings saved before there were Starting points
@@ -68,7 +84,10 @@ const pickView = (from: (name: keyof HeadView) => number) =>
 const withDefaults = (saved: SavedView) =>
 	pickView((name) => saved[name] ?? VIEW_RANGES[name].default);
 
-const isAngle = (name: string) => name === 'yaw' || name === 'up' || name === 'roll';
+const isAngle = (name: string): name is keyof Pose =>
+	name === 'yaw' || name === 'up' || name === 'roll';
+
+const finite = (value: unknown) => (Number.isFinite(value) ? (value as number) : 0);
 
 const DEFAULTS: Values = {
 	...withDefaults({}),
@@ -89,16 +108,16 @@ const inRange = (saved: Partial<Record<string, unknown>> | null | undefined): Sh
 	)
 });
 
-const inReach = (saved: Partial<Record<keyof Gaze, unknown>> | null | undefined): Gaze => {
-	const degrees = (value: unknown) => (Number.isFinite(value) ? (value as number) : 0);
-	return withinReach({ right: degrees(saved?.right), up: degrees(saved?.up) });
-};
+const inReach = (saved: Partial<Record<keyof Gaze, unknown>> | null | undefined): Gaze =>
+	withinReach({ right: finite(saved?.right), up: finite(saved?.up) });
 
 export class HeadSettings {
 	// a Shape slider is held, so a rough form will do
 	shaping = $state(false);
 	// what a drag and the arrow keys on the Stage do
 	drags = $state<'head' | 'view'>('head');
+	// the neck and the body are on the Stage; without them a turn is that of the head alone
+	bodyShown = $state(false);
 	#saved: ReturnType<typeof persisted<Values>>;
 	// $derived, so a turn of the head does not make readers rebuild the lines
 	#layers: Layers;
@@ -145,11 +164,20 @@ export class HeadSettings {
 	}
 
 	get viewChanged() {
-		return NAMES.some((name) => this.changed(name));
+		return NAMES.some((name) => this.#viewDiffers(name));
 	}
 
+	// a setting as the Rail shows it
 	changed(name: keyof HeadView) {
+		return isAngle(name) ? this.angles[name] !== this.#defaultAngle(name) : this.#viewDiffers(name);
+	}
+
+	#viewDiffers(name: keyof HeadView) {
 		return this.view[name] !== VIEW_RANGES[name].default;
+	}
+
+	#defaultAngle(name: keyof Pose) {
+		return this.moves === 'both' || name === 'up' ? VIEW_RANGES[name].default : 0;
 	}
 
 	get headLocked() {
@@ -160,31 +188,104 @@ export class HeadSettings {
 		this.#save({ headLocked });
 	}
 
-	get canTurn() {
-		return !this.headLocked;
+	get bodyLocked() {
+		return this.#saved.value.bodyLocked === true;
 	}
 
+	set bodyLocked(bodyLocked: boolean) {
+		this.#save({ bodyLocked });
+	}
+
+	get #bodyHeld() {
+		return this.bodyShown && this.bodyLocked;
+	}
+
+	get canTurn() {
+		return !this.headLocked || (this.bodyShown && !this.bodyLocked);
+	}
+
+	// a tip moves the whole figure
 	get canTip() {
-		return !this.headLocked;
+		return !this.headLocked && !this.#bodyHeld;
+	}
+
+	// which part Yaw, Roll, a drag and the arrow keys turn
+	get moves(): Moves {
+		if (!this.bodyShown) return 'both';
+		if (this.headLocked !== this.bodyLocked) return this.headLocked ? 'body' : 'head';
+		return MOVES.find((moves) => moves === this.#saved.value.moves) ?? 'both';
+	}
+
+	set moves(moves: Moves) {
+		this.#save({ moves });
+	}
+
+	// the head against the body
+	get bend(): Bend {
+		const { turn, lean } = this.#saved.value;
+		return withinLimits({ turn: finite(turn), lean: finite(lean) });
+	}
+
+	get #figure(): Figure {
+		return { head: this.pose, bend: this.bend };
+	}
+
+	// the angle of the body on the Stage
+	get body(): Pose {
+		return bodyOf(this.#figure);
+	}
+
+	// what Yaw, Up and Roll show: the head on the Stage, or the moved part against the other
+	get angles(): Pose {
+		if (this.moves === 'both') return this.pose;
+		const { turn, lean } = this.bend;
+		const { up } = this.pose;
+		return this.moves === 'head'
+			? { yaw: turn, up, roll: lean }
+			: { yaw: 0 - turn, up, roll: 0 - lean };
+	}
+
+	#turnTo({ yaw, up, roll }: Pose): Figure {
+		if (!this.canTurn) return this.#figure;
+		const { head, bend } = this.#figure;
+		if (this.moves === 'both') return { head: { yaw, up, roll }, bend };
+		const figure = { head: this.canTip ? { ...head, up } : head, bend };
+		const to =
+			this.moves === 'head' ? { turn: yaw, lean: roll } : { turn: 0 - yaw, lean: 0 - roll };
+		if (to.turn === bend.turn && to.lean === bend.lean) return figure;
+		return this.moves === 'head'
+			? moveHead(figure, to, this.#bodyHeld)
+			: moveBody(figure, to, this.headLocked);
+	}
+
+	#show({ yaw, up, roll, ...rest }: HeadView) {
+		const wanted = { yaw, up, roll };
+		const { head, bend } = this.headLocked
+			? this.#figure
+			: this.moves === 'both'
+				? { head: wanted, bend: this.bend }
+				: placeHead(this.#figure, wanted, this.#bodyHeld);
+		this.#save({ ...rest, ...head, ...bend });
 	}
 
 	get canResetView() {
-		return NAMES.some((name) => this.changed(name) && !(this.headLocked && isAngle(name)));
+		return NAMES.some((name) => this.#viewDiffers(name) && !(this.headLocked && isAngle(name)));
 	}
 
+	// angles are those that Yaw, Up and Roll show
 	adjust(change: Partial<HeadView>) {
-		this.#save(
-			this.headLocked
-				? Object.fromEntries(Object.entries(change).filter(([name]) => !isAngle(name)))
-				: change
-		);
+		if (!Object.keys(change).some(isAngle)) return this.#save(change);
+		const { head, bend } = this.#turnTo({ ...this.angles, ...change });
+		this.#save({ ...change, ...head, ...bend });
 	}
 
 	rotate(yaw: number, up: number) {
-		const now = this.view;
+		const now = this.angles;
+		const turned = now.yaw + yaw;
 		const { min, max } = VIEW_RANGES.up;
 		this.adjust({
-			yaw: ((((now.yaw + yaw + 180) % 360) + 360) % 360) - 180,
+			// against the other part a turn past the limit pulls, so it must not wrap
+			yaw: this.moves === 'both' ? ((((turned + 180) % 360) + 360) % 360) - 180 : turned,
 			up: Math.max(min, Math.min(max, now.up + up))
 		});
 	}
@@ -205,11 +306,13 @@ export class HeadSettings {
 	}
 
 	reset(name: keyof HeadView) {
-		this.adjust({ [name]: VIEW_RANGES[name].default });
+		this.adjust({
+			[name]: isAngle(name) ? this.#defaultAngle(name) : VIEW_RANGES[name].default
+		});
 	}
 
 	resetView() {
-		this.adjust(withDefaults({}));
+		this.#show(withDefaults({}));
 	}
 
 	get stored() {
@@ -221,7 +324,7 @@ export class HeadSettings {
 	}
 
 	restoreView() {
-		if (this.stored) this.adjust(withDefaults(this.stored));
+		if (this.stored) this.#show(withDefaults(this.stored));
 	}
 
 	get shape() {
