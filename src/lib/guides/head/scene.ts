@@ -144,6 +144,8 @@ const AXIS_TAG = {
 };
 const isCarry = (id: string) => id.startsWith('carry-');
 const MIN_TAGGED_PX = 8;
+// the height of a name on the Stage
+const NAME_PX = 18;
 
 type Weight = 'lit' | 'dim' | undefined;
 type Place = (paper: PaperLines, seen: Seen) => void;
@@ -416,6 +418,8 @@ export function createStage(
 		// while one of these strokes is on the Stage, the label moves in from the sides and the bottom
 		// when it does not fit there; with none on the Stage it is hidden
 		keepWith?: { strokes: Strokes; holder: Object3D };
+		// the name of a tick beside the head, which stands above its tick
+		onTick?: boolean;
 		translate?: string;
 	}[] = [];
 	let places: Place[] = [];
@@ -986,7 +990,15 @@ export function createStage(
 		className: string,
 		place: Pick<
 			(typeof marks)[number],
-			'home' | 'inside' | 'at' | 'normal' | 'ahead' | 'nearOnly' | 'keepWith' | 'translate'
+			| 'home'
+			| 'inside'
+			| 'at'
+			| 'normal'
+			| 'ahead'
+			| 'nearOnly'
+			| 'keepWith'
+			| 'onTick'
+			| 'translate'
 		>
 	) {
 		const el = document.createElement('span');
@@ -1279,7 +1291,8 @@ export function createStage(
 					home,
 					inside: true,
 					at: new Vector3(x + LEVEL_TICK[1]!, y, z),
-					normal: new Vector3()
+					normal: new Vector3(),
+					onTick: true
 				});
 				continue;
 			}
@@ -1423,7 +1436,7 @@ export function createStage(
 				);
 			});
 		for (const mark of marks) {
-			const { el, revealed, home, inside, at, normal, ahead, nearOnly, keepWith } = mark;
+			const { el, revealed, home, inside, at, normal, ahead, nearOnly, keepWith, onTick } = mark;
 			const p = at.clone().applyMatrix4(home.matrixWorld);
 			const n = normal.clone().transformDirection(home.matrixWorld);
 			const toEye =
@@ -1442,6 +1455,8 @@ export function createStage(
 			const place = onSheet(p);
 			el.style.left = `${place.x}px`;
 			el.style.top = `${place.y}px`;
+			// the whole figure fills the Stage up to the top, which would cut the name in half
+			if (onTick && neck.group.visible && place.y + by[1] < NAME_PX) el.hidden = true;
 			if (keepWith) {
 				el.style.margin = '';
 				const [stage, label] = [canvas.getBoundingClientRect(), el.getBoundingClientRect()];

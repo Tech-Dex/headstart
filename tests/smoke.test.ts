@@ -1360,9 +1360,11 @@ async function inkIn(page: Page, png: Buffer) {
 		for (let i = 0; i < pixels.length; i += 4) {
 			if (pixels[i]! >= 235) continue;
 			const [x, y] = [((i / 4) % width) / width, Math.floor(i / 4 / width) / height];
-			[left, right] = [Math.min(left, x), Math.max(right, x)];
 			[top, bottom] = [Math.min(top, y), Math.max(bottom, y)];
-			if (y > 2 / 3) low += 3 / (width * height);
+			if (y <= 2 / 3) continue;
+			// the shoulders, the widest part of the figure, where no name stands
+			[left, right] = [Math.min(left, x), Math.max(right, x)];
+			low += 3 / (width * height);
 		}
 		return { left, top, right, bottom, low };
 	}, png.toString('base64'));
@@ -1385,7 +1387,9 @@ test('with the neck on, 100% shows and saves the whole figure, and Move view rea
 	const whole = await inkIn(page, await savedPng(page));
 	expect(whole.low).toBeGreaterThan((await inkIn(page, alone)).low + 0.05);
 	expect(whole.left).toBeGreaterThan(0.01);
-	expect(whole.top).toBeGreaterThan(0.01);
+	// the edge of the Stage would cut this name in half
+	await expect(stage.getByText('Top', { exact: true })).toBeHidden();
+	await expect(stage.getByText('Hairline', { exact: true })).toBeVisible();
 	expect(whole.right).toBeLessThan(0.99);
 	expect(whole.bottom).toBeLessThan(0.99);
 
