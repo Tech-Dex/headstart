@@ -1,3 +1,4 @@
+import { BEND_LIMITS } from '#lib/guides/head/bend.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import { clamp, normal, plus, soft, surfaceDistance, type Field } from './maths.ts';
 import { between, strandThrough } from './strand.ts';
@@ -43,7 +44,7 @@ export function collarbonesOn(bed: Bed): Field {
 	return ([x, y, z]) => field([Math.abs(x), y, z]);
 }
 
-// how far the outside of the side muscle lies from the plain tube: at rest, and at a turn of 60° on each side
+// how far the outside of the side muscle lies from the plain tube: at rest, and at the furthest turn on each side
 const AT_REST = -0.045;
 const WORKING = 0.14;
 const SLACK = -0.06;
@@ -62,7 +63,7 @@ const SECOND_OUT = 0.045;
 export function sideMuscleOn(bed: Bed) {
 	const { bent, onTube, thick, turn } = bed;
 	const sideOf = (side: Side) => {
-		const pull = clamp((-side * turn) / 60, -1, 1);
+		const pull = clamp((-side * turn) / BEND_LIMITS.turn, -1, 1);
 		const [works, rests] = [Math.max(0, pull), Math.max(0, -pull)];
 		const outAt = (t: number) =>
 			AT_REST +

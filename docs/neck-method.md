@@ -16,7 +16,7 @@ The numbers are in R, the radius of the circle. "Up", "out" and "forward" are me
 
 The shoulder points are marks for the drawing, level with the pit from front to back too. The top of the shoulder on the form lies about 0.6 further back.
 
-The pit, the knob, the shoulder points and the base stay with the body when the head turns or leans. The upper end of every muscle and of the vein goes with the head, and the corner of the throat nearly so (0.9 of the way).
+The pit, the knob, the shoulder points and the base stay with the body when the head turns or leans. In between, each height of the neck follows the head by its own share: wholly from 0.5 below the ball's middle up, where the side muscles start, about 0.9 at the top of the trapezius, and about half at the corner of the throat.
 
 ## Forms
 

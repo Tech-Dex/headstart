@@ -303,6 +303,7 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 			};
 			const order = queue.built(made);
 			performance.measure(`neck ${rough ? 'rough' : 'full'}`, { start: from });
+			if (data.torso) performance.measure('torso', { start: from });
 			// behind a slider an older shape will do, but not as the first neck on the Stage
 			if (order && (shown || orderKey(order) === wanted)) show(made);
 			else if (!queue.keeps(made)) discard(made);

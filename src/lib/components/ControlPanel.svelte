@@ -207,7 +207,7 @@
 								label="Lock"
 								role="group"
 								changed={settings.headLocked || settings.bodyHeld}
-								onreset={() => (settings.headLocked = settings.bodyLocked = false)}
+								onreset={() => settings.releaseLocks()}
 							>
 								<label class="check ui">
 									<input

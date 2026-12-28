@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
-import { framesOf, isLinedUp, LIMITS } from '#lib/guides/head/bend.ts';
+import { framesOf, isLinedUp, BEND_LIMITS } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import { FIGURE_ZOOM, framed } from '#lib/guides/head/framing.ts';
 import { neckOf, type Neck } from '#lib/guides/head/form/neck.ts';
@@ -93,8 +93,10 @@ if (values.zoom && !ALL_PARTS.includes(values.zoom))
 	stop(`shots: no part "${values.zoom}"; the parts are ${ALL_PARTS.join(', ')}`);
 const bend = { turn: Number(values.turn), lean: Number(values.lean) };
 for (const name of ['turn', 'lean'] as const)
-	if (!(values[name].trim() && Math.abs(bend[name]) <= LIMITS[name]))
-		stop(`shots: --${name} goes from ${-LIMITS[name]} to ${LIMITS[name]}, not "${values[name]}"`);
+	if (!(values[name].trim() && Math.abs(bend[name]) <= BEND_LIMITS[name]))
+		stop(
+			`shots: --${name} goes from ${-BEND_LIMITS[name]} to ${BEND_LIMITS[name]}, not "${values[name]}"`
+		);
 const neck = values.neck || !isLinedUp(bend) || Object.hasOwn(NECK_PARTS, values.zoom ?? '');
 if (neck && addresses.some((address) => address !== FREE))
 	stop(`shots: the neck shows in the Free view only, so ask for ${FREE}`);

@@ -2,7 +2,7 @@ import { createContext } from 'svelte';
 import {
 	bodyOf,
 	isLinedUp,
-	LIMITS,
+	BEND_LIMITS,
 	halfTurn,
 	moveBody,
 	moveHead,
@@ -70,8 +70,8 @@ type Values = SavedView & {
 };
 
 const BEND_RANGES = {
-	yaw: { min: -LIMITS.turn, max: LIMITS.turn, step: 1, default: 0 },
-	roll: { min: -LIMITS.lean, max: LIMITS.lean, step: 1, default: 0 }
+	yaw: { min: -BEND_LIMITS.turn, max: BEND_LIMITS.turn, step: 1, default: 0 },
+	roll: { min: -BEND_LIMITS.lean, max: BEND_LIMITS.lean, step: 1, default: 0 }
 };
 
 export const VIEW_RANGES: Record<
@@ -244,6 +244,11 @@ export class HeadSettings {
 
 	set bodyLocked(bodyLocked: boolean) {
 		this.#save({ bodyLocked });
+	}
+
+	// Lock body stays as it is while the learner cannot see it
+	releaseLocks() {
+		this.#save({ headLocked: false, ...(this.bodyShown && { bodyLocked: false }) });
 	}
 
 	// a body that is not on the Stage cannot be locked

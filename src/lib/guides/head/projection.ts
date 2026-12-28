@@ -455,8 +455,8 @@ const sightOf = (pose: Pose): Vec3 => [
 	rotated([0, 0, 1], pose)[2]
 ];
 
-// where the surface turns away from the eye: pairs of points in head space, one pair for each triangle it crosses
-// in the frame of the mesh, which can be another one than that of the head: `toMesh` leads from the head to it
+// Where the surface turns away from the eye: pairs of points, one pair for each triangle it crosses. They are in the
+// frame of the mesh; when that is not the frame of the head, `toMesh` leads from the head to it.
 export function contour(
 	{ positions, normals, index }: Mesh,
 	pose: Pose,

@@ -769,6 +769,17 @@ describe('HeadSettings neck', () => {
 		expect(new HeadSettings(backend).neck).toBe(true);
 	});
 
+	it('the reset arrow of Lock releases only the locks that show', () => {
+		const settings = withBody();
+		settings.headLocked = settings.bodyLocked = true;
+		settings.bodyShown = false;
+		settings.releaseLocks();
+		expect([settings.headLocked, settings.bodyLocked]).toEqual([false, true]);
+		settings.bodyShown = true;
+		settings.releaseLocks();
+		expect(settings.bodyLocked).toBe(false);
+	});
+
 	it('releases Lock body when it goes off, and never moves the head', () => {
 		const settings = withBody({ yaw: 35, up: 20, roll: 5 });
 		settings.neck = true;

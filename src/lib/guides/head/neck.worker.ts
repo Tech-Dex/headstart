@@ -13,8 +13,10 @@ onmessage = ({ data: { shape, bend, rough, withTorso } }: MessageEvent<NeckOrder
 		pitLevel
 	};
 	if (withTorso) {
-		const torso = torsoMesh(made, undefined, rough ? GRID.roughTorso : GRID.torso);
-		built.torso = outlinedFirst(torso, made.ownSkin.torso);
+		// it stays on the Stage under every other turn and lean, so it is that of the straight neck
+		const straight = neckOf(shape);
+		const torso = torsoMesh(straight, undefined, rough ? GRID.roughTorso : GRID.torso);
+		built.torso = outlinedFirst(torso, straight.ownSkin.torso);
 		// from the pit, so that the Stage can move it
 		const { positions } = built.torso;
 		for (let i = 1; i < positions.length; i += 3) positions[i]! -= pitLevel;

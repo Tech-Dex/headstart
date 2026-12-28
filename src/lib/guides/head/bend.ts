@@ -11,7 +11,7 @@ export type Figure = { head: Pose; bend: Bend };
 // the same angle, from -180 to 180
 export const halfTurn = (angle: number) => ((((angle + 180) % 360) + 360) % 360) - 180;
 
-export const LIMITS: Bend = { turn: 60, lean: 30 };
+export const BEND_LIMITS: Bend = { turn: 60, lean: 30 };
 
 type Rotation = readonly [Vec3, Vec3, Vec3];
 
@@ -41,8 +41,8 @@ export function framesOf({ turn, lean }: Bend) {
 }
 
 export const withinLimits = ({ turn, lean }: Bend): Bend => ({
-	turn: clamp(turn, -LIMITS.turn, LIMITS.turn),
-	lean: clamp(lean, -LIMITS.lean, LIMITS.lean)
+	turn: clamp(turn, -BEND_LIMITS.turn, BEND_LIMITS.turn),
+	lean: clamp(lean, -BEND_LIMITS.lean, BEND_LIMITS.lean)
 });
 
 const rotationOf = (pose: Pose): Rotation => [

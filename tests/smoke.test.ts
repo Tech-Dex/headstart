@@ -1524,14 +1524,16 @@ test('the head turns alone against the body, stops at a locked one, and all of i
 	await controls.getByRole('tab', { name: 'Layers' }).click();
 	await controls.getByRole('checkbox', { name: 'Neck and shoulders' }).check();
 	await stageInk(page);
-	const headBuilds = () =>
+	const builds = (names: RegExp) =>
 		page.evaluate(
-			() =>
-				performance
-					.getEntriesByType('measure')
-					.filter(({ name }) => /^(mesh|rough|lines)\b/.test(name)).length
+			(source) =>
+				performance.getEntriesByType('measure').filter(({ name }) => new RegExp(source).test(name))
+					.length,
+			names.source
 		);
-	const built = await headBuilds();
+	const [others, necks] = [/^(mesh|rough|lines|torso)\b/, /^neck full/];
+	const built = await builds(others);
+	const builtNecks = await builds(necks);
 	await pose.click();
 	await expect(move.getByRole('radio', { name: 'Both' })).toBeChecked();
 	const lined = await canvas.screenshot();
@@ -1568,11 +1570,14 @@ test('the head turns alone against the body, stops at a locked one, and all of i
 	await canvas.press('ArrowLeft');
 	await expect(yaw).toHaveValue('55');
 
+	// only the neck is built again, neither the head and its lines nor the torso
+	await expect.poll(() => builds(necks)).toBeGreaterThan(builtNecks);
+	expect(await builds(others)).toBe(built);
+
 	await page.reload();
 	await stageInk(page);
 	await expect(lockBody).toBeChecked();
 	await expect(yaw).toHaveValue('55');
-	expect(await headBuilds()).toBe(built);
 
 	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
 	await expect(yaw).toBeDisabled();
