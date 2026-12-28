@@ -1,4 +1,4 @@
-import { framesOf, LINED_UP, PIVOT, type Bend } from '#lib/guides/head/bend.ts';
+import { framesOf, isLinedUp, LINED_UP, PIVOT, type Bend } from '#lib/guides/head/bend.ts';
 import { headOf, type Head } from '#lib/guides/head/field.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
@@ -136,7 +136,7 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 		[atJaw - 0.05, atJaw, half, half].map((radius, i) => TUBE[i]! * radius)
 	);
 
-	const isStraight = turn === 0 && lean === 0;
+	const isStraight = isLinedUp({ turn, lean });
 	const bends = bentAbove(pitLevel + 0.1, { turn, lean });
 	const bentField =
 		(field: Field): Field =>

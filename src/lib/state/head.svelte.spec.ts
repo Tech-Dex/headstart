@@ -143,7 +143,7 @@ describe('HeadSettings move', () => {
 
 	it('goes further while the whole figure is on the Stage', () => {
 		const settings = new HeadSettings(memoryBackend());
-		settings.figureShown = true;
+		settings.bodyShown = true;
 		settings.move(0, 50);
 		expect(settings.shift.up).toBeCloseTo(2.1);
 	});
@@ -151,18 +151,18 @@ describe('HeadSettings move', () => {
 	it('comes back in when the neck goes off, and is where the learner left it when the neck is on again', () => {
 		const backend = memoryBackend();
 		const settings = new HeadSettings(backend);
-		settings.figureShown = true;
+		settings.bodyShown = true;
 		settings.adjust({ zoom: 2 });
 		settings.move(1.2, 1.6);
 		const left = settings.shift;
-		settings.figureShown = false;
+		settings.bodyShown = false;
 		expect(settings.shift.right).toBeCloseTo(0.75);
 		expect(settings.shift.up).toBeCloseTo(1);
 		expect(settings.view).toMatchObject({ zoom: 2, shiftRight: settings.shift.right });
-		settings.figureShown = true;
+		settings.bodyShown = true;
 		expect(settings.shift).toEqual(left);
 
-		settings.figureShown = false;
+		settings.bodyShown = false;
 		settings.move(-0.75, 0);
 		expect(settings.shift.right).toBeCloseTo(0);
 		expect(settings.shift.up).toBeCloseTo(1);
@@ -387,6 +387,58 @@ describe('HeadSettings head and body', () => {
 		expect(settings.bend).toEqual({ turn: 20, lean: 10 });
 		settings.adjust({ up: -40 });
 		expect(settings.pose).toEqual({ yaw: 35, up: -40, roll: 0 });
+	});
+});
+
+describe('HeadSettings in the Rail, with a body', () => {
+	it('Yaw and Roll go as far as the neck does while one part moves', () => {
+		const settings = withBody();
+		const ends = () =>
+			(['yaw', 'up', 'roll'] as const).map((name) => {
+				const { min, max } = settings.rangeOf(name);
+				return [min, max];
+			});
+		expect(ends()).toEqual([
+			[-180, 180],
+			[-90, 90],
+			[-90, 90]
+		]);
+		for (const move of ['head', 'body'] as const) {
+			settings.moves = move;
+			expect(ends()).toEqual([
+				[-60, 60],
+				[-90, 90],
+				[-30, 30]
+			]);
+		}
+		settings.bodyShown = false;
+		expect(ends()[0]).toEqual([-180, 180]);
+	});
+
+	it('the Pose tab shows a dot for a changed body only while it is on the Stage', () => {
+		const changes: ((settings: HeadSettings) => void)[] = [
+			(settings) => bend(settings, 10, 0),
+			(settings) => bend(settings, 0, 5),
+			(settings) => (settings.moves = 'head'),
+			(settings) => (settings.bodyLocked = true)
+		];
+		for (const change of changes) {
+			const settings = new HeadSettings(memoryBackend());
+			settings.bodyShown = true;
+			expect(settings.poseChanged).toBe(false);
+			change(settings);
+			expect(settings.poseChanged).toBe(true);
+			settings.bodyShown = false;
+			expect(settings.poseChanged).toBe(false);
+		}
+	});
+
+	it('a turn of the whole figure does not announce a new turn or lean', () => {
+		const settings = withBody();
+		bend(settings, 20, 10);
+		const { bend: before } = settings;
+		settings.rotate(10, 5);
+		expect(settings.bend).toBe(before);
 	});
 });
 
@@ -701,6 +753,20 @@ describe('HeadSettings neck', () => {
 		expect(new HeadSettings(backend).neck).toBe(true);
 	});
 
+	it('releases Lock body when it goes off, and never moves the head', () => {
+		const settings = withBody({ yaw: 35, up: 20, roll: 5 });
+		settings.neck = true;
+		bend(settings, 40, -20);
+		settings.headLocked = settings.bodyLocked = true;
+		const { pose, bend: held } = settings;
+		settings.neck = false;
+		expect([settings.headLocked, settings.bodyLocked]).toEqual([true, false]);
+		settings.neck = true;
+		expect(settings.bodyLocked).toBe(false);
+		expect(settings.pose).toEqual(pose);
+		expect(settings.bend).toEqual(held);
+	});
+
 	it('keeps a locked head still while the neck is on', () => {
 		const settings = new HeadSettings(memoryBackend());
 		settings.neck = true;
@@ -939,7 +1005,7 @@ describe('HeadSettings neck width and Adam’s apple', () => {
 		({ id, shape }) => {
 			const { neckWidth, adamsApple, ...old } = shape;
 			const settings = new HeadSettings(savedAs({ start: id, shape: old }));
-			settings.figureShown = true;
+			settings.bodyShown = true;
 			expect(settings.shape).toEqual({ ...old, neckWidth, adamsApple });
 			expect(settings.sliderChanged('neckWidth')).toBe(false);
 			expect(settings.partChanged('face')).toBe(false);
@@ -972,7 +1038,7 @@ describe('HeadSettings neck width and Adam’s apple', () => {
 		];
 		expect(offered()).toBe(false);
 		expect(changed()).toEqual([false, false, false]);
-		settings.figureShown = true;
+		settings.bodyShown = true;
 		expect(offered()).toBe(true);
 		expect(changed()).toEqual([true, true, true]);
 		settings.resetShape('neckWidth');

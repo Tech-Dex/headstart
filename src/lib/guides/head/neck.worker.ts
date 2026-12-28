@@ -5,8 +5,8 @@ import type { Order } from './forms.ts';
 export type NeckOrder = Order & { withTorso: boolean };
 export type BuiltNeck = { neck: Outlined; torso?: Outlined; pitLevel: number };
 
-onmessage = ({ data: { shape, rough, withTorso } }: MessageEvent<NeckOrder>) => {
-	const made = neckOf(shape);
+onmessage = ({ data: { shape, bend, rough, withTorso } }: MessageEvent<NeckOrder>) => {
+	const made = neckOf(shape, bend);
 	const pitLevel = made.places.PIT[1];
 	const built: BuiltNeck = {
 		neck: outlinedFirst(neckMesh(made, rough ? GRID.rough : GRID.full), made.ownSkin.neck),

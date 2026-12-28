@@ -5,12 +5,13 @@ import type { Vec3 } from '#lib/guides/lesson.ts';
 // the head against the body, in degrees: from the body's frame the head turns first, then leans to its shoulder
 export type Bend = { turn: number; lean: number };
 export const LINED_UP: Bend = { turn: 0, lean: 0 };
+export const isLinedUp = ({ turn, lean }: Bend) => turn === 0 && lean === 0;
 export type Figure = { head: Pose; bend: Bend };
 
 // the same angle, from -180 to 180
 export const halfTurn = (angle: number) => ((((angle + 180) % 360) + 360) % 360) - 180;
 
-const LIMITS: Bend = { turn: 60, lean: 30 };
+export const LIMITS: Bend = { turn: 60, lean: 30 };
 
 type Rotation = readonly [Vec3, Vec3, Vec3];
 

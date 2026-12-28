@@ -45,10 +45,15 @@ export function collarbonesOn(bed: Bed): Field {
 
 // how far the outside of the side muscle lies from the plain tube: at rest, and at a turn of 60° on each side
 const AT_REST = -0.045;
-const WORKING = 0.05;
+const WORKING = 0.14;
 const SLACK = -0.06;
-// at the skull it stays flat in every pose, until this part of its length
-const FLAT = 0.4;
+// The slack one is at its full depth from this part of its length on. The working one rises between these two.
+const SLACK_FROM = 0.4;
+const RISE = [0.3, 0.8] as const;
+// The sheet, the cord and the second end meet under the jaw corner. On the working side they lie deeper there, or
+// they make a lump on the outline, and the second end stays under the cord.
+const JOINT = { at: 0.35, wide: 0.45, deeper: 0.04 } as const;
+const SECOND_DEEPER = 0.03;
 // how much further out its second end lies, or the wide base of the neck would hide it
 const SECOND_OUT = 0.045;
 
@@ -58,11 +63,15 @@ export function sideMuscleOn(bed: Bed) {
 	const { bent, onTube, thick, turn } = bed;
 	const sideOf = (side: Side) => {
 		const pull = clamp((-side * turn) / 60, -1, 1);
-		const moved = pull > 0 ? pull * (WORKING - AT_REST) : -pull * (SLACK - AT_REST);
+		const [works, rests] = [Math.max(0, pull), Math.max(0, -pull)];
+		const outAt = (t: number) =>
+			AT_REST +
+			rests * (SLACK - AT_REST) * Math.min(1, t / SLACK_FROM) +
+			works * (WORKING - AT_REST) * clamp((t - RISE[0]) / (RISE[1] - RISE[0]), 0, 1) -
+			works * JOINT.deeper * Math.max(0, 1 - Math.abs(t - JOINT.at) / JOINT.wide);
 		const skull: Vec3 = [side * 0.6, -0.5, -0.2];
 		const breast = fromPit(bed, [side * 0.17, 0, -0.07]);
-		const laid = (place: Vec3, t: number, radius: number) =>
-			onTube(place, AT_REST + Math.min(1, t / FLAT) * moved - radius);
+		const laid = (place: Vec3, t: number, radius: number) => onTube(place, outAt(t) - radius);
 		const strand = (places: readonly Vec3[], radii: readonly number[]) =>
 			strandThrough(
 				places,
@@ -71,18 +80,26 @@ export function sideMuscleOn(bed: Bed) {
 		// The working muscle runs straight from the skull to the pit. The slack one goes round the neck with the skin: a
 		// straight way would lead through the middle of the neck.
 		const wayDown = (t: number) =>
-			between(between(bent(skull), breast, t), bent(between(skull, breast, t)), clamp(-pull, 0, 1));
+			between(between(bent(skull), breast, t), bent(between(skull, breast, t)), rests);
 		const cord = [0.07, 0.1, 0.12, 0.11, 0.085].map((radius, i) =>
 			laid(wayDown(i / 5), i / 5, radius * thick)
 		);
 		// where the sheet runs into the cord and the second end leaves it
 		const joint = cord[2]!;
 		const back = bent([side * 0.46, -0.5, -0.5]);
-		const sheet = [0, 0.5, 1].map((t) => laid(between(back, joint, t), t, 0.075 * thick));
+		const sheet = [0, 0.5, 1].map((t) =>
+			laid(between(back, joint, t), t * SLACK_FROM, 0.075 * thick)
+		);
 		// a wider neck covers more of the collarbone, so the end moves out with it
 		const collar = fromPit(bed, [side * 0.52, 0.05, -0.175 + 0.4 * (thick - 1)]);
 		const second = [0, 1 / 3, 2 / 3].map((t) =>
-			laid(between(joint, collar, t), 1, 0.07 * thick - SECOND_OUT)
+			onTube(
+				between(joint, collar, t),
+				AT_REST +
+					rests * (SLACK - AT_REST) -
+					works * (JOINT.deeper * (1 - t) + SECOND_DEEPER) -
+					(0.07 * thick - SECOND_OUT)
+			)
 		);
 		const strands = [
 			strand([...cord, breast], [0.07, 0.1, 0.12, 0.11, 0.085, 0.06]),
@@ -122,7 +139,7 @@ export function trapeziusOn(bed: Bed): Field {
 // On the straight neck, from the corner under the chin down to the pit.
 export function throatOn(bed: Bed): Field {
 	const { chin, onTube } = bed;
-	const places = [
+	const places: Vec3[] = [
 		[0, chin + 0.05, 0.27],
 		onTube([0, chin - 0.35, 0.36], -0.12),
 		fromPit(bed, [0, 0.12, -0.12])

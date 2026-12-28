@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { framesOf, LINED_UP } from '#lib/guides/head/bend.ts';
 import { formMesh, GRID, neckMesh, torsoMesh } from '#lib/guides/head/form-mesh.ts';
-import { figureFieldOf, FINISHED_NECK, neckOf } from '#lib/guides/head/form/neck.ts';
+import { bodyFieldOf, figureFieldOf, FINISHED_NECK, neckOf } from '#lib/guides/head/form/neck.ts';
+import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
+import { between } from '#lib/guides/head/form/strand.ts';
 import type { Mesh } from '#lib/guides/head/mesher.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
@@ -81,4 +83,32 @@ it('the figure is one form in the frame of the body: a turn moves the head and n
 		[0, PIT[1] - 1, -0.4]
 	] as Vec3[])
 		expect(bent(inside)).toBeLessThan(-0.1);
+});
+
+it('the pointer meets the shoulders where they stand beside a turned head', () => {
+	const bend = { turn: 60, lean: 30 };
+	const { toHead } = framesOf(bend);
+	const field = bodyFieldOf(NEUTRAL, bend);
+	const { SHOULDER } = neckOf(NEUTRAL).places;
+	const inShoulder: Vec3 = [0.8 * SHOULDER[0], SHOULDER[1] - 0.6, -0.4];
+	expect(field(toHead(inShoulder))).toBeLessThan(-0.1);
+	// on the side that it turned to, the head looks past this place
+	expect(field(toHead([1.6, -0.8, 0]))).toBeGreaterThan(0.3);
+});
+
+it('the side muscle away from the face runs to the pit as a ridge, with no lump under the jaw', () => {
+	const bend = { turn: 60, lean: 0 };
+	const { formsOf, places } = neckOf(NEUTRAL, bend);
+	const [tube, muscle] = (['tube', 'side-muscle-end'] as const).map((form) => formsOf(form).neck);
+	const skull = framesOf(bend).toBody([-0.6, -0.5, -0.2]);
+	const breast: Vec3 = [-0.17, places.PIT[1], places.PIT[2] - 0.07];
+	// how much the muscle adds to the tube on the way from the skull to the pit
+	const added = (t: number) => {
+		const [x, y, z] = between(skull, breast, t);
+		const middle: Vec3 = [0, y, -0.2];
+		const out: Vec3 = [x, 0, z + 0.2];
+		return surfaceDistance(muscle!, middle, out) - surfaceDistance(tube!, middle, out);
+	};
+	expect(added(0.4)).toBeLessThan(0.07);
+	expect(added(0.7)).toBeGreaterThan(added(0.4) + 0.03);
 });

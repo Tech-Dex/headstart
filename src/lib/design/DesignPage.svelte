@@ -103,9 +103,18 @@
 		settings.neck = true;
 		settings.adjust({ zoom: 3, shiftRight: -0.9, shiftUp: 0.8 });
 	});
+	const turned = (settings: HeadSettings) => {
+		settings.neck = settings.bodyShown = true;
+		settings.moves = 'body';
+		settings.adjust({ yaw: -45, roll: 15 });
+	};
+	const turnedBody = demoSettings(turned);
+	const bothLocked = demoSettings(turned, (settings) => {
+		settings.headLocked = settings.bodyLocked = true;
+	});
 	const lockedHead = demoSettings((settings) => void (settings.headLocked = true));
 	const neckOn = (settings: HeadSettings) => void (settings.neck = true);
-	const onFigure = (settings: HeadSettings) => void (settings.figureShown = true);
+	const onFigure = (settings: HeadSettings) => void (settings.bodyShown = true);
 	const boxOn = (settings: HeadSettings) => void (settings.box = true);
 	const longerEar = (settings: HeadSettings) => {
 		settings.part = 'ears';
@@ -141,6 +150,27 @@
 			label: 'Pose, changed, with the head locked',
 			settings: demoSettings(change, (settings) => void (settings.headLocked = true))
 		},
+		{
+			label: 'Pose, with the neck on the Stage',
+			settings: demoSettings(onFigure)
+		},
+		{
+			label: 'Pose, moving the head alone',
+			settings: demoSettings(onFigure, (settings) => {
+				settings.moves = 'head';
+				settings.adjust({ yaw: 40 });
+			})
+		},
+		{ label: 'Pose, moving the body alone', settings: turnedBody },
+		{
+			label: 'Pose, the head locked, so only the body moves',
+			settings: demoSettings(onFigure, (settings) => void (settings.headLocked = true))
+		},
+		{
+			label: 'Pose, the body locked, so only the head moves',
+			settings: demoSettings(onFigure, (settings) => void (settings.bodyLocked = true))
+		},
+		{ label: 'Pose, both locked', settings: bothLocked },
 		{ label: 'Shape, Neutral', settings: demoSettings(onTab('shape')) },
 		{
 			label: 'Shape, Neutral, with the neck on the Stage',
@@ -331,6 +361,14 @@
 		<p class="small muted">Neck and shoulders on, zoomed in and moved to a shoulder</p>
 		<div class="stage-sample">
 			<Stage view={free} neck settings={toShoulder} />
+		</div>
+		<p class="small muted">The body turned and leaned against the head; a drag turns the body</p>
+		<div class="stage-sample">
+			<Stage view={free} neck settings={turnedBody} />
+		</div>
+		<p class="small muted">Head and body locked: a drag turns nothing</p>
+		<div class="stage-sample">
+			<Stage view={free} neck settings={bothLocked} />
 		</div>
 		<p class="small muted">Head locked: a drag turns nothing, a click still lights a line</p>
 		<div class="stage-sample">

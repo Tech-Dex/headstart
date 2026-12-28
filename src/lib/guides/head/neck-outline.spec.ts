@@ -1,11 +1,12 @@
 import { expect, it } from 'vitest';
 import type { Field } from '#lib/guides/head/form/maths.ts';
+import { LINED_UP } from './bend.ts';
 import { GRID, neckMesh, outlinedFirst, torsoMesh } from './form-mesh.ts';
 import { FINISHED_NECK, neckOf } from './form/neck.ts';
 import type { Mesh } from './mesher.ts';
 import { contour, type Camera } from './projection.ts';
 import { NEUTRAL } from './shape.ts';
-import { HIGH, LOW } from './spec-helpers.ts';
+import { FURTHEST, HIGH, LOW } from './spec-helpers.ts';
 
 const size = { width: 800, height: 800 };
 const POSES = [0, 35, 90, -45, 145, 180].flatMap((yaw) =>
@@ -25,11 +26,12 @@ function deepestUnder(mesh: Mesh, other: Field) {
 }
 
 it.each([
-	['Neutral', {}],
-	['smallest face', LOW],
-	['largest face', HIGH]
-])('the outline has no line where the neck and the torso meet: %s', (_, shape) => {
-	const made = neckOf({ ...NEUTRAL, ...shape });
+	['Neutral', NEUTRAL, LINED_UP],
+	['smallest face', LOW, LINED_UP],
+	['largest face', HIGH, LINED_UP],
+	...FURTHEST.map(([pose, bend]) => [pose, NEUTRAL, bend] as const)
+] as const)('the outline has no line where the neck and the torso meet: %s', (_, shape, bend) => {
+	const made = neckOf(shape, bend);
 	const { neck, torso } = made.formsOf(FINISHED_NECK);
 	const parts = [
 		{ part: 'neck', mesh: neckMesh(made, GRID.rough), other: torso },
