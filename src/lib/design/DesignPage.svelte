@@ -129,6 +129,10 @@
 	}[] = [
 		{ label: 'Pose, defaults, no stored view', settings: demoSettings() },
 		{ label: 'Pose, changed, with a stored view', settings: demoSettings(change) },
+		{
+			label: 'Pose, changed, with the head locked',
+			settings: demoSettings(change, (settings) => void (settings.headLocked = true))
+		},
 		{ label: 'Shape, Neutral', settings: demoSettings(onTab('shape')) },
 		{
 			label: 'Shape, part Ears with a longer ear',

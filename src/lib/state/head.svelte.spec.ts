@@ -181,6 +181,68 @@ describe('HeadSettings move', () => {
 	});
 });
 
+describe('HeadSettings Lock head', () => {
+	it('keeps the angle through sliders, their arrows, drags and keys, until it is unlocked', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.adjust({ yaw: -60, up: 20, roll: 15 });
+		const pose = settings.pose;
+		expect(settings.canTurn && settings.canTip).toBe(true);
+		settings.headLocked = true;
+		expect(settings.canTurn || settings.canTip).toBe(false);
+		settings.adjust({ yaw: 5, up: 5, roll: 5 });
+		settings.rotate(30, 10);
+		settings.reset('yaw');
+		settings.reset('up');
+		settings.reset('roll');
+		expect(settings.pose).toEqual(pose);
+		settings.headLocked = false;
+		settings.rotate(30, 10);
+		expect(settings.pose).toEqual({ yaw: -30, up: 30, roll: 15 });
+	});
+
+	it('leaves lens, zoom and the place of the picture free', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.headLocked = true;
+		settings.adjust({ lens: 28, zoom: 2 });
+		settings.move(0.5, 0.25);
+		expect(settings.view).toMatchObject({ lens: 28, zoom: 2, shiftRight: 0.5, shiftUp: 0.25 });
+	});
+
+	it('lets both resets set lens, zoom and place, and never the angle', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.adjust({ yaw: 80, up: 30, roll: 10, lens: 28, zoom: 2 });
+		settings.move(0.5, 0.25);
+		settings.storeView();
+		settings.adjust({ yaw: -60, up: 20, roll: 15 });
+		const pose = settings.pose;
+		settings.headLocked = true;
+		settings.resetView();
+		expect(settings.view).toEqual({ ...pose, lens: 0, zoom: 1, shiftRight: 0, shiftUp: 0 });
+		settings.restoreView();
+		expect(settings.view).toEqual({ ...pose, lens: 28, zoom: 2, shiftRight: 0.5, shiftUp: 0.25 });
+	});
+
+	it('leaves nothing to reset when only the locked angle is changed', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.adjust({ yaw: -60 });
+		expect(settings.canResetView).toBe(true);
+		settings.headLocked = true;
+		expect(settings.viewChanged).toBe(true);
+		expect(settings.canResetView).toBe(false);
+		settings.adjust({ zoom: 2 });
+		expect(settings.canResetView).toBe(true);
+	});
+
+	it('is off at first, stays on for the next visit, and no reset switches it off', () => {
+		const backend = memoryBackend();
+		const settings = new HeadSettings(backend);
+		expect(settings.headLocked).toBe(false);
+		settings.headLocked = true;
+		settings.resetView();
+		expect(new HeadSettings(backend).headLocked).toBe(true);
+	});
+});
+
 describe('HeadSettings drags', () => {
 	it('turns the head at first, and again after a reload', () => {
 		const backend = memoryBackend();

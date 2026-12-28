@@ -34,6 +34,8 @@ type Values = SavedView & {
 	layers: Layers;
 	// missing in settings saved before the switch existed
 	hover?: boolean;
+	// missing in settings saved before the head could be locked
+	headLocked?: boolean;
 	// missing in settings saved before the Shape tab existed
 	shape?: Partial<Shape>;
 	// missing in settings saved before there were Starting points
@@ -65,6 +67,8 @@ const pickView = (from: (name: keyof HeadView) => number) =>
 
 const withDefaults = (saved: SavedView) =>
 	pickView((name) => saved[name] ?? VIEW_RANGES[name].default);
+
+const isAngle = (name: string) => name === 'yaw' || name === 'up' || name === 'roll';
 
 const DEFAULTS: Values = {
 	...withDefaults({}),
@@ -148,14 +152,38 @@ export class HeadSettings {
 		return this.view[name] !== VIEW_RANGES[name].default;
 	}
 
+	get headLocked() {
+		return this.#saved.value.headLocked === true;
+	}
+
+	set headLocked(headLocked: boolean) {
+		this.#save({ headLocked });
+	}
+
+	get canTurn() {
+		return !this.headLocked;
+	}
+
+	get canTip() {
+		return !this.headLocked;
+	}
+
+	get canResetView() {
+		return NAMES.some((name) => this.changed(name) && !(this.headLocked && isAngle(name)));
+	}
+
 	adjust(change: Partial<HeadView>) {
-		this.#save(change);
+		this.#save(
+			this.headLocked
+				? Object.fromEntries(Object.entries(change).filter(([name]) => !isAngle(name)))
+				: change
+		);
 	}
 
 	rotate(yaw: number, up: number) {
 		const now = this.view;
 		const { min, max } = VIEW_RANGES.up;
-		this.#save({
+		this.adjust({
 			yaw: ((((now.yaw + yaw + 180) % 360) + 360) % 360) - 180,
 			up: Math.max(min, Math.min(max, now.up + up))
 		});
@@ -177,11 +205,11 @@ export class HeadSettings {
 	}
 
 	reset(name: keyof HeadView) {
-		this.#save({ [name]: VIEW_RANGES[name].default });
+		this.adjust({ [name]: VIEW_RANGES[name].default });
 	}
 
 	resetView() {
-		this.#save(withDefaults({}));
+		this.adjust(withDefaults({}));
 	}
 
 	get stored() {
@@ -193,7 +221,7 @@ export class HeadSettings {
 	}
 
 	restoreView() {
-		if (this.stored) this.#save(withDefaults(this.stored));
+		if (this.stored) this.adjust(withDefaults(this.stored));
 	}
 
 	get shape() {
