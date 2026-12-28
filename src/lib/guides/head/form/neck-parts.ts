@@ -30,7 +30,7 @@ function onTube({ tube }: Bed, place: Vec3, out: number): Vec3 {
 	return between(at, place, (radius + out) / size(...plus(place, at, -1)));
 }
 
-// The bones and the lower ends of the muscles are placed from the pit, because the torso is the same for every head.
+// The bones and the lower ends of the muscles are placed from the pit, because the torso is the same for every head with the same neck width.
 const fromPit = ({ PIT }: Bed, place: Vec3) => plus(PIT, place, 1);
 
 // a shallow S from one eyeball apart at the pit to the shoulder point: forward near the pit, back near the shoulder

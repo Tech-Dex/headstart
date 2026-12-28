@@ -35,6 +35,16 @@ const MOVE_THE_NECK = ['chinLength', 'chinWidth', 'chinForward', 'jawWidth', 'ne
 it.each([
 	...NECK_FORMS.map((form) => [`Neutral, ${form}`, NEUTRAL, form] as const),
 	...STARTING_POINTS.slice(1).map(({ id, shape }) => [id, shape, FINISHED_NECK] as const),
+	...(['chinLength', 'neckWidth'] as const).flatMap((name) =>
+		[LOW, HIGH].map(
+			(end) =>
+				[
+					`Man, ${name} ${end[name]}`,
+					{ ...STARTING_POINTS[1].shape, [name]: end[name] },
+					FINISHED_NECK
+				] as const
+		)
+	),
 	['low', LOW, FINISHED_NECK] as const,
 	['high', HIGH, FINISHED_NECK] as const,
 	...MOVE_THE_NECK.flatMap((name) =>

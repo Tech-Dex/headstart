@@ -39,7 +39,7 @@ The Adam's apple is part of `throat`. It is a bump about 0.05 high from 0.18 to 
 
 A Shape setting in the part Face: a share of 1.2, from -15% to +15%, Man +6%, Woman -7%. The head does not know it (`headOnly` in `shape.ts`), so a change builds the neck and the torso again and never the head. The torso is built again only for another width, because its skin under the neck moves by up to 0.033; for another chin it only moves up or down. While the slider is held the torso is rough too.
 
-The bones and the lower ends of the muscles are fixed numbers from the pit, because the torso is the same for every head. The muscles get thicker and thinner with the neck width.
+The bones and the lower ends of the muscles are placed from the pit, because the torso is the same for every head with the same neck width. Only the second end of the side muscle moves with that width. The muscles get thicker and thinner with the neck width.
 
 ## The side muscle
 
@@ -54,7 +54,7 @@ The muscle that stands out is shortened and working. Never write that it is stre
 - A strand must not bend sharply under the skin. With a sharper bend of the trapezius at the shoulder, a long or wide neck had a crease there.
 - A strand may skip its exact distance only for places further away than the widest join (0.5). With 0.3 the skin tore along the border of the two meshes.
 - The grid of the torso ends 0.84 above the pit. Without the soft limit below that height (`GRID_TOP`) a faint line ran across the nape.
-- The meshes of the neck and the torso overlap from 0.22 to 0.5 below the pit, on the smooth chest. Higher up, under the inner ends of the collarbones, the coarser torso came through in small specks. At the sides they overlap from 0.91 to 1.19 out, across the collarbone, where it is lower and no speck was seen. An overlap of 0.14 left a thin line across the chest and over the shoulder. It must not start nearer the neck, because the page builds the torso once and there the skin follows the head.
+- The meshes of the neck and the torso overlap from 0.22 to 0.5 below the pit, on the smooth chest. Higher up, under the inner ends of the collarbones, the coarser torso came through in small specks. At the sides they overlap from 0.91 to 1.19 out, across the collarbone, where it is lower and no speck was seen. An overlap of 0.14 left a thin line across the chest and over the shoulder. It must not start nearer the neck, because there the skin follows the head, and the page keeps one torso for every head with the same neck width.
 
 - The outline goes round each mesh on its own, so it would also draw the cut edge of a mesh that runs on under its neighbour. `outlinedFirst` leaves those triangles out; the two meshes change over halfway along their overlap.
 

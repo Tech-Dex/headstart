@@ -359,7 +359,6 @@ export class HeadSettings {
 		return this.#shape;
 	}
 
-	// those that act on what is on the Stage
 	get sliders() {
 		return SHAPE_SETTINGS.filter(({ id }) => id !== 'neckWidth' || this.figureShown);
 	}

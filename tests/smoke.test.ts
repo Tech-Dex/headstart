@@ -1381,6 +1381,13 @@ test('Neck width shows with the neck, changes the neck and never the head, and s
 	await controls.getByRole('button', { name: 'Reset Neck width' }).click();
 	await expect.poll(() => changedPixels(page, plain)).toBe(0);
 
+	// an order that waits behind another neck still gets the torso of its own width
+	await controls.getByRole('slider', { name: 'Chin length' }).press('End');
+	await expect.poll(() => changedPixels(page, plain)).toBeGreaterThan(100);
+	await width.press('End');
+	await controls.getByRole('button', { name: 'Reset sliders to Neutral' }).click();
+	await expect.poll(() => changedPixels(page, plain), { timeout: 15_000 }).toBe(0);
+
 	await controls.getByRole('radio', { name: 'Man', exact: true }).check();
 	await expect(width).toHaveAttribute('aria-valuetext', '+6%');
 	await width.press('ArrowRight');

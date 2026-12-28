@@ -268,10 +268,14 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 		(order) => {
 			start = performance.now();
 			worker ??= startWorker();
-			const fits =
-				torsoOnStage?.width === order.shape.neckWidth && (order.rough || !torsoOnStage.rough);
-			ordered = { ...order, withTorso: !fits };
-			worker.postMessage(ordered);
+			const to = worker;
+			// the queue starts the next build before the finished neck and its torso are on the Stage
+			queueMicrotask(() => {
+				const fits =
+					torsoOnStage?.width === order.shape.neckWidth && (order.rough || !torsoOnStage.rough);
+				ordered = { ...order, withTorso: !fits };
+				to.postMessage(ordered);
+			});
 		},
 		(made) => made !== onStage && discard(made)
 	);
