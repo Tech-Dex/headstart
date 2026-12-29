@@ -48,8 +48,8 @@ export function pitRecords(
 		lines: [
 			line([0, R, 0], top, {
 				id: 'head-top',
-				label: 'Top of the head, carried forward',
-				why: 'Carries the top of the head to the front. With the head straight above the body it runs from the top of the ball straight forward, to straight above C.'
+				label: 'Line forward, at the top',
+				why: 'With the head straight above the body it runs from the top of the ball straight forward, to straight above C. It carries the height of the top to the front.'
 			}),
 			line(top, [0, chin, front], {
 				id: 'head-height',
@@ -73,7 +73,7 @@ export function pitRecords(
 				id: 'pit',
 				label: 'Pit',
 				name: 'Pit of the neck',
-				why: 'The small hollow between the inner ends of the two collarbones. It belongs to the body, so it stays where it is when the head turns or leans.',
+				why: 'The small hollow between the inner ends of the two collarbones. It belongs to the body, so a turn or a lean of the head alone leaves it where it is.',
 				at: toHead(pit),
 				// a little up, so its label stays in a level side view
 				faces: wayOf([0, 0.3, 1]),
