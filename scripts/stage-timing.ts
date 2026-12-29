@@ -140,6 +140,26 @@ const built = (await measured()).length - measures.length;
 
 // the last Step shows every line that the Free view has, so it is the slowest one to reshape
 await page.getByRole('radio', { name: partName }).check();
+// only a build begun after the last release counts, not one that an earlier change asked for
+await page.evaluate(() =>
+	addEventListener(
+		'pointerup',
+		({ timeStamp }) => performance.mark('release', { startTime: timeStamp }),
+		{ capture: true }
+	)
+);
+async function fullAfterRelease(name: string) {
+	const built = await page.waitForFunction((name) => {
+		const release = performance.getEntriesByName('release').at(-1)!;
+		const full = performance
+			.getEntriesByType('measure')
+			.find((made) => made.name.startsWith(name) && made.startTime >= release.startTime);
+		return (
+			full && { wait: full.startTime + full.duration - release.startTime, build: full.duration }
+		);
+	}, name);
+	return (await built.jsonValue())!;
+}
 const SLIDE = { ms: 6000, every: 50 };
 async function holdSlider(name: string) {
 	const input = page.getByRole('slider', { name, exact: true });
@@ -156,29 +176,8 @@ async function holdSlider(name: string) {
 }
 await holdSlider(sliderName);
 const whileHeld = (await measured()).slice(measures.length);
-await page.evaluate(() =>
-	addEventListener(
-		'pointerup',
-		({ timeStamp }) => performance.mark('release', { startTime: timeStamp }),
-		{
-			once: true,
-			capture: true
-		}
-	)
-);
 await page.mouse.up();
-// only a mesh begun after the release counts, not one that an earlier change asked for
-const full = await (
-	await page.waitForFunction(() => {
-		const [release] = performance.getEntriesByName('release');
-		const full = performance
-			.getEntriesByType('measure')
-			.find(({ name, startTime }) => name.startsWith('mesh ') && startTime >= release!.startTime);
-		return (
-			full && { wait: full.startTime + full.duration - release!.startTime, build: full.duration }
-		);
-	})
-).jsonValue();
+const full = await fullAfterRelease('mesh ');
 
 await page.getByRole('button', { name: 'Close' }).click();
 await page.getByRole('tab', { name: 'Layers' }).click();
@@ -189,6 +188,14 @@ await stage.and(page.locator('[aria-busy="false"]')).waitFor();
 const neckWait = Date.now() - asked;
 const neckBuilds = (await measured()).slice(beforeNeck).filter(([name]) => name !== 'torso');
 const neckDrag = await turnHead();
+
+await page.getByRole('tab', { name: 'Pose' }).click();
+const move = page.getByRole('radiogroup', { name: 'Move' });
+await move.getByRole('radio', { name: 'Head' }).check();
+const beforeBend = (await measured()).length;
+const bendDrag = await turnHead();
+const whileBent = (await measured()).slice(beforeBend);
+const fullNeck = await fullAfterRelease('neck full');
 
 await page.getByRole('tab', { name: 'Shape' }).click();
 await page.getByRole('radio', { name: 'Face' }).check();
@@ -220,6 +227,13 @@ console.log(`drag: ${drag}`);
 for (const [name, ms] of neckBuilds) console.log(`${name}, with the torso: ${ms.toFixed(0)} ms`);
 console.log(`neck switched on to neck on the Stage: ${neckWait} ms`);
 console.log(`drag, neck on: ${neckDrag}`);
+console.log(`head against the body, drag: ${bendDrag}`);
+console.log(`head against the body, bend: ${spread('neck bend', whileBent)}`);
+console.log(`head against the body, rough neck: ${spread('neck rough', whileBent)}`);
+console.log(`head against the body, full neck while dragging: ${spread('neck full', whileBent)}`);
+console.log(
+	`head against the body, full neck after release: ${fullNeck.build.toFixed(0)} ms, ${fullNeck.wait.toFixed(0)} ms from release`
+);
 console.log(`Neck width, rough neck and torso: ${spread('neck rough', widthBuilds)}`);
 console.log(`Neck width, full neck and torso: ${spread('neck full', widthBuilds)}`);
 console.log(`drag, eyes on the viewer: ${gazeDrag}, ${built} forms or lines built`);
@@ -227,6 +241,6 @@ console.log(`drag, eyes on the viewer: ${gazeDrag}, ${built} forms or lines buil
 console.log(`${sliderName}, rough mesh: ${spread('rough ', whileHeld)}`);
 console.log(`${sliderName}, lines on the main thread: ${spread('lines', whileHeld)}`);
 console.log(`${sliderName}, new shape on the Stage: ${spread('shape on the Stage', whileHeld)}`);
-console.log(`${sliderName}, full mesh after release: ${full!.build.toFixed(0)} ms`);
-console.log(`${sliderName}, release to full mesh: ${full!.wait.toFixed(0)} ms`);
+console.log(`${sliderName}, full mesh after release: ${full.build.toFixed(0)} ms`);
+console.log(`${sliderName}, release to full mesh: ${full.wait.toFixed(0)} ms`);
 await browser.close();

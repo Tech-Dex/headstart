@@ -47,14 +47,24 @@ It is laid on the tube, not modelled as a free cord: at rest it lifts the skin b
 
 The muscle that stands out is shortened and working. Never write that it is stretched.
 
+## While a part is dragged
+
+The neck on the Stage is always the last built one, bent to the pose of this moment by the same rule that builds it (`form/neck-bend.ts`). While a part or a slider is held a rough neck is built behind it, and after the release the full one.
+
+- The worker lays each built neck out straight once and sends that along, so the page only bends it: about 3 ms on a main thread that is slowed four times.
+- The skin within 0.3 of the head goes with the head as a whole. Without that, the skin under the chin turned only half as far as the jaw and stood up to 0.17 away from its place after a turn of 60°; now it is at most 0.10 on Neutral, where the muscle should work and only bends along.
+- The muscles do not start to work or rest in a bent neck. That comes with the rough one.
+
+What made the build faster, with the same visible skin (to about 0.0001): a part of the neck that is too far away to join is not worked out (`enough` in `Field`), a bent place is straightened once for all parts, and the mesher asks a block near the skin again in halves. The last one leaves every mesh of the head as it was, to the bit.
+
 ## Skin without lines
 
 - A strand (`form/strand.ts`) measures the distance to a smooth curve. A first version measured to straight pieces of it, which left rings round the nape and the throat.
 - Its radius follows the same kind of curve as its places.
-- The neck is laid out straight, and then the space round it turns and leans (`bentAbove()` in `form/neck.ts`): not at all at the base, wholly at the skull. A tube along a bent middle line folded the skin on the inside of the bend. Over the shoulders the trapezius mixes back to its straight field, so the torso stays still (its skin moves by less than 0.006).
+- The neck is laid out straight, and then the space round it turns and leans (`bentAbove()` in `form/neck-bend.ts`): not at all at the base, wholly at the skull. A tube along a bent middle line folded the skin on the inside of the bend. Over the shoulders the trapezius mixes back to its straight field, so the torso stays still (its skin moves by less than 0.006).
 - The neck and the torso are built in the frame of the body, and the Stage group carries them to the head. Only the neck is built again for another turn or lean.
 - A strand must not bend sharply under the skin. With a sharper bend of the trapezius at the shoulder, a long or wide neck had a crease there.
-- A strand may skip its exact distance only for places further away than the widest join (0.5). With 0.3 the skin tore along the border of the two meshes.
+- A strand may skip its exact distance only for places further away than the widest join (0.5), or than the join that asks for it reaches (`enough`). With 0.3 the skin tore along the border of the two meshes.
 - The grid of the torso ends 0.84 above the pit. Without the soft limit below that height (`GRID_TOP`) a faint line ran across the nape.
 - The meshes of the neck and the torso overlap from 0.22 to 0.5 below the pit, on the smooth chest. Higher up, under the inner ends of the collarbones, the coarser torso came through in small specks. At the sides they overlap from 0.91 to 1.19 out, across the collarbone, where it is lower and no speck was seen. An overlap of 0.14 left a thin line across the chest and over the shoulder. It must not start nearer the neck, because there the skin follows the head, and the page keeps one torso for every head with the same neck width.
 

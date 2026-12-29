@@ -166,7 +166,7 @@
 		)
 	);
 
-	$effect(() => stage?.reshape(settings.shape, settings.shaping));
+	$effect(() => stage?.reshape(settings.shape, settings.held));
 
 	$effect(() => stage?.showNeck(neck));
 
@@ -232,7 +232,12 @@
 			const id = under(event);
 			focusOn(settings.hover && event.pointerType === 'mouse' ? id : undefined, id);
 		}
+		letGo();
+	}
+
+	function letGo() {
 		drag = undefined;
+		settings.held = false;
 	}
 
 	function centre() {
@@ -257,7 +262,11 @@
 		}
 		drag = { ...drag, x: event.clientX, y: event.clientY, moving: true };
 		if (movesView) movePicture(right, down);
-		else if (!starts) settings.rotate(right * DEGREES_PER_PIXEL, -down * DEGREES_PER_PIXEL);
+		else {
+			// on every move, because another finger that lets go ends the hold for the whole page
+			settings.held = true;
+			if (!starts) settings.rotate(right * DEGREES_PER_PIXEL, -down * DEGREES_PER_PIXEL);
+		}
 	}
 </script>
 
@@ -275,7 +284,7 @@
 		onpointerup={up}
 		onpointerleave={() => focusOn(undefined, pinned)}
 		onpointercancel={({ pointerId }) => {
-			if (pointerId === drag?.finger) drag = undefined;
+			if (pointerId === drag?.finger) letGo();
 		}}
 	></canvas>
 	<div class="labels" bind:this={labels}></div>

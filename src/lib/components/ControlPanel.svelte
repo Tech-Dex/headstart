@@ -83,7 +83,8 @@
 		{ id: 'straight', label: 'Straight' }
 	] as const;
 
-	const letGo = () => (settings.shaping = false);
+	const hold = ({ button }: PointerEvent) => (settings.held = button === 0);
+	const letGo = () => (settings.held = false);
 
 	const tabs = $derived<{ value: Tab; label: string; changed: boolean }[]>([
 		{ value: 'pose', label: 'Pose', changed: settings.poseChanged },
@@ -240,6 +241,7 @@
 									disabled={locked}
 									hint={locked ? lockedHint(name) : undefined}
 									onvalue={(value: number) => settings.adjust({ [name]: value })}
+									onpointerdown={hold}
 									onreset={locked ? undefined : () => settings.reset(name)}
 								/>
 								{#if name === 'lens'}
@@ -312,7 +314,7 @@
 									changed={settings.sliderChanged(setting.id)}
 									onvalue={(value: number) => settings.reshape({ [setting.id]: value })}
 									onreset={() => settings.resetShape(setting.id)}
-									onpointerdown={({ button }: PointerEvent) => (settings.shaping = button === 0)}
+									onpointerdown={hold}
 								/>
 							{/each}
 							{#if settings.part === 'eyes'}

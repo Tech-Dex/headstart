@@ -50,6 +50,11 @@ export function strandThrough(places: readonly Vec3[], radii: readonly number[])
 	const thickest = Math.max(...radii);
 	const round = Math.max(...nodes.map((node) => size(...plus(node, middle, -1)))) + thickest;
 
+	const [low, high] = [Math.min, Math.max].map((end) =>
+		([0, 1, 2] as const).map((k) => end(...nodes.map((node) => node[k])))
+	) as [number[], number[]];
+	const beyond = (at: number, from: number, to: number) => Math.max(from - at, 0, at - to);
+
 	// about where on the curve the nearest place is, and how far it is
 	const guess = ([x, y, z]: Vec3) => {
 		let [least, along] = [Infinity, 0];
@@ -79,9 +84,15 @@ export function strandThrough(places: readonly Vec3[], radii: readonly number[])
 		const { thick, t } = stretchAt(along);
 		return { at: on(along), radius: valueOf(thick, t) };
 	};
-	const field: Field = (p) => {
+	const field: Field = (p, enough = Infinity) => {
 		const off = size(p[0] - middle[0], p[1] - middle[1], p[2] - middle[2]) - round;
-		if (off > WIDEST_JOIN) return off;
+		if (off > WIDEST_JOIN || off > enough) return off;
+		const outOfBox = size(
+			beyond(p[0], low[0]!, high[0]!),
+			beyond(p[1], low[1]!, high[1]!),
+			beyond(p[2], low[2]!, high[2]!)
+		);
+		if (outOfBox - thickest > enough) return outOfBox - thickest;
 		const { along, far } = guess(p);
 		if (far - thickest > WIDEST_JOIN) return far - thickest;
 		const { at, radius } = refined(p, along);

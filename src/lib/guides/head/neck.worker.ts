@@ -1,17 +1,23 @@
 import { GRID, neckMesh, outlinedFirst, torsoMesh, type Outlined } from './form-mesh.ts';
 import { neckOf } from '#lib/guides/head/form/neck.ts';
+import { straightenedNeck, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
+import { LINED_UP } from './bend.ts';
 import type { Order } from './forms.ts';
 
 export type NeckOrder = Order & { withTorso: boolean };
-export type BuiltNeck = { neck: Outlined; torso?: Outlined; pitLevel: number };
+export type BuiltNeck = {
+	neck: Outlined;
+	follows: Straightened;
+	torso?: Outlined;
+	pitLevel: number;
+};
 
-onmessage = ({ data: { shape, bend, rough, withTorso } }: MessageEvent<NeckOrder>) => {
+onmessage = ({ data: { shape, bend = LINED_UP, rough, withTorso } }: MessageEvent<NeckOrder>) => {
 	const made = neckOf(shape, bend);
 	const pitLevel = made.places.PIT[1];
-	const built: BuiltNeck = {
-		neck: outlinedFirst(neckMesh(made, rough ? GRID.rough : GRID.full), made.ownSkin.neck),
-		pitLevel
-	};
+	const neck = outlinedFirst(neckMesh(made, rough ? GRID.rough : GRID.full), made.ownSkin.neck);
+	const follows = straightenedNeck(neck, pitLevel, bend, made.awayFromHead);
+	const built: BuiltNeck = { neck, follows, pitLevel };
 	if (withTorso) {
 		// it stays on the Stage under every other turn and lean, so it is that of the straight neck
 		const straight = neckOf(shape);
@@ -22,11 +28,11 @@ onmessage = ({ data: { shape, bend, rough, withTorso } }: MessageEvent<NeckOrder
 		for (let i = 1; i < positions.length; i += 3) positions[i]! -= pitLevel;
 	}
 	const parts = [built.neck, ...(built.torso ? [built.torso] : [])];
+	const { straight, upright, moves, onHead } = follows;
 	postMessage(built, {
-		transfer: parts.flatMap(({ positions, normals, index }) => [
-			positions.buffer,
-			normals.buffer,
-			index.buffer
-		])
+		transfer: [
+			...parts.flatMap(({ positions, normals, index }) => [positions, normals, index]),
+			...[straight, upright, moves, onHead]
+		].map(({ buffer }) => buffer)
 	});
 };

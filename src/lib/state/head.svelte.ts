@@ -133,8 +133,8 @@ const inReach = (saved: Partial<Record<keyof Gaze, unknown>> | null | undefined)
 	withinReach({ right: finite(saved?.right), up: finite(saved?.up) });
 
 export class HeadSettings {
-	// a Shape slider is held, so a rough form will do
-	shaping = $state(false);
+	// a slider or a part of the figure is held, so a rough form will do
+	held = $state(false);
 	// what a drag and the arrow keys on the Stage do
 	drags = $state<'head' | 'view'>('head');
 	// the neck and the body are on the Stage; without them a turn is that of the head alone
