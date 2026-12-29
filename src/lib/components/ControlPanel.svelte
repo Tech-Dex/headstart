@@ -6,7 +6,7 @@
 	import { LENSES } from '#lib/guides/head/lens.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
 	import { fromNeutral, SHAPE_PARTS, STARTING_POINTS } from '#lib/guides/head/shape.ts';
-	import { boxReady, type Records, type View } from '#lib/guides/lesson.ts';
+	import { boxReady, type LessonData, type Records, type View } from '#lib/guides/lesson.ts';
 	import {
 		getHeadSettings,
 		isAngle,
@@ -26,7 +26,7 @@
 		records,
 		base,
 		view,
-		inLesson,
+		lesson,
 		gaze,
 		highlight,
 		top,
@@ -37,7 +37,8 @@
 		records: Records;
 		base: View;
 		view: View;
-		inLesson: boolean;
+		// none in the Free view
+		lesson?: Pick<LessonData, 'withBody'>;
 		// where the eyes look now, by the dial or at the viewer
 		gaze: Gaze;
 		highlight?: Highlight;
@@ -84,6 +85,8 @@
 	] as const;
 
 	const uid = $props.id();
+	const inLesson = $derived(!!lesson);
+	const withBody = $derived(!!lesson?.withBody);
 	const bodyHint = $derived.by(() => {
 		if (settings.bodyHeld)
 			return settings.storedBody
@@ -101,7 +104,11 @@
 		{
 			value: 'layers',
 			label: 'Layers',
-			changed: settings.layersChanged || settings.chords !== 'wrap' || settings.box || settings.neck
+			changed:
+				settings.layersChanged ||
+				settings.chords !== 'wrap' ||
+				settings.box ||
+				(settings.neck && !withBody)
 		}
 	]);
 	const canBox = $derived(boxReady(base, records));
@@ -355,7 +362,7 @@
 									readout={describeGaze(gaze)}
 									changed={settings.gazeChanged}
 									onreset={() => settings.resetGaze()}
-									hint="The pupils move in the Free view and on the last Step; a lid can cover them. They turn up to 30°. All other marks are measured from eyes that look straight ahead."
+									hint="The pupils move in the Free view, in the Neck Lesson and on the last Step of the other Lessons; a lid can cover them. They turn up to 30°. All other marks are measured from eyes that look straight ahead."
 								>
 									{#snippet children({ describedby })}
 										<Dial
@@ -385,28 +392,30 @@
 				<Tabs.Content value="layers">
 					{#snippet child({ props })}
 						<div class="body" {...props}>
-							<Field
-								label="Neck"
-								role="group"
-								changed={settings.neck}
-								onreset={inLesson ? undefined : () => (settings.neck = false)}
-								hint={inLesson
-									? 'This Lesson builds the head alone. Close it to use this in the Free view.'
-									: undefined}
-							>
-								{#snippet children({ describedby })}
-									<label class="check ui">
-										<input
-											type="checkbox"
-											disabled={inLesson}
-											checked={settings.neck}
-											aria-describedby={describedby}
-											onchange={(event) => (settings.neck = event.currentTarget.checked)}
-										/>
-										Neck and shoulders
-									</label>
-								{/snippet}
-							</Field>
+							{#if !withBody}
+								<Field
+									label="Neck"
+									role="group"
+									changed={settings.neck}
+									onreset={inLesson ? undefined : () => (settings.neck = false)}
+									hint={inLesson
+										? 'This Lesson builds the head alone. Close it to use this in the Free view.'
+										: undefined}
+								>
+									{#snippet children({ describedby })}
+										<label class="check ui">
+											<input
+												type="checkbox"
+												disabled={inLesson}
+												checked={settings.neck}
+												aria-describedby={describedby}
+												onchange={(event) => (settings.neck = event.currentTarget.checked)}
+											/>
+											Neck and shoulders
+										</label>
+									{/snippet}
+								</Field>
+							{/if}
 							<Field
 								label="Box"
 								role="group"
@@ -565,6 +574,8 @@
 		min-height: 0;
 		padding: var(--space-3) var(--space-4);
 		overflow: auto;
+		/* a tab that needs to scroll must not make its sliders shorter */
+		scrollbar-gutter: stable;
 	}
 
 	.body[hidden] {

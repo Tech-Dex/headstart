@@ -80,6 +80,7 @@ const SIMPLE_STEPS = [
 	'ears',
 	'outline'
 ];
+const NECK_STEPS = ['pit'];
 const HEAD_SETTINGS = 'headstart:v2:head';
 // CI draws the Stage without a GPU, so a test that walks every Step needs time for each of them
 const WALK_MS = 10_000 + STEPS.length * 3_000;
@@ -164,7 +165,8 @@ test('the build prerenders Home, the head Free view and every head Step', () => 
 			'/',
 			'/head/',
 			...STEPS.map((slug) => `/head/construction/${slug}/`),
-			...SIMPLE_STEPS.map((slug) => `/head/simple/${slug}/`)
+			...SIMPLE_STEPS.map((slug) => `/head/simple/${slug}/`),
+			...NECK_STEPS.map((slug) => `/head/neck/${slug}/`)
 		])
 	);
 });
@@ -445,14 +447,19 @@ test('Resources offers every template file, shows the how-to images and says wha
 		expect(await image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
 });
 
-test('the head Free view offers both Lessons, the simplified one first', async ({ page }) => {
+test('the head Free view offers its three Lessons, the simplified one first and the neck last', async ({
+	page
+}) => {
 	await page.goto('/head/');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Head');
 	await expect(page.getByRole('region', { name: 'Stage' })).toBeVisible();
 	const starts = page.getByRole('button', { name: /^Start/ });
-	await expect(starts).toHaveText(['Start simplified lesson', 'Start lesson']);
+	await expect(starts).toHaveText(['Start simplified lesson', 'Start lesson', 'Start neck lesson']);
 	await expect(starts.nth(0)).toHaveAccessibleDescription(/^19 Steps\. The whole head/);
 	await expect(starts.nth(1)).toHaveAccessibleDescription(/^39 Steps\. The same head/);
+	await expect(starts.nth(2)).toHaveAccessibleDescription(
+		/^1 Steps\. The neck under your finished head/
+	);
 	const howTo = rail(page).getByRole('note', { name: 'How to use these lessons' });
 	await expect(howTo).toBeVisible();
 	if (page.viewportSize()!.width >= 1280) await expect(howTo).toBeInViewport();
@@ -464,9 +471,10 @@ test('the head Free view offers both Lessons, the simplified one first', async (
 	await expect(page.getByRole('button', { name: /^(Back|Next|Close)$/ })).toHaveCount(0);
 });
 
-for (const [button, id, steps] of [
-	['Start simplified lesson', 'simple', SIMPLE_STEPS],
-	['Start lesson', 'construction', STEPS]
+for (const [button, id, steps, title] of [
+	['Start simplified lesson', 'simple', SIMPLE_STEPS, 'Circle'],
+	['Start lesson', 'construction', STEPS, 'Circle'],
+	['Start neck lesson', 'neck', NECK_STEPS, 'Pit of the neck']
 ] as const) {
 	test(`${button} opens Step 1 of its Lesson with the pose kept, and Close returns`, async ({
 		page
@@ -479,7 +487,7 @@ for (const [button, id, steps] of [
 		await expect(page).toHaveURL(`/head/${id}/${steps[0]}/`);
 		const bar = page.getByRole('region', { name: 'Lesson' });
 		await expect(bar).toContainText(`Step 1 of ${steps.length}`);
-		await expect(bar.getByRole('heading')).toHaveText('Circle');
+		await expect(bar.getByRole('heading')).toHaveText(title);
 		await expect(bar).toContainText('On paper');
 		expect(await storedPose(page)).toBe(pose);
 		await page.getByRole('button', { name: 'Close' }).click();
@@ -1345,6 +1353,53 @@ test('Neck and shoulders joins the head in the Free view only, and stays after a
 		await expect(box).toHaveAccessibleDescription(/builds the head alone/);
 		expect(page.workers()).toHaveLength(1);
 	}
+});
+
+test('the Neck Lesson goes on from the finished head, and its marks turn with the body', async ({
+	page
+}) => {
+	const controls = rail(page);
+	const tab = (name: string) => controls.getByRole('tab', { name }).click();
+	const placeOf = async (mark: string) => {
+		const label = page.locator(`[data-mark="${mark}"]`).first();
+		await expect(label).toBeVisible();
+		// against the Stage, because the page can scroll
+		return label.evaluate((el) => {
+			const stage = document.querySelector('canvas')!.getBoundingClientRect();
+			const { x, y } = el.getBoundingClientRect();
+			return [Math.round(x - stage.x), Math.round(y - stage.y)];
+		});
+	};
+
+	await page.goto('/head/');
+	await stageInk(page);
+	await tab('Shape');
+	await controls.getByRole('radio', { name: 'Eyes' }).check();
+	await controls.getByRole('checkbox', { name: 'Look at the viewer' }).check();
+	await page.getByRole('button', { name: 'Start neck lesson' }).click();
+	await stageInk(page);
+	await expect(page.getByRole('complementary', { name: 'Proportion note' })).toBeVisible();
+	await expect(controls.getByRole('checkbox', { name: 'Look at the viewer' })).toBeChecked();
+	await expect(controls.getByText('in the Neck Lesson and on the last Step')).toBeVisible();
+
+	await tab('Layers');
+	await expect(controls.getByRole('checkbox', { name: 'Neck and shoulders' })).toHaveCount(0);
+	const box = controls.getByRole('checkbox', { name: 'Show the box' });
+	const withoutBox = await stageInk(page);
+	await box.check();
+	await expect.poll(() => stageInk(page)).toBeGreaterThan(withoutBox);
+	await box.uncheck();
+
+	await tab('Pose');
+	const [chin, pit] = [await placeOf('chin-point'), await placeOf('pit')];
+	await controls.getByRole('radio', { name: 'Body' }).check();
+	await controls.getByRole('slider', { name: 'Yaw' }).fill('-50');
+	expect(await placeOf('pit')).not.toEqual(pit);
+	await controls.getByRole('button', { name: 'Straight' }).click();
+	await expect.poll(() => placeOf('pit')).toEqual(pit);
+	expect(await placeOf('chin-point')).toEqual(chin);
+	expect(page.workers()).toHaveLength(1);
+	expect(await page.locator('[data-mark="pit"]').count()).toBe(1);
 });
 
 test('Neck width shows with the neck, changes the neck and never the head, and stays after a reload', async ({

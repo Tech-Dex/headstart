@@ -62,6 +62,7 @@
 	setHeadSettings(new HeadSettings());
 	const { free, lessons, records } = resolveHead(NEUTRAL);
 	const full = lessons.find(({ id }) => id === 'construction')!;
+	const ofNeck = lessons.find(({ id }) => id === 'neck')!;
 	const steps = full.steps;
 	const step = steps[4]!;
 
@@ -143,6 +144,7 @@
 		settings: HeadSettings;
 		forced?: 'hover' | 'focus';
 		from?: typeof records;
+		lesson?: typeof full;
 		loading?: boolean;
 		lit?: string;
 	}[] = [
@@ -263,6 +265,12 @@
 		{
 			label: 'Layers, neck on, but in a Lesson',
 			settings: demoSettings(onTab('layers'), neckOn)
+		},
+		{
+			label: 'Layers, in the Neck Lesson, which has the neck on',
+			settings: demoSettings(onTab('layers'), onFigure, neckOn),
+			from: ofNeck,
+			lesson: ofNeck
 		},
 		{ label: 'Pose, with a line lit', settings: demoSettings(), lit: 'radius-to-f' },
 		{ label: 'Tabs hover', settings: demoSettings(), forced: 'hover' },
@@ -532,8 +540,14 @@
 
 {#snippet panelStates()}
 	<div class="cards">
-		{#each panels as { label, settings, forced, from = records, loading, lit } (label)}
-			{@const base = loading ? free : from === records ? step : steps[5]!}
+		{#each panels as { label, settings, forced, from = records, lesson = full, loading, lit } (label)}
+			{@const base = loading
+				? free
+				: lesson === ofNeck
+					? ofNeck.steps[0]!
+					: from === records
+						? step
+						: steps[5]!}
 			<div class="states">
 				<p class="small muted">{label}</p>
 				<div class="panel-sample">
@@ -541,7 +555,7 @@
 						records={from}
 						{base}
 						view={learnerView(base, from, settings)}
-						inLesson={!loading}
+						lesson={loading ? undefined : lesson}
 						gaze={settings.lookAtViewer
 							? atViewer(headOf(settings.shape), settings.pose, settings.camera, demoStage)
 							: settings.gaze}

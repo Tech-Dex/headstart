@@ -1,6 +1,6 @@
 # Neck and shoulders
 
-The form that carries the head: a torso, a neck and what lies on them. The Free view shows the finished form with the switch Neck and shoulders. The Neck Lesson will show it one part at a time.
+The form that carries the head: a torso, a neck and what lies on them. The Free view shows the finished form with the switch Neck and shoulders. The Neck Lesson shows it one part at a time.
 
 The numbers are in R, the radius of the circle. "Up", "out" and "forward" are measured from the pit of the neck unless a line says otherwise.
 
@@ -17,6 +17,12 @@ The numbers are in R, the radius of the circle. "Up", "out" and "forward" are me
 The shoulder points are marks for the drawing, level with the pit from front to back too. The top of the shoulder on the form lies about 0.6 further back.
 
 The pit, the knob, the shoulder points and the base stay with the body when the head turns or leans. In between, each height of the neck follows the head by its own share: wholly from 0.5 below the ball's middle up, where the side muscles start, about 0.9 at the top of the trapezius, and about half at the corner of the throat.
+
+## Lines of the Lesson
+
+The lines that place the marks of the body belong to the body. The model works them out on a head that is lined up with it, and then gives them the turn and the lean, in the frame of the head (`parts/pit.ts`). So a bar keeps its length in every pose, and its caption says to measure with the head straight above the body. A bar is in a Parallel family of the head only while it is parallel to its Reference line within the 0.5° of the Claim test: a turn alone keeps the upright bars parallel, a lean alone the ones that run forward. Otherwise it is in a family of the body (`BODY_FAMILIES`), because the bars stay parallel to each other in every pose.
+
+Step 1, `pit`: the height of the head stands as a line through C, straight in front of the face, in three equal bars. A fourth bar goes on down from C, and from its end a line goes straight back to the pit. The caption gives no number for the way back, because the sources differ: measured sizes and plates put the pit from about 0.1 to 0.5 in front of the ear-to-ear axis.
 
 ## Forms
 

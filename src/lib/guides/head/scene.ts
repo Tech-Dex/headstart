@@ -691,11 +691,49 @@ export function createStage(
 			});
 	}
 
+	const homes = [lines, near, beside, paper];
+
+	// what was added since the last call belongs to this line or point
+	function own(id: string) {
+		for (const child of homes.flatMap((home) => home.children)) child.userData.of ??= id;
+	}
+
+	function removeOf(ids: ReadonlySet<string>) {
+		for (const child of homes.flatMap((home) => home.children)) {
+			if (!ids.has(child.userData.of as string)) continue;
+			child.removeFromParent();
+			gone.push(child);
+		}
+		for (const id of ids) reveals.delete(id);
+		const keep = <Item>(list: Item[], idOf: (item: Item) => string | undefined) =>
+			list.splice(0, list.length, ...list.filter((item) => !ids.has(idOf(item) ?? '')));
+		for (const { el } of marks) if (ids.has(el.dataset.mark!)) el.remove();
+		keep(marks, ({ el }) => el.dataset.mark);
+		keep(weighs, ({ id }) => id);
+		keep(sided, ({ object }) => object.userData.of as string);
+	}
+
+	// A turn or a lean of the body makes only its own lines and points again: which ones, when all else is the same.
+	function onlyMoved(before: View | undefined, view: View) {
+		if (!before || playing || before.values !== view.values) return undefined;
+		const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+		const idsOf = (list: readonly { id: string }[]) => list.map(({ id }) => id);
+		const sheetOf = ({ show, form, chords, nearOnly, moved, ...rest }: View) => [
+			[show, form, chords, nearOnly, moved],
+			[rest.lines, rest.points, rest.hiddenReferences].map(idsOf)
+		];
+		if (!same(sheetOf(before), sheetOf(view))) return undefined;
+		const again = (kind: 'lines' | 'points') =>
+			(view[kind] as readonly { id: string }[]).filter((each, i) => each !== before[kind][i]);
+		const ids = new Set(idsOf([...again('lines'), ...again('points')]));
+		return view.lines.some(({ id, kind }) => kind === 'paper' && ids.has(id)) ? undefined : ids;
+	}
+
 	function clearLines() {
 		stop();
 		reveals.clear();
 		weighs.length = 0;
-		for (const child of [lines, near, beside, paper].flatMap((home) => home.children)) {
+		for (const child of homes.flatMap((home) => home.children)) {
 			child.removeFromParent();
 			gone.push(child);
 		}
@@ -1045,12 +1083,18 @@ export function createStage(
 		);
 	}
 
-	function partTicks({ points, parts = 1, markSize = 1, beside }: Line): number[] {
+	function partTicks({ points, parts = 1, ends, markSize = 1, beside, across }: Line): number[] {
 		const [a, b] = points!;
 		const tick = TICK.half * markSize;
 		const upright = a![0] === b![0] && a![2] === b![2];
-		return Array.from({ length: parts - 1 }, (_, i) => {
-			const [x, y, z] = new Vector3(...a!).lerp(new Vector3(...b!), (i + 1) / parts).toArray();
+		return Array.from({ length: ends ? parts + 1 : parts - 1 }, (_, i) => {
+			const at = new Vector3(...a!).lerp(new Vector3(...b!), (ends ? i : i + 1) / parts);
+			if (across)
+				return across.flatMap((way) => {
+					const aside = new Vector3(...way).setLength(tick);
+					return [...at.clone().sub(aside).toArray(), ...at.clone().add(aside).toArray()];
+				});
+			const [x, y, z] = at.toArray();
 			return upright
 				? // along the flat side, across the face in front of it and across the proportion line
 					beside || Math.abs(a![0]) < SLICE_OUT
@@ -1092,7 +1136,14 @@ export function createStage(
 	function addParallelMarks(member: Line, view: View) {
 		const family = view.families.find(({ id }) => id === member.family);
 		const reference = view.lines.find(({ id }) => id === family?.reference);
-		if (!member.points || !reference?.points) return;
+		if (!member.points || !reference?.points || reference === member) return;
+		const first = view.lines.find(
+			(line) =>
+				line.markParallel &&
+				line.family === member.family &&
+				line !== reference &&
+				view.show[line.id] !== 'faint'
+		);
 		const ends = ({ points }: { points: readonly Vec3[] }) =>
 			[new Vector3(...points[0]!), new Vector3(...points.at(-1)!)] as const;
 		const [from, to] = ends({ points: member.points });
@@ -1100,8 +1151,11 @@ export function createStage(
 		const unit = end.clone().sub(start).normalize();
 		const across = from.clone().sub(start).cross(unit).setLength(ARROW.size);
 		const arrows = [
-			{ at: from.lerp(to, ARROW.onMember), home: homeOf(member) },
-			{ at: start.lerp(end, ARROW.onReference), home: homeOf(reference) }
+			{ at: from.lerp(to, member.parallelAt ?? ARROW.onMember), home: homeOf(member) },
+			// once, for all the lines that share it
+			...(first === member
+				? [{ at: start.lerp(end, ARROW.onReference), home: homeOf(reference) }]
+				: [])
 		];
 		for (const { at, home } of arrows) {
 			const tail = at.clone().addScaledVector(unit, -ARROW.size);
@@ -1279,18 +1333,19 @@ export function createStage(
 		}
 	}
 
-	function setLines(view: View) {
-		clearLines();
+	function setLines(view: View, only?: ReadonlySet<string>) {
+		if (only) removeOf(only);
+		else clearLines();
 		const shaped = headIn(view);
-		for (const line of view.lines) {
+		const addLine = (line: Line) => {
 			const show = view.show[line.id]!;
 			if (line.id === 'outline') {
 				addOutline(line, show);
-				continue;
+				return;
 			}
 			if (line.kind === 'paper') {
 				addPaper(line, show, shaped);
-				continue;
+				return;
 			}
 			if (line.markParallel && show !== 'faint') addParallelMarks(line, view);
 			const color = token(line.colour);
@@ -1303,7 +1358,7 @@ export function createStage(
 						segments(line.id, halfTicks(line.points, [0, 0, 1], midpoint(line.points)), color, show)
 					);
 				addLineTag(line);
-				continue;
+				return;
 			}
 			if (line.kind === 'plane') {
 				const fan = line.points.flatMap((p, i) => {
@@ -1335,7 +1390,7 @@ export function createStage(
 					strength = weight === 'dim' ? DIM : 1;
 					paint();
 				});
-				continue;
+				return;
 			}
 			const holder = addSpaceLine(drawnPoints(line, view.chords), line, weight);
 			addBand(line, holder);
@@ -1346,16 +1401,25 @@ export function createStage(
 				);
 			if (view.nearOnly.includes(line.id)) sided.push({ object: holder, at: line.points[0]! });
 			addLineTag(line);
+		};
+		for (const line of view.lines) {
+			if (only && !only.has(line.id)) continue;
+			addLine(line);
+			own(line.id);
 		}
-		for (const line of view.hiddenReferences) {
+		for (const line of only ? [] : view.hiddenReferences) {
 			if (line.kind === 'paper') continue;
 			const holder = addSpaceLine(line.points, line, 'normal');
 			addWeigh(line.id, (weight) => (holder.visible = weight === 'lit'));
+			own(line.id);
 		}
-		for (const mark of view.moved) addMoved(mark, view);
+		for (const mark of only ? [] : view.moved) {
+			addMoved(mark, view);
+			own(mark.standard.id);
+		}
 		const field = shaped.fieldOf(view.form);
-		for (const point of view.points) {
-			if (moves(point.id)) continue;
+		const addPoint = (point: Point) => {
+			if (moves(point.id)) return;
 			const show = view.show[point.id]!;
 			const carrier = view.lines.find((line) => line.id === carrierOf(point));
 			const home = homeOf(carrier);
@@ -1370,7 +1434,7 @@ export function createStage(
 					normal: new Vector3(),
 					onTick: true
 				});
-				continue;
+				return;
 			}
 			const at = pointAt(point, view.chords);
 			const nearOnly = view.nearOnly.includes(point.id);
@@ -1436,6 +1500,11 @@ export function createStage(
 				});
 			if (nearOnly) sided.push({ object: dot, at });
 			if (isPupil(point.id)) pupils.push({ id: point.id, dot });
+		};
+		for (const point of view.points) {
+			if (only && !only.has(point.id)) continue;
+			addPoint(point);
+			own(point.id);
 		}
 	}
 
@@ -1556,19 +1625,21 @@ export function createStage(
 		against = LINED_UP
 	) {
 		last = [view, pose, camera, zoom, shift, next, readout, gaze];
-		if (against !== bend) {
+		const bent = against !== bend;
+		if (bent) {
 			bend = against;
 			askNeck();
 		}
 		if (next !== highlight) setHighlight(next);
 		if (view !== drawn) {
-			// a new shape can arrive before the draw-in of this Step has begun
+			// a new shape or a turn of the body can arrive before the draw-in of this Step has begun
 			const again =
 				!!playing &&
 				playing.start === undefined &&
-				shapeKey(view.values as Shape) !== shapeKey(drawnShape());
+				(bent || shapeKey(view.values as Shape) !== shapeKey(drawnShape()));
+			const moved = onlyMoved(drawn, view);
 			drawn = view;
-			setLines(view);
+			setLines(view, moved);
 			placeForm();
 			if (again) play();
 			askForm();

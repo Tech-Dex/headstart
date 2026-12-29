@@ -2,7 +2,7 @@ import { framesOf, isLinedUp, LINED_UP, type Bend } from '#lib/guides/head/bend.
 import { headOf, type Head } from '#lib/guides/head/field.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
-import { BALL_RADIUS, pitLevelUnder, SLICE_OUT } from './ball.ts';
+import { BALL_RADIUS, PIT_FORWARD, pitUnder, SLICE_OUT } from './ball.ts';
 import { clamp, plus, shared, size, soft, type Field } from './maths.ts';
 import { bentAbove, shoulderShare } from './neck-bend.ts';
 import {
@@ -56,7 +56,6 @@ const sunk = (part: number) => SINK * clamp(part, 0, 1) + DEEP * clamp(4 * part 
 
 const FLOOR = -1.55;
 const GRID_TOP = 0.75;
-const PIT_FORWARD = 0.3;
 // how far behind the ear-to-ear axis the middle of the neck is, under the jaw
 const BACK_AT_JAW = -0.16;
 // the muscles fill the tube out to the width of the neck, so it is thinner itself
@@ -76,8 +75,8 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 		LEVELS: { chin },
 		JAW: { corner }
 	} = head;
-	const pitLevel = pitLevelUnder(chin);
-	const PIT: Vec3 = [0, pitLevel, PIT_FORWARD];
+	const PIT = pitUnder(chin);
+	const pitLevel = PIT[1];
 	const KNOB: Vec3 = [0, chin - 0.1, PIT_FORWARD - 1.1];
 	const half = width / 2;
 	// a neck side starts as far from the jaw corner as on a standard jaw

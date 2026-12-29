@@ -76,6 +76,10 @@ _Avoid_: midline plane, sagittal plane
 The plane that cuts the torso into its left and right halves. The pit of the neck lies on it. It lies on the Middle plane while the body is not turned or leaned against the head.
 _Avoid_: torso middle plane, second middle plane
 
+**Pit of the neck**:
+The small hollow at the front of the neck, between the inner ends of the two collarbones. It lies a third of the head's height below the chin while head and body are lined up. It belongs to the body, so it stays where it is when the head turns or leans.
+_Avoid_: neck pit, throat hollow, suprasternal notch
+
 **Turn**:
 How far the head is turned to one side against the body, up to 60° either way. The angle of the head on the Stage is its yaw, not its turn.
 _Avoid_: twist, body yaw

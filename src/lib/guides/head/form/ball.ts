@@ -11,6 +11,9 @@ export const EYE_LEVEL = (BALL_RADIUS - 2 * SLICE_RADIUS) / 2;
 
 // the pit of the neck: a third of the head's height below the chin
 export const pitLevelUnder = (chin: number) => chin - (BALL_RADIUS - chin) / 3;
+// how far it is in front of the ear-to-ear axis
+export const PIT_FORWARD = 0.3;
+export const pitUnder = (chin: number): Vec3 => [0, pitLevelUnder(chin), PIT_FORWARD];
 
 const ring = (at: (angle: number) => Vec3): Vec3[] =>
 	Array.from({ length: 97 }, (_, i) => at((i / 96) * 2 * Math.PI));

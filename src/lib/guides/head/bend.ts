@@ -1,6 +1,6 @@
 import { clamp, plus } from '#lib/guides/head/form/maths.ts';
 import { rotated, type Pose } from '#lib/guides/head/projection.ts';
-import type { Vec3 } from '#lib/guides/lesson.ts';
+import type { Setting, Vec3 } from '#lib/guides/lesson.ts';
 
 // the head against the body, in degrees: from the body's frame the head turns first, then leans to its shoulder
 export type Bend = { turn: number; lean: number };
@@ -12,6 +12,21 @@ export type Figure = { head: Pose; bend: Bend };
 export const halfTurn = (angle: number) => ((((angle + 180) % 360) + 360) % 360) - 180;
 
 export const BEND_LIMITS: Bend = { turn: 60, lean: 30 };
+
+// the model resolves its lines for a turn and a lean, next to the shape
+export const BEND_SETTINGS: readonly Setting[] = (
+	[
+		['turn', 'Turn'],
+		['lean', 'Lean']
+	] as const
+).map(([id, label]) => ({
+	id,
+	label,
+	min: -BEND_LIMITS[id],
+	max: BEND_LIMITS[id],
+	step: 1,
+	default: 0
+}));
 
 type Rotation = readonly [Vec3, Vec3, Vec3];
 

@@ -24,6 +24,10 @@ export interface LineBase {
 	beside?: true;
 	// the Stage marks this many equal parts on it
 	parts?: number;
+	// which way those marks run, when the line does not stay with the head
+	across?: Vec3[];
+	// marks at its two ends too
+	ends?: true;
 	// how long those marks are, 1 unless given
 	markSize?: number;
 	// the Stage marks its two halves as equal
@@ -38,6 +42,8 @@ export interface LineBase {
 	tagAt?: number;
 	// the Stage marks it and the Reference line of its family as parallel
 	markParallel?: true;
+	// where that mark sits on it, as a share of its way: near the end unless given
+	parallelAt?: number;
 	// an edge of the box round this form; the learner switches the box on as a whole
 	box?: string;
 }
@@ -207,6 +213,8 @@ export interface LessonData {
 	// a shorter Lesson on the same form, and what this one shows more closely
 	shorter?: { id: string; shows: readonly string[] };
 	middle?: MiddleRule;
+	// it goes on from the finished head, with the eyes as the learner aimed them, and the picture leaves room for the body
+	withBody?: true;
 	steps: readonly StepData[];
 }
 

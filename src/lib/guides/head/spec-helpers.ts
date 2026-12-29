@@ -3,7 +3,7 @@ import { dot, plus, size, type Field } from '#lib/guides/head/form/maths.ts';
 import { mesh, type Mesh } from '#lib/guides/head/mesher.ts';
 import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { ballsOf, ellipsesOf } from '#lib/guides/head/projection.ts';
-import { NEUTRAL, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
+import { NEUTRAL, SHAPE_SETTINGS, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
 import { settingCases, type Line, type Vec3 } from '#lib/guides/lesson.ts';
 
 export const neutral = headOf(NEUTRAL);
@@ -65,7 +65,7 @@ export const BENT_NECKS = BENT_SHAPES.flatMap(([name, shape]) =>
 	FURTHEST.map(([pose, bend]) => [`${name}, ${pose}`, shape, bend] as const)
 );
 
-export const LEARNER_SHAPES = settingCases(HEAD_MODEL).map(
+export const LEARNER_SHAPES = settingCases({ ...HEAD_MODEL, settings: SHAPE_SETTINGS }).map(
 	(values) => [JSON.stringify(values), values] as const
 );
 

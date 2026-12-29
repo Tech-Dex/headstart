@@ -37,11 +37,19 @@
 	// the shape of the form on the Stage: it follows the sliders as fast as the forms are built
 	let shape = $state.raw(headOnly(settings.shape));
 	const drawShape = (ready: Shape) => (shape = ready);
-	const { lessons, free, records } = $derived(data.model.resolve(shape));
-	const step = $derived(stepAt(lessons, data.rest)?.step);
+	const {
+		lessons,
+		free,
+		records: ofHead
+	} = $derived(data.model.resolve({ ...shape, ...settings.bend }));
+	const at = $derived(stepAt(lessons, data.rest));
+	const step = $derived(at?.step);
+	const lesson = $derived(at?.lesson);
+	const records = $derived(lesson ?? ofHead);
 	const base = $derived(step ?? free);
 	const view = $derived(learnerView(base, records, settings));
 	const neck = $derived(settings.neck && !step);
+	const withBody = $derived(neck || !!lesson?.withBody);
 
 	const gaze = $derived(
 		settings.lookAtViewer
@@ -60,7 +68,7 @@
 
 	const urlOf = (rest: string) => resolve('/[guide]/[...rest]', { guide: data.guide.id, rest });
 	const go = (rest: string | undefined) => () => rest !== undefined && goto(urlOf(rest));
-	const start = (lesson: ResolvedLesson) => go(firstStep(lesson))();
+	const start = (chosen: ResolvedLesson) => go(firstStep(chosen))();
 </script>
 
 {#snippet top()}
@@ -95,7 +103,7 @@
 			{records}
 			{base}
 			{view}
-			inLesson={!!step}
+			{lesson}
 			{gaze}
 			{highlight}
 			{top}
@@ -116,7 +124,8 @@
 					bind:this={stage}
 					{view}
 					at={data.number}
-					gaze={showsGaze(step) ? gaze : STRAIGHT}
+					gaze={showsGaze(step, lesson) ? gaze : STRAIGHT}
+					{withBody}
 					{neck}
 					{highlight}
 					bind:highlighted
