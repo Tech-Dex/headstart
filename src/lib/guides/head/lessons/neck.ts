@@ -101,14 +101,15 @@ export const NECK: LessonData = {
 			slug: 'neck-sides',
 			title: 'Sides of the neck',
 			caption:
-				'Now the neck becomes a simple tube that stands on its tilted base.\n\nUse your jaw lines again: [down](jaw-drop) from the slice centre, then [in](jaw-in) to the jaw corner, where the [jaw line](jaw-curve) turns.\n\nFrom there rule a [short line](top-back) straight back, parallel to the radius to F: by eye nearly as long as one part of the line in. Rule each [side](neck-side-line) from beside its end to its side mark.\n\nFrom C rule [another](chin-back) back along the line that gave its height, also parallel to the radius to F. By eye, stop a little past halfway to the up-down axis. Draw the [front](neck-front-line) from there to the pit.\n\nThe tops go with the head, the feet with the body. When the head turns or leans on the body, draw all three as curves.\n\nThe tube is thinner than a finished neck. Later Steps fill it out.',
+				'Now the neck becomes a simple tube that stands on its tilted base.\n\nUse your jaw lines again: [down](jaw-drop) from the slice centre, then [in](jaw-in) to the jaw corner, where the [jaw line](jaw-curve) turns.\n\nFrom there rule a [short line](top-back) straight back, parallel to the radius to F: by eye nearly as long as one part of the line in. Rule each [side](neck-side-line) from beside its end to its side mark.\n\nFrom C rule [another](chin-back) back along the line that gave its height, also parallel to the radius to F. By eye, stop a little past halfway to the up-down axis. Draw the [front](neck-front-line) from there to the pit.\n\nThe tops go with the head, the feet with the body. When the head turns or leans on the body, curve the sides and the front.\n\nThe tube is thinner than a finished neck. Later Steps fill it out.',
 			onPaper:
-				'Rule a short line back from the [jaw corner](top-back), and a longer one from [C](chin-back). From their ends draw the [sides](neck-side-line) and the [front](neck-front-line). Head turned or leaned: draw curves.',
+				'Rule a short line back from the [jaw corner](top-back), and a longer one from [C](chin-back). From their ends draw the [sides](neck-side-line) and the [front](neck-front-line). Head turned or leaned: curve sides and front.',
 			show: {
 				...finishedHead,
 				...shownAs('normal', [
 					'chin-point',
 					'chin-forward',
+					...bothSides('slice-centre'),
 					...bothSides('jaw-corner'),
 					'pit',
 					...bothSides('neck-side'),
