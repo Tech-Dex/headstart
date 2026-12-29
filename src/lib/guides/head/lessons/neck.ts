@@ -20,7 +20,7 @@ export const NECK: LessonData = {
 	title: 'Neck',
 	start: {
 		label: 'Start neck lesson',
-		text: 'Goes on from your own finished head, just as you set it up, and builds the neck under it.'
+		text: 'The neck under your finished head.'
 	},
 	middle: { plane: 'middle-plane', centre: 'centre-line', allowedBefore: [] },
 	withBody: true,

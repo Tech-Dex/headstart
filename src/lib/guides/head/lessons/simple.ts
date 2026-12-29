@@ -159,7 +159,7 @@ export const SIMPLE: LessonData = {
 	title: 'Simple head',
 	start: {
 		label: 'Start simplified lesson',
-		text: 'The whole head with fewer details. You place most marks by eye. Good for a first try.'
+		text: 'The whole head with fewer details.'
 	},
 	middle: OPENING_MIDDLE,
 	steps: [

@@ -457,7 +457,9 @@ test('the head Free view offers its three Lessons, the simplified one first and 
 	await expect(starts).toHaveText(['Start simplified lesson', 'Start lesson', 'Start neck lesson']);
 	await expect(starts.nth(0)).toHaveAccessibleDescription(/^19 Steps\. The whole head/);
 	await expect(starts.nth(1)).toHaveAccessibleDescription(/^39 Steps\. The same head/);
-	await expect(starts.nth(2)).toHaveAccessibleDescription(/your own finished head/);
+	await expect(starts.nth(2)).toHaveAccessibleDescription(
+		/^1 Steps\. The neck under your finished head/
+	);
 	const howTo = rail(page).getByRole('note', { name: 'How to use these lessons' });
 	await expect(howTo).toBeVisible();
 	if (page.viewportSize()!.width >= 1280) await expect(howTo).toBeInViewport();
