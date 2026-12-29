@@ -85,7 +85,7 @@ The straight line through the pit of the neck from one shoulder point to the oth
 _Avoid_: collarbone line, shoulder axis
 
 **Shoulder point**:
-One of the two ends of the Shoulder line, as far from the pit of the neck as the ball of the head is wide. It is a mark for the drawing, a little in front of the skin of the shoulder.
+One of the two ends of the Shoulder line, as far from the pit of the neck as the ball of the head is wide. It is a mark for the drawing and stands clear of the skin, above and in front of the shoulder.
 _Avoid_: shoulder tip
 
 **Turn**:
