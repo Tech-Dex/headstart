@@ -8,6 +8,7 @@ import {
 	DoubleSide,
 	Group,
 	GreaterDepth,
+	type Matrix4,
 	Mesh,
 	MeshBasicMaterial,
 	MeshLambertMaterial,
@@ -27,6 +28,7 @@ import type { Highlight } from '#lib/guides/highlight.ts';
 import {
 	carrierOf,
 	drawnPoints,
+	inFrameOf,
 	pointAt,
 	type Line,
 	type LineBase,
@@ -149,6 +151,13 @@ const isCarry = (id: string) => id.startsWith('carry-');
 const MIN_TAGGED_PX = 8;
 // the height of a name on the Stage
 const NAME_PX = 18;
+
+function bodyMatrix(matrix: Matrix4, bend: Bend) {
+	const { toHead } = framesOf(bend);
+	const middle = new Vector3(...toHead([0, 0, 0]));
+	const along = (...end: Vec3) => new Vector3(...toHead(end)).sub(middle);
+	matrix.makeBasis(along(1, 0, 0), along(0, 1, 0), along(0, 0, 1)).setPosition(middle);
+}
 
 type Weight = 'lit' | 'dim' | undefined;
 type Place = (paper: PaperLines, seen: Seen) => void;
@@ -378,10 +387,7 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 		want(wanted: NeckForm, shape: Shape, to: Bend, rough: boolean) {
 			form = wanted;
 			bend = to;
-			const { toHead } = framesOf(bend);
-			const middle = new Vector3(...toHead([0, 0, 0]));
-			const along = (...end: Vec3) => new Vector3(...toHead(end)).sub(middle);
-			group.matrix.makeBasis(along(1, 0, 0), along(0, 1, 0), along(0, 0, 1)).setPosition(middle);
+			bodyMatrix(group.matrix, bend);
 			const order = {
 				form,
 				shape: faceOnly(shape),
@@ -728,13 +734,14 @@ export function createStage(
 		keep(sided, ({ object }) => object.userData.of as string);
 	}
 
-	// A turn or a lean of the body makes only its own lines and points again: which ones, when all else is the same.
+	// A turn, a lean or another width of the neck makes only its own lines and points again: which ones, when all else is the same.
 	function onlyMoved(before: View | undefined, view: View) {
 		if (!before || playing || before.values !== view.values) return undefined;
 		const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 		const idsOf = (list: readonly { id: string }[]) => list.map(({ id }) => id);
 		const sheetOf = ({ show, form, chords, nearOnly, moved, ...rest }: View) => [
-			[show, form, chords, nearOnly, moved],
+			// a mark is drawn again with its points, so its name is enough
+			[show, form, chords, nearOnly, moved.map(({ standard }) => standard.id)],
 			[rest.lines, rest.points, rest.hiddenReferences].map(idsOf)
 		];
 		if (!same(sheetOf(before), sheetOf(view))) return undefined;
@@ -1305,6 +1312,13 @@ export function createStage(
 		});
 	}
 
+	function onBody(object: Object3D) {
+		const holder = new Group().add(object);
+		holder.matrixAutoUpdate = false;
+		bodyMatrix(holder.matrix, bend);
+		return holder;
+	}
+
 	function addMoved(mark: MovedMark, view: View) {
 		const { standard, real, bars, tag } = mark;
 		const tick = (at: Vec3, [from, to]: readonly [Vec3, Vec3]) => {
@@ -1324,7 +1338,8 @@ export function createStage(
 			}
 			const at = pointAt(point, view.chords);
 			// a mark in the middle plane has no far side
-			const inMiddle = at[0] === 0;
+			const place = inFrameOf(standard, at);
+			const inMiddle = place[0] === 0;
 			let holder: Object3D = lines;
 			// the ear covers the near one from some sides, so that one lies on top
 			for (const far of inMiddle ? [false] : [false, true]) {
@@ -1334,8 +1349,9 @@ export function createStage(
 				holder.position.z = at[2] - point.at[2];
 				for (const pass of far ? (['hidden', 'visible'] as const) : (['top'] as const))
 					addStrokes(holder, id, strokes, pass);
-				lines.add(holder);
-				if (!inMiddle) sided.push({ object: holder, at: point.at, far });
+				const object = standard.toBody ? onBody(holder) : holder;
+				lines.add(object);
+				if (!inMiddle) sided.push({ object, at: point.at, outward: point.outward, far });
 			}
 			addMark(id, tag, 'ui-strong', {
 				home: lines,
@@ -1343,8 +1359,9 @@ export function createStage(
 				at: new Vector3(...at),
 				normal: new Vector3(),
 				nearOnly: !inMiddle,
+				outward: point.outward,
 				keepWith: { strokes, holder },
-				translate: movedPlace(point)
+				translate: movedPlace({ ...point, at: place })
 			});
 		}
 	}
@@ -1430,7 +1447,8 @@ export function createStage(
 			addWeigh(line.id, (weight) => (holder.visible = weight === 'lit'));
 			own(line.id);
 		}
-		for (const mark of only ? [] : view.moved) {
+		for (const mark of view.moved) {
+			if (only && !mark.standard.points.some((id) => only.has(id))) continue;
 			addMoved(mark, view);
 			own(mark.standard.id);
 		}
@@ -1509,7 +1527,7 @@ export function createStage(
 			if (show !== 'faint' && !point.unwritten)
 				addMark(point.id, point.label, show === 'bold' ? 'ui-strong' : 'ui', {
 					home,
-					inside,
+					inside: inside || !!point.labelThrough,
 					at: new Vector3(...at),
 					normal: new Vector3(...(point.faces ?? normal(field, at))),
 					nearOnly: nearOnly || point.labelNear,

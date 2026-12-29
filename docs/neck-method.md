@@ -28,6 +28,14 @@ Step 2, `shoulder-line` (`parts/shoulders.ts`): the shoulder line through the pi
 
 The shoulder line is in the ear-to-ear family within the 0.5° of the Claim test. Beyond it the line has no family, and `comparedTo` gives its card the angle to the axis. The Body plane is a disc as large as the Middle plane, with the pit on its edge.
 
+Step 3, `knob` (`parts/neck-base.ts`): a line runs straight back from C, and another straight down from the back of the ball. The knob is 0.2 in front of their corner and 0.1 below it. The caption gives no number for either and says "by eye": the measured height is 0.07 (men) to 0.16 (women) below the chin, and Life Drawing Academy puts the knob level with the chin in men. The measured place from front to back is 0.02 in front of the corner, ours 0.2, and the survey spreads by about 0.25.
+
+Step 4, `neck-base`: the sides are level with the middle of the line from the pit to the knob. The standard half width, 0.6, is three fifths of the part of the shoulder line beside the pit, and two lines carry it up. No drawing source gives a neck width as a rule: the 1.2 lies between the measured 1.12 (women) and 1.27 (men). The oval runs through the four marks, inside the finished neck by up to 0.18. Its plane is parallel to nothing.
+
+Neck width moves the side marks off their standard place. A Standard mark of the body has `toBody`, so its distance is measured along the body and stays the same in every pose. The lines of the head are kept while only Neck width changes: the page gives the width to the model next to the turn and the lean, not with the shape that waits for a new head.
+
+`BODY_FAMILIES` (`parts/body.ts`) also holds the lines that run from side to side of the body. The Box asks only for the axes of the head, not for these families.
+
 What belongs to a side of the body (a near-side label, a line in `nearOnly`) has `outward`, the way its side faces. Without it the Stage would take the near side of the head, which can be the other one.
 
 ## Forms

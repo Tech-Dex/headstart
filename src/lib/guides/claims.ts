@@ -1,4 +1,4 @@
-import { type MovedMark, type ResolvedLesson, type Vec3 } from '#lib/guides/lesson.ts';
+import { inFrameOf, type MovedMark, type ResolvedLesson, type Vec3 } from '#lib/guides/lesson.ts';
 
 export function claimErrors(lesson: ResolvedLesson): string[] {
 	const errors: string[] = [];
@@ -132,7 +132,7 @@ function movedErrors({ standard, real, bars, said, tag }: MovedMark, { points }:
 	const [x, y, z] = real;
 	standard.points.forEach((id, i) => {
 		const place = points.find((point) => point.id === id)?.at;
-		if (!place || gap(place, [i === 0 ? x : -x, y, z]) > 1e-9)
+		if (!place || gap(inFrameOf(standard, place), [i === 0 ? x : -x, y, z]) > 1e-9)
 			errors.push(`its real place is not that of "${id}"`);
 	});
 	return errors;

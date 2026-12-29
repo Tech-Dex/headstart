@@ -1,6 +1,7 @@
 import { EAR_PARTS } from '#lib/guides/head/parts/ears.ts';
 import { bothSides, shownAs } from '#lib/guides/head/parts/marks.ts';
 import { LIPS } from '#lib/guides/head/parts/mouth.ts';
+import { KNOB_STEPS, NECK_BASE_STEPS } from '#lib/guides/head/parts/neck-base.ts';
 import { PIT_STEPS } from '#lib/guides/head/parts/pit.ts';
 import { SHOULDER_STEPS } from '#lib/guides/head/parts/shoulders.ts';
 import type { LessonData } from '#lib/guides/lesson.ts';
@@ -57,6 +58,45 @@ export const NECK: LessonData = {
 			},
 			drawIn: SHOULDER_STEPS,
 			proportionNote: true,
+			form: 'ears-inside',
+			body: 'torso'
+		},
+		{
+			slug: 'knob',
+			title: 'Knob at the back',
+			caption:
+				'At the back of the neck is the knob: a small bump where the neck meets the back. With the head straight above the body it is about as high as the chin, or a little lower. So the neck is higher at the back than at the pit.\n\nTurn the view to the side, and measure in that position.\n\nFrom C rule a [line](knob-back) straight back, parallel to the radius to F. From the back of the ball rule [another](ball-back) down to it, parallel to the up-down axis.\n\nBy eye, stop a little in front of the corner where they meet, and go [a little down](knob-drop). Mark the knob there.\n\nThe knob belongs to the body, and so do the lines that place it: when the head turns or leans, they stay with the body.',
+			onPaper:
+				'Side view, head straight above the body: rule a line [back](knob-back) from C and one [down](ball-back) from the back of the ball. Mark the knob a little before their corner, and [a little lower](knob-drop).',
+			show: {
+				...finishedHead,
+				'chin-point': 'normal',
+				pit: 'normal',
+				'shoulder-line': 'normal',
+				'body-plane': 'faint',
+				...shownAs('bold', KNOB_STEPS)
+			},
+			drawIn: KNOB_STEPS,
+			proportionNote: true,
+			form: 'ears-inside',
+			body: 'torso'
+		},
+		{
+			slug: 'neck-base',
+			title: 'Base of the neck',
+			caption:
+				'The neck stands on a tilted base: high at the knob, low at the pit.\n\nMeasure with the head straight above the body. Rule a [line](base-middle) from the pit to the knob and mark its middle.\n\nTake [the part of the shoulder line](base-fifths) beside the pit and split it into five equal parts. Three of them are half the standard width of the neck.\n\nThrough the middle mark rule a [line](base-width) parallel to the shoulder line. [Carry the three parts](neck-carry) up to it on both sides. The standard place of each side is {neck-out} from the middle mark.\n\nDraw the [oval](base-oval) through the four marks: pit, side, knob, side. It belongs to the body, so it stays there when the head turns or leans. Muscles will cover most of it later.',
+			onPaper:
+				'Mark the middle between [pit and knob](base-middle). Go three fifths of R to each side, [parallel](base-width) to the shoulder line. Draw the tilted [oval](base-oval) through the four marks.',
+			show: {
+				...finishedHead,
+				...shownAs('normal', ['pit', 'knob', 'shoulder-line']),
+				'body-plane': 'faint',
+				...shownAs('bold', NECK_BASE_STEPS.flat())
+			},
+			drawIn: NECK_BASE_STEPS,
+			proportionNote: true,
+			places: ['neck-side'],
 			form: 'ears-inside',
 			body: 'torso'
 		}

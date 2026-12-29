@@ -100,6 +100,8 @@ export interface Point {
 	faces?: Vec3;
 	// which way its side of the body faces, when it belongs to the body
 	outward?: Vec3;
+	// labelled from every side, also while the form covers it
+	labelThrough?: true;
 	// labelled only while it is on the side of the head facing the learner
 	labelNear?: true;
 	// where its label sits, clear of its neighbours: under it, over it, or on its side away from the middle plane; to the right of it unless given
@@ -123,14 +125,17 @@ export interface StandardMark {
 	name: string;
 	// the mark on the learner's head: its point on the side of E, then the one on the far side
 	points: readonly string[];
-	// on the side of E
+	// on the side of E, in the frame of the body when the mark belongs to it
 	at: Vec3;
 	// which way a level tick through it runs, clear of the form in most views
 	level: Vec3;
+	// from the frame of the head to that of the body, for a mark of the body
+	toBody?: (place: Vec3) => Vec3;
 }
 
 export interface MovedMark {
 	standard: StandardMark;
+	// this place and the bars are in the frame of `standard.at`
 	real: Vec3;
 	// one for each direction, end to end from the standard place to the real one
 	bars: readonly (readonly [Vec3, Vec3])[];
@@ -279,8 +284,10 @@ const WAYS = [
 ] as const;
 const readsZero = (value: number) => Number(value.toFixed(2)) === 0;
 
+export const inFrameOf = ({ toBody }: StandardMark, place: Vec3) => toBody?.(place) ?? place;
+
 function movedMark(standard: StandardMark, points: readonly Point[]): MovedMark | undefined {
-	const real = points.find(({ id }) => id === standard.points[0])!.at;
+	const real = inFrameOf(standard, points.find(({ id }) => id === standard.points[0])!.at);
 	const axes = ([0, 1, 2] as const).filter((axis) => !readsZero(real[axis] - standard.at[axis]));
 	if (axes.length === 0) return undefined;
 	const start = [...real] as [number, number, number];
@@ -350,8 +357,12 @@ export interface LearnerLines {
 	readonly box: boolean;
 }
 
-export const boxReady = ({ show }: Pick<View, 'show'>, { families }: Records) =>
-	families.every(({ reference }) => reference in show);
+// the families of the body have no edge in the box
+export const boxReady = ({ show }: Pick<View, 'show'>, { families, lines }: Records) =>
+	families.every(
+		({ id, reference }) =>
+			reference in show || !lines.some(({ box, family }) => box && family === id)
+	);
 
 export function learnerView(
 	base: View,

@@ -2,7 +2,16 @@ import { framesOf, isLinedUp, LINED_UP, type Bend } from '#lib/guides/head/bend.
 import { headOf, type Head } from '#lib/guides/head/field.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
-import { BALL_RADIUS, PIT_FORWARD, pitUnder, SHOULDER_OUT, SLICE_OUT } from './ball.ts';
+import {
+	BALL_RADIUS,
+	knobUnder,
+	NECK_WIDTH,
+	neckSideUnder,
+	PIT_FORWARD,
+	pitUnder,
+	SHOULDER_OUT,
+	SLICE_OUT
+} from './ball.ts';
 import { clamp, plus, shared, size, soft, type Field } from './maths.ts';
 import { bentAbove, shoulderShare } from './neck-bend.ts';
 import { FINISHED_NECK, type NeckForm } from './neck-forms.ts';
@@ -20,7 +29,7 @@ import { torsoAt } from './torso.ts';
 
 // the width in R
 export type NeckPose = Bend & { width: number; adamsApple?: boolean };
-export const PLAIN_NECK: NeckPose = { width: 1.2, ...LINED_UP };
+export const PLAIN_NECK: NeckPose = { width: NECK_WIDTH, ...LINED_UP };
 
 export type Bounds = readonly [Vec3, Vec3];
 
@@ -64,7 +73,6 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 	} = head;
 	const PIT = pitUnder(chin);
 	const pitLevel = PIT[1];
-	const KNOB: Vec3 = [0, chin - 0.1, PIT_FORWARD - 1.1];
 	const half = width / 2;
 	// a neck side starts as far from the jaw corner as on a standard jaw
 	const atJaw = half + corner[0] - STANDARD_CORNER;
@@ -207,13 +215,13 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 		} satisfies Record<string, (p: Vec3) => boolean>,
 		places: {
 			PIT,
-			KNOB,
+			KNOB: knobUnder(chin),
 			// the right one; the line to the left one runs through the pit
 			SHOULDER: [SHOULDER_OUT, pitLevel, PIT_FORWARD] as Vec3,
 			// where the right side of the neck starts behind the jaw corner, and where it meets the base
 			NECK_SIDE: {
 				jaw: toBody([atJaw, corner[1], BACK_AT_JAW]),
-				base: [half, (PIT[1] + KNOB[1]) / 2, (PIT[2] + KNOB[2]) / 2] as Vec3
+				base: neckSideUnder(chin, width)
 			}
 		},
 		formsOf,

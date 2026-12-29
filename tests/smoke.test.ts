@@ -80,7 +80,7 @@ const SIMPLE_STEPS = [
 	'ears',
 	'outline'
 ];
-const NECK_STEPS = ['pit', 'shoulder-line'];
+const NECK_STEPS = ['pit', 'shoulder-line', 'knob', 'neck-base'];
 const HEAD_SETTINGS = 'headstart:v2:head';
 // CI draws the Stage without a GPU, so a test that walks every Step needs time for each of them
 const WALK_MS = 10_000 + STEPS.length * 3_000;
@@ -458,7 +458,7 @@ test('the head Free view offers its three Lessons, the simplified one first and 
 	await expect(starts.nth(0)).toHaveAccessibleDescription(/^19 Steps\. The whole head/);
 	await expect(starts.nth(1)).toHaveAccessibleDescription(/^39 Steps\. The same head/);
 	await expect(starts.nth(2)).toHaveAccessibleDescription(
-		/^2 Steps\. The neck under your finished head/
+		/^4 Steps\. The neck under your finished head/
 	);
 	const howTo = rail(page).getByRole('note', { name: 'How to use these lessons' });
 	await expect(howTo).toBeVisible();
@@ -1400,6 +1400,31 @@ test('the Neck Lesson goes on from the finished head, and its marks turn with th
 	expect(await placeOf('chin-point')).toEqual(chin);
 	expect(page.workers()).toHaveLength(1);
 	expect(await page.locator('[data-mark="pit"]').count()).toBe(1);
+});
+
+test('Neck width moves the sides of the base off their standard place on that Step only', async ({
+	page
+}) => {
+	const controls = rail(page);
+	await page.goto('/head/neck/neck-base/');
+	await stageInk(page);
+	const note = 'Side of the neck: 0.09 R further out than the standard place.';
+	const tag = page.locator('[data-mark="neck-side"], [data-mark="far-neck-side"]');
+	await expect(page.getByText(note)).toHaveCount(0);
+	await controls.getByRole('tab', { name: 'Shape' }).click();
+	await controls.getByRole('slider', { name: 'Neck width' }).fill('0.15');
+	await expect(page.getByText(note)).toBeVisible();
+	await expect(tag.filter({ hasText: '0.09 R out', visible: true })).toHaveCount(1);
+
+	await controls.getByRole('tab', { name: 'Pose' }).click();
+	await controls.getByRole('radio', { name: 'Body' }).check();
+	await controls.getByRole('slider', { name: 'Yaw' }).fill('-40');
+	await expect(tag.filter({ hasText: '0.09 R out', visible: true })).toHaveCount(1);
+	await expect(tag).toHaveCount(2);
+
+	await page.getByRole('button', { name: 'Back', exact: true }).click();
+	await expect(page).toHaveURL('/head/neck/knob/');
+	await expect(page.getByText(note)).toHaveCount(0);
 });
 
 test('Neck width shows with the neck, changes the neck and never the head, and stays after a reload', async ({

@@ -54,7 +54,8 @@ const ROWS: readonly [address: string, name: string, movedBy: readonly (keyof Sh
 	['construction/ears', 'Back corner', ['earsOut']],
 	['construction/ears', 'Lobe', ['earLength']],
 	['simple/ears', 'Back corner', ['earsOut']],
-	['simple/ears', 'Lobe', ['earLength']]
+	['simple/ears', 'Lobe', ['earLength']],
+	['neck/neck-base', 'Side of the neck', ['neckWidth']]
 ];
 
 describe('the Shape note', () => {

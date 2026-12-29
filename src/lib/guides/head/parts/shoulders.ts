@@ -1,9 +1,10 @@
 import { angleBetween, direction, MAX_PARALLEL_DEGREES } from '#lib/guides/claims.ts';
-import { framesOf, type Bend } from '#lib/guides/head/bend.ts';
+import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import { middleCircle, pitUnder, SHOULDER_OUT } from '#lib/guides/head/form/ball.ts';
 import { plus } from '#lib/guides/head/form/maths.ts';
 import type { Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
+import { onBody, OUT } from './body.ts';
 import { EAR_POINT } from './opening.ts';
 import { bothSides, CENTRE, inR, mirrored, R, type Sign } from './marks.ts';
 
@@ -15,12 +16,11 @@ export const SHOULDER_STEPS = [
 	'body-plane'
 ];
 
-const OUT: Vec3 = [1, 0, 0];
 // as large as the Middle plane, down and back from the pit, which lies on its edge
 const PLANE_FROM_PIT: Vec3 = [0, -0.6 * R, -0.8 * R];
 
-const earOn = (side: Sign) => (side === 1 ? 'E' : 'E′');
-const idOn = (id: string, side: Sign) => bothSides(id)[side === 1 ? 0 : 1]!;
+export const earOn = (side: Sign) => (side === 1 ? 'E' : 'E′');
+export const idOn = (id: string, side: Sign) => bothSides(id)[side === 1 ? 0 : 1]!;
 
 // on the ear-to-ear axis, so they stay with the head
 const EAR_R = ([1, -1] as const).map((side): Line => ({
@@ -43,8 +43,7 @@ export function shoulderRecords(
 	head: Head,
 	bend: Bend
 ): { lines: Line[]; points: Point[]; numbers: NumberRecord[] } {
-	const { toHead } = framesOf(bend);
-	const wayOf = (way: Vec3) => direction([toHead([0, 0, 0]), toHead(way)]);
+	const { toHead, wayOf } = onBody(bend);
 	const pit = pitUnder(head.LEVELS.chin);
 	const outBy = (out: number) => toHead(plus(pit, OUT, out));
 	const line: Line = {
