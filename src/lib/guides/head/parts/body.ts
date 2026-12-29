@@ -1,6 +1,7 @@
 import { angleBetween, direction, MAX_PARALLEL_DEGREES } from '#lib/guides/claims.ts';
 import { framesOf, type Bend } from '#lib/guides/head/bend.ts';
-import type { Family, Vec3 } from '#lib/guides/lesson.ts';
+import type { Family, Line, Vec3 } from '#lib/guides/lesson.ts';
+import { sweep } from './marks.ts';
 
 export const UP: Vec3 = [0, 1, 0];
 export const OUT: Vec3 = [1, 0, 0];
@@ -32,6 +33,19 @@ export const BODY_FAMILIES: readonly Family[] = [
 		reference: 'base-middle'
 	}
 ];
+
+const ARC_PIECES = 24;
+
+// from where a mark of the head was while head and body were lined up, to where it is now; no length while they are
+export const arcOf = (bend: Bend, at: Vec3, rest: Pick<Line, 'id' | 'label' | 'why'>): Line => ({
+	colour: '--line-neck',
+	kind: 'curve',
+	helper: true,
+	points: sweep(0, 1, ARC_PIECES, (part) =>
+		framesOf(bend).toHead(framesOf({ turn: bend.turn * part, lean: bend.lean * part }).toBody(at))
+	),
+	...rest
+});
 
 // for lines that are placed on a head lined up with the body, and then turn and lean with the body
 export function onBody(bend: Bend) {

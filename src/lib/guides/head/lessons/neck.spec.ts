@@ -44,6 +44,7 @@ const BASE_LINES = [
 	...['knob-back', 'ball-back', 'knob-drop', 'base-middle', 'base-width', 'base-oval'],
 	...['base-fifths', 'far-base-fifths', 'neck-carry', 'far-neck-carry']
 ];
+const ARCS = ['chin-arc', 'ear-arc', 'far-ear-arc'];
 const plusOut = ([x, y, z]: Vec3, out: number): Vec3 => [x + out, y, z];
 
 describe('the Neck Lesson', () => {
@@ -330,17 +331,6 @@ describe('the knob and the base of the neck', () => {
 		}
 	});
 
-	it.each(POSES)('join C to the start of its line by the way C has moved: %s', (_, bend) => {
-		const lesson = neckAt(bend);
-		const { toBody } = framesOf(bend);
-		const arc = lineOf(lesson, 'chin-arc').points!;
-		const [start] = ends(lesson, 'knob-back');
-		expect(close(arc[0]!, start)).toBe(true);
-		expect(close(arc.at(-1)!, pointOf(lesson, 'chin-point'))).toBe(true);
-		const far = (at: Vec3) => Math.hypot(...direction([PIVOT, at]));
-		for (const at of arc) expect(far(toBody(at))).toBeCloseTo(far(start), 9);
-	});
-
 	it('have their marks where the form of the neck has them, on every shape', () => {
 		for (const [name, values] of LEARNER_SHAPES) {
 			const lesson = HEAD_MODEL.resolve({ ...values, ...LINED_UP }).lessons.at(-1)!;
@@ -464,6 +454,26 @@ describe('the knob and the base of the neck', () => {
 	});
 });
 
+describe('the arcs', () => {
+	it.each(POSES)('join each mark of the head to the line that has left it: %s', (_, bend) => {
+		const lesson = neckAt(bend);
+		const { toBody } = framesOf(bend);
+		const far = (at: Vec3) => Math.hypot(...direction([PIVOT, at]));
+		for (const [id, line, mark] of [
+			['chin-arc', 'knob-back', 'chin-point'],
+			['chin-arc', 'pit-drop', 'chin-point'],
+			['ear-arc', 'shoulder-carry', 'ear-point'],
+			['far-ear-arc', 'far-shoulder-carry', 'far-ear-point']
+		] as const) {
+			const arc = lineOf(lesson, id).points!;
+			const [start] = ends(lesson, line);
+			expect(close(arc[0]!, start), line).toBe(true);
+			expect(close(arc.at(-1)!, pointOf(lesson, mark)), mark).toBe(true);
+			for (const at of arc) expect(far(toBody(at)), id).toBeCloseTo(far(start), 9);
+		}
+	});
+});
+
 describe('the texts of the Neck Lesson', () => {
 	it.each(neckAt().steps.map((each) => [each.slug, each] as const))(
 		'keep their limits: %s',
@@ -483,7 +493,7 @@ describe('a turn or a lean', () => {
 		const [still, moved] = [before, after].map(({ lessons }) => lessons[2]!) as [Lesson, Lesson];
 		const again = moved.lines.filter((line, i) => line !== still.lines[i]).map(({ id }) => id);
 		expect(new Set(again)).toEqual(
-			new Set([...BARS, ...PARTS, ...SHOULDER_LINES, ...BASE_LINES, 'chin-arc'])
+			new Set([...BARS, ...PARTS, ...SHOULDER_LINES, ...BASE_LINES, ...ARCS])
 		);
 		expect(moved.points.filter((each, i) => each !== still.points[i]).map(({ id }) => id)).toEqual([
 			'pit',

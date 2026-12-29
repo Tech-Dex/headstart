@@ -3,7 +3,7 @@ import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import { pitUnder } from '#lib/guides/head/form/ball.ts';
 import type { Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
-import { onBody, OUT, UP } from './body.ts';
+import { arcOf, onBody, OUT, UP } from './body.ts';
 import { chinPoint } from './jaw.ts';
 import { FORWARD, inR, LIFT, R } from './marks.ts';
 
@@ -14,7 +14,8 @@ export const PIT_STEPS = [
 	'pit-drop',
 	'part-4',
 	'pit-back',
-	'pit'
+	'pit',
+	'chin-arc'
 ];
 
 // They belong to the body: placed on a head that is lined up with it, they turn and lean with the body.
@@ -94,6 +95,11 @@ export function pitRecords(
 				helper: true,
 				label: 'Back to the pit',
 				why: 'Straight back on the body to the pit of the neck. With the head straight above the body it starts straight below C, because the pit lies further back than the chin. It is parallel to the line at the top in every pose.'
+			}),
+			arcOf(bend, [0, chin, front], {
+				id: 'chin-arc',
+				label: 'How C has moved',
+				why: 'The way of C against the body when the head turns or leans: from where C is while the head is straight above the body, to C now. With the head straight there is no arc.'
 			})
 		],
 		points: [

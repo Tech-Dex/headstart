@@ -4,7 +4,7 @@ import type { Head } from '#lib/guides/head/field.ts';
 import { middleCircle, pitUnder, SHOULDER_OUT } from '#lib/guides/head/form/ball.ts';
 import { plus } from '#lib/guides/head/form/maths.ts';
 import type { Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
-import { onBody, OUT } from './body.ts';
+import { arcOf, onBody, OUT } from './body.ts';
 import { EAR_POINT } from './opening.ts';
 import { bothSides, CENTRE, earOn, idOn, inR, mirrored, R, type Sign } from './marks.ts';
 
@@ -12,7 +12,8 @@ export const SHOULDER_STEPS = [
 	'shoulder-line',
 	bothSides('ear-r'),
 	bothSides('shoulder-carry'),
-	bothSides('shoulder')
+	bothSides('shoulder'),
+	bothSides('ear-arc')
 ];
 
 // as large as the Middle plane, down and back from the pit, which lies on its edge
@@ -69,6 +70,12 @@ export function shoulderRecords(
 		points: [toHead(mirrored(EAR_POINT, side)), outBy(side * R)],
 		why: `With the head straight above the body it carries R from ${earOn(side)} down to the shoulder line. It stays with the body, so it leaves ${earOn(side)} when the head turns or leans.`
 	});
+	const earArc = (side: Sign) =>
+		arcOf(bend, mirrored(EAR_POINT, side), {
+			id: idOn('ear-arc', side),
+			label: `How ${earOn(side)} has moved`,
+			why: `The way of ${earOn(side)} against the body when the head turns or leans: from where it is while the head is straight above the body, to where it is now. With the head straight there is no arc.`
+		});
 	const shoulder = (side: Sign): Point => ({
 		id: idOn('shoulder', side),
 		label: 'Shoulder',
@@ -86,6 +93,8 @@ export function shoulderRecords(
 			...EAR_R,
 			carry(1),
 			carry(-1),
+			earArc(1),
+			earArc(-1),
 			{
 				id: 'body-plane',
 				label: 'Body plane',
