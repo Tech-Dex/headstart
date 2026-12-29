@@ -28,7 +28,7 @@ Step 2, `shoulder-line` (`parts/shoulders.ts`): the shoulder line through the pi
 
 The shoulder line is in the ear-to-ear family within the 0.5° of the Claim test. Beyond it the line has no family, and `comparedTo` gives its card the angle to the axis. The Body plane is a disc as large as the Middle plane, with the pit on its edge.
 
-Steps 1 to 5 show no torso and no Body plane. A torso that appears before the shoulders are drawn looks like a part that the learner has to draw, and without it the plane cuts nothing. Both come with Step 6, whose caption says that the torso is given.
+Steps 1 to 5 show no torso and no Body plane. A torso that appears before the shoulders are drawn looks like a part that the learner has to draw, and without it the plane cuts nothing. Both come with Step 6, `bone-gap`, whose caption says that the torso is given.
 
 Step 3, `knob` (`parts/neck-base.ts`): a line runs straight back from C, and another straight down from the back of the ball. The knob is 0.2 in front of their corner and 0.1 below it. The caption gives no number for either and says "by eye": the measured height is 0.07 (men) to 0.16 (women) below the chin, and Life Drawing Academy puts the knob level with the chin in men. The measured place from front to back is 0.02 in front of the corner, ours 0.2, and the survey spreads by about 0.25.
 
@@ -38,7 +38,21 @@ Neck width moves the side marks off their standard place. A Standard mark of the
 
 Step 5, `neck-sides` (`parts/neck-sides.ts`): both sides from behind the jaw corner to the side marks, and the front from under the chin to the pit. The tops come from lines of the head Lesson (user, 2026-12-29). The Step shows again how the jaw corner was found (`jaw-drop`, `jaw-in`, `jaw-curve`); from it a short line runs straight back, 0.16, by eye nearly one of the four parts of `jaw-in` (0.1875). The neck can be wider or slimmer than the jaw, so the side starts beside its end. From C a line runs back along `chin-forward` to the front of the tube, a little past halfway to the up-down axis. These lines go with the head, so they stay true on a turned or leaned body. No text calls the sides parallel: the tube is narrower at the jaw than at the base on most heads. The three lines leave with Step 6, because the torso covers the foot of the tube there.
 
-Step 6, `collarbones` (`parts/collarbones.ts`): the gap is one eyeball (Proko), drawn as a bar on the shoulder line. The same bar stands on the eye that is nearer to the learner, and two thin lines join their ends. These two only say that the bars are equally long, so they need no arc on a turned body. Each bone runs along the top of its ridge to the end of the bone on the form, 0.25 inside the shoulder point and 0.5 behind it.
+Step 6, `bone-gap` (`parts/collarbones.ts`): the gap is one eyeball (Proko), drawn as a bar on the shoulder line. The same bar stands on the eye that is nearer to the learner, and two thin lines join their ends. These two only say that the bars are equally long, so they need no arc on a turned body.
+
+Step 7, `collarbones`: the user found the bone hard to draw on a turned body, because an S with only its two ends is a guess (2026-12-29). So straight lines find it first, and they work in every pose:
+
+- **Bend**: from the first mark of the shoulder line 0.125 up, then 0.35 straight back. That is half of the line back to the pit on Neutral.
+- **End**: from the shoulder point 0.51 straight back, then 0.25 in, parallel to the shoulder line.
+- **Three cuts**: along the shoulder line for half the gap, then to the bend, then to the end. The S rounds them, and rises above the outer one.
+
+The two lines back are parallel to `pit-back` and give the angle of the turned body. The lengths are read off the form and the caption says "by eye", because no drawing source gives them. The bend and the end lie within 0.05 of the bone on every tested shape. Each bone runs along the top of its ridge to the end of the bone on the form, 0.25 inside the shoulder point and 0.5 behind it.
+
+Step 8, `side-muscle` (`parts/side-muscle.ts`): both edges start on the ring of the nose base, 0.165 and 0.5 behind the ear-to-ear axis, so the back line of the ear lies halfway between them. The front edge ends beside the pit and the back edge at the inner end of the collarbone.
+
+Step 9, `side-muscle-end`: the thirds of the collarbone are drawn on the bone in two colours, measured along it. The second end leaves the back edge of the muscle and reaches the bone inside the first third.
+
+Step 10, `trapezius`: its front edge starts 0.63 behind the axis on the same ring and ends at the second third mark. The Hollow mark lies between the two muscles. No text calls an edge of these muscles parallel.
 
 ### Lines on the skin
 
@@ -46,8 +60,11 @@ Step 6, `collarbones` (`parts/collarbones.ts`): the gap is one eyeball (Proko), 
 
 - A line of the tube runs from a place that goes with the head to a place of the body. Both are laid on the straight tube, the way between them is put on its skin, and the result is bent as the form is. So a turned head gives a curve round the neck, and its top stays behind the jaw.
 - The marks at the top go with the head exactly. The skin under them turns a little less, so the start of a line can lie up to 0.055 beside its mark.
-- For the collarbones the torso under the line is a short table of distances (`TORSO`), measured on the grid once. Make it again when the grid, the bones or the way out to the skin changes; `neck-lines.spec.ts` fails then.
-- While a part is dragged, the lines have the pose of this moment and the neck is the last built one, bent to it. On a move of a quarter of the range they stay within 0.015 of each other for every tested shape, and on a jump over the whole range within 0.05 (the most is on a wide neck), until the rough neck comes.
+- The lines on the bones and the muscles (`form/skin-lines.ts`) need the whole form. It is made on the page from the same parts (`grownOn()` in `form/neck-grown.ts`), with a small piece of the torso grid (`form/torso-near-grid.ts`, 25 kB). Run `node scripts/torso-near.ts` again after `scripts/torso-grid.ts`; `torso-near.spec.ts` fails if the two differ.
+- A later part moves the skin under an earlier line: the trapezius covers the outer collarbone by up to 0.043. So a line is laid on the form of each Step (`onBody` of a line), and only when that Step draws it.
+- A muscle line is a curve through a few places of the strand, put on the skin, evened out and put on the skin again. Without the evening it had kinks where it crossed a crease. On a later form it only comes out with the skin.
+- In the crease under the jaw a muscle line can lie up to 0.025 off the skin, in the furthest poses of slim necks. Everywhere else it is within 0.012.
+- While a part is dragged, the lines have the pose of this moment and the neck is the last built one, bent to it. On a move of a quarter of the range they stay within 0.015 of each other for every tested shape, and on a jump over the whole range within 0.05 (the most is on a wide neck), until the rough neck comes. The lines of the muscles do not take the new pose at once: the muscles do not start to work in a bent neck, so new lines would lie up to 0.14 beside it. They stay on the neck of the Stage and bend with it (`followed` of a line), and are made again with the next neck. In the crease under the jaw they can be 0.025 further off.
 
 On a turned or leaned body the lines of Steps 1 to 3 no longer start at C, E and E′. An arc (`arcOf` in `parts/body.ts`) joins each start to its mark: the way of the mark about `PIVOT`, with the turn and the lean growing together. While head and body are lined up it has no length.
 
