@@ -1596,6 +1596,35 @@ test('the head turns alone against the body, stops at a locked one, and all of i
 	await expect.poll(() => builds(necks)).toBeGreaterThan(fullBefore);
 	expect(await builds(others)).toBe(built);
 
+	// the body goes to its stored position and back in line, and the head stays
+	const straight = controls.getByRole('button', { name: 'Straight' });
+	const backToBody = controls.getByRole('button', { name: 'Back to body position' });
+	await expect(controls.getByRole('button', { name: 'Back to stored view' })).toBeVisible();
+	await expect(straight).toHaveCount(0);
+	await lockBody.uncheck();
+	await move.getByRole('radio', { name: 'Body' }).check();
+	await expect(controls.getByRole('button', { name: 'Back to stored view' })).toHaveCount(0);
+	await expect(backToBody).toBeDisabled();
+	const { yaw: headYaw } = await stored();
+	await controls.getByRole('button', { name: 'Store body position' }).click();
+	await straight.click();
+	await expect(yaw).toHaveValue('0');
+	expect(await stored()).toEqual({ yaw: headYaw, turn: 0 });
+
+	await page.reload();
+	await stageInk(page);
+	await expect(yaw).toHaveValue('0');
+	await backToBody.click();
+	await expect(yaw).toHaveValue('-55');
+	expect((await stored()).yaw).toBe(headYaw);
+	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
+	await lockBody.check();
+	for (const button of [straight, backToBody]) {
+		await expect(button).toBeDisabled();
+		await expect(button).toHaveAccessibleDescription(/Untick Lock body/);
+	}
+	await controls.getByRole('checkbox', { name: 'Lock head' }).uncheck();
+
 	await page.reload();
 	await stageInk(page);
 	await expect(lockBody).toBeChecked();
@@ -1609,8 +1638,8 @@ test('the head turns alone against the body, stops at a locked one, and all of i
 	const bothLocked = await stored();
 	await canvas.press('ArrowLeft');
 	expect(await stored()).toEqual(bothLocked);
-	// it shows the whole figure again, because neither part moves
-	await expect(yaw).toHaveValue('100');
+	// neither part moves, so it shows the learner's own choice of Move again
+	await expect(yaw).toHaveValue('-55');
 	await controls.getByRole('tab', { name: 'Layers' }).click();
 	await controls.getByRole('checkbox', { name: 'Neck and shoulders' }).uncheck();
 	await pose.click();

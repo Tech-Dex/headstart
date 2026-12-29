@@ -83,6 +83,9 @@
 		{ id: 'straight', label: 'Straight' }
 	] as const;
 
+	const id = $props.id();
+	const bodyHint = `${id}-body-hint`;
+
 	const hold = ({ button }: PointerEvent) => (settings.held = button === 0);
 	const letGo = () => (settings.held = false);
 
@@ -257,13 +260,41 @@
 									</div>
 								{/if}
 							{/each}
-							<div class="row">
-								<Button onclick={() => settings.storeView()}>Store view</Button>
-								<Button disabled={!settings.stored} onclick={() => settings.restoreView()}>
-									Back to stored view
-								</Button>
-							</div>
-							{#if !settings.stored}<p class="small muted">No stored view yet.</p>{/if}
+							{#if settings.moves === 'body'}
+								{@const why = settings.bodyHeld ? bodyHint : undefined}
+								<div class="row wraps">
+									<Button
+										disabled={settings.bodyHeld}
+										aria-describedby={why}
+										onclick={() => settings.straighten()}
+									>
+										Straight
+									</Button>
+									<Button onclick={() => settings.storeBody()}>Store body position</Button>
+									<Button
+										disabled={settings.bodyHeld || !settings.storedBody}
+										aria-describedby={why}
+										onclick={() => settings.restoreBody()}
+									>
+										Back to body position
+									</Button>
+								</div>
+								{#if settings.bodyHeld}
+									<p class="small muted" id={bodyHint}>
+										Locked. Untick Lock body to use Straight and Back to body position.
+									</p>
+								{:else if !settings.storedBody}
+									<p class="small muted">No stored body position yet.</p>
+								{/if}
+							{:else}
+								<div class="row">
+									<Button onclick={() => settings.storeView()}>Store view</Button>
+									<Button disabled={!settings.stored} onclick={() => settings.restoreView()}>
+										Back to stored view
+									</Button>
+								</div>
+								{#if !settings.stored}<p class="small muted">No stored view yet.</p>{/if}
+							{/if}
 						</div>
 					{/snippet}
 				</Tabs.Content>
@@ -544,6 +575,10 @@
 	.foot {
 		display: flex;
 		gap: var(--space-2);
+	}
+
+	.wraps {
+		flex-wrap: wrap;
 	}
 
 	.foot {

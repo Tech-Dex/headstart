@@ -3,6 +3,7 @@ import {
 	bodyOf,
 	isLinedUp,
 	BEND_LIMITS,
+	LINED_UP,
 	halfTurn,
 	moveBody,
 	moveHead,
@@ -56,6 +57,8 @@ type Values = SavedView & {
 	moves?: Moves;
 	turn?: number;
 	lean?: number;
+	// missing until the learner stores a body position
+	storedBody?: Bend;
 	// missing in settings saved before the head had a neck
 	neck?: boolean;
 	// missing in settings saved before the Shape tab existed
@@ -320,13 +323,13 @@ export class HeadSettings {
 			: moveBody(figure, to, this.headLocked);
 	}
 
-	#show({ yaw, up, roll, ...rest }: HeadView) {
+	#show({ yaw, up, roll, ...rest }: HeadView, bodyStays: boolean) {
 		const wanted = { yaw, up, roll };
 		const { head, bend } = this.headLocked
 			? this.#figure
-			: this.moves === 'both'
-				? { head: wanted, bend: this.bend }
-				: placeHead(this.#figure, wanted, this.bodyHeld);
+			: bodyStays
+				? placeHead(this.#figure, wanted, this.bodyHeld)
+				: { head: wanted, bend: this.bend };
 		this.#save({ ...rest, ...head, ...bend });
 	}
 
@@ -371,7 +374,7 @@ export class HeadSettings {
 	}
 
 	resetView() {
-		this.#show(withDefaults({}));
+		this.#show(withDefaults({}), this.moves !== 'both');
 	}
 
 	get stored() {
@@ -383,7 +386,28 @@ export class HeadSettings {
 	}
 
 	restoreView() {
-		if (this.stored) this.#show(withDefaults(this.stored));
+		if (this.stored) this.#show(withDefaults(this.stored), this.bodyShown);
+	}
+
+	get storedBody(): Bend | undefined {
+		const saved = this.#saved.value.storedBody;
+		return saved && withinLimits({ turn: finite(saved.turn), lean: finite(saved.lean) });
+	}
+
+	storeBody() {
+		this.#save({ storedBody: this.bend });
+	}
+
+	restoreBody() {
+		if (this.storedBody) this.#moveBodyTo(this.storedBody);
+	}
+
+	straighten() {
+		this.#moveBodyTo(LINED_UP);
+	}
+
+	#moveBodyTo({ turn, lean }: Bend) {
+		if (!this.bodyHeld) this.#save({ turn, lean });
 	}
 
 	get shape() {

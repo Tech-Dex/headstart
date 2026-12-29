@@ -109,7 +109,8 @@
 		settings.adjust({ yaw: -45, roll: 15 });
 	};
 	const turnedBody = demoSettings(turned);
-	const bothLocked = demoSettings(turned, (settings) => {
+	const storeBody = (settings: HeadSettings) => settings.storeBody();
+	const bothLocked = demoSettings(turned, storeBody, (settings) => {
 		settings.headLocked = settings.bodyLocked = true;
 	});
 	const lockedHead = demoSettings((settings) => void (settings.headLocked = true));
@@ -161,7 +162,11 @@
 				settings.adjust({ yaw: 40 });
 			})
 		},
-		{ label: 'Pose, moving the body alone', settings: turnedBody },
+		{ label: 'Pose, moving the body alone, no stored body position', settings: turnedBody },
+		{
+			label: 'Pose, moving the body alone, with a stored body position',
+			settings: demoSettings(turned, storeBody)
+		},
 		{
 			label: 'Pose, the head locked, so only the body moves',
 			settings: demoSettings(onFigure, (settings) => void (settings.headLocked = true))
@@ -170,7 +175,7 @@
 			label: 'Pose, the body locked, so only the head moves',
 			settings: demoSettings(onFigure, (settings) => void (settings.bodyLocked = true))
 		},
-		{ label: 'Pose, both locked', settings: bothLocked },
+		{ label: 'Pose, both locked, on Body', settings: bothLocked },
 		{ label: 'Shape, Neutral', settings: demoSettings(onTab('shape')) },
 		{
 			label: 'Shape, Neutral, with the neck on the Stage',
