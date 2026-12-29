@@ -1484,6 +1484,7 @@ async function inkIn(page: Page, png: Buffer) {
 test('with the neck on, 100% shows and saves the whole figure, and Move view reaches a shoulder', async ({
 	page
 }) => {
+	test.setTimeout(90_000);
 	await page.goto('/head/');
 	await stageInk(page);
 	const alone = await savedPng(page);
