@@ -46,6 +46,7 @@ import { neckSideRecords } from '#lib/guides/head/parts/neck-sides.ts';
 import { pitRecords } from '#lib/guides/head/parts/pit.ts';
 import { muscleRecords } from '#lib/guides/head/parts/side-muscle.ts';
 import { shoulderRecords } from '#lib/guides/head/parts/shoulders.ts';
+import { trapeziusRecords } from '#lib/guides/head/parts/trapezius.ts';
 import {
 	chinStandard,
 	sliceLines,
@@ -193,7 +194,8 @@ export function resolveHead(shape: Shape, bend: Bend = LINED_UP): ResolvedGuide 
 		base,
 		neckSideRecords(head, bend, shape.neckWidth),
 		collarboneRecords(head, bend, shape.neckWidth),
-		muscleRecords(head, bend, shape.neckWidth)
+		muscleRecords(head, bend, shape.neckWidth),
+		trapeziusRecords(head, bend, shape.neckWidth)
 	];
 	const withBody: Records = {
 		...records,

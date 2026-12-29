@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { framesOf, LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
+import { BONE_COVERED } from '#lib/guides/head/form/skin-lines.ts';
 import { neckOf } from '#lib/guides/head/form/neck.ts';
 import { HEAD_MODEL } from '#lib/guides/head/model.ts';
 import { NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
 import {
 	BENT_NECKS,
+	BONE_LINES,
 	CREASE,
 	LEARNER_SHAPES,
 	MUSCLE_LINES,
@@ -34,6 +36,8 @@ describe('the lines on the skin of the neck', () => {
 			for (const [id, points] of linesOf(ids, shape, bend, form)) {
 				const isMuscle = MUSCLE_LINES.includes(id);
 				const shown = points
+					// the trapezius ends on the bone, under its own skin
+					.slice(0, id.includes('trapezius') ? -1 : undefined)
 					.map((p) => ({ off: skin(p), fromHead: isMuscle ? face(toHead(p)) : 1 }))
 					.filter(({ fromHead }) => fromHead > 0);
 				expect(shown.length, id).toBeGreaterThan(points.length / 2);
@@ -51,11 +55,23 @@ describe('the lines on the skin of the neck', () => {
 	});
 });
 
+describe('the collarbone under a muscle', () => {
+	it.each(CASES)('stays where it was drawn, close enough to show through: %s', (_, shape, bend) => {
+		for (const form of ['side-muscle', 'side-muscle-end', 'trapezius'] as const) {
+			const skin = skinOf(form, shape, bend);
+			for (const [id, points] of linesOf(BONE_LINES, shape, bend, form)) {
+				expect(points, id).toEqual(linesOf([id], shape, bend, 'collarbones')[0]![1]);
+				for (const p of points) expect(skin(p), `${form} ${id}`).toBeGreaterThan(-BONE_COVERED);
+			}
+		}
+	});
+});
+
 describe('the marks on the skin of the neck', () => {
 	const MARKS = [
 		['side-muscle', ['muscle-top-front', 'muscle-top-back']],
-		['side-muscle-end', ['bone-third']],
-		['trapezius', ['bone-two-thirds', 'hollow']]
+		['collarbones', ['bone-third', 'bone-two-thirds']],
+		['trapezius', ['trapezius-top', 'hollow']]
 	] as const;
 
 	it.each(CASES)('lie on it, or on the head where that covers it: %s', (_, shape, bend) => {

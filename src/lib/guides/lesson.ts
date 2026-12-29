@@ -70,6 +70,8 @@ export function kept<T extends object>(object: T): T {
 
 export type SpaceLine = LineBase & {
 	points: readonly Vec3[];
+	// a later form may cover it this deep, and it still shows in front
+	coveredBy?: number;
 	// a line on the skin of the body: the same one, laid on this form of the body
 	onBody?: (body: string) => Line;
 	// its places on a neck that was built for another turn and lean and is bent to this one
@@ -102,6 +104,8 @@ export interface Point {
 	name: string;
 	why: string;
 	at: Vec3;
+	// a later form may cover it this deep, and it still shows in front
+	coveredBy?: number;
 	// its place on the wrap of its line, straight ahead of the place on the chord
 	wrap?: Vec3;
 	// the way it looks, where the form has a corner and so no one direction

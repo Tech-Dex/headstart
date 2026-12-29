@@ -13,6 +13,7 @@ import {
 	MeshBasicMaterial,
 	MeshLambertMaterial,
 	type Object3D,
+	type Material,
 	OrthographicCamera,
 	PerspectiveCamera,
 	Scene,
@@ -217,6 +218,20 @@ function slide(
 
 // how far from the middle of the ball the form reaches: the head with its lines, or down to the cut of the torso
 const REACH = { head: 3, figure: 5 };
+
+// Tests its depth as if it were this much nearer to the camera, without moving it on the page.
+function showThrough(material: Material, deep: number) {
+	material.onBeforeCompile = (shader) => {
+		const end = shader.vertexShader.lastIndexOf('}');
+		const nearer = `
+	vec2 nearer = vec2( gl_Position.z, gl_Position.w ) + ${deep.toFixed(4)} * vec2( projectionMatrix[ 2 ][ 2 ], projectionMatrix[ 2 ][ 3 ] );
+	gl_Position.z = nearer.x / nearer.y * gl_Position.w;
+`;
+		shader.vertexShader =
+			shader.vertexShader.slice(0, end) + nearer + shader.vertexShader.slice(end);
+	};
+	material.customProgramCacheKey = () => `nearer ${deep}`;
+}
 
 export function makeCamera(
 	camera: Camera,
@@ -608,6 +623,7 @@ export function createStage(
 		playing = undefined;
 		fade(1);
 		onDrawing(false);
+		followNeck();
 	}
 
 	const moves = (id: string) => !!drawn?.moved.some(({ standard }) => standard.points.includes(id));
@@ -787,13 +803,15 @@ export function createStage(
 		{
 			places,
 			slot,
-			keepsWeight
+			keepsWeight,
+			coveredBy
 		}: {
 			places?: readonly number[][];
 			// which part of the time of its item it is drawn in, of three
 			slot?: number;
 			// a highlight does not make it bolder
 			keepsWeight?: boolean;
+			coveredBy?: number;
 		} = {}
 	) => {
 		const hidden = pass === 'hidden';
@@ -804,6 +822,7 @@ export function createStage(
 			...(hidden && { depthFunc: GreaterDepth, depthWrite: false }),
 			...(pass === 'top' && { depthTest: false, depthWrite: false })
 		});
+		if (coveredBy) showThrough(material, coveredBy);
 		const made = new LineSegments2(new LineSegmentsGeometry().setPositions(positions), material);
 		made.renderOrder = RENDER_ORDER[pass];
 		addWeigh(id, (weight) => {
@@ -1264,8 +1283,9 @@ export function createStage(
 		// a pencil tone has no outline of its own, and its strips would show
 		if (line.tone) return holder;
 		const places = line.slide?.map((place) => pairsOf(place.points));
+		const coveredBy = line.kind === 'paper' ? undefined : line.coveredBy;
 		for (const pass of ['hidden', 'visible'] as const)
-			holder.add(segments(id, pairsOf(points), token(colour), show, pass, { places }));
+			holder.add(segments(id, pairsOf(points), token(colour), show, pass, { places, coveredBy }));
 		return holder;
 	}
 
@@ -1387,6 +1407,7 @@ export function createStage(
 
 	// While a part is dragged the neck on the Stage is an older one, bent to the pose of this moment: its muscles do
 	// not work or rest yet, and their lines wait with them.
+	// shortcut: the lines of the muscles do not start to work before the next neck comes, bend them with the muscle when the rough neck comes too late
 	let linesFor: Bend | undefined;
 	const isStill = (built: Bend | undefined) =>
 		!built || (built.turn === bend.turn && built.lean === bend.lean);
@@ -1523,6 +1544,7 @@ export function createStage(
 					transparent: inside
 				})
 			);
+			if (point.coveredBy) showThrough(dot.material, point.coveredBy);
 			dot.position.set(...at);
 			dot.renderOrder = inside ? 6 : 3;
 			addReveal(point.id, (t) => dot.scale.setScalar(t));
@@ -1553,6 +1575,7 @@ export function createStage(
 						depthWrite: false
 					})
 				);
+				if (point.coveredBy) showThrough(behind.material, point.coveredBy);
 				behind.renderOrder = 2;
 				dot.add(behind);
 				addWeigh(

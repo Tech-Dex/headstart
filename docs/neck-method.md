@@ -42,17 +42,23 @@ Step 6, `bone-gap` (`parts/collarbones.ts`): the gap is one eyeball (Proko), dra
 
 Step 7, `collarbones`: the user found the bone hard to draw on a turned body, because an S with only its two ends is a guess (2026-12-29). So straight lines find it first, and they work in every pose:
 
-- **Bend**: from the first mark of the shoulder line 0.125 up, then 0.35 straight back. That is half of the line back to the pit on Neutral.
-- **End**: from the shoulder point 0.51 straight back, then 0.25 in, parallel to the shoulder line.
+- **Bend**: from the first mark of the shoulder line, halfway to the shoulder point, 0.125 up, then a third of R straight back.
+- **End**: from the shoulder point half of R straight back, then a quarter of R in, parallel to the shoulder line.
 - **Three cuts**: along the shoulder line for half the gap, then to the bend, then to the end. The S rounds them, and rises above the outer one.
 
-The two lines back are parallel to `pit-back` and give the angle of the turned body. The lengths are read off the form and the caption says "by eye", because no drawing source gives them. The bend and the end lie within 0.05 of the bone on every tested shape. Each bone runs along the top of its ridge to the end of the bone on the form, 0.25 inside the shoulder point and 0.5 behind it.
+The two lines back are parallel to `pit-back` and give the angle of the turned body. Their lengths are shares of a part of the shoulder line, not of `pit-back`, which changes with the chin. They are read off the form and the caption says "by eye", because no drawing source gives them. The bend and the end lie within 0.05 of the bone on every tested shape. Each bone runs along the top of its ridge to the end of the bone on the form, 0.25 inside the shoulder point and 0.5 behind it.
 
 Step 8, `side-muscle` (`parts/side-muscle.ts`): both edges start on the ring of the nose base, 0.165 and 0.5 behind the ear-to-ear axis, so the back line of the ear lies halfway between them. The front edge ends beside the pit and the back edge at the inner end of the collarbone.
 
 Step 9, `side-muscle-end`: the thirds of the collarbone are drawn on the bone in two colours, measured along it. The second end leaves the back edge of the muscle and reaches the bone inside the first third.
 
-Step 10, `trapezius`: its front edge starts 0.63 behind the axis on the same ring and ends at the second third mark. The Hollow mark lies between the two muscles. No text calls an edge of these muscles parallel.
+Step 10, `trapezius` (`parts/trapezius.ts`): how high and how broad the muscle gets. The form grows here by up to 0.11 on the slope from the neck to the shoulder and by up to 0.17 at the back corner of the neck. A first version drew only the front edge, and the user saw a form that grew without being taught (2026-12-29). A Step that adds to the form also draws the lines that give the size of what it adds.
+
+- **Slope mark**: from the knob 0.6 out, the standard half width of the neck, then 0.25 forward, by eye.
+- **Two cuts**: from the top on the skull to the slope mark, and from there to the end of the collarbone. The top is on the ring of the nose base, behind the back edge of the side muscle by a third of the gap between its two edges.
+- **Top edge**: the curve along the two cuts. From the front it is the outline of the shoulder. The straight slope lies within 0.08 of the height of the form on every tested shape. The lengths are read off the form, because no source gives the slope.
+
+Step 11, `trapezius-edge`: the front edge, from the same top round the corner to the second third mark. The corner is the side mark of the base of the neck. The edge rounds its two cuts, up to 0.25 above the corner. The Hollow mark lies between the two muscles. No text calls an edge of these muscles parallel.
 
 ### Lines on the skin
 
@@ -61,7 +67,8 @@ Step 10, `trapezius`: its front edge starts 0.63 behind the axis on the same rin
 - A line of the tube runs from a place that goes with the head to a place of the body. Both are laid on the straight tube, the way between them is put on its skin, and the result is bent as the form is. So a turned head gives a curve round the neck, and its top stays behind the jaw.
 - The marks at the top go with the head exactly. The skin under them turns a little less, so the start of a line can lie up to 0.055 beside its mark.
 - The lines on the bones and the muscles (`form/skin-lines.ts`) need the whole form. It is made on the page from the same parts (`grownOn()` in `form/neck-grown.ts`), with a small piece of the torso grid (`form/torso-near-grid.ts`, 25 kB). Run `node scripts/torso-near.ts` again after `scripts/torso-grid.ts`; `torso-near.spec.ts` fails if the two differ.
-- A later part moves the skin under an earlier line: the trapezius covers the outer collarbone by up to 0.043. So a line is laid on the form of each Step (`onBody` of a line), and only when that Step draws it.
+- A later part moves the skin under an earlier line. The line of a muscle is laid on the form of each Step (`onBody` of a line), and only when that Step draws it.
+- The collarbone keeps the place where Step 7 draws it. A first version was laid on each form, and the user saw the bone move by up to 0.043 when the trapezius came. Now the muscles cover it by up to 0.05, and `coveredBy` of a line or a mark lets it show through skin of that depth.
 - A muscle line is a curve through a few places of the strand, put on the skin, evened out and put on the skin again. Without the evening it had kinks where it crossed a crease. On a later form it only comes out with the skin.
 - In the crease under the jaw a muscle line can lie up to 0.025 off the skin, in the furthest poses of slim necks. Everywhere else it is within 0.012.
 - While a part is dragged, the lines have the pose of this moment and the neck is the last built one, bent to it. On a move of a quarter of the range they stay within 0.015 of each other for every tested shape, and on a jump over the whole range within 0.05 (the most is on a wide neck), until the rough neck comes. The lines of the muscles do not take the new pose at once: the muscles do not start to work in a bent neck, so new lines would lie up to 0.14 beside it. They stay on the neck of the Stage and bend with it (`followed` of a line), and are made again with the next neck. In the crease under the jaw they can be 0.025 further off.

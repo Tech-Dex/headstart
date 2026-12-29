@@ -31,8 +31,8 @@ export const COLLARBONE_STEPS = [
 ];
 
 // From the pit: over the first mark of the shoulder line, and behind the shoulder point.
-const BEND = { out: R, up: 0.125, back: 0.35 } as const;
-const END = { in: 0.25, back: 0.51 } as const;
+const BEND = { out: R, up: 0.125, back: R / 3 } as const;
+const END = { in: 0.25, back: R / 2 } as const;
 
 // They belong to the body, so a turn or a lean leaves them. A wider neck moves only their inner ends a little.
 export function collarboneRecords(
@@ -41,7 +41,7 @@ export function collarboneRecords(
 	neckWidth: number
 ): { lines: Line[]; points: Point[]; numbers: NumberRecord[] } {
 	const { toHead, wayOf, familyOf } = onBody(pose);
-	const { lineOn } = onSkinOf(head, pose, neckWidth);
+	const { boneLineOn } = onSkinOf(head, pose, neckWidth);
 	const PIT = pitUnder(head.LEVELS.chin);
 	const half = head.EYE.radius;
 	const { pupil, inner, outer } = eyeMarks(head);
@@ -76,17 +76,17 @@ export function collarboneRecords(
 				label: 'A little up from the first mark',
 				family: familyOf('up-down', UP),
 				helper: true,
-				why: 'From the first mark of the shoulder line up to the height of the collarbone, by eye an eighth of a part of that line.'
+				why: 'From the mark halfway to the shoulder point up to the height of the collarbone, by eye an eighth of a part of that line.'
 			}),
 			line('bone-back', up, bend(sign), {
 				label: 'Back to the bend of the collarbone',
 				...frontBack,
-				why: 'Straight back on the body, by eye half as long as the line back to the pit and parallel to it in every pose. It gives the angle when the body is turned.'
+				why: 'Straight back on the body, by eye a third of a part of the shoulder line, and parallel to the line back to the pit in every pose. It gives the angle when the body is turned.'
 			}),
 			line('bone-end-back', at(sign, SHOULDER_OUT), behind, {
 				label: 'Back from the shoulder point',
 				...frontBack,
-				why: 'Straight back on the body, by eye nearly three quarters as long as the line back to the pit and parallel to it in every pose.'
+				why: 'Straight back on the body, by eye half a part of the shoulder line, and parallel to the line back to the pit in every pose.'
 			}),
 			line('bone-end-in', behind, end(sign), {
 				label: 'In to the end of the collarbone',
@@ -160,12 +160,10 @@ export function collarboneRecords(
 			why: 'It joins an end of the bar on the eye to an end of the gap between the collarbones, because the two are as long as each other.'
 		})),
 		...bonesOf(sign),
-		lineOn({
+		boneLineOn({
 			id: 'collarbone',
 			label: 'Collarbone',
-			line: 'bone',
 			side: sign,
-			form: 'collarbones',
 			why: 'A shallow S along the top of the bone, from beside the pit to the top of the shoulder. It belongs to the body, so a turn or a lean of the head alone leaves it where it is.'
 		})
 	];

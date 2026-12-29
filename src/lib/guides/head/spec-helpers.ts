@@ -212,19 +212,21 @@ export function cornersOf(
 	return corners;
 }
 
-const bothOf = (ids: readonly string[]) => ids.flatMap((id) => [id, `far-${id}`]);
+export const bothOf = (ids: readonly string[]) => ids.flatMap((id) => [id, `far-${id}`]);
 const MUSCLE = bothOf(['side-muscle-front', 'side-muscle-back']);
-const SECOND_END = bothOf([
-	...['bone-part-1', 'bone-part-2', 'bone-part-3'],
-	...['side-muscle-end-front', 'side-muscle-end-back']
-]);
-export const MUSCLE_LINES = [...MUSCLE, ...SECOND_END, ...bothOf(['trapezius-front'])];
+const SECOND_END = bothOf([...['side-muscle-end-front', 'side-muscle-end-back']]);
+export const BONE_LINES = bothOf(['collarbone', 'bone-part-1', 'bone-part-2', 'bone-part-3']);
+export const MUSCLE_LINES = [
+	...MUSCLE,
+	...SECOND_END,
+	...bothOf(['trapezius-front', 'trapezius-top-edge'])
+];
 
 // the lines on the skin of the neck, by the form that they lie on
 export const SKIN_LINES = [
 	['tube', ['neck-side-line', 'far-neck-side-line', 'neck-front-line']],
-	['collarbones', bothOf(['collarbone'])],
-	['side-muscle', [...bothOf(['collarbone']), ...MUSCLE]],
+	['collarbones', BONE_LINES],
+	['side-muscle', MUSCLE],
 	['side-muscle-end', [...MUSCLE, ...SECOND_END]],
 	['trapezius', MUSCLE_LINES]
 ] as const satisfies readonly (readonly [NeckForm, readonly string[]])[];

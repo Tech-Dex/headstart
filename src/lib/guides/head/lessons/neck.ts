@@ -9,11 +9,8 @@ import { LIPS } from '#lib/guides/head/parts/mouth.ts';
 import { KNOB_STEPS, NECK_BASE_STEPS } from '#lib/guides/head/parts/neck-base.ts';
 import { NECK_SIDE_STEPS } from '#lib/guides/head/parts/neck-sides.ts';
 import { PIT_STEPS } from '#lib/guides/head/parts/pit.ts';
-import {
-	SIDE_MUSCLE_END_STEPS,
-	SIDE_MUSCLE_STEPS,
-	TRAPEZIUS_STEPS
-} from '#lib/guides/head/parts/side-muscle.ts';
+import { SIDE_MUSCLE_END_STEPS, SIDE_MUSCLE_STEPS } from '#lib/guides/head/parts/side-muscle.ts';
+import { TRAPEZIUS_FRONT_STEPS, TRAPEZIUS_STEPS } from '#lib/guides/head/parts/trapezius.ts';
 import { SHOULDER_STEPS } from '#lib/guides/head/parts/shoulders.ts';
 import type { LessonData } from '#lib/guides/lesson.ts';
 import { FACE } from './construction.ts';
@@ -154,7 +151,7 @@ export const NECK: LessonData = {
 			slug: 'collarbones',
 			title: 'Collarbones',
 			caption:
-				'Find each collarbone with straight lines first. This works at every turn of the body.\n\nFrom the first mark of the shoulder line go [a little up](bone-up), then [straight back](bone-back), parallel to the line back to the pit and by eye half as long. Mark the bend.\n\nFrom the shoulder point go [straight back](bone-end-back) too, nearly three quarters as long, then a quarter of a part [in](bone-end-in), parallel to the shoulder line. Mark the end. All these lines back are parallel, so on a turned body they give you the angle.\n\nNow draw three cuts: [half the gap again](bone-cut-in) along the shoulder line, [to the bend](bone-cut-middle), [to the end](bone-cut-out). Round the corners into a shallow [S](collarbone), and let it rise a little over the outer cut.\n\nThe bones stay with the body when the head turns or leans.',
+				'Find each collarbone with straight lines first.\n\nFrom the mark halfway to the shoulder point go [a little up](bone-up) at a right angle, then [straight back](bone-back), by eye a third of a part of the shoulder line. Mark the bend.\n\nFrom the shoulder point go [straight back](bone-end-back) too, half a part, then a quarter of a part [in](bone-end-in), parallel to the shoulder line. Mark the end.\n\nBoth lines back are parallel to the line back to the pit, so on a turned body they give you the angle. From straight ahead they are only points: turn or tip the view.\n\nNow draw three cuts: [half the gap again](bone-cut-in) along the shoulder line, [to the bend](bone-cut-middle), [to the end](bone-cut-out). Round the corners into a shallow [S](collarbone), and let it rise a little over the outer cut.\n\nThe bones stay with the body when the head turns or leans.',
 			onPaper:
 				'Rule the lines [back](bone-back) parallel to the line to the pit. Mark bend and end. Join them with three [straight cuts](bone-cut-middle), then round these into an [S](collarbone).',
 			show: {
@@ -177,12 +174,16 @@ export const NECK: LessonData = {
 			slug: 'side-muscle',
 			title: 'Side muscle',
 			caption:
-				'On each side a big muscle runs from behind the ear to the pit. It turns the head.\n\nIts top is broad and thin. On the ring of the nose base mark its front edge, by eye just behind the lobe. Mark its back edge as far behind the back line of the ear as the front edge is before it.\n\nDraw the [front edge](side-muscle-front) down behind the jaw corner, then forward round the neck to the pit. Draw the [back edge](side-muscle-back) to the inner end of the collarbone. The two edges come closer on the way down.\n\nThe tops go with the head, the feet with the body. When the head turns, the muscle on the side away from the face works: it gets shorter, runs more upright and stands out. The other one sinks in.',
+				'On each side a big muscle runs from behind the ear to the pit. It turns the head.\n\nIts top is broad and thin. On the ring of the nose base mark its front edge, by eye just behind the lobe. Mark its back edge behind the back line of the ear, by eye about as far as the front edge is before it.\n\nDraw the [front edge](side-muscle-front) down behind the jaw corner, then forward round the neck to the pit. Draw the [back edge](side-muscle-back) to the inner end of the collarbone. The two edges come closer on the way down.\n\nThe tops go with the head, the feet with the body. When the head turns, the muscle on the side away from the face works: it gets shorter, runs more upright and stands out. The other one sinks in.',
 			onPaper:
 				'On the ring of the nose base mark both edges behind the ear. Draw the [front edge](side-muscle-front) behind the jaw to the pit, and the [back edge](side-muscle-back) to the inner end of the collarbone.',
 			show: {
 				...finishedHead,
-				...shownAs('normal', ['nose-level', 'ear-back', 'pit', ...bothSides('collarbone')]),
+				...shownAs('normal', [
+					...['nose-level', 'ear-back', 'pit'],
+					...bothSides('jaw-corner'),
+					...bothSides('collarbone')
+				]),
 				...shownAs('bold', SIDE_MUSCLE_STEPS.flat())
 			},
 			drawIn: SIDE_MUSCLE_STEPS,
@@ -193,7 +194,7 @@ export const NECK: LessonData = {
 			slug: 'side-muscle-end',
 			title: 'Second end of the side muscle',
 			caption:
-				'The side muscle has two ends. The one you drew is a round cord to the pit. The second one is flat and goes to the collarbone.\n\nSplit each collarbone into three equal parts, measured along the bone: [inner](bone-part-1), [middle](bone-part-2) and [outer](bone-part-3). Mark the first third.\n\nFrom the back edge of the muscle, about halfway down, draw the [outer edge](side-muscle-end-back) of the second end to the bone. By eye, stop a little inside the mark. Draw its [inner edge](side-muscle-end-front) from lower on that back edge.\n\nBetween the two ends stays a small gap, a narrow triangle that stands on the collarbone.\n\nWhen the head turns, the second end stands out less than the cord.',
+				'The side muscle has two ends. You drew both edges of the first one, a round cord to the pit. The second one is flat and holds on to the collarbone.\n\nSplit each collarbone into three equal parts, measured along the bone: [inner](bone-part-1), [middle](bone-part-2) and [outer](bone-part-3). Mark the first third.\n\nFrom the back edge of the muscle, about halfway down, draw the [outer edge](side-muscle-end-back) of the second end to the bone. By eye, stop a little inside the mark. Draw its [inner edge](side-muscle-end-front) from lower on that back edge.\n\nBetween the two ends stays a small gap, a narrow triangle that stands on the collarbone.',
 			onPaper:
 				'Split the collarbone into three equal parts along the bone. Draw the [outer edge](side-muscle-end-back) and the [inner edge](side-muscle-end-front) of the second end to its inner third. Leave a small gap beside the cord.',
 			show: {
@@ -207,22 +208,46 @@ export const NECK: LessonData = {
 		},
 		{
 			slug: 'trapezius',
-			title: 'Trapezius',
+			title: 'Trapezius: how big it is',
 			caption:
-				'The trapezius covers the back of the neck and runs out over the shoulders.\n\nIts front edge starts on the same ring as the side muscle, by eye a little behind that muscle. Draw the [edge](trapezius-front) down the side of the neck, then out over the shoulder to the second mark on the collarbone. There the outer third begins.\n\nSo the inner third holds the side muscle and the outer third the trapezius. Over the middle third nothing holds on: the skin sinks in and leaves the hollow. Keep it open in your drawing.\n\nThe top of the edge goes with the head and its foot stays with the body, so it bends when the head turns or leans.',
+				'The trapezius covers the back of the neck and fills the corner between the neck and the shoulders. First find how high and how broad it gets.\n\nFrom the knob go [out](trapezius-out), parallel to the shoulder line, three fifths of a part: as wide as the neck. Then go [forward](trapezius-forward), by eye a quarter of a part. Mark the start of the slope.\n\nMark the top on the ring of the nose base, behind the side muscle: a third of the gap between its two edges further back.\n\nDraw two straight cuts: [down the back of the neck](trapezius-back) to the slope mark, and the [slope](trapezius-slope) from there to the end of the collarbone. Round them into the [top edge](trapezius-top-edge): it bends in at the mark and then stays close to the slope.\n\nThe top goes with the head, the rest stays with the body.',
 			onPaper:
-				'Draw the [front edge](trapezius-front) of the trapezius from the ring, behind the side muscle, down the neck and out to the second mark on the collarbone. Leave the hollow over the middle third.',
+				'From the knob go [out](trapezius-out) as wide as the neck, then a little [forward](trapezius-forward). Rule the [slope](trapezius-slope) to the end of the collarbone and round the [top edge](trapezius-top-edge) along it.',
 			show: {
 				...finishedHead,
 				...shownAs('normal', [
-					'nose-level',
-					'pit',
+					...['nose-level', 'pit', 'knob', 'shoulder-line'],
+					...['muscle-top-front', 'muscle-top-back', 'bone-end'].flatMap(bothSides),
 					...SIDE_MUSCLE_EDGES,
 					...SIDE_MUSCLE_END_STEPS.flat()
 				]),
 				...shownAs('bold', TRAPEZIUS_STEPS.flat())
 			},
 			drawIn: TRAPEZIUS_STEPS,
+			proportionNote: true,
+			form: 'ears-inside',
+			body: 'trapezius'
+		},
+		{
+			slug: 'trapezius-edge',
+			title: 'Front edge of the trapezius',
+			caption:
+				'The front edge shows where the trapezius ends on the side of the neck. It starts at the same top as the top edge.\n\nMark the corner: the side mark of the base of the neck. Mark the foot: the second mark on the collarbone.\n\nJoin the top, the corner and the foot with two straight cuts, [down the neck](trapezius-cut-neck) and [out over the shoulder](trapezius-cut-shoulder). Then draw the [front edge](trapezius-front) and round the corner widely, above the mark.\n\nThe inner third of the collarbone holds the side muscle and the outer third the trapezius. Over the middle third the skin sinks in: leave the hollow open.\n\nThe top goes with the head. The corner and the foot stay with the body.',
+			onPaper:
+				'Mark the corner and the foot. Join them to the top with [two](trapezius-cut-neck) [straight cuts](trapezius-cut-shoulder), then round the corner widely into the [front edge](trapezius-front). Leave the hollow open.',
+			show: {
+				...finishedHead,
+				...shownAs('normal', [
+					...['nose-level', 'pit'],
+					...['muscle-top-front', 'muscle-top-back', 'trapezius-top', 'trapezius-top-edge'].flatMap(
+						bothSides
+					),
+					...SIDE_MUSCLE_EDGES,
+					...SIDE_MUSCLE_END_STEPS.flat()
+				]),
+				...shownAs('bold', TRAPEZIUS_FRONT_STEPS.flat())
+			},
+			drawIn: TRAPEZIUS_FRONT_STEPS,
 			form: 'ears-inside',
 			body: 'trapezius'
 		}

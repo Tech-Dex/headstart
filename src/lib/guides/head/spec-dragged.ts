@@ -2,9 +2,9 @@ import { expect } from 'vitest';
 import { framesOf, LINED_UP } from './bend.ts';
 import { headOf } from './field.ts';
 import { GRID, neckMesh } from './form-mesh.ts';
-import { rebent, straightenedNeck } from './form/neck-bend.ts';
-import type { NeckForm } from './form/neck-forms.ts';
-import { neckOf } from './form/neck.ts';
+import { rebent, straightenedNeck } from '#lib/guides/head/form/neck-bend.ts';
+import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
+import { neckOf } from '#lib/guides/head/form/neck.ts';
 import type { Shape } from './shape.ts';
 import { CREASE, FURTHEST, MUSCLE_LINES, SKIN_LINES, skinLinesOf } from './spec-helpers.ts';
 
