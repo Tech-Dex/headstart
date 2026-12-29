@@ -1605,7 +1605,7 @@ test('the tube stands without a torso, which comes with the collarbones, and the
 	expect(await builds('neck lines')).toBeGreaterThan(0);
 
 	await page.getByRole('button', { name: 'Next' }).click();
-	await expect(page).toHaveURL('/head/neck/collarbones/');
+	await expect(page).toHaveURL('/head/neck/bone-gap/');
 	await stageInk(page);
 	expect(await builds('torso')).toBeGreaterThan(0);
 	const widths = page.locator('[data-mark="eye-wide"], [data-mark="far-eye-wide"]');

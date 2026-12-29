@@ -228,8 +228,11 @@ describe('the lines of a changed shape', () => {
 		);
 	};
 	// the line down from F ends at the standard place of C, off the form when the chin has moved, and the bars of
-	// the mouth run through the head, near the skin on some shapes only
-	const expected = linesOn(neutral).filter((line) => !/ (face-drop|(far-)?mouth-bar)$/.test(line));
+	// the mouth run through the head, near the skin on some shapes only; the tops of the side muscle lie on the neck
+	// where that covers the head (neck-lines.spec.ts)
+	const expected = linesOn(neutral).filter(
+		(line) => !/ (face-drop|(far-)?(mouth-bar|muscle-top-(front|back)))$/.test(line)
+	);
 
 	it.each([
 		...Object.entries(HIGH).flatMap(([name, most]) =>

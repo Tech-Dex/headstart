@@ -3,6 +3,7 @@ import { framesOf, LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 import { neckOf } from '#lib/guides/head/form/neck.ts';
+import { HEAD_MODEL } from '#lib/guides/head/model.ts';
 import { NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
 import {
 	BENT_NECKS,
@@ -45,6 +46,27 @@ describe('the lines on the skin of the neck', () => {
 						0.012 + loose
 					);
 				}
+			}
+		}
+	});
+});
+
+describe('the marks on the skin of the neck', () => {
+	const MARKS = [
+		['side-muscle', ['muscle-top-front', 'muscle-top-back']],
+		['side-muscle-end', ['bone-third']],
+		['trapezius', ['bone-two-thirds', 'hollow']]
+	] as const;
+
+	it.each(CASES)('lie on it, or on the head where that covers it: %s', (_, shape, bend) => {
+		const { points } = HEAD_MODEL.resolve({ ...shape, ...bend }).lessons.at(-1)!;
+		const { toBody } = framesOf(bend);
+		const face = headOf(shape).fieldOf('cheekbone');
+		for (const [form, ids] of MARKS) {
+			const skin = skinOf(form, shape, bend);
+			for (const id of ids.flatMap((id) => [id, `far-${id}`])) {
+				const { at } = points.find((point) => point.id === id)!;
+				expect(Math.abs(Math.min(skin(toBody(at)), face(at))), id).toBeLessThan(0.012);
 			}
 		}
 	});
