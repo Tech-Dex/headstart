@@ -248,6 +248,8 @@ function skinLinesOn(head: Head, pose: Bend & { width: number }) {
 			const form = FIRST_ON[line];
 			const path = pathOf(line, side);
 			const skull = line in BEHIND ? topOf(side, BEHIND[line as keyof typeof BEHIND]) : undefined;
+			// the top edge runs down the back, so it leaves the skull that way and not to the side
+			if (skull && line === 'ridge') skull.out = topOf(side, SPINE).out;
 			const put = (place: Vec3, i: number) =>
 				skull && onHead(line, i) ? onJoin({ at: place, out: skull.out }, form) : laid(form, place);
 			const places = Array.from({ length: PIECES + 1 }, (_, i) => put(path(i / PIECES), i).at);

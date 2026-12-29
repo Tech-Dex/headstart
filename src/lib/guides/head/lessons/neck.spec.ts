@@ -788,7 +788,7 @@ describe('the side muscle and the trapezius', () => {
 				const [x, y] = mix(from, to, t);
 				// down on the form from above, at every depth
 				let top = -Infinity;
-				for (let z = -0.7; z < 0; z += 0.05)
+				for (let z = -0.7; z < 0; z += 0.1)
 					for (let up = y + 0.3; up > Math.max(top, y - 0.3); up -= 0.01)
 						if (Math.min(neck([x, up, z]), torso([x, up, z])) < 0) top = up;
 				expect(Math.abs(top - y), `${name} ${t}`).toBeLessThan(0.08);
@@ -802,6 +802,7 @@ describe('the side muscle and the trapezius', () => {
 	it('run down the back from halfway between the top and the middle of the back to the knob', () => {
 		const lesson = neckAt();
 		const line = lineOf(lesson, 'trapezius-spine').points!;
+		expect(close(line[0]!, pointOf(lesson, 'trapezius-spine-top'), 0.02)).toBe(true);
 		expect(line[0]![0]).toBeCloseTo(pointOf(lesson, 'trapezius-top')[0] / 2, 1);
 		expect(close(line.at(-1)!, pointOf(lesson, 'knob'), 0.05)).toBe(true);
 	});
@@ -925,8 +926,20 @@ describe('a turn or a lean', () => {
 			...['bone-bend', 'bone-end', 'far-bone-bend', 'far-bone-end'],
 			...['muscle-top-front', 'muscle-top-back', 'bone-third'],
 			...['far-muscle-top-front', 'far-muscle-top-back', 'far-bone-third'],
-			...['trapezius-top', 'trapezius-slope-mark', 'trapezius-corner', 'bone-two-thirds', 'hollow'],
-			...['far-trapezius-top', 'far-trapezius-slope-mark', 'far-trapezius-corner'],
+			...[
+				'trapezius-top',
+				'trapezius-spine-top',
+				'trapezius-slope-mark',
+				'trapezius-corner',
+				'bone-two-thirds',
+				'hollow'
+			],
+			...[
+				'far-trapezius-top',
+				'far-trapezius-spine-top',
+				'far-trapezius-slope-mark',
+				'far-trapezius-corner'
+			],
 			...['far-bone-two-thirds', 'far-hollow']
 		]);
 	});

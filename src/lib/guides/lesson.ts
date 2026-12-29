@@ -36,8 +36,6 @@ export interface LineBase {
 	tagLeft?: true;
 	// its text sits under it
 	tagBelow?: true;
-	// that text only on the side of the body facing the learner, which `outward` gives
-	tagNear?: true;
 	// a construction line that only carries a length or a direction: the Stage draws it one weight down
 	helper?: true;
 	// a short text the Stage writes at its middle, or at the end of a Paper line

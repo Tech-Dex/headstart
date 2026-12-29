@@ -1328,7 +1328,7 @@ export function createStage(
 				line.tagAt ?? 0.5
 			),
 			normal: new Vector3(),
-			nearOnly: nearOnly || !!line.tagNear,
+			nearOnly,
 			outward: line.outward,
 			// a level bar has the names of points at its ends
 			translate: line.tagLeft

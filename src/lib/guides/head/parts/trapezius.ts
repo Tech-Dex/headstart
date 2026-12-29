@@ -5,7 +5,7 @@ import { plus } from '#lib/guides/head/form/maths.ts';
 import { BEHIND, BONE_COVERED } from '#lib/guides/head/form/skin-lines.ts';
 import { kept, type Line, type NumberRecord, type Point, type Vec3 } from '#lib/guides/lesson.ts';
 import { onBody, OUT, UP } from './body.ts';
-import { bothSides, earOn, FORWARD, idOn, inR, mirrored, R, type Sign } from './marks.ts';
+import { bothSides, earOn, FORWARD, idOn, mirrored, R, type Sign } from './marks.ts';
 import { onSkinOf } from './on-skin.ts';
 
 const SIDES = [1, -1] as const;
@@ -25,6 +25,7 @@ export const TRAPEZIUS_STEPS = [
 	bothSides('trapezius-back'),
 	bothSides('trapezius-slope'),
 	bothSides('trapezius-top-edge'),
+	bothSides('trapezius-spine-top'),
 	bothSides('trapezius-spine')
 ];
 export const TRAPEZIUS_FRONT_STEPS = [
@@ -87,11 +88,6 @@ export function trapeziusRecords(
 			parts: 3,
 			ends: true,
 			across,
-			tag: inR(NECK_HALF),
-			tagNear: true,
-			tagAt: 0.6,
-			tagLeft: true,
-			outward: wayOf([side, 0, 0]),
 			why: 'Three fifths of a part of the shoulder line, as wide as the standard neck, and parallel to that line. The trapezius is as high as the knob here.'
 		}),
 		cut(side, 'trapezius-forward', () => [toHead(mirrored(besideKnob, side)), slopeOn(side)], {
@@ -158,6 +154,13 @@ export function trapeziusRecords(
 			unwritten: true,
 			why: 'On the ring of the nose base level, behind the back edge of the side muscle by a third of the gap between the two edges of that muscle.',
 			lines: ['trapezius-back', 'trapezius-top-edge', 'trapezius-cut-neck', 'trapezius-front']
+		}),
+		markOn(side, 'trapezius-spine-top', topOn(side, BEHIND.spine, 'trapezius'), {
+			label: 'Back',
+			name: 'Start of the line down the back of the neck',
+			unwritten: true,
+			why: 'On the ring of the nose base level, halfway between the top of the trapezius and the middle plane.',
+			lines: ['trapezius-spine']
 		}),
 		markOn(side, 'trapezius-slope-mark', () => slopeOn(side), {
 			label: 'Slope',

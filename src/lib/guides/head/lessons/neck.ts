@@ -155,7 +155,7 @@ export const NECK: LessonData = {
 			slug: 'collarbones',
 			title: 'Collarbones',
 			caption:
-				'Find each collarbone with straight lines first.\n\nFrom the mark halfway to the shoulder point go [up](bone-up) at a right angle, by eye an eighth of a part, then [straight back](bone-back) a third of a part. Mark the bend.\n\nFrom the shoulder point go [straight back](bone-end-back) too, half a part, then a quarter of a part [in](bone-end-in), parallel to the shoulder line. Mark the end.\n\nBoth lines back are parallel to the line back to the pit, so they give the angle on a turned body. From straight in front of the body they are only points: turn the view.\n\nNow draw three cuts: [half the gap again](bone-cut-in) along the shoulder line, [to the bend](bone-cut-middle), [to the end](bone-cut-out). Round the corners into a shallow [S](collarbone), and let it rise a little over the outer cut.\n\nThe bones stay with the body when the head turns or leans.',
+				'Find each collarbone with straight lines first.\n\nFrom the mark halfway to the shoulder point go [up](bone-up) at a right angle, by eye an eighth of a part, then [straight back](bone-back) a third of a part. Mark the bend.\n\nFrom the shoulder point go [straight back](bone-end-back) too, half a part, then a quarter of a part [in](bone-end-in), parallel to the shoulder line. Mark the end.\n\nBoth lines back are parallel to the line back to the pit, so they give the angle on a turned body. In the flat view, straight in front of the body, they are points: turn the view.\n\nNow draw three cuts: [half the gap again](bone-cut-in) along the shoulder line, [to the bend](bone-cut-middle), [to the end](bone-cut-out). Round the corners into a shallow [S](collarbone), and let it rise a little over the outer cut.\n\nThe bones stay with the body when the head turns or leans.',
 			onPaper:
 				'Rule the lines [back](bone-back) parallel to the line to the pit. Mark bend and end. Join them with three [straight cuts](bone-cut-middle), then round these into an [S](collarbone).',
 			show: {
@@ -214,13 +214,13 @@ export const NECK: LessonData = {
 			slug: 'slope-start',
 			title: 'Where the shoulder slope starts',
 			caption:
-				'The next muscle fills the corner between the neck and the shoulders. First find where its slope starts: beside the knob, and as high.\n\nYou have the knob from the line back from C, the line down from the back of the ball, and a little down from near their corner.\n\nGo back to the lines that carried three fifths of R up to the sides of the neck. [Carry them on](trapezius-carry) as far again. They end level with the knob.\n\nCheck it: the bar [out from the knob](trapezius-out) to that end is {trapezius-out}, the same three fifths.\n\nFrom there go [forward](trapezius-forward), parallel to the line back to the pit, by eye a little more than one of those fifths. Mark the slope.\n\nAll these marks belong to the body: they stay when the head turns or leans.',
+				'The next muscle fills the corner between the neck and the shoulders. First find where its slope starts: beside the knob, and as high.\n\nYou have the knob from the line back from C, the line down from the back of the ball, and a little down from near their corner.\n\nGo back to the lines that carried three fifths of R up to the sides of the neck. [Carry them on](trapezius-carry) as far again. They end level with the knob.\n\nCheck it: the bar [out from the knob](trapezius-out), parallel to the shoulder line, is {trapezius-out}, the same three fifths.\n\nFrom there go [forward](trapezius-forward), parallel to the line back to the pit, by eye a little more than one of those fifths. Mark the slope.\n\nAll these marks belong to the body: they stay when the head turns or leans.',
 			onPaper:
 				'[Carry](trapezius-carry) the three fifths on to the height of the knob. Check them with the bar [out from the knob](trapezius-out). Go a little more than one fifth [forward](trapezius-forward) and mark the slope.',
 			show: {
 				...finishedHead,
 				...shownAs('normal', [
-					...['pit', 'knob', 'shoulder-line', 'base-middle'],
+					...['pit', 'knob', 'shoulder-line', 'base-middle', 'chin-point', 'chin-arc'],
 					...KNOB_STEPS.slice(0, 3),
 					...['base-fifths', 'neck-carry'].flatMap(bothSides)
 				]),
@@ -240,7 +240,7 @@ export const NECK: LessonData = {
 			slug: 'trapezius',
 			title: 'Trapezius: how big it is',
 			caption:
-				'The trapezius covers the back of the neck and fills the corner to the shoulders. The shaded skin is all that it adds.\n\nMark its top on the ring of the nose base, behind the side muscle, by a third of the gap between the two edges of that muscle.\n\nDraw two straight cuts: [down the back of the neck](trapezius-back) to the slope mark, then the [slope](trapezius-slope) to the end of the collarbone. The muscle stands about as high as this line. Round the cuts into the [top edge](trapezius-top-edge).\n\nTurn the view to see the back. Halfway between the top and the middle of the back, draw [a line down to the knob](trapezius-spine). The neck fills out to it, so on a turned figure it gives about the outline of the back.\n\nThe tops go with the head. The slope and the knob stay with the body.',
+				'The trapezius covers the back of the neck and fills the corner to the shoulders. The shaded skin is all that it adds.\n\nMark its top on the ring of the nose base, behind the side muscle, by a third of the gap between the two edges of that muscle.\n\nDraw two straight cuts: [down the back of the neck](trapezius-back) to the slope mark, then the [slope](trapezius-slope) to the end of the collarbone. The muscle stands about as high as this line. Round the cuts into the [top edge](trapezius-top-edge).\n\nTurn the view to the back. On the ring, mark halfway between this top and the middle plane. Draw [a line](trapezius-spine) down beside the middle, then in to the knob. Seen nearly from the side, it is about the outline of the back of the neck.\n\nThe tops go with the head. The slope and the knob stay with the body.',
 			onPaper:
 				'Mark the top behind the side muscle. Cut [down](trapezius-back) to the slope mark and along the [slope](trapezius-slope) to the end of the collarbone. Round both cuts into the [top edge](trapezius-top-edge).',
 			show: {
@@ -282,6 +282,7 @@ export const NECK: LessonData = {
 					...SIDE_MUSCLE_EDGES,
 					...SIDE_MUSCLE_END_STEPS.flat()
 				]),
+				...shownAs('faint', ['base-width', 'base-oval', ...bothSides('neck-carry')]),
 				...shownAs('bold', TRAPEZIUS_FRONT_STEPS.flat())
 			},
 			drawIn: TRAPEZIUS_FRONT_STEPS,
