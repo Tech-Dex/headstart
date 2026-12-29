@@ -42,7 +42,13 @@
 		lessons,
 		free,
 		records: ofHead
-	} = $derived(data.model.resolve({ ...shape, ...settings.bend }));
+	} = $derived(
+		data.model.resolve({
+			...shape,
+			neckWidth: settings.shape.neckWidth,
+			...settings.bend
+		})
+	);
 	const at = $derived(stepAt(lessons, data.rest));
 	const step = $derived(at?.step);
 	const lesson = $derived(at?.lesson);

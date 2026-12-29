@@ -1,26 +1,23 @@
 import { angleBetween, direction, MAX_PARALLEL_DEGREES } from '#lib/guides/claims.ts';
-import { framesOf, type Bend } from '#lib/guides/head/bend.ts';
+import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import { middleCircle, pitUnder, SHOULDER_OUT } from '#lib/guides/head/form/ball.ts';
 import { plus } from '#lib/guides/head/form/maths.ts';
 import type { Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
+import { arcOf, onBody, OUT } from './body.ts';
 import { EAR_POINT } from './opening.ts';
-import { bothSides, CENTRE, inR, mirrored, R, type Sign } from './marks.ts';
+import { bothSides, CENTRE, earOn, idOn, inR, mirrored, R, type Sign } from './marks.ts';
 
 export const SHOULDER_STEPS = [
 	'shoulder-line',
 	bothSides('ear-r'),
 	bothSides('shoulder-carry'),
 	bothSides('shoulder'),
-	'body-plane'
+	bothSides('ear-arc')
 ];
 
-const OUT: Vec3 = [1, 0, 0];
 // as large as the Middle plane, down and back from the pit, which lies on its edge
 const PLANE_FROM_PIT: Vec3 = [0, -0.6 * R, -0.8 * R];
-
-const earOn = (side: Sign) => (side === 1 ? 'E' : 'E′');
-const idOn = (id: string, side: Sign) => bothSides(id)[side === 1 ? 0 : 1]!;
 
 // on the ear-to-ear axis, so they stay with the head
 const EAR_R = ([1, -1] as const).map((side): Line => ({
@@ -43,8 +40,7 @@ export function shoulderRecords(
 	head: Head,
 	bend: Bend
 ): { lines: Line[]; points: Point[]; numbers: NumberRecord[] } {
-	const { toHead } = framesOf(bend);
-	const wayOf = (way: Vec3) => direction([toHead([0, 0, 0]), toHead(way)]);
+	const { toHead, wayOf } = onBody(bend);
 	const pit = pitUnder(head.LEVELS.chin);
 	const outBy = (out: number) => toHead(plus(pit, OUT, out));
 	const line: Line = {
@@ -74,11 +70,17 @@ export function shoulderRecords(
 		points: [toHead(mirrored(EAR_POINT, side)), outBy(side * R)],
 		why: `With the head straight above the body it carries R from ${earOn(side)} down to the shoulder line. It stays with the body, so it leaves ${earOn(side)} when the head turns or leans.`
 	});
+	const earArc = (side: Sign) =>
+		arcOf(bend, mirrored(EAR_POINT, side), {
+			id: idOn('ear-arc', side),
+			label: `How ${earOn(side)} has moved`,
+			why: `The way of ${earOn(side)} against the body when the head turns or leans: from where it is while the head is straight above the body, to where it is now. With the head straight there is no arc.`
+		});
 	const shoulder = (side: Sign): Point => ({
 		id: idOn('shoulder', side),
 		label: 'Shoulder',
 		name: `Shoulder point, on the side of ${earOn(side)}`,
-		why: 'The end of the shoulder line, level with the pit from front to back too, so it stands clear of the skin, above and in front of the shoulder. It belongs to the body, so a turn or a lean of the head alone leaves it where it is.',
+		why: 'The end of the shoulder line, level with the pit from front to back too. It is a mark for the drawing: the shoulder itself lies lower and further back. It belongs to the body, so a turn or a lean of the head alone leaves it where it is.',
 		at: outBy(side * SHOULDER_OUT),
 		faces: wayOf([side, 0.3, 1]),
 		labelNear: true,
@@ -91,6 +93,8 @@ export function shoulderRecords(
 			...EAR_R,
 			carry(1),
 			carry(-1),
+			earArc(1),
+			earArc(-1),
 			{
 				id: 'body-plane',
 				label: 'Body plane',

@@ -1,6 +1,7 @@
 import { EAR_PARTS } from '#lib/guides/head/parts/ears.ts';
 import { bothSides, shownAs } from '#lib/guides/head/parts/marks.ts';
 import { LIPS } from '#lib/guides/head/parts/mouth.ts';
+import { KNOB_STEPS, NECK_BASE_STEPS } from '#lib/guides/head/parts/neck-base.ts';
 import { PIT_STEPS } from '#lib/guides/head/parts/pit.ts';
 import { SHOULDER_STEPS } from '#lib/guides/head/parts/shoulders.ts';
 import type { LessonData } from '#lib/guides/lesson.ts';
@@ -30,7 +31,7 @@ export const NECK: LessonData = {
 			slug: 'pit',
 			title: 'Pit of the neck',
 			caption:
-				'First find the pit: the small hollow between the inner ends of the collarbones.\n\nMeasure with the head straight above the body: in the Pose tab set Move to Body and press Straight. The bars belong to the body: if the head turns or leans, they leave it. Use the flat view: a lens can make equal parts look unequal.\n\nFrom the top of the ball rule a [line](head-top) forward, parallel to the radius to F. From C rule [another](head-height) up, parallel to the up-down axis. On the head they meet at a right angle. Split this height of the head into three equal parts.\n\nCarry the line on below C by [one more part](pit-drop), to the height of the pit. The four bars on it are equal, {pit-drop} each.\n\nThen go [back](pit-back), parallel to the radius to F. By eye, stop almost below the middle of the ball.',
+				'Find the pit: the small hollow between the inner ends of the collarbones.\n\nMeasure with the head straight above the body: in the Pose tab set Move to Body and press Straight. The bars belong to the body: if the head turns or leans, an [arc](chin-arc) shows how C has left them. Use the flat view: a lens can make equal parts look unequal.\n\nFrom the top of the ball rule a [line](head-top) forward, parallel to the radius to F. From C rule [another](head-height) up, parallel to the up-down axis. On the head they meet at a right angle. Split this height into three equal parts.\n\nCarry the line on below C by [one more part](pit-drop), to the height of the pit. The four bars are equal, {pit-drop} each.\n\nThen go [back](pit-back), parallel to the radius to F. By eye, stop almost below the middle of the ball.',
 			onPaper:
 				'Flat view, head straight above the body: split the [height](head-height) from the top to C into three. Go [one part](pit-drop) down from C, then [back](pit-back), almost to below the middle of the ball.',
 			show: {
@@ -46,7 +47,7 @@ export const NECK: LessonData = {
 			slug: 'shoulder-line',
 			title: 'Shoulder line',
 			caption:
-				'Measure again in the flat view, with the head straight above the body.\n\nThrough the pit rule the [shoulder line](shoulder-line). It is parallel to the ear-to-ear axis only while head and body are lined up.\n\nTake [R](ear-r) on the ear-to-ear axis, from the middle of the ball to E. [Carry it down](shoulder-carry) on both sides, then go as far again. The two shoulder points are {shoulder-out} from the pit, so the line has four equal parts.\n\nWhen the head turns or leans, the shoulder line and the lines that carry R stay with the body.\n\nThe [body plane](body-plane) goes through the pit and cuts the torso into its left and right halves. While head and body are lined up, it lies on the middle plane. From straight ahead it is edge-on, so turn the view.\n\nThe torso is only a help here. It will have its own Guide, Torso.',
+				'Measure again in the flat view, with the head straight above the body.\n\nThrough the pit rule the [shoulder line](shoulder-line). It is parallel to the ear-to-ear axis only while head and body are lined up.\n\nTake [R](ear-r) on the ear-to-ear axis, from the middle of the ball to E. [Carry it down](shoulder-carry) on both sides, then go as far again. The two shoulder points are {shoulder-out} from the pit, so the line has four equal parts.\n\nWhen the head turns or leans, the shoulder line and the lines that carry R stay with the body. An [arc](ear-arc) on each side then shows how E and E′ have moved.',
 			onPaper:
 				'Flat view, head straight above the body: rule the [shoulder line](shoulder-line) through the pit, parallel to the ear-to-ear axis. Mark R, from the middle of the ball to E, twice to each side.',
 			show: {
@@ -57,8 +58,42 @@ export const NECK: LessonData = {
 			},
 			drawIn: SHOULDER_STEPS,
 			proportionNote: true,
-			form: 'ears-inside',
-			body: 'torso'
+			form: 'ears-inside'
+		},
+		{
+			slug: 'knob',
+			title: 'Knob at the back',
+			caption:
+				'At the back of the neck is the knob: a small bump where the neck meets the back. With the head straight above the body it is about as high as the chin, or a little lower. So the neck is higher at the back than at the pit.\n\nTurn the view to the side, and keep the head straight above the body: only then do the next two lines start on the head and run along its axes.\n\nFrom C rule a [line](knob-back) straight back, parallel to the radius to F. From the back of the ball rule [another](ball-back) down to it, parallel to the up-down axis.\n\nBy eye, stop a little in front of their corner, go [a little down](knob-drop), and mark the knob.\n\nWhen the head turns or leans, the knob and its lines stay with the body. An arc then shows how C has moved.',
+			onPaper:
+				'Side view, head straight above the body: rule a line [back](knob-back) from C and one [down](ball-back) from the back of the ball. Mark the knob a little before their corner, and [a little lower](knob-drop).',
+			show: {
+				...finishedHead,
+				'chin-point': 'normal',
+				pit: 'normal',
+				'shoulder-line': 'normal',
+				...shownAs('bold', ['chin-arc', ...KNOB_STEPS])
+			},
+			drawIn: KNOB_STEPS,
+			proportionNote: true,
+			form: 'ears-inside'
+		},
+		{
+			slug: 'neck-base',
+			title: 'Base of the neck',
+			caption:
+				'The neck stands on a tilted base: high at the knob, low at the pit.\n\nMeasure in the flat view, not from the side, with the head straight above the body. Rule a [line](base-middle) from the pit to the knob and mark its middle.\n\nTake [the part of the shoulder line](base-fifths) beside the pit and split it into five equal parts. Three of them are half the standard width of the neck.\n\nThrough the middle mark rule a [line](base-width) parallel to the shoulder line. [Carry the three parts](neck-carry) up to it on both sides, parallel to the line to the knob. The standard place of each side is {neck-out} from the middle mark.\n\nDraw the [oval](base-oval) through the pit, the knob and your two side marks. It stays with the body when the head turns or leans. Muscles cover most of it later.',
+			onPaper:
+				'Flat view, head straight above the body: halve the line from [pit to knob](base-middle). Go three fifths of R to each side, [parallel](base-width) to the shoulder line. Draw the [oval](base-oval) through your marks.',
+			show: {
+				...finishedHead,
+				...shownAs('normal', ['pit', 'knob', 'shoulder-line']),
+				...shownAs('bold', NECK_BASE_STEPS.flat())
+			},
+			drawIn: NECK_BASE_STEPS,
+			proportionNote: true,
+			places: ['neck-side'],
+			form: 'ears-inside'
 		}
 	]
 };

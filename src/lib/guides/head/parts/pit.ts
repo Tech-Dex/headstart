@@ -1,13 +1,11 @@
-import { angleBetween, direction, MAX_PARALLEL_DEGREES } from '#lib/guides/claims.ts';
-import { framesOf, type Bend } from '#lib/guides/head/bend.ts';
+import { direction } from '#lib/guides/claims.ts';
+import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import { pitUnder } from '#lib/guides/head/form/ball.ts';
-import type { Family, Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
+import type { Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
+import { arcOf, onBody, OUT, UP } from './body.ts';
 import { chinPoint } from './jaw.ts';
 import { FORWARD, inR, LIFT, R } from './marks.ts';
-
-const UP: Vec3 = [0, 1, 0];
-const OUT: Vec3 = [1, 0, 0];
 
 export const PIT_STEPS = [
 	'head-top',
@@ -16,23 +14,8 @@ export const PIT_STEPS = [
 	'pit-drop',
 	'part-4',
 	'pit-back',
-	'pit'
-];
-
-// On a body that is turned or leaned its lines are no longer parallel to those of the head, but still to each other.
-export const BODY_FAMILIES: readonly Family[] = [
-	{
-		id: 'body-front-back',
-		label: 'Front-back lines of the body',
-		why: 'Lines that run from the back of the body to its front.',
-		reference: 'head-top'
-	},
-	{
-		id: 'body-up-down',
-		label: 'Up-down lines of the body',
-		why: 'Lines that run up along the body.',
-		reference: 'head-height'
-	}
+	'pit',
+	'chin-arc'
 ];
 
 // They belong to the body: placed on a head that is lined up with it, they turn and lean with the body.
@@ -40,16 +23,13 @@ export function pitRecords(
 	head: Head,
 	bend: Bend
 ): { lines: Line[]; points: Point[]; numbers: NumberRecord[] } {
-	const { toHead } = framesOf(bend);
-	const wayOf = (way: Vec3) => direction([toHead([0, 0, 0]), toHead(way)]);
+	const { toHead, wayOf, familyOf } = onBody(bend);
 	// both ways, so that no level view sees every tick end-on
 	const across = [wayOf(OUT), wayOf(FORWARD)];
 	const [, chin, front] = chinPoint(head);
 	const pit = pitUnder(chin);
 	const top: Vec3 = [0, R, front];
 	const under: Vec3 = [0, pit[1], front];
-	const familyOf = (family: string, way: Vec3) =>
-		angleBetween(wayOf(way), way) <= MAX_PARALLEL_DEGREES ? family : `body-${family}`;
 	const line = (
 		from: Vec3,
 		to: Vec3,
@@ -115,6 +95,11 @@ export function pitRecords(
 				helper: true,
 				label: 'Back to the pit',
 				why: 'Straight back on the body to the pit of the neck. With the head straight above the body it starts straight below C, because the pit lies further back than the chin. It is parallel to the line at the top in every pose.'
+			}),
+			arcOf(bend, [0, chin, front], {
+				id: 'chin-arc',
+				label: 'How C has moved',
+				why: 'The way of C against the body when the head turns or leans: from where C is while the head is straight above the body, to C now. With the head straight there is no arc.'
 			})
 		],
 		points: [

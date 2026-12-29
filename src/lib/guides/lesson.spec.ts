@@ -248,8 +248,8 @@ describe('learnerView', () => {
 			...records,
 			lines: [
 				...records.lines,
-				straight('edge', { box: 'ball' }),
-				straight('other', { box: 'sliced' })
+				straight('edge', { box: 'ball', family: 'x' }),
+				straight('other', { box: 'sliced', family: 'x' })
 			],
 			families: [family]
 		};

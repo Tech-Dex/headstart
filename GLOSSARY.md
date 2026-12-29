@@ -88,6 +88,14 @@ _Avoid_: collarbone line, shoulder axis
 One of the two ends of the Shoulder line, as far from the pit of the neck as the ball of the head is wide. It is a mark for the drawing and stands clear of the skin, above and in front of the shoulder.
 _Avoid_: shoulder tip
 
+**Knob**:
+The small bump where the back of the neck meets the back. It is about as high as the chin, or a little lower, while head and body are lined up. It lies on the Body plane and belongs to the body.
+_Avoid_: C7, seventh vertebra, nape
+
+**Base of the neck**:
+The tilted oval on which the neck stands, through the pit of the neck, the knob and a side mark on each side. It is high at the back and low at the front, and it belongs to the body.
+_Avoid_: neck ring, base ellipse
+
 **Turn**:
 How far the head is turned to one side against the body, up to 60° either way. The angle of the head on the Stage is its yaw, not its turn.
 _Avoid_: twist, body yaw

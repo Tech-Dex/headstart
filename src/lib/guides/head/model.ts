@@ -3,6 +3,7 @@ import { headIn, headOf } from '#lib/guides/head/field.ts';
 import { ruledShown, CONSTRUCTION } from '#lib/guides/head/lessons/construction.ts';
 import { NECK } from '#lib/guides/head/lessons/neck.ts';
 import { SIMPLE } from '#lib/guides/head/lessons/simple.ts';
+import { BODY_FAMILIES } from '#lib/guides/head/parts/body.ts';
 import { boxEdges } from '#lib/guides/head/parts/box.ts';
 import { browPoints, browLines, browStandards } from '#lib/guides/head/parts/brows.ts';
 import { earLines, earPoints, earStandards } from '#lib/guides/head/parts/ears.ts';
@@ -39,7 +40,8 @@ import {
 	FAMILIES,
 	radiusNumber
 } from '#lib/guides/head/parts/opening.ts';
-import { BODY_FAMILIES, pitRecords } from '#lib/guides/head/parts/pit.ts';
+import { neckBaseRecords } from '#lib/guides/head/parts/neck-base.ts';
+import { pitRecords } from '#lib/guides/head/parts/pit.ts';
 import { shoulderRecords } from '#lib/guides/head/parts/shoulders.ts';
 import {
 	chinStandard,
@@ -51,6 +53,7 @@ import {
 } from '#lib/guides/head/parts/slices.ts';
 import { SOFT_AXES, softSideLines, softSidePoints } from '#lib/guides/head/parts/soft-side.ts';
 import {
+	headOnly,
 	NEUTRAL,
 	SHAPE_SETTINGS,
 	shapeKey,
@@ -176,16 +179,19 @@ function headAlone(shape: Shape): ResolvedGuide {
 }
 
 export function resolveHead(shape: Shape, bend: Bend = LINED_UP): ResolvedGuide {
-	const guide = headAlone(shape);
+	// the lines of the head stay the same when only the neck changes
+	const guide = headAlone(headOnly(shape));
 	const { records } = guide;
 	const head = headIn(records);
-	const ofBody = [pitRecords(head, bend), shoulderRecords(head, bend)];
+	const base = neckBaseRecords(head, bend, shape.neckWidth);
+	const ofBody = [pitRecords(head, bend), shoulderRecords(head, bend), base];
 	const withBody: Records = {
 		...records,
 		lines: [...records.lines, ...ofBody.flatMap(({ lines }) => lines)],
 		points: [...records.points, ...ofBody.flatMap(({ points }) => points)],
 		families: [...records.families, ...BODY_FAMILIES],
-		numbers: [...records.numbers, ...ofBody.flatMap(({ numbers }) => numbers)]
+		numbers: [...records.numbers, ...ofBody.flatMap(({ numbers }) => numbers)],
+		standards: [...(records.standards ?? []), ...base.standards]
 	};
 	return { ...guide, lessons: [...guide.lessons, resolveLesson(NECK, withBody)] };
 }

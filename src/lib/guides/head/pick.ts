@@ -174,7 +174,7 @@ export function hiddenLines(view: View, ...[pose, camera, size, zoom, body]: See
 				whole += length;
 				if (tierOf(middle, seen, form) === TIER.visible) visible += length;
 			}
-			return visible <= MIN_VISIBLE * whole;
+			return whole > 0 && visible <= MIN_VISIBLE * whole;
 		})
 		.map(({ id }) => id);
 }
