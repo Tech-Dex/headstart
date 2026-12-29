@@ -47,7 +47,7 @@ export const NECK: LessonData = {
 			slug: 'shoulder-line',
 			title: 'Shoulder line',
 			caption:
-				'Measure again in the flat view, with the head straight above the body.\n\nThrough the pit rule the [shoulder line](shoulder-line). It is parallel to the ear-to-ear axis only while head and body are lined up.\n\nTake [R](ear-r) on the ear-to-ear axis, from the middle of the ball to E. [Carry it down](shoulder-carry) on both sides, then go as far again. The two shoulder points are {shoulder-out} from the pit, so the line has four equal parts.\n\nWhen the head turns or leans, the shoulder line and the lines that carry R stay with the body. An [arc](ear-arc) on each side then shows how E has moved.',
+				'Measure again in the flat view, with the head straight above the body.\n\nThrough the pit rule the [shoulder line](shoulder-line). It is parallel to the ear-to-ear axis only while head and body are lined up.\n\nTake [R](ear-r) on the ear-to-ear axis, from the middle of the ball to E. [Carry it down](shoulder-carry) on both sides, then go as far again. The two shoulder points are {shoulder-out} from the pit, so the line has four equal parts.\n\nWhen the head turns or leans, the shoulder line and the lines that carry R stay with the body. An [arc](ear-arc) on each side then shows how E and E′ have moved.',
 			onPaper:
 				'Flat view, head straight above the body: rule the [shoulder line](shoulder-line) through the pit, parallel to the ear-to-ear axis. Mark R, from the middle of the ball to E, twice to each side.',
 			show: {
@@ -64,7 +64,7 @@ export const NECK: LessonData = {
 			slug: 'knob',
 			title: 'Knob at the back',
 			caption:
-				'At the back of the neck is the knob: a small bump where the neck meets the back. With the head straight above the body it is about as high as the chin, or a little lower. So the neck is higher at the back than at the pit.\n\nTurn the view to the side, and keep the head straight above the body: only then do the next two lines start on the head and run along its axes.\n\nFrom C rule a [line](knob-back) straight back, parallel to the radius to F. From the back of the ball rule [another](ball-back) down to it, parallel to the up-down axis.\n\nBy eye, stop a little in front of their corner, go [a little down](knob-drop), and mark the knob.\n\nWhen the head turns or leans, the knob and its lines stay with the body. The arc shows how C has moved.',
+				'At the back of the neck is the knob: a small bump where the neck meets the back. With the head straight above the body it is about as high as the chin, or a little lower. So the neck is higher at the back than at the pit.\n\nTurn the view to the side, and keep the head straight above the body: only then do the next two lines start on the head and run along its axes.\n\nFrom C rule a [line](knob-back) straight back, parallel to the radius to F. From the back of the ball rule [another](ball-back) down to it, parallel to the up-down axis.\n\nBy eye, stop a little in front of their corner, go [a little down](knob-drop), and mark the knob.\n\nWhen the head turns or leans, the knob and its lines stay with the body. An arc then shows how C has moved.',
 			onPaper:
 				'Side view, head straight above the body: rule a line [back](knob-back) from C and one [down](ball-back) from the back of the ball. Mark the knob a little before their corner, and [a little lower](knob-drop).',
 			show: {
