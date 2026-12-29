@@ -1,7 +1,7 @@
 import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
-import { neckSideUnder } from './ball.ts';
+import { knobUnder, neckSideUnder } from './ball.ts';
 import { clamp, cross, dot, plus, size, surfaceDistance, type Field } from './maths.ts';
 import { eased, followed } from './neck-bend.ts';
 import type { NeckForm } from './neck-forms.ts';
@@ -52,7 +52,9 @@ const COLLAR = [0.45, 0.95] as const;
 
 // how far behind the ear-to-ear axis the muscles leave the skull, at the height of the nose base
 const NAPE = -0.5 - (0.5 - 0.165) / 3;
-export const BEHIND = { front: -0.165, back: -0.5, nape: NAPE, ridge: NAPE } as const;
+// halfway from there to the middle of the back
+const [SPINE, SPINE_OUT] = [-0.73, 0.23];
+export const BEHIND = { front: -0.165, back: -0.5, nape: NAPE, ridge: NAPE, spine: SPINE } as const;
 
 // how far in front of the top of the side of the neck its front edge passes the jaw corner
 const BEHIND_JAW = 0.06;
@@ -64,7 +66,8 @@ const FIRST_ON = {
 	'end-front': 'side-muscle-end',
 	'end-back': 'side-muscle-end',
 	nape: 'trapezius',
-	ridge: 'trapezius'
+	ridge: 'trapezius',
+	spine: 'trapezius'
 } as const satisfies Record<string, NeckForm>;
 // this part of a line that starts at the skull lies on the head
 const ON_HEAD = 0.18;
@@ -125,8 +128,10 @@ function skinLinesOn(head: Head, pose: Bend & { width: number }) {
 	// a mark on the head, on the ring of the nose base level
 	const topOf = (side: Side, back: number): SkinPlace => {
 		const { nose } = head.LEVELS;
-		const inside = toBody([0, nose, back]);
-		const out = unit(plus(toBody([side, nose, back]), inside, -1));
+		// the skull faces back there, and not to the side
+		const from = back < NAPE ? back / 2 : back;
+		const inside = toBody([0, nose, from]);
+		const out = unit(plus(toBody([side * (back < NAPE ? SPINE_OUT : 1), nose, back]), inside, -1));
 		return { at: plus(inside, out, surfaceDistance(faceAt, inside, out)), out };
 	};
 	// between two of its places a path can lead through the middle of a bent neck, so it is put on the tube again
@@ -160,6 +165,14 @@ function skinLinesOn(head: Head, pose: Bend & { width: number }) {
 		plus(plus(PIT, onSide(collarboneAt(along), side), 1), TO_TOP, 0.07);
 
 	const pathOf = (line: SkinLine, side: Side): ((part: number) => Vec3) => {
+		if (line === 'spine') {
+			const { at } = topOf(side, SPINE);
+			const knob = laid('trapezius', knobUnder(head.LEVELS.chin)).at;
+			// it runs down beside the middle and only then in to the knob
+			const down = (part: number) =>
+				plus(between(at, knob, part), [side, 0, 0], (part - part ** 2) * Math.abs(at[0] - knob[0]));
+			return roundNeck(through([at, down(1 / 3), down(2 / 3), knob]), 0.7);
+		}
 		const [cord, sheet, second] = muscle.strandsOf(side);
 		if (line === 'front') {
 			const edge = edgeOf(cord, 5, side, 1);

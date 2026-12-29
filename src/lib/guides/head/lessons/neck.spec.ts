@@ -200,6 +200,7 @@ describe('the shoulder line', () => {
 			'collarbones',
 			'side-muscle',
 			'side-muscle-end',
+			'slope-start',
 			'trapezius',
 			'trapezius-edge'
 		]);
@@ -356,6 +357,7 @@ describe('the knob and the base of the neck', () => {
 			'collarbones',
 			'side-muscle',
 			'side-muscle-end',
+			'side-muscle-end',
 			'trapezius',
 			'trapezius'
 		]);
@@ -374,7 +376,7 @@ describe('the knob and the base of the neck', () => {
 			'neck-base',
 			'bone-gap',
 			'collarbones',
-			'trapezius'
+			'slope-start'
 		]);
 	});
 
@@ -762,6 +764,13 @@ describe('the side muscle and the trapezius', () => {
 			expect(close(bar('trapezius-out')[0], pointOf(lesson, 'knob'))).toBe(true);
 			expect(lengthOf(lesson, `${side}trapezius-out`)).toBeCloseTo(0.6 * part, 9);
 			expect(close(bar('trapezius-out')[1], bar('trapezius-forward')[0])).toBe(true);
+			// the three fifths of the base of the neck, carried on as far again
+			expect(close(bar('trapezius-carry')[0], bar('neck-carry')[1])).toBe(true);
+			expect(close(bar('trapezius-carry')[1], bar('trapezius-out')[1])).toBe(true);
+			expect(lengthOf(lesson, `${side}trapezius-carry`)).toBeCloseTo(
+				lengthOf(lesson, `${side}neck-carry`),
+				9
+			);
 			expect(lengthOf(lesson, `${side}trapezius-forward`)).toBeCloseTo(part / 4, 9);
 			expect(close(bar('trapezius-forward')[1], mark)).toBe(true);
 			expect(bar('trapezius-back')).toEqual([pointOf(lesson, `${side}trapezius-top`), mark]);
@@ -788,6 +797,13 @@ describe('the side muscle and the trapezius', () => {
 			for (const t of [0.3, 0.6, 1])
 				expect(distanceToPolyline(mix(from, to, t), edge), `${name} ${t}`).toBeLessThan(0.15);
 		}
+	});
+
+	it('run down the back from halfway between the top and the middle of the back to the knob', () => {
+		const lesson = neckAt();
+		const line = lineOf(lesson, 'trapezius-spine').points!;
+		expect(line[0]![0]).toBeCloseTo(pointOf(lesson, 'trapezius-top')[0] / 2, 1);
+		expect(close(line.at(-1)!, pointOf(lesson, 'knob'), 0.05)).toBe(true);
 	});
 
 	it('come closer to each other on the way down', () => {
@@ -828,14 +844,16 @@ describe('the side muscle and the trapezius', () => {
 	});
 
 	it('are never called stretched or parallel', () => {
-		const steps = neckAt().steps.slice(-4);
+		const steps = neckAt().steps.slice(-5);
 		expect(steps.map(({ slug }) => slug)).toEqual([
-			...['side-muscle', 'side-muscle-end', 'trapezius', 'trapezius-edge']
+			...['side-muscle', 'side-muscle-end', 'slope-start', 'trapezius', 'trapezius-edge']
 		]);
 		const texts = steps.flatMap(({ caption, onPaper }) => plainText([...caption, onPaper]));
 		const whys = [...neckAt().lines, ...neckAt().points].map(({ why }) => why);
 		expect([...texts, ...whys].join(' ')).not.toMatch(/stretch/i);
-		expect(texts.join(' ').replace('parallel to the shoulder line', '')).not.toMatch(/parallel/i);
+		expect(
+			texts.join(' ').replace(/parallel to the (shoulder line|line back to the pit)/g, '')
+		).not.toMatch(/parallel/i);
 	});
 });
 
@@ -888,7 +906,8 @@ describe('a turn or a lean', () => {
 				...GAP_LINES,
 				...BONE_BARS,
 				...bothOf([
-					...['trapezius-out', 'trapezius-forward', 'trapezius-back', 'trapezius-slope'],
+					...['trapezius-carry', 'trapezius-out', 'trapezius-forward'],
+					...['trapezius-back', 'trapezius-slope'],
 					...['trapezius-cut-neck', 'trapezius-cut-shoulder']
 				]),
 				...['top-back', 'chin-back']

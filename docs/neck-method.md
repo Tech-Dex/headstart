@@ -52,13 +52,16 @@ Step 8, `side-muscle` (`parts/side-muscle.ts`): both edges start on the ring of 
 
 Step 9, `side-muscle-end`: the thirds of the collarbone are drawn on the bone in two colours, measured along it. The second end leaves the back edge of the muscle and reaches the bone inside the first third.
 
-Step 10, `trapezius` (`parts/trapezius.ts`): how high and how broad the muscle gets. The form grows here by up to 0.11 on the slope from the neck to the shoulder and by up to 0.17 at the back corner of the neck. A first version drew only the front edge, and the user saw a form that grew without being taught (2026-12-29). A Step that adds to the form also draws the lines that give the size of what it adds.
+Step 10, `slope-start` (`parts/trapezius.ts`): the slope mark, from marks of earlier Steps. The lines that carried 0.6 up to the middle of the base of the neck go on as far again and end level with the knob, 0.6 beside it. The knob's own lines are shown again. From there it is 0.25 forward, by eye a little more than one fifth of R.
 
-- **Slope mark**: from the knob 0.6 out, the standard half width of the neck, then 0.25 forward, by eye.
+Step 11, `trapezius`: how high and how broad the muscle gets. The form grows here by up to 0.11 on the slope from the neck to the shoulder, by up to 0.17 at the back corner of the neck, and by up to 0.08 beside the middle of the back, which changes the outline at yaw -60. Earlier versions drew only some edges, and the user saw a form that grew without being taught (2026-12-29). A Step that adds to the form also shows the size and the place of all that it adds.
+
+- **Shade** (`shadedWith` in the Step, `addedTo` in `form-mesh.ts`): the worker marks each place of the mesh that stands out from the form before it by more than 0.008. The Stage shades those places, so no part of the growth can be missed from any side, and the shade follows a drag. It costs about 80 ms more in the worker, for the forms in `SHADED_FORMS` only.
 - **Two cuts**: from the top on the skull to the slope mark, and from there to the end of the collarbone. The top is on the ring of the nose base, behind the back edge of the side muscle by a third of the gap between its two edges.
 - **Top edge**: the curve along the two cuts. From the front it is the outline of the shoulder. The straight slope lies within 0.08 of the height of the form on every tested shape. The lengths are read off the form, because no source gives the slope.
+- **Line down the back**: from halfway between the top and the middle of the back to the knob. It is about the outline of the back of the neck on a figure turned by 60 degrees.
 
-Step 11, `trapezius-edge`: the front edge, from the same top round the corner to the second third mark. The corner is the side mark of the base of the neck. The edge rounds its two cuts, up to 0.25 above the corner. The Hollow mark lies between the two muscles. No text calls an edge of these muscles parallel.
+Step 12, `trapezius-edge`: the front edge, from the same top round the corner to the second third mark. The corner is the side mark of the base of the neck. The edge rounds its two cuts, up to 0.25 above the corner. The Hollow mark lies between the two muscles. No text calls an edge of these muscles parallel.
 
 ### Lines on the skin
 

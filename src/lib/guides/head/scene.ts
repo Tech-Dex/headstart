@@ -261,10 +261,17 @@ export function makeCamera(
 	return lens;
 }
 
-function geometryOf({ positions, normals, index, outlined }: Built & { outlined?: number }) {
+function geometryOf({
+	positions,
+	normals,
+	index,
+	outlined,
+	added
+}: Built & { outlined?: number; added?: Uint8Array }) {
 	const geometry = new BufferGeometry();
 	geometry.setAttribute('position', new BufferAttribute(positions, 3));
 	geometry.setAttribute('normal', new BufferAttribute(normals, 3));
+	if (added) geometry.setAttribute('color', new BufferAttribute(added, 4, true));
 	geometry.setIndex(new BufferAttribute(index, 1));
 	// how much of the index the outline goes round
 	geometry.userData.outlined = outlined ?? index.length;
@@ -272,7 +279,7 @@ function geometryOf({ positions, normals, index, outlined }: Built & { outlined?
 }
 
 // The neck and the torso. Their worker starts when they are first shown, and the head never waits for it.
-function createNeck(material: MeshLambertMaterial, onShown: () => void) {
+function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown: () => void) {
 	// a neck comes with a torso when the last one of its form is not for its width: otherwise that one moves with the pit
 	type Torso = { geometry: BufferGeometry; width: number; rough: boolean; level: number };
 	type Made = {
@@ -292,7 +299,23 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 	let form: NeckForm | undefined;
 	let bend = LINED_UP;
 	const [neck, torso] = [new Mesh(new BufferGeometry(), material), new Mesh(undefined, material)];
-	group.add(neck, torso);
+	// the shade over what this form adds to the one before it, on the same places
+	const shade = new MeshBasicMaterial({
+		color: shadeColour,
+		vertexColors: true,
+		transparent: true,
+		opacity: 0,
+		depthWrite: false
+	});
+	const shades = [neck, torso].map(({ geometry }) => new Mesh(geometry, shade));
+	group.add(neck, torso, ...shades);
+	function placeShades() {
+		for (const [i, part] of [neck, torso].entries()) {
+			shades[i]!.geometry = part.geometry;
+			shades[i]!.frustumCulled = part.frustumCulled;
+			shades[i]!.visible = part.visible && shade.opacity > 0 && part.geometry.hasAttribute('color');
+		}
+	}
 	// a bend moves its places out of the ball that three.js worked out for it
 	neck.frustumCulled = false;
 	let worker: Worker | undefined;
@@ -387,6 +410,7 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 				made.torso.level = made.pitLevel;
 			}
 		}
+		placeShades();
 		shown = true;
 		onShown();
 	}
@@ -401,6 +425,10 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 		},
 		get form() {
 			return form;
+		},
+		shade(part: number) {
+			shade.opacity = BAND.tone * part;
+			placeShades();
 		},
 		// the turn and the lean that the neck on the Stage was built for
 		get builtFor() {
@@ -430,6 +458,7 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 			worker?.terminate();
 			queue.clear();
 			for (const part of [neck, torso]) part.geometry.dispose();
+			shade.dispose();
 		}
 	};
 }
@@ -471,7 +500,7 @@ export function createStage(
 			polygonOffsetUnits: 1
 		})
 	);
-	const neck = createNeck(form.material, () => {
+	const neck = createNeck(form.material, token('--line-neck'), () => {
 		followNeck();
 		render();
 		onNeck(true);
@@ -1299,7 +1328,7 @@ export function createStage(
 				line.tagAt ?? 0.5
 			),
 			normal: new Vector3(),
-			nearOnly,
+			nearOnly: nearOnly || !!line.tagNear,
 			outward: line.outward,
 			// a level bar has the names of points at its ends
 			translate: line.tagLeft
@@ -1428,11 +1457,18 @@ export function createStage(
 
 	function setLines(view: View, only?: ReadonlySet<string>) {
 		if (only) removeOf(only);
-		else clearLines();
+		else {
+			clearLines();
+			neck.shade(0);
+		}
 		linesFor = neck.builtFor;
 		const shaped = headIn(view);
 		const addLine = (line: Line) => {
 			const show = view.show[line.id]!;
+			if (line.id === view.shadedWith) {
+				neck.shade(1);
+				addReveal(line.id, (t) => neck.shade(t));
+			}
 			if (line.id === 'outline') {
 				addOutline(line, show);
 				return;

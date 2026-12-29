@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { framesOf, PIVOT } from '#lib/guides/head/bend.ts';
+import { framesOf, LINED_UP, PIVOT } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
+import { addedTo, GRID, neckMesh } from '#lib/guides/head/form-mesh.ts';
 import { plus, size, surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import { neckOf, neckOn, PLAIN_NECK, type Neck } from '#lib/guides/head/form/neck.ts';
 import { FINISHED_NECK, NECK_FORMS, type NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 import { rotated } from '#lib/guides/head/projection.ts';
-import { faceOnly, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
+import { faceOnly, NEUTRAL, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
 import { close, head, HIGH, LOW, neutral, sub } from '#lib/guides/head/spec-helpers.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
@@ -215,6 +216,31 @@ describe('the form grows one part at a time', () => {
 		for (const height of heights) {
 			expect(height).toBeGreaterThan(0.004);
 			expect(height).toBeLessThan(0.02);
+		}
+	});
+});
+
+describe('the shade over what a form adds', () => {
+	it('covers all of the trapezius that stands out from the form before it, and nothing else', () => {
+		for (const [name, shape, bend] of [
+			['neutral', NEUTRAL, LINED_UP],
+			['turned', NEUTRAL, { turn: 40, lean: 10 }]
+		] as const) {
+			const made = neckOf(shape, bend);
+			const before = made.formsOf('side-muscle-end').neck;
+			const built = neckMesh(made, GRID.rough, 'trapezius');
+			const colours = addedTo(before, made.ownSkin.neck, built);
+			let shaded = 0;
+			for (let i = 0; i < built.positions.length / 3; i++) {
+				const [x, y, z] = built.positions.subarray(3 * i, 3 * i + 3);
+				const out = before([x!, y!, z!]);
+				const solid = colours[4 * i + 3]!;
+				if (out > 0.03 && made.ownSkin.neck([x!, y!, z!])) expect(solid, name).toBe(255);
+				if (out < 0.005) expect(solid, name).toBe(0);
+				if (solid > 0) shaded++;
+			}
+			expect(shaded, name).toBeGreaterThan(200);
+			expect(shaded, name).toBeLessThan(built.positions.length / 3 / 3);
 		}
 	});
 });

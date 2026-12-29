@@ -11,4 +11,6 @@ export const NECK_FORMS = [
 	'vein'
 ] as const;
 export type NeckForm = (typeof NECK_FORMS)[number];
+// the Stage can shade what these add to the form before them
+export const SHADED_FORMS: readonly NeckForm[] = ['trapezius'];
 export const FINISHED_NECK: NeckForm = 'vein';

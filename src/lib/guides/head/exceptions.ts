@@ -22,6 +22,14 @@ export const HIDDEN_LINES: readonly Exception[] = [
 		}
 	},
 	{
+		reason:
+			'In the opening view it runs behind the neck, or under the muscle that the Step builds round it. The mark at its end shows.',
+		at: {
+			'neck/slope-start': ['trapezius-forward'],
+			'neck/trapezius': ['trapezius-back']
+		}
+	},
+	{
 		reason: 'An edge of the wedge, which lies inside the rounded nose that this Step ends with.',
 		at: { 'simple/nose': ['bridge', 'nose-side', 'wing-chord'] }
 	},

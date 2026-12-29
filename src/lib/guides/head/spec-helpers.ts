@@ -219,7 +219,7 @@ export const BONE_LINES = bothOf(['collarbone', 'bone-part-1', 'bone-part-2', 'b
 export const MUSCLE_LINES = [
 	...MUSCLE,
 	...SECOND_END,
-	...bothOf(['trapezius-front', 'trapezius-top-edge'])
+	...bothOf(['trapezius-front', 'trapezius-top-edge', 'trapezius-spine'])
 ];
 
 // the lines on the skin of the neck, by the form that they lie on

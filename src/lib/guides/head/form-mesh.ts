@@ -2,7 +2,7 @@ import type { Head } from './field.ts';
 import { type Bounds, type Neck } from '#lib/guides/head/form/neck.ts';
 import { FINISHED_NECK } from '#lib/guides/head/form/neck-forms.ts';
 import { BALL_RADIUS, SLICE_OUT } from '#lib/guides/head/form/ball.ts';
-import { plus, type Field } from '#lib/guides/head/form/maths.ts';
+import { clamp, plus, type Field } from '#lib/guides/head/form/maths.ts';
 import { mesh, type Mesh } from './mesher.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
@@ -30,7 +30,25 @@ export const neckMesh = ({ formsOf, bounds, mirrored }: Neck, h: number, form = 
 export const torsoMesh = ({ formsOf, bounds }: Neck, form = FINISHED_NECK, h = GRID.torso) =>
 	partMesh(formsOf(form).torso, bounds.torso, h);
 
-export type Outlined = Mesh & { outlined: number };
+// how far the skin stands out from the form before it where its shade begins, and where it is full
+const ADDED = { from: 0.008, full: 0.03 };
+// A colour for each place of a mesh: white, and as solid as the place stands out from the skin of the form before it.
+// Two meshes overlap, and each one is shaded only where it is the skin of the figure.
+export function addedTo(
+	before: Field,
+	onSkin: (p: Vec3) => boolean,
+	{ positions }: Mesh
+): Uint8Array {
+	const colours = new Uint8Array((positions.length / 3) * 4).fill(255);
+	for (let i = 0; i < positions.length / 3; i++) {
+		const place: Vec3 = [positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!];
+		const out = onSkin(place) ? before(place) : 0;
+		colours[4 * i + 3] = 255 * clamp((out - ADDED.from) / (ADDED.full - ADDED.from), 0, 1);
+	}
+	return colours;
+}
+
+export type Outlined = Mesh & { outlined: number; added?: Uint8Array };
 // Puts the triangles on the skin of the figure first and counts their corners. The outline leaves out the rest:
 // there the mesh runs on under its neighbour, and its edge would show as a line.
 export function outlinedFirst(made: Mesh, onSkin: (p: Vec3) => boolean): Outlined {

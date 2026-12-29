@@ -4,23 +4,28 @@ import { knobUnder, NECK_WIDTH, neckSideUnder, neckWidthBy } from '#lib/guides/h
 import { plus } from '#lib/guides/head/form/maths.ts';
 import { BEHIND, BONE_COVERED } from '#lib/guides/head/form/skin-lines.ts';
 import { kept, type Line, type NumberRecord, type Point, type Vec3 } from '#lib/guides/lesson.ts';
-import { onBody, OUT } from './body.ts';
-import { bothSides, earOn, FORWARD, idOn, mirrored, R, type Sign } from './marks.ts';
+import { onBody, OUT, UP } from './body.ts';
+import { bothSides, earOn, FORWARD, idOn, inR, mirrored, R, type Sign } from './marks.ts';
 import { onSkinOf } from './on-skin.ts';
 
 const SIDES = [1, -1] as const;
 const NECK_HALF = NECK_WIDTH / 2;
+const FORWARD_BY = R / 4;
 // the trapezius lies this deep over its cuts and their corners
 const CORNER_COVERED = 0.2;
 
-export const TRAPEZIUS_STEPS = [
+export const SLOPE_START_STEPS = [
+	bothSides('trapezius-carry'),
 	bothSides('trapezius-out'),
 	bothSides('trapezius-forward'),
-	bothSides('trapezius-slope-mark'),
+	bothSides('trapezius-slope-mark')
+];
+export const TRAPEZIUS_STEPS = [
 	bothSides('trapezius-top'),
 	bothSides('trapezius-back'),
 	bothSides('trapezius-slope'),
-	bothSides('trapezius-top-edge')
+	bothSides('trapezius-top-edge'),
+	bothSides('trapezius-spine')
 ];
 export const TRAPEZIUS_FRONT_STEPS = [
 	bothSides('trapezius-corner'),
@@ -43,7 +48,7 @@ export function trapeziusRecords(
 		side: Sign,
 		id: string,
 		ends: () => readonly [Vec3, Vec3],
-		rest: Pick<Line, 'label' | 'why' | 'family'>
+		rest: Pick<Line, 'label' | 'why'> & Partial<Line>
 	): Line =>
 		kept({
 			...rest,
@@ -56,23 +61,46 @@ export function trapeziusRecords(
 			get points() {
 				return ends();
 			}
-		} as const);
+		});
 	const KNOB = knobUnder(head.LEVELS.chin);
 	const besideKnob = plus(KNOB, OUT, NECK_HALF);
-	const slope = plus(besideKnob, FORWARD, R / 4);
+	const slope = plus(besideKnob, FORWARD, FORWARD_BY);
 	const cornerOn = (side: Sign) =>
 		toHead(mirrored(neckSideUnder(head.LEVELS.chin, neckWidthBy(neckWidth)), side));
 	const slopeOn = (side: Sign) => toHead(mirrored(slope, side));
+	const oldSide = neckSideUnder(head.LEVELS.chin, NECK_WIDTH);
+	const across = [wayOf(UP), wayOf(FORWARD)];
 	const cutsOf = (side: Sign): Line[] => [
+		cut(
+			side,
+			'trapezius-carry',
+			() => [toHead(mirrored(oldSide, side)), toHead(mirrored(besideKnob, side))],
+			{
+				label: 'Three fifths carried on to the height of the knob',
+				family: 'base-rise',
+				why: 'The line that carried three fifths of R to the middle of the base of the neck, drawn on as far again. It ends level with the knob.'
+			}
+		),
 		cut(side, 'trapezius-out', () => [toHead(KNOB), toHead(mirrored(besideKnob, side))], {
 			label: 'Out from the knob',
 			family: familyOf('left-right', OUT),
+			parts: 3,
+			ends: true,
+			across,
+			tag: inR(NECK_HALF),
+			tagNear: true,
+			tagAt: 0.6,
+			tagLeft: true,
+			outward: wayOf([side, 0, 0]),
 			why: 'Three fifths of a part of the shoulder line, as wide as the standard neck, and parallel to that line. The trapezius is as high as the knob here.'
 		}),
 		cut(side, 'trapezius-forward', () => [toHead(mirrored(besideKnob, side)), slopeOn(side)], {
 			label: 'Forward to the slope mark',
 			family: familyOf('front-back', FORWARD),
-			why: 'By eye a quarter of a part of the shoulder line, straight forward on the body.'
+			ends: true,
+			parts: 1,
+			across: [wayOf(UP), wayOf(OUT)],
+			why: 'By eye a little longer than one fifth of R, straight forward on the body.'
 		}),
 		cut(side, 'trapezius-back', () => [topOn(side, BEHIND.nape, 'trapezius')(), slopeOn(side)], {
 			label: 'Cut of the trapezius down the back of the neck',
@@ -107,6 +135,14 @@ export function trapeziusRecords(
 			why: 'From the skull down the back of the neck, then along the slope to the end of the collarbone. It is the outline of the shoulder from the front.'
 		}),
 		lineOn({
+			id: 'trapezius-spine',
+			label: 'Back of the trapezius down to the knob',
+			line: 'spine',
+			side,
+			form: 'trapezius',
+			why: 'It starts on the ring halfway between the top and the middle of the back, and ends at the knob. With the figure turned it is about the outline of the back of the neck.'
+		}),
+		lineOn({
 			id: 'trapezius-front',
 			label: 'Front edge of the trapezius',
 			line: 'nape',
@@ -136,7 +172,7 @@ export function trapeziusRecords(
 			label: 'Corner',
 			name: 'Corner of the trapezius',
 			faces: wayOf([side, 0.3, 1]),
-			labelAt: 'out',
+			labelAt: 'above',
 			coveredBy: CORNER_COVERED,
 			why: 'The side mark of the base of the neck, which is drawn already. The neck turns into the shoulder here. It belongs to the body.',
 			lines: ['trapezius-cut-neck', 'trapezius-cut-shoulder']
@@ -170,6 +206,15 @@ export function trapeziusRecords(
 	return {
 		lines: SIDES.flatMap((side) => [...cutsOf(side), ...linesOf(side)]),
 		points: SIDES.flatMap(pointsOf),
-		numbers: []
+		numbers: [
+			{
+				id: 'trapezius-out',
+				value: NECK_HALF,
+				unit: 'R',
+				ref: 'trapezius-out',
+				source: 'measured',
+				measure: () => Math.hypot(...plus(besideKnob, KNOB, -1))
+			}
+		]
 	};
 }
