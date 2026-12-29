@@ -149,9 +149,10 @@ describe('a turn or a lean', () => {
 
 	it('turns the ticks of a bar with the body', () => {
 		const across = lineOf(neckAt({ turn: 60, lean: 0 }), 'head-height').across!;
+		expect(across).toHaveLength(2);
 		expect(
 			angleBetween(
-				across,
+				across[0]!,
 				direction([
 					[0, 0, 0],
 					[1, 0, 0]

@@ -719,8 +719,8 @@ export function createStage(
 		const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 		const idsOf = (list: readonly { id: string }[]) => list.map(({ id }) => id);
 		const sheetOf = ({ show, form, chords, nearOnly, moved, ...rest }: View) => [
-			...[show, form, chords, nearOnly, moved],
-			...[rest.lines, rest.points, rest.hiddenReferences].map(idsOf)
+			[show, form, chords, nearOnly, moved],
+			[rest.lines, rest.points, rest.hiddenReferences].map(idsOf)
 		];
 		if (!same(sheetOf(before), sheetOf(view))) return undefined;
 		const again = (kind: 'lines' | 'points') =>
@@ -1086,11 +1086,14 @@ export function createStage(
 	function partTicks({ points, parts = 1, markSize = 1, beside, across }: Line): number[] {
 		const [a, b] = points!;
 		const tick = TICK.half * markSize;
-		const aside = across && new Vector3(...across).setLength(tick);
 		const upright = a![0] === b![0] && a![2] === b![2];
 		return Array.from({ length: parts - 1 }, (_, i) => {
 			const at = new Vector3(...a!).lerp(new Vector3(...b!), (i + 1) / parts);
-			if (aside) return [...at.clone().sub(aside).toArray(), ...at.add(aside).toArray()];
+			if (across)
+				return across.flatMap((way) => {
+					const aside = new Vector3(...way).setLength(tick);
+					return [...at.clone().sub(aside).toArray(), ...at.clone().add(aside).toArray()];
+				});
 			const [x, y, z] = at.toArray();
 			return upright
 				? // along the flat side, across the face in front of it and across the proportion line
@@ -1612,17 +1615,18 @@ export function createStage(
 		against = LINED_UP
 	) {
 		last = [view, pose, camera, zoom, shift, next, readout, gaze];
-		if (against !== bend) {
+		const bent = against !== bend;
+		if (bent) {
 			bend = against;
 			askNeck();
 		}
 		if (next !== highlight) setHighlight(next);
 		if (view !== drawn) {
-			// a new shape can arrive before the draw-in of this Step has begun
+			// a new shape or a turn of the body can arrive before the draw-in of this Step has begun
 			const again =
 				!!playing &&
 				playing.start === undefined &&
-				shapeKey(view.values as Shape) !== shapeKey(drawnShape());
+				(bent || shapeKey(view.values as Shape) !== shapeKey(drawnShape()));
 			const moved = onlyMoved(drawn, view);
 			drawn = view;
 			setLines(view, moved);

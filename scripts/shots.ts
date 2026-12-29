@@ -18,7 +18,6 @@ import { shapeNamed, stop } from './settings.ts';
 
 const OUT = 'shots';
 const MAX_PAGES = 4;
-// the Free view
 const FREE = 'free';
 const USAGE = `usage: pnpm shots [options] <lesson>/<step> | ${FREE} ...
   --neck             the neck and shoulders too, in the Free view

@@ -18,7 +18,8 @@ export function pitRecords(
 ): { lines: Line[]; points: Point[]; numbers: NumberRecord[] } {
 	const { toHead } = framesOf(bend);
 	const wayOf = (way: Vec3) => direction([toHead([0, 0, 0]), toHead(way)]);
-	const across = wayOf(OUT);
+	// both ways, so that no level view sees every tick end-on
+	const across = [wayOf(OUT), wayOf(FORWARD)];
 	const [, chin, front] = chinPoint(head);
 	const pit = pitUnder(chin);
 	const top: Vec3 = [0, R, front];
@@ -39,16 +40,16 @@ export function pitRecords(
 	});
 	const drop = line([0, chin, front], under, {
 		id: 'pit-drop',
-		label: 'A third of the head, down from C',
+		label: 'A third of the height of the head',
 		tag: '⅓',
-		why: 'As long as one of the three parts of the height of the head. It ends at the height of the pit of the neck.'
+		why: 'As long as one of the three parts of the height of the head. It ends at the height of the pit of the neck. With the head straight above the body it starts at C.'
 	});
 	return {
 		lines: [
 			line([0, R, 0], top, {
 				id: 'head-top',
 				label: 'Top of the head, carried forward',
-				why: 'From the top of the ball straight forward, to straight above C. It carries the top of the head to the front.'
+				why: 'Carries the top of the head to the front. With the head straight above the body it runs from the top of the ball straight forward, to straight above C.'
 			}),
 			line(top, [0, chin, front], {
 				id: 'head-height',
@@ -58,13 +59,13 @@ export function pitRecords(
 				tag: '⅓',
 				// on the forehead, clear of the features
 				tagAt: 1 / 6,
-				why: 'From the top of the ball down to C, in three equal parts. One part gives the way from C down to the pit of the neck.'
+				why: 'In three equal parts. With the head straight above the body it runs from the height of the top of the ball down to C. One part more gives the height of the pit of the neck.'
 			}),
 			drop,
 			line(under, pit, {
 				id: 'pit-back',
 				label: 'Back to the pit',
-				why: 'From straight below C straight back to the pit of the neck. The pit lies further back than the chin.'
+				why: 'Straight back on the body to the pit of the neck. With the head straight above the body it starts straight below C, because the pit lies further back than the chin.'
 			})
 		],
 		points: [

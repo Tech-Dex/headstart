@@ -25,7 +25,7 @@ export interface LineBase {
 	// the Stage marks this many equal parts on it
 	parts?: number;
 	// which way those marks run, when the line does not stay with the head
-	across?: Vec3;
+	across?: Vec3[];
 	// how long those marks are, 1 unless given
 	markSize?: number;
 	// the Stage marks its two halves as equal

@@ -167,6 +167,8 @@ const alone = new Map<string, ResolvedGuide>();
 function headAlone(shape: Shape): ResolvedGuide {
 	const key = shapeKey(shape);
 	const made = alone.get(key) ?? resolveAlone(shape);
+	// the one used last goes last
+	alone.delete(key);
 	alone.set(key, made);
 	if (alone.size > KEPT) alone.delete(alone.keys().next().value!);
 	return made;
