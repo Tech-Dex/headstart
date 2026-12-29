@@ -1361,8 +1361,12 @@ test('the Neck Lesson goes on from the finished head, and its marks turn with th
 	const placeOf = async (mark: string) => {
 		const label = page.locator(`[data-mark="${mark}"]`).first();
 		await expect(label).toBeVisible();
-		const { x, y } = (await label.boundingBox())!;
-		return [Math.round(x), Math.round(y)];
+		// against the Stage, because the page can scroll
+		return label.evaluate((el) => {
+			const stage = document.querySelector('canvas')!.getBoundingClientRect();
+			const { x, y } = el.getBoundingClientRect();
+			return [Math.round(x - stage.x), Math.round(y - stage.y)];
+		});
 	};
 
 	await page.goto('/head/');
