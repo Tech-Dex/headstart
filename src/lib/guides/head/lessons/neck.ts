@@ -242,7 +242,7 @@ export const NECK: LessonData = {
 			caption:
 				'The trapezius covers the back of the neck and fills the corner to the shoulders. The shaded skin is all that it adds.\n\nMark its top on the ring of the nose base, behind the side muscle, by a third of the gap between the two edges of that muscle.\n\nDraw two straight cuts: [down the back of the neck](trapezius-back) to the slope mark, then the [slope](trapezius-slope) to the end of the collarbone. The muscle stands about as high as this line. Round the cuts into the [top edge](trapezius-top-edge).\n\nTurn the view to the back. On the ring, mark halfway between this top and the middle plane. Draw [a line](trapezius-spine) down beside the middle, then in to the knob. Seen nearly from the side, it is about the outline of the back of the neck.\n\nThe tops go with the head. The slope and the knob stay with the body.',
 			onPaper:
-				'Mark the top behind the side muscle. Cut [down](trapezius-back) to the slope mark and along the [slope](trapezius-slope) to the end of the collarbone. Round both cuts into the [top edge](trapezius-top-edge).',
+				'Mark the top behind the side muscle. Cut [down](trapezius-back) to the slope mark, then along the [slope](trapezius-slope). Round both into the [top edge](trapezius-top-edge). Behind, draw the [line](trapezius-spine) down to the knob.',
 			show: {
 				...finishedHead,
 				...shownAs('normal', [
@@ -282,7 +282,7 @@ export const NECK: LessonData = {
 					...SIDE_MUSCLE_EDGES,
 					...SIDE_MUSCLE_END_STEPS.flat()
 				]),
-				...shownAs('faint', ['base-width', 'base-oval', ...bothSides('neck-carry')]),
+				...shownAs('faint', ['base-oval', ...bothSides('neck-carry')]),
 				...shownAs('bold', TRAPEZIUS_FRONT_STEPS.flat())
 			},
 			drawIn: TRAPEZIUS_FRONT_STEPS,
