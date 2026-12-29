@@ -423,9 +423,7 @@
 								onreset={() => (settings.box = false)}
 								hint={canBox
 									? undefined
-									: withBody
-										? 'The box needs all three head axes: front-back, ear-to-ear and up-down. This Lesson shows the ear-to-ear axis only.'
-										: 'The box needs all three head axes: front-back, ear-to-ear and up-down. This Step does not have them all yet.'}
+									: 'The box needs all three head axes: front-back, ear-to-ear and up-down. This Step does not have them all yet.'}
 							>
 								{#snippet children({ describedby })}
 									<label class="check ui">

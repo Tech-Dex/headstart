@@ -1385,8 +1385,10 @@ test('the Neck Lesson goes on from the finished head, and its marks turn with th
 	await tab('Layers');
 	await expect(controls.getByRole('checkbox', { name: 'Neck and shoulders' })).toHaveCount(0);
 	const box = controls.getByRole('checkbox', { name: 'Show the box' });
-	await expect(box).toBeDisabled();
-	await expect(box).toHaveAccessibleDescription(/This Lesson shows the ear-to-ear axis only/);
+	const withoutBox = await stageInk(page);
+	await box.check();
+	await expect.poll(() => stageInk(page)).toBeGreaterThan(withoutBox);
+	await box.uncheck();
 
 	await tab('Pose');
 	const [chin, pit] = [await placeOf('chin-point'), await placeOf('pit')];

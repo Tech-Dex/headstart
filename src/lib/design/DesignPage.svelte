@@ -267,7 +267,7 @@
 			settings: demoSettings(onTab('layers'), neckOn)
 		},
 		{
-			label: 'Layers, in the Neck Lesson, which has the neck on and no box',
+			label: 'Layers, in the Neck Lesson, which has the neck on',
 			settings: demoSettings(onTab('layers'), onFigure, neckOn),
 			from: ofNeck,
 			lesson: ofNeck
