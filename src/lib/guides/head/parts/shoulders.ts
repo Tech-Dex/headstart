@@ -73,7 +73,7 @@ export function shoulderRecords(
 		id: idOn('shoulder', side),
 		label: 'Shoulder',
 		name: `Shoulder point, on the side of ${earOn(side)}`,
-		why: 'The end of the shoulder line, level with the pit from front to back too, so it stands clear of the skin, above and in front of the shoulder. It belongs to the body, so a turn or a lean of the head alone leaves it where it is.',
+		why: 'The end of the shoulder line, level with the pit from front to back too. It is a mark for the drawing: a real shoulder lies a little lower and further back. It belongs to the body, so a turn or a lean of the head alone leaves it where it is.',
 		at: outBy(side * SHOULDER_OUT),
 		faces: wayOf([side, 0.3, 1]),
 		labelNear: true,

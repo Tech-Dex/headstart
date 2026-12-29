@@ -130,7 +130,7 @@ export function neckBaseRecords(
 						framesOf({ turn: bend.turn * part, lean: bend.lean * part }).toBody([0, chin, front])
 					)
 				),
-				why: 'The way of C when the head turns or leans: from the start of the line back, where C is while the head is straight above the body, to C now. With the head straight there is no arc.'
+				why: 'The way of C against the body when the head turns or leans: from the start of the line back, where C is while the head is straight above the body, to C now. With the head straight there is no arc.'
 			},
 			line([0, 0, -R], [0, chin, -R], {
 				id: 'ball-back',
