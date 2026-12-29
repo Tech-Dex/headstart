@@ -356,8 +356,10 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 			torso.geometry = made.torso.geometry;
 		}
 		torsos.set(made.form, made.torso);
-		torso.geometry.translate(0, made.pitLevel - made.torso.level, 0);
-		made.torso.level = made.pitLevel;
+		if (made.torso.level !== made.pitLevel) {
+			torso.geometry.translate(0, made.pitLevel - made.torso.level, 0);
+			made.torso.level = made.pitLevel;
+		}
 		shown = true;
 		onShown();
 	}
