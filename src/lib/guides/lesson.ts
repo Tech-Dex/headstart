@@ -34,6 +34,8 @@ export interface LineBase {
 	halves?: true;
 	// its text sits on the left of it
 	tagLeft?: true;
+	// its text sits under it
+	tagBelow?: true;
 	// a construction line that only carries a length or a direction: the Stage draws it one weight down
 	helper?: true;
 	// a short text the Stage writes at its middle, or at the end of a Paper line
@@ -44,6 +46,8 @@ export interface LineBase {
 	markParallel?: true;
 	// where that mark sits on it, as a share of its way: near the end unless given
 	parallelAt?: number;
+	// which way its side of the body faces, when it belongs to the body: the sides of the head can face another way
+	outward?: Vec3;
 	// an edge of the box round this form; the learner switches the box on as a whole
 	box?: string;
 }
@@ -65,7 +69,12 @@ export function kept<T extends object>(object: T): T {
 type SpaceLine = LineBase & { points: readonly Vec3[] };
 
 export type Line =
-	| (SpaceLine & { kind: 'straight'; family?: string })
+	| (SpaceLine & {
+			kind: 'straight';
+			family?: string;
+			// while it is in no family, its card gives its angle to this line
+			comparedTo?: string;
+	  })
 	| (SpaceLine & { kind: 'curve' | 'plane'; family?: never })
 	| (LineBase & {
 			kind: 'paper';
@@ -89,6 +98,8 @@ export interface Point {
 	wrap?: Vec3;
 	// the way it looks, where the form has a corner and so no one direction
 	faces?: Vec3;
+	// which way its side of the body faces, when it belongs to the body
+	outward?: Vec3;
 	// labelled only while it is on the side of the head facing the learner
 	labelNear?: true;
 	// where its label sits, clear of its neighbours: under it, over it, or on its side away from the middle plane; to the right of it unless given
@@ -175,6 +186,8 @@ export interface StepData {
 	// the Standard marks this Step teaches; a mark that no Step shows on its own is in drawIn but not in show
 	places?: readonly string[];
 	form: string;
+	// the form of the neck and the torso under that head: without one the head is alone
+	body?: string;
 }
 
 export interface View {
@@ -184,7 +197,7 @@ export interface View {
 	lines: Line[];
 	points: Point[];
 	families: Family[];
-	// not drawn, but a drawn line belongs to its family: a highlight shows it
+	// not drawn, but a drawn line belongs to its family or is compared to it: a highlight shows it
 	hiddenReferences: Line[];
 	drawIn: DrawIn;
 	fadeIn: boolean;
@@ -317,7 +330,10 @@ export function view(show: ShowMap, form: string, records: Records): View {
 		},
 		get hiddenReferences() {
 			return records.lines.filter(
-				(line) => !(line.id in show) && this.families.some((family) => family.reference === line.id)
+				(line) =>
+					!(line.id in show) &&
+					(this.families.some((family) => family.reference === line.id) ||
+						this.lines.some((each) => each.kind === 'straight' && each.comparedTo === line.id))
 			);
 		},
 		drawIn: [],

@@ -2,9 +2,10 @@ import { framesOf, isLinedUp, LINED_UP, type Bend } from '#lib/guides/head/bend.
 import { headOf, type Head } from '#lib/guides/head/field.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
-import { BALL_RADIUS, PIT_FORWARD, pitUnder, SLICE_OUT } from './ball.ts';
+import { BALL_RADIUS, PIT_FORWARD, pitUnder, SHOULDER_OUT, SLICE_OUT } from './ball.ts';
 import { clamp, plus, shared, size, soft, type Field } from './maths.ts';
 import { bentAbove, shoulderShare } from './neck-bend.ts';
+import { FINISHED_NECK, type NeckForm } from './neck-forms.ts';
 import {
 	adamsAppleOn,
 	collarbonesOn,
@@ -22,20 +23,6 @@ export type NeckPose = Bend & { width: number; adamsApple?: boolean };
 export const PLAIN_NECK: NeckPose = { width: 1.2, ...LINED_UP };
 
 export type Bounds = readonly [Vec3, Vec3];
-
-// one form per Step that adds to the figure, in the order of the Lesson
-export const NECK_FORMS = [
-	'torso',
-	'tube',
-	'collarbones',
-	'side-muscle',
-	'side-muscle-end',
-	'trapezius',
-	'throat',
-	'vein'
-] as const;
-export type NeckForm = (typeof NECK_FORMS)[number];
-export const FINISHED_NECK: NeckForm = 'vein';
 
 // how much of the body belongs to the mesh of the neck, from the pit: this far to each side, and this far down
 const OWN = { out: 1.19, down: 0.5 };
@@ -222,7 +209,7 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 			PIT,
 			KNOB,
 			// the right one; the line to the left one runs through the pit
-			SHOULDER: [2, pitLevel, PIT_FORWARD] as Vec3,
+			SHOULDER: [SHOULDER_OUT, pitLevel, PIT_FORWARD] as Vec3,
 			// where the right side of the neck starts behind the jaw corner, and where it meets the base
 			NECK_SIDE: {
 				jaw: toBody([atJaw, corner[1], BACK_AT_JAW]),
@@ -252,8 +239,8 @@ export const neckOf = (shape: Shape, bend: Bend = LINED_UP) =>
 	});
 
 // The skin of the neck and the torso together, for the pointer, in the frame of the head.
-export function bodyFieldOf(shape: Shape, bend: Bend): Field {
-	const { neck, torso } = neckOf(shape, bend).formsOf(FINISHED_NECK);
+export function bodyFieldOf(shape: Shape, bend: Bend, form = FINISHED_NECK): Field {
+	const { neck, torso } = neckOf(shape, bend).formsOf(form);
 	const { toBody } = framesOf(bend);
 	return (p) => {
 		const place = toBody(p);

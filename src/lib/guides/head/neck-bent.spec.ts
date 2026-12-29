@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { framesOf, LINED_UP } from '#lib/guides/head/bend.ts';
 import { formMesh, GRID, neckMesh, torsoMesh } from '#lib/guides/head/form-mesh.ts';
-import { bodyFieldOf, figureFieldOf, FINISHED_NECK, neckOf } from '#lib/guides/head/form/neck.ts';
+import { bodyFieldOf, figureFieldOf, neckOf } from '#lib/guides/head/form/neck.ts';
+import { FINISHED_NECK } from '#lib/guides/head/form/neck-forms.ts';
 import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import { between } from '#lib/guides/head/form/strand.ts';
 import type { Mesh } from '#lib/guides/head/mesher.ts';

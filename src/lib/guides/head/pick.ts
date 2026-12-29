@@ -26,6 +26,7 @@ import {
 	drawnPoints,
 	pointAt,
 	type Line,
+	type Point,
 	type Show,
 	type Vec3,
 	type View
@@ -134,8 +135,12 @@ function formOn(field: Field, body?: Field): Form {
 const formIn = (view: View, body?: Field) =>
 	view.form === 'none' ? undefined : formOn(headIn(view).fieldOf(view.form), body);
 
-const undrawn = (id: string, at: Vec3, view: View, pose: Pose) =>
-	view.nearOnly.includes(id) && !onNearSide(at, pose);
+const undrawn = (
+	{ id, outward }: Pick<Line | Point, 'id' | 'outward'>,
+	at: Vec3,
+	view: View,
+	pose: Pose
+) => view.nearOnly.includes(id) && !onNearSide(at, pose, outward);
 
 function* piecesOf(line: Exclude<Line, { kind: 'paper' }>, view: View, pose: Pose) {
 	const points = drawnPoints(line, view.chords).map((p) => placed(p, line, pose));
@@ -161,7 +166,7 @@ export function hiddenLines(view: View, ...[pose, camera, size, zoom, body]: See
 		.filter((line) => {
 			if (view.show[line.id] !== 'bold' || line.facing) return false;
 			if (line.kind === 'paper' || line.kind === 'plane') return false;
-			if (undrawn(line.id, line.points[0]!, view, pose)) return false;
+			if (undrawn(line, line.points[0]!, view, pose)) return false;
 			let [visible, whole] = [0, 0];
 			for (const { from, middle, to } of piecesOf(line, view, pose)) {
 				const [a, b] = [project(from, ...seen), project(to, ...seen)];
@@ -182,7 +187,7 @@ export function pick(
 	const seen: Seen = [pose, camera, size, zoom];
 	const head = headIn(view);
 	const form = formIn(view, body);
-	const away = (id: string, at: Vec3) => undrawn(id, at, view, pose);
+	const away = (each: Line | Point, at: Vec3) => undrawn(each, at, view, pose);
 	let best: { id: string; score: number } | undefined;
 	const offer = (id: string, distance: number, reach: number, tier: () => number) => {
 		if (distance > reach) return;
@@ -191,7 +196,7 @@ export function pick(
 	};
 
 	for (const point of view.points) {
-		if (away(point.id, point.at)) continue;
+		if (away(point, point.at)) continue;
 		const carrier = view.lines.find((line) => line.id === carrierOf(point));
 		const home = carrier ? placed(point.at, carrier, pose) : pointAt(point, view.chords);
 		const [x, y] = project(home, ...seen);
@@ -210,7 +215,7 @@ export function pick(
 			else offer(line.id, paperDistance(line.id, at, seen, head), REACH.line, () => TIER.paper);
 			continue;
 		}
-		if (away(line.id, line.points[0]!)) continue;
+		if (away(line, line.points[0]!)) continue;
 		for (const { from, middle, to } of piecesOf(line, view, pose))
 			offer(line.id, nearest(at, project(from, ...seen), project(to, ...seen)), REACH.line, () =>
 				line.facing ? TIER.visible : tierOf(middle, seen, form)

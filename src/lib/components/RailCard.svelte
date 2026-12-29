@@ -3,7 +3,7 @@
 
 	let { highlight }: { highlight: Highlight } = $props();
 
-	const { name, why, kind, parallelTo, squareTo, carriedAlong, reference, madeBy } =
+	const { name, why, kind, parallelTo, squareTo, carriedAlong, reference, angleTo, madeBy } =
 		$derived(highlight);
 	const list = (names: readonly string[]) => names.join(', ') || 'nothing drawn';
 	const degrees = (angle: number) => `${Number(angle.toFixed(1))}°`;
@@ -15,7 +15,7 @@
 	{#if kind === 'curve'}
 		<p class="ui">A curve: follow it round the form.</p>
 	{/if}
-	{#if parallelTo || madeBy}
+	{#if parallelTo || angleTo || madeBy}
 		<dl class="ui">
 			{#if parallelTo}
 				<dt>
@@ -46,6 +46,10 @@
 						<span class="readout">{degrees(reference.angle)}</span> to {reference.label}
 					{/if}
 				</dd>
+			{/if}
+			{#if angleTo}
+				<dt>Not parallel now. Its angle</dt>
+				<dd><span class="readout">{degrees(angleTo.angle)}</span> to {angleTo.label}</dd>
 			{/if}
 			{#if madeBy}
 				<dt>Lines that make it</dt>

@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { GRID, neckMesh, torsoMesh } from '#lib/guides/head/form-mesh.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
-import { FINISHED_NECK, NECK_FORMS, neckOf } from '#lib/guides/head/form/neck.ts';
+import { neckOf } from '#lib/guides/head/form/neck.ts';
+import { FINISHED_NECK, NECK_FORMS } from '#lib/guides/head/form/neck-forms.ts';
 import { NEUTRAL, STARTING_POINTS } from '#lib/guides/head/shape.ts';
 import { cornersOf, head, HIGH, LOW } from '#lib/guides/head/spec-helpers.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';

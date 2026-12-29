@@ -80,6 +80,14 @@ _Avoid_: torso middle plane, second middle plane
 The small hollow at the front of the neck, between the inner ends of the two collarbones. It lies a third of the head's height below the chin while head and body are lined up. It belongs to the body, so it stays where it is when the head turns or leans.
 _Avoid_: neck pit, throat hollow, suprasternal notch
 
+**Shoulder line**:
+The straight line through the pit of the neck from one shoulder point to the other, square to the Body plane. It belongs to the body, so it is parallel to the ear-to-ear axis only while head and body are lined up.
+_Avoid_: collarbone line, shoulder axis
+
+**Shoulder point**:
+One of the two ends of the Shoulder line, as far from the pit of the neck as the ball of the head is wide. It is a mark for the drawing and stands clear of the skin, above and in front of the shoulder.
+_Avoid_: shoulder tip
+
 **Turn**:
 How far the head is turned to one side against the body, up to 60° either way. The angle of the head on the Stage is its yaw, not its turn.
 _Avoid_: twist, body yaw

@@ -29,6 +29,7 @@
 	import { atViewer } from '#lib/guides/head/gaze.ts';
 	import { resolveHead } from '#lib/guides/head/model.ts';
 	import { NEUTRAL } from '#lib/guides/head/shape.ts';
+	import { FINISHED_NECK } from '#lib/guides/head/form/neck-forms.ts';
 	import { highlightOf } from '#lib/guides/highlight.ts';
 	import { learnerView, shapeNotes } from '#lib/guides/lesson.ts';
 	import { HeadSettings, setHeadSettings, VIEW_RANGES, type Tab } from '#lib/state/head.svelte.ts';
@@ -65,6 +66,9 @@
 	const ofNeck = lessons.find(({ id }) => id === 'neck')!;
 	const steps = full.steps;
 	const step = steps[4]!;
+	const turnedShoulders = resolveHead(NEUTRAL, { turn: 40, lean: 0 })
+		.lessons.find(({ id }) => id === 'neck')!
+		.steps.find(({ slug }) => slug === 'shoulder-line')!;
 
 	const movedSteps = (
 		[
@@ -289,6 +293,10 @@
 		{ label: 'A line and its family', highlight: cardOf(steps[5]!, 'chord') },
 		{ label: 'The Reference line', highlight: cardOf(steps[5]!, 'radius-to-f') },
 		{ label: 'Nothing parallel drawn', highlight: cardOf(steps[3]!, 'radius-to-f') },
+		{
+			label: 'A line of a turned body, not parallel now',
+			highlight: cardOf(turnedShoulders, 'shoulder-line')
+		},
 		{ label: 'A box edge', highlight: cardOf(withBox, `${free.form}-box-front-top`) },
 		{ label: 'A curve', highlight: cardOf(free, 'brow-line') },
 		{ label: 'A Paper line', highlight: cardOf(free, 'circle') },
@@ -374,19 +382,19 @@
 		</div>
 		<p class="small muted">Neck and shoulders on, at 100% zoom: the whole figure, in the middle</p>
 		<div class="stage-sample">
-			<Stage view={free} neck settings={withNeck} />
+			<Stage view={free} neck={FINISHED_NECK} settings={withNeck} />
 		</div>
 		<p class="small muted">Neck and shoulders on, zoomed in and moved to a shoulder</p>
 		<div class="stage-sample">
-			<Stage view={free} neck settings={toShoulder} />
+			<Stage view={free} neck={FINISHED_NECK} settings={toShoulder} />
 		</div>
 		<p class="small muted">The body turned and leaned against the head; a drag turns the body</p>
 		<div class="stage-sample">
-			<Stage view={free} neck settings={turnedBody} />
+			<Stage view={free} neck={FINISHED_NECK} settings={turnedBody} />
 		</div>
 		<p class="small muted">Head and body locked: a drag turns nothing</p>
 		<div class="stage-sample">
-			<Stage view={free} neck settings={bothLocked} />
+			<Stage view={free} neck={FINISHED_NECK} settings={bothLocked} />
 		</div>
 		<p class="small muted">Head locked: a drag turns nothing, a click still lights a line</p>
 		<div class="stage-sample">

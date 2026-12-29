@@ -1,5 +1,6 @@
 import type { Head } from './field.ts';
-import { FINISHED_NECK, type Bounds, type Neck } from '#lib/guides/head/form/neck.ts';
+import { type Bounds, type Neck } from '#lib/guides/head/form/neck.ts';
+import { FINISHED_NECK } from '#lib/guides/head/form/neck-forms.ts';
 import { BALL_RADIUS, SLICE_OUT } from '#lib/guides/head/form/ball.ts';
 import { plus, type Field } from '#lib/guides/head/form/maths.ts';
 import { mesh, type Mesh } from './mesher.ts';

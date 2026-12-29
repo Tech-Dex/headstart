@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveHead } from '#lib/guides/head/model.ts';
-import { LINED_UP } from '#lib/guides/head/bend.ts';
+import { framesOf, LINED_UP } from '#lib/guides/head/bend.ts';
 import { bodyFieldOf } from '#lib/guides/head/form/neck.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import { COVERED_LABELS, exceptedAt, HIDDEN_LINES } from '#lib/guides/head/exceptions.ts';
@@ -12,6 +12,7 @@ import {
 	project,
 	type Camera
 } from '#lib/guides/head/projection.ts';
+import { mix, sub } from '#lib/guides/head/spec-helpers.ts';
 import { view, type Line, type Vec3 } from '#lib/guides/lesson.ts';
 import { addressesOf } from '#lib/guides/route.ts';
 
@@ -187,6 +188,31 @@ describe('hidden lines', () => {
 		expect(hiddenLines(bold, { yaw: 0, up: 0, roll: 0 }, flat, size, 1)).toEqual(['behind']);
 		expect(hiddenLines(seen(lines), { yaw: 0, up: 0, roll: 0 }, flat, size, 1)).toEqual([]);
 	});
+});
+
+it('leaves out a line on the far side of the body, also while that is the near side of the head', () => {
+	const pose = { yaw: 30, up: 0, roll: 0 };
+	const ofBody = (id: string, side: 1 | -1) => {
+		const { toHead } = framesOf({ turn: 60, lean: 0 });
+		const [middle, out] = [toHead([0, 0, 0]), toHead([side, 0, 0])];
+		const points = [toHead([side, 3, 0]), toHead([side, 3.4, 0])];
+		return { ...curve(id, points), outward: sub(out, middle) };
+	};
+	const lines = [ofBody('right', 1), ofBody('left', -1)];
+	const found = (nearOnly: readonly string[]) =>
+		lines.map(({ points }) =>
+			pick(
+				project(mix(points![0]!, points![1]!, 0.5), pose, flat, size, 0.5),
+				{ ...seen(lines), nearOnly },
+				pose,
+				flat,
+				size,
+				0.5
+			)
+		);
+	expect(found([])).toEqual(['right', 'left']);
+	// the head shows its left side at this yaw, and the body its right side
+	expect(found(['right', 'left'])).toEqual(['right', undefined]);
 });
 
 describe.each([

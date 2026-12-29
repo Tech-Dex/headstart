@@ -24,9 +24,15 @@ The lines that place the marks of the body belong to the body. The model works t
 
 Step 1, `pit`: the height of the head stands as a line through C, straight in front of the face, in three equal bars. A fourth bar goes on down from C, and from its end a line goes straight back to the pit. The caption gives no number for the way back, because the sources differ: measured sizes and plates put the pit from about 0.1 to 0.5 in front of the ear-to-ear axis.
 
+Step 2, `shoulder-line` (`parts/shoulders.ts`): the shoulder line through the pit, 2 R to each side. R comes from the ear-to-ear axis: it is marked there on both sides, and a thin line on each side carries it down from E and E′ to the first mark, and the second half is as long again. These two lines go 0.3 forward on the way down, so they are not parallel to the up-down axis and no text says so. Life Drawing Academy also halves the width of the shoulders at the pit and splits it in four equal parts, but no drawing source gives the width in heads: the 4 R lie between the measured 3.90 (women) and 4.17 (men).
+
+The shoulder line is in the ear-to-ear family within the 0.5° of the Claim test. Beyond it the line has no family, and `comparedTo` gives its card the angle to the axis. The Body plane is a disc as large as the Middle plane, with the pit on its edge.
+
+What belongs to a side of the body (a near-side label, a line in `nearOnly`) has `outward`, the way its side faces. Without it the Stage would take the near side of the head, which can be the other one.
+
 ## Forms
 
-`NECK_FORMS` in `form/neck.ts` lists them in the order of the Lesson. Each one is the form before it plus one part from `form/neck-parts.ts`.
+`NECK_FORMS` in `form/neck-forms.ts` lists them in the order of the Lesson. Each one is the form before it plus one part from `form/neck-parts.ts`. A Step names its form in `body`; `torso` never bends, because nothing in it follows the head.
 
 | Form | What it adds |
 |---|---|

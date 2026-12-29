@@ -13,6 +13,8 @@ export const EYE_LEVEL = (BALL_RADIUS - 2 * SLICE_RADIUS) / 2;
 export const pitLevelUnder = (chin: number) => chin - (BALL_RADIUS - chin) / 3;
 // how far it is in front of the ear-to-ear axis
 export const PIT_FORWARD = 0.3;
+// how far each shoulder point is from the pit
+export const SHOULDER_OUT = 2 * BALL_RADIUS;
 export const pitUnder = (chin: number): Vec3 => [0, pitLevelUnder(chin), PIT_FORWARD];
 
 const ring = (at: (angle: number) => Vec3): Vec3[] =>
