@@ -416,7 +416,13 @@ export function readout(
 
 export const facingSide = (pose: Pose): 1 | -1 => (rotated([1, 0, 0], pose)[2] >= 0 ? 1 : -1);
 
-export const onNearSide = ([x]: Vec3, pose: Pose) => x * facingSide(pose) > 0;
+// `outward` is given for what belongs to the body, whose sides turn away from those of the head
+export function onNearSide([x]: Vec3, pose: Pose, outward?: Vec3) {
+	if (!outward) return x * facingSide(pose) > 0;
+	const nearer = rotated(outward, pose)[2];
+	// seen squarely no side is nearer, and the one of E is taken, as on the head
+	return Math.abs(nearer) < 1e-9 ? outward[0] > 0 : nearer > 0;
+}
 
 // from this yaw on the face points at the right of the Stage, where the lines beside the head stand
 const FACE_RIGHT = 50;

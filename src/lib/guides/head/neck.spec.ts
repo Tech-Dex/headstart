@@ -2,15 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { framesOf, PIVOT } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import { plus, size, surfaceDistance } from '#lib/guides/head/form/maths.ts';
-import {
-	FINISHED_NECK,
-	NECK_FORMS,
-	neckOf,
-	neckOn,
-	PLAIN_NECK,
-	type Neck,
-	type NeckForm
-} from '#lib/guides/head/form/neck.ts';
+import { neckOf, neckOn, PLAIN_NECK, type Neck } from '#lib/guides/head/form/neck.ts';
+import { FINISHED_NECK, NECK_FORMS, type NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 import { rotated } from '#lib/guides/head/projection.ts';
 import { faceOnly, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
 import { close, head, HIGH, LOW, neutral, sub } from '#lib/guides/head/spec-helpers.ts';

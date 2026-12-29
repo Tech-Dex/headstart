@@ -10,6 +10,8 @@ export interface Highlight {
 	members?: readonly Extract<Line, { kind: 'straight' }>[];
 	parallelTo?: readonly string[];
 	reference?: { label: string; angle: number; itself: boolean; along: Vec3 };
+	// a line that it can be parallel to, but is not now
+	angleTo?: { label: string; angle: number };
 	// on the paper only
 	squareTo?: string;
 	carriedAlong?: string;
@@ -49,6 +51,18 @@ export function highlightOf(view: View, id: string | undefined): Highlight | und
 		};
 	}
 	if (line.kind !== 'straight') return alone;
+	const compared =
+		!line.family &&
+		[...view.lines, ...view.hiddenReferences].find((each) => each.id === line.comparedTo);
+	if (compared && compared.kind === 'straight')
+		return {
+			...alone,
+			lit: [line.id, compared.id],
+			angleTo: {
+				label: compared.label,
+				angle: angleBetween(direction(line.points), direction(compared.points))
+			}
+		};
 	const family = view.families.find((each) => each.id === line.family);
 	const members = [...view.lines, ...view.hiddenReferences].flatMap((each) =>
 		each.kind === 'straight' && family && each.family === family.id ? [each] : []

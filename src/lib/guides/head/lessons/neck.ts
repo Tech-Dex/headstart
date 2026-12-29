@@ -2,6 +2,7 @@ import { EAR_PARTS } from '#lib/guides/head/parts/ears.ts';
 import { bothSides, shownAs } from '#lib/guides/head/parts/marks.ts';
 import { LIPS } from '#lib/guides/head/parts/mouth.ts';
 import { PIT_STEPS } from '#lib/guides/head/parts/pit.ts';
+import { SHOULDER_STEPS } from '#lib/guides/head/parts/shoulders.ts';
 import type { LessonData } from '#lib/guides/lesson.ts';
 import { FACE } from './construction.ts';
 
@@ -40,6 +41,24 @@ export const NECK: LessonData = {
 			drawIn: PIT_STEPS,
 			proportionNote: true,
 			form: 'ears-inside'
+		},
+		{
+			slug: 'shoulder-line',
+			title: 'Shoulder line',
+			caption:
+				'Measure again in the flat view, with the head straight above the body.\n\nThrough the pit rule the [shoulder line](shoulder-line). It is parallel to the ear-to-ear axis only while head and body are lined up. When the head turns or leans, the line stays with the body.\n\nTake R from the ear-to-ear axis, from the middle of the ball to E. [Carry it down](shoulder-carry) on both sides, then go as far again. The two shoulder points are {shoulder-out} from the pit, so the line has four equal parts.\n\nThe [body plane](body-plane) goes through the pit and cuts the torso into its left and right halves. While head and body are lined up, it lies on the middle plane.\n\nThe torso is only a help here. It will have its own Guide, Torso.',
+			onPaper:
+				'Flat view, head straight above the body: rule the [shoulder line](shoulder-line) through the pit, parallel to the ear-to-ear axis. Mark R, from the middle of the ball to E, twice to each side.',
+			show: {
+				...finishedHead,
+				pit: 'normal',
+				...shownAs('normal', ['ear-point', 'far-ear-point']),
+				...shownAs('bold', SHOULDER_STEPS.flat())
+			},
+			drawIn: SHOULDER_STEPS,
+			proportionNote: true,
+			form: 'ears-inside',
+			body: 'torso'
 		}
 	]
 };

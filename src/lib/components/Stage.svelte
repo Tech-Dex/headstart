@@ -6,6 +6,7 @@
 	import type { Bend } from '#lib/guides/head/bend.ts';
 	import { aimed, STRAIGHT, type Gaze } from '#lib/guides/head/gaze.ts';
 	import { headIn } from '#lib/guides/head/field.ts';
+	import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 	import type { Field } from '#lib/guides/head/form/maths.ts';
 	import { framed } from '#lib/guides/head/framing.ts';
 	import { pick } from '#lib/guides/head/pick.ts';
@@ -21,7 +22,7 @@
 		at,
 		gaze = STRAIGHT,
 		withBody = false,
-		neck = false,
+		neck,
 		highlight,
 		highlighted = $bindable(),
 		ready = $bindable(false),
@@ -35,8 +36,8 @@
 		gaze?: Gaze;
 		// the picture leaves room for the body, and the head can turn against it
 		withBody?: boolean;
-		// the neck and the torso are on the Stage
-		neck?: boolean;
+		// the form of the neck and the torso on the Stage
+		neck?: NeckForm;
 		highlight?: Highlight;
 		highlighted?: string;
 		ready?: boolean;
@@ -143,8 +144,8 @@
 
 	// the skin of the neck and the torso for the pointer; it brings the grid of the torso along, so it loads only
 	// when the neck is shown
-	let bodyFieldOf = $state.raw<(shape: Shape, bend: Bend) => Field>();
-	const body = $derived(neck ? bodyFieldOf?.(settings.shape, settings.bend) : undefined);
+	let bodyFieldOf = $state.raw<(shape: Shape, bend: Bend, form: NeckForm) => Field>();
+	const body = $derived(neck ? bodyFieldOf?.(settings.shape, settings.bend, neck) : undefined);
 	$effect(() => {
 		if (!neck || bodyFieldOf) return;
 		import('#lib/guides/head/form/neck.ts')

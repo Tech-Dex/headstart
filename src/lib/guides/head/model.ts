@@ -40,6 +40,7 @@ import {
 	radiusNumber
 } from '#lib/guides/head/parts/opening.ts';
 import { BODY_FAMILIES, pitRecords } from '#lib/guides/head/parts/pit.ts';
+import { shoulderRecords } from '#lib/guides/head/parts/shoulders.ts';
 import {
 	chinStandard,
 	sliceLines,
@@ -177,13 +178,14 @@ function headAlone(shape: Shape): ResolvedGuide {
 export function resolveHead(shape: Shape, bend: Bend = LINED_UP): ResolvedGuide {
 	const guide = headAlone(shape);
 	const { records } = guide;
-	const { lines, points, numbers } = pitRecords(headIn(records), bend);
+	const head = headIn(records);
+	const ofBody = [pitRecords(head, bend), shoulderRecords(head, bend)];
 	const withBody: Records = {
 		...records,
-		lines: [...records.lines, ...lines],
-		points: [...records.points, ...points],
+		lines: [...records.lines, ...ofBody.flatMap(({ lines }) => lines)],
+		points: [...records.points, ...ofBody.flatMap(({ points }) => points)],
 		families: [...records.families, ...BODY_FAMILIES],
-		numbers: [...records.numbers, ...numbers]
+		numbers: [...records.numbers, ...ofBody.flatMap(({ numbers }) => numbers)]
 	};
 	return { ...guide, lessons: [...guide.lessons, resolveLesson(NECK, withBody)] };
 }

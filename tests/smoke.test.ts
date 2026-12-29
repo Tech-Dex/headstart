@@ -3,10 +3,10 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { COVERED_LABELS, exceptedAt } from '#lib/guides/head/exceptions.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
-import { LINED_UP } from '#lib/guides/head/bend.ts';
+import { LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import { framed } from '#lib/guides/head/framing.ts';
-import { paperLines, placed, project, slideOf } from '#lib/guides/head/projection.ts';
+import { paperLines, placed, project, slideOf, type Shift } from '#lib/guides/head/projection.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import { stepAt } from '#lib/guides/route.ts';
 
@@ -80,7 +80,7 @@ const SIMPLE_STEPS = [
 	'ears',
 	'outline'
 ];
-const NECK_STEPS = ['pit'];
+const NECK_STEPS = ['pit', 'shoulder-line'];
 const HEAD_SETTINGS = 'headstart:v2:head';
 // CI draws the Stage without a GPU, so a test that walks every Step needs time for each of them
 const WALK_MS = 10_000 + STEPS.length * 3_000;
@@ -458,7 +458,7 @@ test('the head Free view offers its three Lessons, the simplified one first and 
 	await expect(starts.nth(0)).toHaveAccessibleDescription(/^19 Steps\. The whole head/);
 	await expect(starts.nth(1)).toHaveAccessibleDescription(/^39 Steps\. The same head/);
 	await expect(starts.nth(2)).toHaveAccessibleDescription(
-		/^1 Steps\. The neck under your finished head/
+		/^2 Steps\. The neck under your finished head/
 	);
 	const howTo = rail(page).getByRole('note', { name: 'How to use these lessons' });
 	await expect(howTo).toBeVisible();
@@ -1481,6 +1481,75 @@ async function inkIn(page: Page, png: Buffer) {
 	}, png.toString('base64'));
 }
 
+// where a place in the frame of the head is on the page, with the body on the Stage
+async function onFigureAt(
+	canvas: Locator,
+	point: Vec3,
+	{ zoom = 1, shift = { right: 0, up: 0 }, bend = LINED_UP, pose = DEFAULT_POSE } = {}
+) {
+	const flat = { kind: 'orthographic' } as const;
+	const box = (await canvas.boundingBox())!;
+	const picture = framed({ head: headOf(NEUTRAL), bend }, pose, flat, box, zoom, shift);
+	const [right, down] = slideOf(picture.shift, flat, box, picture.zoom);
+	const [x, y] = project(point, pose, flat, box, picture.zoom);
+	return [box.x + x + right, box.y + y + down] as const;
+}
+
+test('the shoulder line brings the torso alone, and its card gives the angle of a turned body', async ({
+	page
+}) => {
+	test.setTimeout(90_000);
+	const controls = rail(page);
+	const tab = (name: string) => controls.getByRole('tab', { name }).click();
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	await page.goto('/head/');
+	await tab('Layers');
+	await controls.getByRole('checkbox', { name: 'Neck and shoulders' }).check();
+	await stageInk(page);
+	const finished = await canvas.screenshot();
+
+	await page.getByRole('button', { name: 'Start neck lesson' }).click();
+	await page.getByRole('button', { name: 'Next' }).click();
+	await expect(page).toHaveURL('/head/neck/shoulder-line/');
+	await stageInk(page);
+	await expect(page.locator('[data-mark="shoulder"]')).toBeHidden();
+	await expect(page.locator('[data-mark="far-shoulder"]')).toBeVisible();
+	const card = controls.getByRole('region', { name: 'Highlighted line' });
+	const clickLine = async (bend: Bend) => {
+		const { lines } = resolveHead(NEUTRAL, bend).lessons.at(-1)!;
+		const [far, near] = lines.find(({ id }) => id === 'shoulder-line')!.points!;
+		await canvas.scrollIntoViewIfNeeded();
+		// clear of every mark on the line
+		const at = far!.map((from, i) => from + 0.15 * (near![i]! - from)) as unknown as Vec3;
+		await page.mouse.click(...(await onFigureAt(canvas, at, { bend })));
+		await expect(card.getByRole('heading')).toHaveText('Shoulder line');
+	};
+	await clickLine(LINED_UP);
+	await expect(card).toContainText('Parallel to Ear-to-ear axis');
+	await expect(card).not.toContainText('Not parallel now');
+
+	const torsoBuilds = () =>
+		page.evaluate(
+			() =>
+				performance.getEntriesByType('measure').filter(({ name }) => /^neck|^torso/.test(name))
+					.length
+		);
+	const built = await torsoBuilds();
+	await tab('Pose');
+	await controls.getByRole('radio', { name: 'Body' }).check();
+	await controls.getByRole('slider', { name: 'Yaw' }).fill('-40');
+	await clickLine({ turn: 40, lean: 0 });
+	await expect(card).toContainText('Not parallel now. Its angle 40° to Ear-to-ear axis');
+	// the torso turns as it is
+	expect(await torsoBuilds()).toBe(built);
+
+	await controls.getByRole('button', { name: 'Straight' }).click();
+	await controls.getByRole('radio', { name: 'Both' }).check();
+	await page.getByRole('button', { name: 'Close' }).click();
+	await stageInk(page);
+	await expect.poll(() => changedPixels(page, finished)).toBe(0);
+});
+
 test('with the neck on, 100% shows and saves the whole figure, and Move view reaches a shoulder', async ({
 	page
 }) => {
@@ -1505,21 +1574,8 @@ test('with the neck on, 100% shows and saves the whole figure, and Move view rea
 	expect(whole.right).toBeLessThan(0.99);
 	expect(whole.bottom).toBeLessThan(0.99);
 
-	const flat = { kind: 'orthographic' } as const;
-	const onFigure = async (point: Vec3, zoom: number, shift = { right: 0, up: 0 }) => {
-		const box = (await canvas.boundingBox())!;
-		const picture = framed(
-			{ head: headOf(NEUTRAL), bend: LINED_UP },
-			DEFAULT_POSE,
-			flat,
-			box,
-			zoom,
-			shift
-		);
-		const [right, down] = slideOf(picture.shift, flat, box, picture.zoom);
-		const [x, y] = project(point, DEFAULT_POSE, flat, box, picture.zoom);
-		return [box.x + x + right, box.y + y + down] as const;
-	};
+	const onFigure = (point: Vec3, zoom: number, shift?: Shift) =>
+		onFigureAt(canvas, point, { zoom, shift });
 	await canvas.scrollIntoViewIfNeeded();
 	await page.mouse.click(...(await onFigure([0, 0, 1], 1)));
 	const lit = controls.getByRole('region', { name: 'Highlighted point' }).getByRole('heading');

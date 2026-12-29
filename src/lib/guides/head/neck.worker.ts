@@ -1,10 +1,11 @@
 import { GRID, neckMesh, outlinedFirst, torsoMesh, type Outlined } from './form-mesh.ts';
 import { neckOf } from '#lib/guides/head/form/neck.ts';
 import { straightenedNeck, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
+import type { NeckForm } from './form/neck-forms.ts';
 import { LINED_UP } from './bend.ts';
 import type { Order } from './forms.ts';
 
-export type NeckOrder = Order & { withTorso: boolean };
+export type NeckOrder = Order & { form: NeckForm; withTorso: boolean };
 export type BuiltNeck = {
 	neck: Outlined;
 	follows: Straightened;
@@ -12,16 +13,21 @@ export type BuiltNeck = {
 	pitLevel: number;
 };
 
-onmessage = ({ data: { shape, bend = LINED_UP, rough, withTorso } }: MessageEvent<NeckOrder>) => {
+onmessage = ({
+	data: { form, shape, bend = LINED_UP, rough, withTorso }
+}: MessageEvent<NeckOrder>) => {
 	const made = neckOf(shape, bend);
 	const pitLevel = made.places.PIT[1];
-	const neck = outlinedFirst(neckMesh(made, rough ? GRID.rough : GRID.full), made.ownSkin.neck);
+	const neck = outlinedFirst(
+		neckMesh(made, rough ? GRID.rough : GRID.full, form),
+		made.ownSkin.neck
+	);
 	const follows = straightenedNeck(neck, pitLevel, bend, made.awayFromHead);
 	const built: BuiltNeck = { neck, follows, pitLevel };
 	if (withTorso) {
 		// it stays on the Stage under every other turn and lean, so it is that of the straight neck
 		const straight = neckOf(shape);
-		const torso = torsoMesh(straight, undefined, rough ? GRID.roughTorso : GRID.torso);
+		const torso = torsoMesh(straight, form, rough ? GRID.roughTorso : GRID.torso);
 		built.torso = outlinedFirst(torso, straight.ownSkin.torso);
 		// from the pit, so that the Stage can move it
 		const { positions } = built.torso;

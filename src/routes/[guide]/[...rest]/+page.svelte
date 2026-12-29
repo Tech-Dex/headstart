@@ -14,6 +14,7 @@
 	import ProportionNote from '#lib/components/ProportionNote.svelte';
 	import Stage from '#lib/components/Stage.svelte';
 	import { headOf } from '#lib/guides/head/field.ts';
+	import { FINISHED_NECK, type NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 	import { atViewer, showsGaze, STRAIGHT } from '#lib/guides/head/gaze.ts';
 	import { headOnly, type Shape } from '#lib/guides/head/shape.ts';
 	import { highlightOf } from '#lib/guides/highlight.ts';
@@ -48,8 +49,10 @@
 	const records = $derived(lesson ?? ofHead);
 	const base = $derived(step ?? free);
 	const view = $derived(learnerView(base, records, settings));
-	const neck = $derived(settings.neck && !step);
-	const withBody = $derived(neck || !!lesson?.withBody);
+	const neck = $derived(
+		step ? (step.body as NeckForm | undefined) : settings.neck ? FINISHED_NECK : undefined
+	);
+	const withBody = $derived(!!neck || !!lesson?.withBody);
 
 	const gaze = $derived(
 		settings.lookAtViewer
@@ -116,7 +119,7 @@
 			<section
 				class="stage"
 				aria-label="Stage"
-				aria-busy={!ready || drawing || (neck && !neckReady)}
+				aria-busy={!ready || drawing || (!!neck && !neckReady)}
 				bind:clientWidth={width}
 				bind:clientHeight={height}
 			>

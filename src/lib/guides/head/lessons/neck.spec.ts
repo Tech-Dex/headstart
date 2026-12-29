@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { angleBetween, claimErrors, direction } from '#lib/guides/claims.ts';
 import { framesOf, LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
+import { NECK_FORMS } from '#lib/guides/head/form/neck-forms.ts';
 import { HEAD_MODEL } from '#lib/guides/head/model.ts';
+import { onNearSide, rotated } from '#lib/guides/head/projection.ts';
 import { NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
-import { close, FURTHEST, LEARNER_SHAPES } from '#lib/guides/head/spec-helpers.ts';
+import {
+	close,
+	distanceToPolyline,
+	FURTHEST,
+	LEARNER_SHAPES,
+	mix
+} from '#lib/guides/head/spec-helpers.ts';
 import { highlightOf } from '#lib/guides/highlight.ts';
-import { settingCases, type Vec3 } from '#lib/guides/lesson.ts';
+import { learnerView, plainText, settingCases, type Vec3 } from '#lib/guides/lesson.ts';
 
 const guideAt = (bend: Bend = LINED_UP, shape: Partial<Shape> = {}) =>
 	HEAD_MODEL.resolve({ ...NEUTRAL, ...shape, ...bend });
@@ -24,6 +32,8 @@ const lengthOf = (lesson: Lesson, id: string) => {
 const POSES = [['lined up', LINED_UP], ...FURTHEST] as const;
 const BARS = ['head-top', 'head-height', 'pit-drop', 'pit-back'];
 const PARTS = ['part-1', 'part-2', 'part-3', 'part-4'];
+const SHOULDER_LINES = ['shoulder-line', 'shoulder-carry', 'far-shoulder-carry', 'body-plane'];
+const plusOut = ([x, y, z]: Vec3, out: number): Vec3 => [x + out, y, z];
 
 describe('the Neck Lesson', () => {
 	const lesson = neckAt();
@@ -146,6 +156,147 @@ describe('the pit of the neck', () => {
 	});
 });
 
+describe('the shoulder line', () => {
+	const step = (lesson: Lesson) => lesson.steps.find(({ slug }) => slug === 'shoulder-line')!;
+	const SHOULDERS = ['shoulder', 'far-shoulder'];
+
+	it('is Step 2, on the torso alone, with the Proportion note', () => {
+		const lesson = neckAt();
+		expect(lesson.steps.map(({ slug }) => slug)).toEqual(['pit', 'shoulder-line']);
+		expect(step(lesson)).toMatchObject({ body: 'torso', proportionNote: true });
+		for (const { body, slug } of lesson.steps) if (body) expect(NECK_FORMS, slug).toContain(body);
+	});
+
+	it.each([
+		[{ turn: 0, lean: 0 }, 'left-right'],
+		[{ turn: 0.4, lean: 0 }, 'left-right'],
+		[{ turn: -0.4, lean: 0 }, 'left-right'],
+		[{ turn: 0, lean: 0.4 }, 'left-right'],
+		[{ turn: 0.6, lean: 0 }, undefined],
+		[{ turn: -0.6, lean: 0 }, undefined],
+		[{ turn: 0, lean: 0.6 }, undefined],
+		// each within the 0.5 degrees, but not both together
+		[{ turn: 0.4, lean: 0.4 }, undefined],
+		[{ turn: 60, lean: 30 }, undefined]
+	])('is in the ear-to-ear family only while it is parallel: %o', (bend, family) => {
+		const lesson = neckAt(bend);
+		expect(lineOf(lesson, 'shoulder-line')).toMatchObject({ kind: 'straight', markParallel: true });
+		expect(lineOf(lesson, 'shoulder-line').family).toBe(family);
+		expect(claimErrors(lesson)).toEqual([]);
+		const { parallelTo, angleTo } = highlightOf(step(lesson), 'shoulder-line')!;
+		if (family) {
+			expect(parallelTo).toContain('Ear-to-ear axis');
+			expect(angleTo).toBeUndefined();
+		} else expect(parallelTo).toBeUndefined();
+	});
+
+	it.each([
+		[{ turn: 40, lean: 0 }, 40],
+		[{ turn: 0, lean: -25 }, 25],
+		// cos 60 times cos 30 is 0.433
+		[{ turn: 60, lean: 30 }, 64.34]
+	])('says its angle to the ear-to-ear axis on the card: %o', (bend, angle) => {
+		const { angleTo, lit } = highlightOf(step(neckAt(bend)), 'shoulder-line')!;
+		expect(angleTo!.label).toBe('Ear-to-ear axis');
+		expect(angleTo!.angle).toBeCloseTo(angle, 1);
+		expect(lit).toEqual(['shoulder-line', 'ear-to-ear-axis']);
+	});
+
+	it('says that angle also when the learner has hidden the axis', () => {
+		const lesson = neckAt({ turn: 40, lean: 0 });
+		const layers = { 'ear-to-ear-axis': false };
+		const view = learnerView(step(lesson), lesson, { layers, chords: 'wrap', box: false });
+		expect(view.lines.map(({ id }) => id)).not.toContain('ear-to-ear-axis');
+		expect(highlightOf(view, 'shoulder-line')!.angleTo!.angle).toBeCloseTo(40, 6);
+	});
+
+	it('runs through the pit and ends 2 R from it at both shoulder points, on every shape', () => {
+		for (const [name, values] of LEARNER_SHAPES) {
+			const lesson = HEAD_MODEL.resolve({ ...values, turn: 30, lean: 10 }).lessons.at(-1)!;
+			const [far, near] = ends(lesson, 'shoulder-line');
+			const pit = pointOf(lesson, 'pit');
+			expect(close(pointOf(lesson, 'shoulder'), near), name).toBe(true);
+			expect(close(pointOf(lesson, 'far-shoulder'), far), name).toBe(true);
+			expect(close(mix(far, near, 0.5), pit), name).toBe(true);
+			expect(lengthOf(lesson, 'shoulder-line'), name).toBeCloseTo(4, 9);
+		}
+	});
+
+	it('takes R from the ear-to-ear axis, down to its first mark on each side', () => {
+		const lesson = neckAt();
+		for (const [id, ear, side] of [
+			['shoulder-carry', 'ear-point', 1],
+			['far-shoulder-carry', 'far-ear-point', -1]
+		] as const) {
+			const [from, to] = ends(lesson, id);
+			expect(from).toEqual(pointOf(lesson, ear));
+			expect(close(to, plusOut(pointOf(lesson, 'pit'), side))).toBe(true);
+		}
+	});
+
+	it.each(POSES)('stays on the body with its points and the Body plane: %s', (_, bend) => {
+		const [still, moved] = [neckAt(), neckAt(bend)];
+		const { toBody } = framesOf(bend);
+		for (const id of ['shoulder-line', 'body-plane'])
+			for (const [i, place] of lineOf(moved, id).points!.entries())
+				expect(close(toBody(place), lineOf(still, id).points![i]!), id).toBe(true);
+		for (const id of SHOULDERS)
+			expect(close(toBody(pointOf(moved, id)), pointOf(still, id)), id).toBe(true);
+	});
+
+	it('comes with a Body plane that holds the pit and lies on the Middle plane while lined up', () => {
+		const plane = lineOf(neckAt(), 'body-plane');
+		expect(plane.kind).toBe('plane');
+		for (const [x] of plane.points!) expect(x).toBeCloseTo(0, 9);
+		expect(distanceToPolyline(pointOf(neckAt(), 'pit'), plane.points!)).toBeLessThan(0.01);
+	});
+
+	it.each([
+		// the head looks ahead, and the body shows its right or its left side
+		[{ turn: 40, lean: 0 }, 0],
+		[{ turn: -40, lean: 0 }, 0],
+		// the head shows one side and the body the other
+		[{ turn: 60, lean: 0 }, 30],
+		[{ turn: -60, lean: 30 }, -30],
+		[{ turn: 0, lean: 0 }, 20]
+	])('is named on the side of the body that faces the learner: %o, yaw %i', (bend, yaw) => {
+		const pose = { yaw, up: 0, roll: 0 };
+		const lesson = neckAt(bend);
+		const depth = (id: string) => rotated(pointOf(lesson, id), pose)[2];
+		const isNear = (id: string) => {
+			const point = lesson.points.find((each) => each.id === id)!;
+			expect(point.labelNear).toBe(true);
+			return onNearSide(point.at, pose, point.outward);
+		};
+		const [near, far] =
+			depth('shoulder') > depth('far-shoulder') ? SHOULDERS : SHOULDERS.toReversed();
+		expect(isNear(near!)).toBe(true);
+		expect(isNear(far!)).toBe(false);
+	});
+
+	it('is named on one side also when the body faces the learner squarely', () => {
+		for (const turn of [0, 25]) {
+			const lesson = neckAt({ turn, lean: 0 });
+			const pose = { yaw: turn, up: 0, roll: 0 };
+			const near = SHOULDERS.filter((id) => {
+				const { at, outward } = lesson.points.find((each) => each.id === id)!;
+				return onNearSide(at, pose, outward);
+			});
+			expect(near).toEqual(['shoulder']);
+		}
+	});
+});
+
+describe('the texts of the Neck Lesson', () => {
+	it.each(neckAt().steps.map((each) => [each.slug, each] as const))(
+		'keep their limits: %s',
+		(_, { caption, onPaper }) => {
+			expect(plainText(caption).split(' ').length).toBeLessThanOrEqual(150);
+			expect(plainText([onPaper]).split(' ').length).toBeLessThanOrEqual(35);
+		}
+	);
+});
+
 describe('a turn or a lean', () => {
 	it('makes no line, mark or Step of the head again', () => {
 		const [before, after] = [guideAt(), guideAt({ turn: 30, lean: 10 })];
@@ -154,9 +305,11 @@ describe('a turn or a lean', () => {
 		for (const i of [0, 1]) expect(after.lessons[i]).toBe(before.lessons[i]);
 		const [still, moved] = [before, after].map(({ lessons }) => lessons[2]!) as [Lesson, Lesson];
 		const again = moved.lines.filter((line, i) => line !== still.lines[i]).map(({ id }) => id);
-		expect(new Set(again)).toEqual(new Set([...BARS, ...PARTS]));
+		expect(new Set(again)).toEqual(new Set([...BARS, ...PARTS, ...SHOULDER_LINES]));
 		expect(moved.points.filter((each, i) => each !== still.points[i]).map(({ id }) => id)).toEqual([
-			'pit'
+			'pit',
+			'shoulder',
+			'far-shoulder'
 		]);
 	});
 
