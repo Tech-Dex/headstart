@@ -1,11 +1,12 @@
 import { framesOf, type Bend } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import { dot, plus, size, type Field } from '#lib/guides/head/form/maths.ts';
+import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 import { mesh, type Mesh } from '#lib/guides/head/mesher.ts';
 import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { ballsOf, ellipsesOf } from '#lib/guides/head/projection.ts';
 import { NEUTRAL, SHAPE_SETTINGS, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
-import { settingCases, type Line, type Vec3 } from '#lib/guides/lesson.ts';
+import { settingCases, type Line, type SpaceLine, type Vec3 } from '#lib/guides/lesson.ts';
 
 export const neutral = headOf(NEUTRAL);
 export const { fieldOf } = neutral;
@@ -211,16 +212,38 @@ export function cornersOf(
 	return corners;
 }
 
+const bothOf = (ids: readonly string[]) => ids.flatMap((id) => [id, `far-${id}`]);
+const MUSCLE = bothOf(['side-muscle-front', 'side-muscle-back']);
+const SECOND_END = bothOf([
+	...['bone-part-1', 'bone-part-2', 'bone-part-3'],
+	...['side-muscle-end-front', 'side-muscle-end-back']
+]);
+export const MUSCLE_LINES = [...MUSCLE, ...SECOND_END, ...bothOf(['trapezius-front'])];
+
 // the lines on the skin of the neck, by the form that they lie on
 export const SKIN_LINES = [
 	['tube', ['neck-side-line', 'far-neck-side-line', 'neck-front-line']],
-	['collarbones', ['collarbone', 'far-collarbone']]
-] as const;
-// in the frame of the body
-export function skinLinesOf(ids: readonly string[], shape: Shape, bend: Bend) {
+	['collarbones', bothOf(['collarbone'])],
+	['side-muscle', [...bothOf(['collarbone']), ...MUSCLE]],
+	['side-muscle-end', [...MUSCLE, ...SECOND_END]],
+	['trapezius', MUSCLE_LINES]
+] as const satisfies readonly (readonly [NeckForm, readonly string[]])[];
+// The skin turns sharply from the neck to the jaw. A line of a muscle cuts that crease this far from the head.
+export const CREASE = 0.12;
+// In the frame of the body, on this form. With `built` they lie as on the neck of that pose, bent to this one.
+export function skinLinesOf(
+	ids: readonly string[],
+	shape: Shape,
+	bend: Bend,
+	form: NeckForm = 'tube',
+	built?: Bend
+) {
 	const { lines } = HEAD_MODEL.resolve({ ...shape, ...bend }).lessons.at(-1)!;
 	const { toBody } = framesOf(bend);
-	return ids.map(
-		(id) => [id, lines.find((line) => line.id === id)!.points!.map((p) => toBody(p))] as const
-	);
+	return ids.map((id) => {
+		const own = lines.find((line) => line.id === id) as SpaceLine;
+		const line = (own.onBody?.(form) ?? own) as SpaceLine;
+		const points: readonly Vec3[] = (built && line.followed?.(built)) ?? line.points;
+		return [id, points.map((p) => toBody(p))] as const;
+	});
 }

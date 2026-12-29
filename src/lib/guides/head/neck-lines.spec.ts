@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
+import { framesOf, LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
+import { headOf } from '#lib/guides/head/field.ts';
 import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 import { neckOf } from '#lib/guides/head/form/neck.ts';
 import { NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
 import {
 	BENT_NECKS,
+	CREASE,
 	LEARNER_SHAPES,
+	MUSCLE_LINES,
 	SKIN_LINES as LINES,
 	skinLinesOf as linesOf
 } from '#lib/guides/head/spec-helpers.ts';
@@ -23,12 +26,25 @@ const CASES = [
 
 describe('the lines on the skin of the neck', () => {
 	it.each(CASES)('lie on the form of their Step: %s', (_, shape, bend) => {
+		const { toHead } = framesOf(bend);
+		const face = headOf(shape).fieldOf('cheekbone');
 		for (const [form, ids] of LINES) {
 			const skin = skinOf(form, shape, bend);
-			for (const [id, points] of linesOf(ids, shape, bend)) {
-				const off = points.map((p) => skin(p));
-				expect(Math.min(...off), id).toBeGreaterThan(-0.003);
-				expect(Math.max(...off), id).toBeLessThan(0.012);
+			for (const [id, points] of linesOf(ids, shape, bend, form)) {
+				const isMuscle = MUSCLE_LINES.includes(id);
+				const shown = points
+					.map((p) => ({ off: skin(p), fromHead: isMuscle ? face(toHead(p)) : 1 }))
+					.filter(({ fromHead }) => fromHead > 0);
+				expect(shown.length, id).toBeGreaterThan(points.length / 2);
+				for (const { off, fromHead } of shown) {
+					const loose = fromHead < CREASE ? 0.022 : 0;
+					expect(off, `${form} ${id}, ${fromHead.toFixed(3)} from the head`).toBeGreaterThan(
+						-0.003 - loose
+					);
+					expect(off, `${form} ${id}, ${fromHead.toFixed(3)} from the head`).toBeLessThan(
+						0.012 + loose
+					);
+				}
 			}
 		}
 	});

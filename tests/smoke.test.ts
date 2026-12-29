@@ -80,7 +80,10 @@ const SIMPLE_STEPS = [
 	'ears',
 	'outline'
 ];
-const NECK_STEPS = ['pit', 'shoulder-line', 'knob', 'neck-base', 'neck-sides', 'collarbones'];
+const NECK_STEPS = [
+	...['pit', 'shoulder-line', 'knob', 'neck-base', 'neck-sides', 'bone-gap', 'collarbones'],
+	...['side-muscle', 'side-muscle-end', 'trapezius']
+];
 const HEAD_SETTINGS = 'headstart:v2:head';
 // CI draws the Stage without a GPU, so a test that walks every Step needs time for each of them
 const WALK_MS = 10_000 + STEPS.length * 3_000;
@@ -458,7 +461,7 @@ test('the head Free view offers its three Lessons, the simplified one first and 
 	await expect(starts.nth(0)).toHaveAccessibleDescription(/^19 Steps\. The whole head/);
 	await expect(starts.nth(1)).toHaveAccessibleDescription(/^39 Steps\. The same head/);
 	await expect(starts.nth(2)).toHaveAccessibleDescription(
-		/^6 Steps\. The neck under your finished head/
+		/^10 Steps\. The neck under your finished head/
 	);
 	const howTo = rail(page).getByRole('note', { name: 'How to use these lessons' });
 	await expect(howTo).toBeVisible();

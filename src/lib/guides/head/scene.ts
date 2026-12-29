@@ -387,6 +387,10 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 		get form() {
 			return form;
 		},
+		// the turn and the lean that the neck on the Stage was built for
+		get builtFor() {
+			return shown ? onStage?.follows.from : undefined;
+		},
 		want(wanted: NeckForm, shape: Shape, to: Bend, rough: boolean) {
 			form = wanted;
 			bend = to;
@@ -453,6 +457,7 @@ export function createStage(
 		})
 	);
 	const neck = createNeck(form.material, () => {
+		followNeck();
 		render();
 		onNeck(true);
 	});
@@ -1380,9 +1385,30 @@ export function createStage(
 		}
 	}
 
+	// While a part is dragged the neck on the Stage is an older one, bent to the pose of this moment: its muscles do
+	// not work or rest yet, and their lines wait with them.
+	let linesFor: Bend | undefined;
+	const isStill = (built: Bend | undefined) =>
+		!built || (built.turn === bend.turn && built.lean === bend.lean);
+	function placesOf(line: Exclude<Line, { kind: 'paper' }>, view: View) {
+		const built = neck.builtFor;
+		if (!line.followed || !built || isStill(built)) return drawnPoints(line, view.chords);
+		return line.followed(built);
+	}
+	function followNeck() {
+		const built = neck.builtFor;
+		const fits =
+			(isStill(built) && isStill(linesFor)) ||
+			(built?.turn === linesFor?.turn && built?.lean === linesFor?.lean);
+		if (fits || playing || !drawn) return;
+		const ids = drawn.lines.filter((line) => 'followed' in line).map(({ id }) => id);
+		if (ids.length > 0) setLines(drawn, new Set(ids));
+	}
+
 	function setLines(view: View, only?: ReadonlySet<string>) {
 		if (only) removeOf(only);
 		else clearLines();
+		linesFor = neck.builtFor;
 		const shaped = headIn(view);
 		const addLine = (line: Line) => {
 			const show = view.show[line.id]!;
@@ -1439,7 +1465,7 @@ export function createStage(
 				});
 				return;
 			}
-			const holder = addSpaceLine(drawnPoints(line, view.chords), line, weight);
+			const holder = addSpaceLine(placesOf(line, view), line, weight);
 			addBand(line, holder);
 			if (line.parts) holder.add(segments(line.id, partTicks(line), color, HELPER[show]));
 			if (line.halves && show === 'bold')

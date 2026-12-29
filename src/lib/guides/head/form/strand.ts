@@ -11,6 +11,7 @@ export const WIDEST_JOIN = 0.5;
 
 // A round strand along a smooth curve through these places. The distance is to the curve itself and not to straight
 // pieces of it, so the skin has no rings.
+export type Strand = ReturnType<typeof strandThrough>;
 export function strandThrough(places: readonly Vec3[], radii: readonly number[]) {
 	const last = places.length - 1;
 	// the four numbers of the curve on each axis and of its radius, for each stretch between two places
@@ -98,5 +99,9 @@ export function strandThrough(places: readonly Vec3[], radii: readonly number[])
 		const { at, radius } = refined(p, along);
 		return size(p[0] - at[0], p[1] - at[1], p[2] - at[2]) - radius;
 	};
-	return { on, field, nearest: (p: Vec3) => refined(p, guess(p).along) };
+	const radiusAt = (along: number) => {
+		const { thick, t } = stretchAt(along);
+		return valueOf(thick, t);
+	};
+	return { on, radiusAt, field, nearest: (p: Vec3) => refined(p, guess(p).along) };
 }

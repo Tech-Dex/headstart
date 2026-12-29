@@ -18,7 +18,7 @@ export type Bed = {
 };
 
 const SIDES = [1, -1] as const;
-type Side = (typeof SIDES)[number];
+export type Side = (typeof SIDES)[number];
 
 // The two sides are joined with each other first, so that a straight neck is the same on both.
 const pair = (made: (side: Side) => Field, wide: number): Field => {
@@ -91,7 +91,7 @@ export function sideMuscleOn(bed: Bed) {
 			strandThrough(
 				places,
 				radii.map((radius) => radius * thick)
-			).field;
+			);
 		// The working muscle runs straight from the skull to the pit. The slack one goes round the neck with the skin: a
 		// straight way would lead through the middle of the neck.
 		const wayDown = (t: number) =>
@@ -123,23 +123,26 @@ export function sideMuscleOn(bed: Bed) {
 		] as const;
 		return {
 			first: ((p, enough = Infinity) => {
-				const cord = strands[0](p, enough + 0.22);
-				return soft(cord, strands[1](p, Math.min(cord, enough) + 0.22), 0.22);
+				const cord = strands[0].field(p, enough + 0.22);
+				return soft(cord, strands[1].field(p, Math.min(cord, enough) + 0.22), 0.22);
 			}) as Field,
-			second: strands[2]
+			second: strands[2].field,
+			strands
 		};
 	};
 	const made = { 1: sideOf(1), [-1]: sideOf(-1) } as Record<Side, ReturnType<typeof sideOf>>;
 	return {
 		first: pair((side) => made[side].first, 0.05),
-		second: pair((side) => made[side].second, 0.05)
+		second: pair((side) => made[side].second, 0.05),
+		// the cord, the sheet and the second end of each side
+		strandsOf: (side: Side) => made[side].strands
 	};
 }
 
 // On the straight neck, from the base of the skull, down the nape and out to the outer third of the collarbone.
-export function trapeziusOn(bed: Bed): Field {
+export function trapeziusOn(bed: Bed) {
 	const { thick } = bed;
-	return pair((side) => {
+	const strandOf = (side: Side) => {
 		const places: Vec3[] = [
 			[side * 0.17, -0.72, -0.57],
 			[side * 0.27, -1.15, -0.52],
@@ -150,8 +153,9 @@ export function trapeziusOn(bed: Bed): Field {
 		return strandThrough(
 			places,
 			[0.09, 0.13, 0.18, 0.19, 0.14].map((radius) => radius * thick)
-		).field;
-	}, 0.2);
+		);
+	};
+	return { field: pair((side) => strandOf(side).field, 0.2), strandOf };
 }
 
 // On the straight neck, from the corner under the chin down to the pit.

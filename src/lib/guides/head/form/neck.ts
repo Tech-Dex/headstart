@@ -10,20 +10,11 @@ import {
 	PIT_FORWARD,
 	SHOULDER_OUT
 } from './ball.ts';
-import { clamp, plus, shared, size, soft, type Field } from './maths.ts';
-import { shoulderShare, type NeckPose } from './neck-bend.ts';
+import { clamp, type Field } from './maths.ts';
+import type { NeckPose } from './neck-bend.ts';
 import { FINISHED_NECK, type NeckForm } from './neck-forms.ts';
-import {
-	adamsAppleOn,
-	collarbonesOn,
-	sideMuscleOn,
-	throatOn,
-	trapeziusOn,
-	veinOn,
-	type Bed
-} from './neck-parts.ts';
-import { BACK_AT_JAW, blended, SINK, tubeOn } from './neck-tube.ts';
-import { between, WIDEST_JOIN } from './strand.ts';
+import { FLOOR, grownOn } from './neck-grown.ts';
+import { BACK_AT_JAW, SINK, tubeOn } from './neck-tube.ts';
 import { torsoAt } from './torso.ts';
 
 export const PLAIN_NECK: NeckPose = { width: NECK_WIDTH, ...LINED_UP };
@@ -39,89 +30,15 @@ const DEEP = 0.015;
 // from 0 where a mesh begins to go under the other one, to 1 at its edge
 const sunk = (part: number) => SINK * clamp(part, 0, 1) + DEEP * clamp(4 * part - 3, 0, 1);
 
-const FLOOR = -1.55;
-const GRID_TOP = 0.75;
-
 export type Neck = ReturnType<typeof neckOn>;
 
 // The neck and the torso under this head, in the frame of the body.
-export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: NeckPose) {
-	const { toBody, toHead } = framesOf({ turn, lean });
-	const {
-		PIT,
-		chin,
-		corner,
-		atJaw,
-		isStraight,
-		bends,
-		bentField,
-		straight,
-		tube,
-		alone,
-		aloneRests,
-		joinedTo,
-		face
-	} = tubeOn(head, { width, turn, lean });
+export function neckOn(head: Head, pose: NeckPose) {
+	const { width } = pose;
+	const tube = tubeOn(head, pose);
+	const { toBody, PIT, chin, corner, atJaw, isStraight, aloneRests, joinedTo, faceAt } = tube;
 	const pitLevel = PIT[1];
-	const onStraightTube = (place: Vec3, out: number) => {
-		const { at, radius } = straight.nearest(place);
-		return between(at, place, (radius + out) / size(...plus(place, at, -1)));
-	};
-
-	const torso: Field = ([x, y, z]) => {
-		const down = y - pitLevel;
-		// its own neck is cut off along the tilted base of ours
-		const above = 0.858 * (down - 0.12) + 0.515 * (z - PIT_FORWARD);
-		// the grid of distances ends there, and its edge would show as a line across the nape
-		const within = blended(down, GRID_TOP, 0.3);
-		const cut = shared(torsoAt([x, within, z - PIT_FORWARD]), above, 0.35);
-		return shared(cut, FLOOR - down, 0.08);
-	};
-	const plain: Field = (p) => blended(tube(p), torso(p), WIDEST_JOIN);
-	const bed: Bed = {
-		PIT,
-		chin,
-		corner,
-		thick: width / PLAIN_NECK.width,
-		turn,
-		onTube: (place, out) => bends.bent(onStraightTube(bends.straightened(place).place, out)),
-		bent: bends.bent
-	};
-	const straightBed: Bed = { ...bed, onTube: onStraightTube, bent: (place) => place };
-	// each part goes on the form before it
-	const add =
-		(before: Field, part: Field, wide: number): Field =>
-		(p) => {
-			const own = before(p);
-			return soft(own, part(p, own + wide), wide);
-		};
-	const withPit = collarbonesOn(plain, PIT);
-	const muscle = sideMuscleOn(bed);
-	const withMuscle = add(withPit, muscle.first, 0.16);
-	const withEnd = add(withMuscle, muscle.second, 0.08);
-	// over the shoulders it stays still with the torso
-	const nape = trapeziusOn(straightBed);
-	const bentNape = bentField(nape);
-	const trapezius: Field = (p, enough) => {
-		const out = shoulderShare(p, pitLevel);
-		if (isStraight || out === 1) return nape(p, enough);
-		return out === 0 ? bentNape(p, enough) : (1 - out) * bentNape(p) + out * nape(p);
-	};
-	const withTrapezius = add(withEnd, trapezius, 0.25);
-	// a side muscle comes near the throat when the head turns and leans to one side
-	const near = 0.12 + Math.abs(turn * lean) / 30_000;
-	const withColumn = add(withTrapezius, bentField(throatOn(straightBed)), near);
-	const withThroat = adamsApple ? add(withColumn, adamsAppleOn(bed, withColumn), 0.1) : withColumn;
-	const grown: Record<NeckForm, Field> = {
-		tube: alone,
-		torso: plain,
-		collarbones: withPit,
-		'side-muscle': withMuscle,
-		'side-muscle-end': withEnd,
-		trapezius: withTrapezius,
-		throat: withThroat,
-		vein: add(withThroat, veinOn(bed, withThroat), 0.05)
-	};
+	const { grown } = grownOn(tube, pose, torsoAt);
 
 	// how far a place lies outside the part of the neck
 	const outOf = ([x, y]: Vec3) => Math.max(Math.abs(x) - OWN.out, pitLevel - OWN.down - y);
@@ -160,7 +77,7 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 			}
 		},
 		formsOf,
-		awayFromHead: (p: Vec3) => face(toHead(p)),
+		awayFromHead: faceAt,
 		// for straightenedNeck(): the other forms rest where the trapezius lies over the shoulder
 		restsOf: (form: NeckForm) => (form === 'tube' ? aloneRests : undefined),
 		bounds: {

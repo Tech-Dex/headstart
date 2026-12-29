@@ -10,7 +10,8 @@ import {
 	distanceToPolyline,
 	FURTHEST,
 	LEARNER_SHAPES,
-	mix
+	mix,
+	MUSCLE_LINES
 } from '#lib/guides/head/spec-helpers.ts';
 import { highlightOf } from '#lib/guides/highlight.ts';
 import {
@@ -46,12 +47,18 @@ const BASE_LINES = [
 ];
 const SKIN_LINES = [
 	...['neck-side-line', 'far-neck-side-line', 'neck-front-line'],
-	...['collarbone', 'far-collarbone']
+	...['collarbone', 'far-collarbone'],
+	...MUSCLE_LINES
 ];
 const GAP_LINES = [
 	...['bone-gap', 'eye-wide', 'far-eye-wide'],
 	...['gap-carry-in', 'far-gap-carry-in', 'gap-carry-out', 'far-gap-carry-out']
 ];
+const bothOf = (ids: readonly string[]) => ids.flatMap((id) => [id, `far-${id}`]);
+const BONE_BARS = bothOf([
+	...['bone-up', 'bone-back', 'bone-end-back', 'bone-end-in'],
+	...['bone-cut-in', 'bone-cut-middle', 'bone-cut-out']
+]);
 const ARCS = ['chin-arc', 'ear-arc', 'far-ear-arc'];
 const plusOut = ([x, y, z]: Vec3, out: number): Vec3 => [x + out, y, z];
 
@@ -188,7 +195,11 @@ describe('the shoulder line', () => {
 			'knob',
 			'neck-base',
 			'neck-sides',
-			'collarbones'
+			'bone-gap',
+			'collarbones',
+			'side-muscle',
+			'side-muscle-end',
+			'trapezius'
 		]);
 		expect(step(lesson).proportionNote).toBe(true);
 	});
@@ -335,11 +346,15 @@ describe('the knob and the base of the neck', () => {
 
 	it('come before the torso and its plane, so that nobody takes them for a part to draw', () => {
 		const { steps } = neckAt();
-		const first = steps.findIndex(({ slug }) => slug === 'collarbones');
+		const first = steps.findIndex(({ slug }) => slug === 'bone-gap');
 		expect(steps.map(({ body }) => body)).toEqual([
 			...Array.from({ length: 4 }),
 			'tube',
-			'collarbones'
+			'collarbones',
+			'collarbones',
+			'side-muscle',
+			'side-muscle-end',
+			'trapezius'
 		]);
 		for (const { slug, show } of steps.slice(0, first))
 			expect(show, slug).not.toHaveProperty('body-plane');
@@ -354,6 +369,7 @@ describe('the knob and the base of the neck', () => {
 			'shoulder-line',
 			'knob',
 			'neck-base',
+			'bone-gap',
 			'collarbones'
 		]);
 	});
@@ -591,6 +607,171 @@ describe('the sides of the neck and the collarbones', () => {
 	});
 });
 
+describe('the construction of the collarbone', () => {
+	const SIDES = ['', 'far-'];
+
+	it('finds the bend and the end of the bone where the bone is, on every shape', () => {
+		for (const [name, values] of LEARNER_SHAPES) {
+			const lesson = HEAD_MODEL.resolve({ ...values, turn: 30, lean: 10 }).lessons.at(-1)!;
+			for (const side of SIDES) {
+				const bone = lineOf(lesson, `${side}collarbone`).points!;
+				const off = (id: string) => distanceToPolyline(pointOf(lesson, `${side}${id}`), bone);
+				expect(off('bone-bend'), name).toBeLessThan(0.05);
+				expect(off('bone-end'), name).toBeLessThan(0.05);
+				expect(close(bone.at(-1)!, pointOf(lesson, `${side}bone-end`), 0.05), name).toBe(true);
+			}
+		}
+	});
+
+	it.each(POSES)('gets there from marks that are already drawn: %s', (_, bend) => {
+		const lesson = neckAt(bend);
+		for (const side of SIDES) {
+			const bar = (id: string) => ends(lesson, `${side}${id}`);
+			const mark = (id: string) => pointOf(lesson, `${side}${id}`);
+			const [pit, shoulder] = [pointOf(lesson, 'pit'), mark('shoulder')];
+			expect(close(bar('bone-up')[0], mix(pit, shoulder, 0.5))).toBe(true);
+			expect(close(bar('bone-up')[1], bar('bone-back')[0])).toBe(true);
+			expect(close(bar('bone-back')[1], mark('bone-bend'))).toBe(true);
+			expect(close(bar('bone-end-back')[0], shoulder)).toBe(true);
+			expect(close(bar('bone-end-back')[1], bar('bone-end-in')[0])).toBe(true);
+			expect(close(bar('bone-end-in')[1], mark('bone-end'))).toBe(true);
+		}
+	});
+
+	it.each(POSES)('is parallel to the lines that give the angle: %s', (_, bend) => {
+		const lesson = neckAt(bend);
+		const way = (id: string) => direction(ends(lesson, id));
+		for (const side of SIDES) {
+			for (const id of ['bone-back', 'bone-end-back'])
+				expect(angleBetween(way(`${side}${id}`), way('pit-back')), id).toBeLessThan(0.01);
+			expect(angleBetween(way(`${side}bone-end-in`), way('shoulder-line'))).toBeLessThan(0.01);
+		}
+		expect(claimErrors(lesson)).toEqual([]);
+	});
+
+	it('has the lengths that the caption gives by eye', () => {
+		for (const [name, values] of LEARNER_SHAPES) {
+			const lesson = HEAD_MODEL.resolve({ ...values, turn: 30, lean: 10 }).lessons.at(-1)!;
+			const back = lengthOf(lesson, 'pit-back');
+			// "half as long" and "nearly three quarters as long"
+			if (values.chinForward === 0 && values.chinLength === 0) {
+				expect(lengthOf(lesson, 'bone-back') / back, name).toBeCloseTo(0.5, 1);
+				expect(lengthOf(lesson, 'bone-end-back') / back, name).toBeGreaterThan(0.68);
+				expect(lengthOf(lesson, 'bone-end-back') / back, name).toBeLessThan(0.78);
+			}
+			expect(lengthOf(lesson, 'bone-end-in'), name).toBeCloseTo(0.25, 9);
+			expect(lengthOf(lesson, 'bone-cut-in') * 2, name).toBeCloseTo(
+				lengthOf(lesson, 'bone-gap'),
+				9
+			);
+		}
+	});
+});
+
+describe('the side muscle and the trapezius', () => {
+	const onBodyOf = (bend: Bend, form: string) => {
+		const lesson = neckAt(bend);
+		return (id: string) => {
+			const line = lineOf(lesson, id);
+			return ((line.kind === 'curve' && line.onBody?.(form)) || line).points!;
+		};
+	};
+
+	it.each(POSES)('start on the ring of the nose base, behind the ear: %s', (_, bend) => {
+		const lesson = neckAt(bend);
+		const nose = pointOf(lesson, 'nose-base')[1];
+		const [back] = ends(lesson, 'ear-back');
+		const [front, rear] = ['muscle-top-front', 'muscle-top-back'].map((id) => pointOf(lesson, id));
+		for (const top of [front!, rear!]) expect(top[1]).toBeCloseTo(nose, 1);
+		expect(back[2] - rear![2]).toBeCloseTo(front![2] - back[2], 1);
+		for (const [line, top] of [
+			['side-muscle-front', front!],
+			['side-muscle-back', rear!]
+		] as const)
+			expect(close(lineOf(lesson, line).points![0]!, top, 0.02), line).toBe(true);
+		const nape = lineOf(lesson, 'trapezius-front').points![0]!;
+		expect(nape[1]).toBeCloseTo(nose, 1);
+		expect(nape[2]).toBeLessThan(rear![2]);
+	});
+
+	it.each(POSES)('leave their feet on the body: %s', (_, bend) => {
+		const { toBody } = framesOf(bend);
+		const [still, moved] = [onBodyOf(LINED_UP, 'trapezius'), onBodyOf(bend, 'trapezius')];
+		for (const id of MUSCLE_LINES)
+			expect(
+				Math.hypot(...direction([toBody(moved(id).at(-1)!), still(id).at(-1)!])),
+				id
+			).toBeLessThan(0.09);
+	});
+
+	it('end where the captions say, on every shape', () => {
+		for (const [name, values] of LEARNER_SHAPES) {
+			const lesson = HEAD_MODEL.resolve({ ...values, ...LINED_UP }).lessons.at(-1)!;
+			const foot = (id: string) => lineOf(lesson, id).points!.at(-1)!;
+			expect(
+				Math.hypot(...direction([foot('side-muscle-front'), pointOf(lesson, 'pit')])),
+				name
+			).toBeLessThan(0.15);
+			const bone = lineOf(lesson, 'bone-part-1').points!;
+			expect(Math.hypot(...direction([foot('side-muscle-back'), bone[0]!])), name).toBeLessThan(
+				0.15
+			);
+			for (const id of ['side-muscle-end-front', 'side-muscle-end-back'])
+				expect(distanceToPolyline(foot(id), bone), `${name} ${id}`).toBeLessThan(0.05);
+			expect(foot('side-muscle-end-back')[0], name).toBeLessThan(pointOf(lesson, 'bone-third')[0]);
+			expect(close(foot('trapezius-front'), pointOf(lesson, 'bone-two-thirds'), 0.05), name).toBe(
+				true
+			);
+		}
+	});
+
+	it('come closer to each other on the way down', () => {
+		const lesson = neckAt();
+		const [front, back] = ['side-muscle-front', 'side-muscle-back'].map(
+			(id) => lineOf(lesson, id).points!
+		);
+		const apart = (i: number) => Math.hypot(...direction([front!.at(i)!, back!.at(i)!]));
+		expect(apart(-1)).toBeLessThan(0.7 * apart(0));
+	});
+
+	it('cut the collarbone into three equal parts, on every shape', () => {
+		for (const [name, values] of LEARNER_SHAPES) {
+			const lesson = HEAD_MODEL.resolve({ ...values, turn: 30, lean: 10 }).lessons.at(-1)!;
+			const long = [1, 2, 3].map((n) => {
+				const places = lineOf(lesson, `bone-part-${n}`).points!;
+				return places
+					.slice(1)
+					.reduce((sum, at, i) => sum + Math.hypot(...direction([places[i]!, at])), 0);
+			});
+			for (const part of long) expect(part / long[0]!, name).toBeCloseTo(1, 1);
+		}
+	});
+
+	it.each(POSES)('leave the hollow sunken between them: %s', (_, bend) => {
+		const { toBody } = framesOf(bend);
+		const on = onBodyOf(bend, 'trapezius');
+		const hollow = toBody(pointOf(neckAt(bend), 'hollow'));
+		const nearest = (id: string) =>
+			on(id)
+				.map((at) => toBody(at))
+				.reduce((a, b) => (Math.abs(b[1] - hollow[1]) < Math.abs(a[1] - hollow[1]) ? b : a));
+		expect(nearest('side-muscle-end-back')[0]).toBeLessThan(hollow[0]);
+		expect(nearest('trapezius-front')[0]).toBeGreaterThan(hollow[0]);
+		const { torso, neck } = neckOf(NEUTRAL, bend).formsOf('trapezius');
+		const middle = mix(nearest('side-muscle-end-back'), nearest('trapezius-front'), 0.5);
+		expect(Math.min(torso(middle), neck(middle))).toBeGreaterThan(0);
+	});
+
+	it('are never called stretched or parallel', () => {
+		const steps = neckAt().steps.slice(-3);
+		expect(steps.map(({ slug }) => slug)).toEqual(['side-muscle', 'side-muscle-end', 'trapezius']);
+		const texts = steps.flatMap(({ caption, onPaper }) => plainText([...caption, onPaper]));
+		const whys = [...neckAt().lines, ...neckAt().points].map(({ why }) => why);
+		expect([...texts, ...whys].join(' ')).not.toMatch(/stretch/i);
+		expect(texts.join(' ')).not.toMatch(/parallel/i);
+	});
+});
+
 describe('the arcs', () => {
 	it.each(POSES)('join each mark of the head to the line that has left it: %s', (_, bend) => {
 		const lesson = neckAt(bend);
@@ -638,6 +819,7 @@ describe('a turn or a lean', () => {
 				...ARCS,
 				...SKIN_LINES,
 				...GAP_LINES,
+				...BONE_BARS,
 				...['top-back', 'chin-back']
 			])
 		);
@@ -649,7 +831,11 @@ describe('a turn or a lean', () => {
 			'neck-side',
 			'far-neck-side',
 			'neck-top',
-			'far-neck-top'
+			'far-neck-top',
+			...['bone-bend', 'bone-end', 'far-bone-bend', 'far-bone-end'],
+			...['muscle-top-front', 'muscle-top-back', 'bone-third', 'bone-two-thirds', 'hollow'],
+			...['far-muscle-top-front', 'far-muscle-top-back'],
+			...['far-bone-third', 'far-bone-two-thirds', 'far-hollow']
 		]);
 	});
 
