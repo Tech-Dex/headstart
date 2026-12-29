@@ -39,7 +39,7 @@ import {
 	FAMILIES,
 	radiusNumber
 } from '#lib/guides/head/parts/opening.ts';
-import { pitRecords } from '#lib/guides/head/parts/pit.ts';
+import { BODY_FAMILIES, pitRecords } from '#lib/guides/head/parts/pit.ts';
 import {
 	chinStandard,
 	sliceLines,
@@ -182,6 +182,7 @@ export function resolveHead(shape: Shape, bend: Bend = LINED_UP): ResolvedGuide 
 		...records,
 		lines: [...records.lines, ...lines],
 		points: [...records.points, ...points],
+		families: [...records.families, ...BODY_FAMILIES],
 		numbers: [...records.numbers, ...numbers]
 	};
 	return { ...guide, lessons: [...guide.lessons, resolveLesson(NECK, withBody)] };

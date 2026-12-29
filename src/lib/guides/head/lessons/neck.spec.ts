@@ -4,6 +4,7 @@ import { framesOf, LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
 import { HEAD_MODEL } from '#lib/guides/head/model.ts';
 import { NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
 import { close, FURTHEST, LEARNER_SHAPES } from '#lib/guides/head/spec-helpers.ts';
+import { highlightOf } from '#lib/guides/highlight.ts';
 import { settingCases, type Vec3 } from '#lib/guides/lesson.ts';
 
 const guideAt = (bend: Bend = LINED_UP, shape: Partial<Shape> = {}) =>
@@ -22,6 +23,7 @@ const lengthOf = (lesson: Lesson, id: string) => {
 
 const POSES = [['lined up', LINED_UP], ...FURTHEST] as const;
 const BARS = ['head-top', 'head-height', 'pit-drop', 'pit-back'];
+const PARTS = ['part-1', 'part-2', 'part-3', 'part-4'];
 
 describe('the Neck Lesson', () => {
 	const lesson = neckAt();
@@ -113,18 +115,35 @@ describe('the pit of the neck', () => {
 	it.each([
 		[{ turn: 0, lean: 0 }, ['front-back', 'up-down', 'up-down', 'front-back']],
 		// a turn goes round the up-down axis, a lean round the front-back axis
-		[{ turn: 20, lean: 0 }, [undefined, 'up-down', 'up-down', undefined]],
-		[{ turn: 0, lean: 20 }, ['front-back', undefined, undefined, 'front-back']],
-		[{ turn: 20, lean: 20 }, [undefined, undefined, undefined, undefined]],
+		[{ turn: 20, lean: 0 }, ['body-front-back', 'up-down', 'up-down', 'body-front-back']],
+		[{ turn: 0, lean: 20 }, ['front-back', 'body-up-down', 'body-up-down', 'front-back']],
+		[
+			{ turn: 20, lean: 20 },
+			['body-front-back', 'body-up-down', 'body-up-down', 'body-front-back']
+		],
 		[{ turn: 0.4, lean: 0 }, ['front-back', 'up-down', 'up-down', 'front-back']],
-		[{ turn: 0.6, lean: 0 }, [undefined, 'up-down', 'up-down', undefined]]
+		[{ turn: 0.6, lean: 0 }, ['body-front-back', 'up-down', 'up-down', 'body-front-back']]
 	])(
-		'has bars in a family of the head only while they are parallel to it: %o',
+		'has bars in a family of the head while they are parallel to it, else in one of the body: %o',
 		(bend, families) => {
 			const lesson = neckAt(bend);
 			expect(BARS.map((id) => lineOf(lesson, id).family)).toEqual(families);
 		}
 	);
+
+	it('is at the end of four equal bars, three of them along the height of the head', () => {
+		for (const [name, values] of LEARNER_SHAPES) {
+			const lesson = HEAD_MODEL.resolve({ ...values, turn: 30, lean: 10 }).lessons.at(-1)!;
+			for (const id of PARTS)
+				expect(lengthOf(lesson, id), `${name} ${id}`).toBeCloseTo(lengthOf(lesson, 'pit-drop'), 9);
+		}
+	});
+
+	it.each(POSES)('is reached by a bar that names the bar at the top as parallel: %s', (_, bend) => {
+		const lesson = neckAt(bend);
+		const { parallelTo } = highlightOf(lesson.steps[0]!, 'pit-back')!;
+		expect(parallelTo).toContain(lineOf(lesson, 'head-top').label);
+	});
 });
 
 describe('a turn or a lean', () => {
@@ -135,7 +154,7 @@ describe('a turn or a lean', () => {
 		for (const i of [0, 1]) expect(after.lessons[i]).toBe(before.lessons[i]);
 		const [still, moved] = [before, after].map(({ lessons }) => lessons[2]!) as [Lesson, Lesson];
 		const again = moved.lines.filter((line, i) => line !== still.lines[i]).map(({ id }) => id);
-		expect(again).toEqual(BARS);
+		expect(new Set(again)).toEqual(new Set([...BARS, ...PARTS]));
 		expect(moved.points.filter((each, i) => each !== still.points[i]).map(({ id }) => id)).toEqual([
 			'pit'
 		]);

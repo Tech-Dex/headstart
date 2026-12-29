@@ -1083,12 +1083,12 @@ export function createStage(
 		);
 	}
 
-	function partTicks({ points, parts = 1, markSize = 1, beside, across }: Line): number[] {
+	function partTicks({ points, parts = 1, ends, markSize = 1, beside, across }: Line): number[] {
 		const [a, b] = points!;
 		const tick = TICK.half * markSize;
 		const upright = a![0] === b![0] && a![2] === b![2];
-		return Array.from({ length: parts - 1 }, (_, i) => {
-			const at = new Vector3(...a!).lerp(new Vector3(...b!), (i + 1) / parts);
+		return Array.from({ length: ends ? parts + 1 : parts - 1 }, (_, i) => {
+			const at = new Vector3(...a!).lerp(new Vector3(...b!), (ends ? i : i + 1) / parts);
 			if (across)
 				return across.flatMap((way) => {
 					const aside = new Vector3(...way).setLength(tick);
@@ -1136,7 +1136,14 @@ export function createStage(
 	function addParallelMarks(member: Line, view: View) {
 		const family = view.families.find(({ id }) => id === member.family);
 		const reference = view.lines.find(({ id }) => id === family?.reference);
-		if (!member.points || !reference?.points) return;
+		if (!member.points || !reference?.points || reference === member) return;
+		const first = view.lines.find(
+			(line) =>
+				line.markParallel &&
+				line.family === member.family &&
+				line !== reference &&
+				view.show[line.id] !== 'faint'
+		);
 		const ends = ({ points }: { points: readonly Vec3[] }) =>
 			[new Vector3(...points[0]!), new Vector3(...points.at(-1)!)] as const;
 		const [from, to] = ends({ points: member.points });
@@ -1144,8 +1151,11 @@ export function createStage(
 		const unit = end.clone().sub(start).normalize();
 		const across = from.clone().sub(start).cross(unit).setLength(ARROW.size);
 		const arrows = [
-			{ at: from.lerp(to, ARROW.onMember), home: homeOf(member) },
-			{ at: start.lerp(end, ARROW.onReference), home: homeOf(reference) }
+			{ at: from.lerp(to, member.parallelAt ?? ARROW.onMember), home: homeOf(member) },
+			// once, for all the lines that share it
+			...(first === member
+				? [{ at: start.lerp(end, ARROW.onReference), home: homeOf(reference) }]
+				: [])
 		];
 		for (const { at, home } of arrows) {
 			const tail = at.clone().addScaledVector(unit, -ARROW.size);

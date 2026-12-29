@@ -20,9 +20,9 @@ The pit, the knob, the shoulder points and the base stay with the body when the 
 
 ## Lines of the Lesson
 
-The lines that place the marks of the body belong to the body. The model works them out on a head that is lined up with it, and then gives them the turn and the lean, in the frame of the head (`parts/pit.ts`). So a bar keeps its length in every pose, and its caption says to measure with the head straight above the body. A bar is in a Parallel family of the head only while it is parallel to its Reference line within the 0.5° of the Claim test: a turn alone keeps the upright bars parallel, a lean alone the ones that run forward.
+The lines that place the marks of the body belong to the body. The model works them out on a head that is lined up with it, and then gives them the turn and the lean, in the frame of the head (`parts/pit.ts`). So a bar keeps its length in every pose, and its caption says to measure with the head straight above the body. A bar is in a Parallel family of the head only while it is parallel to its Reference line within the 0.5° of the Claim test: a turn alone keeps the upright bars parallel, a lean alone the ones that run forward. Otherwise it is in a family of the body (`BODY_FAMILIES`), because the bars stay parallel to each other in every pose.
 
-Step 1, `pit`: the height of the head stands as a line through C, straight in front of the face, in three equal parts. A fourth part goes on down from C, and from its end a line goes straight back to the pit. The caption gives no number for the way back, because the sources differ: measured sizes and plates put the pit from about 0.1 to 0.5 in front of the ear-to-ear axis.
+Step 1, `pit`: the height of the head stands as a line through C, straight in front of the face, in three equal bars. A fourth bar goes on down from C, and from its end a line goes straight back to the pit. The caption gives no number for the way back, because the sources differ: measured sizes and plates put the pit from about 0.1 to 0.5 in front of the ear-to-ear axis.
 
 ## Forms
 
