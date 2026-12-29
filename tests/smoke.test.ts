@@ -1557,8 +1557,9 @@ test('the shoulder line stands without a torso, and its card gives the angle of 
 	const bodyBuilds = () =>
 		page.evaluate(
 			() =>
-				performance.getEntriesByType('measure').filter(({ name }) => /^neck (bend|rough|full)|^torso/.test(name))
-					.length
+				performance
+					.getEntriesByType('measure')
+					.filter(({ name }) => /^neck (bend|rough|full)|^torso/.test(name)).length
 		);
 	const built = await bodyBuilds();
 	await tab('Pose');
