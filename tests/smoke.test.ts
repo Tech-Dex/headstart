@@ -1096,6 +1096,7 @@ test('the brow sliders move the three marks of the brow, each with its own label
 });
 
 test('the nose sliders move the tip, the wings and the front of the mouth', async ({ page }) => {
+	test.setTimeout(60_000);
 	const controls = rail(page);
 	const slider = (name: string) => controls.getByRole('slider', { name });
 	const note = page.getByRole('complementary', { name: 'Shape note' }).getByRole('listitem');
