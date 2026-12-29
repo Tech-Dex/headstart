@@ -186,22 +186,19 @@ export function resolveHead(shape: Shape, bend: Bend = LINED_UP): ResolvedGuide 
 	const { records } = guide;
 	const head = headIn(records);
 	const base = neckBaseRecords(head, bend, shape.neckWidth);
-	const sides = neckSideRecords(head, bend, shape.neckWidth);
-	const bones = collarboneRecords(head, bend, shape.neckWidth);
-	const pit = pitRecords(head, bend);
-	const shoulders = shoulderRecords(head, bend);
+	const ofBody = [
+		pitRecords(head, bend),
+		shoulderRecords(head, bend),
+		base,
+		neckSideRecords(head, bend, shape.neckWidth),
+		collarboneRecords(head, bend, shape.neckWidth)
+	];
 	const withBody: Records = {
 		...records,
-		lines: [
-			...records.lines,
-			...[pit, shoulders, base, sides, bones].flatMap(({ lines }) => lines)
-		],
-		points: [...records.points, ...[pit, shoulders, base, sides].flatMap(({ points }) => points)],
+		lines: [...records.lines, ...ofBody.flatMap(({ lines }) => lines)],
+		points: [...records.points, ...ofBody.flatMap(({ points }) => points)],
 		families: [...records.families, ...BODY_FAMILIES],
-		numbers: [
-			...records.numbers,
-			...[pit, shoulders, base, bones].flatMap(({ numbers }) => numbers)
-		],
+		numbers: [...records.numbers, ...ofBody.flatMap(({ numbers }) => numbers)],
 		standards: [...(records.standards ?? []), ...base.standards]
 	};
 	return { ...guide, lessons: [...guide.lessons, resolveLesson(NECK, withBody)] };

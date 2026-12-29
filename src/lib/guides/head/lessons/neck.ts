@@ -101,9 +101,9 @@ export const NECK: LessonData = {
 			slug: 'neck-sides',
 			title: 'Sides of the neck',
 			caption:
-				'Now the neck becomes a simple tube that stands on its tilted base.\n\nOn both sides rule a [line](neck-side-line) from behind the jaw corner down to the side mark on the base. It starts further back than the jaw corner itself, below the ear.\n\nThen draw the [front](neck-front-line) of the neck, from under the chin down to the pit. It starts well behind C.\n\nThe top of each line goes with the head, and its foot stays with the body. So when the head turns or leans, the neck bends and these lines bend with it: draw them as curves then.\n\nThe tube is a little thinner than a finished neck. The muscles of the later Steps fill it out.',
+				'Now the neck becomes a simple tube that stands on its tilted base.\n\nOn both sides rule a [line](neck-side-line) from behind the jaw corner down to the side mark on the base. By eye, start level with the jaw corner and a little behind it, below the ear.\n\nThen draw the [front](neck-front-line) of the neck, from under the chin down to the pit. By eye, start well behind C, where the underside of the chin turns into the neck.\n\nThe top of each line goes with the head, and its foot stays with the body. So when the head turns or leans on the body, the neck bends: draw all three as curves then.\n\nThe tube is a little thinner than a finished neck. The muscles of the later Steps fill it out.',
 			onPaper:
-				'Rule both [sides](neck-side-line) from behind the jaw corner to the side marks. Draw the [front](neck-front-line) from under the chin to the pit. If the head is turned or leaned, draw all three as curves.',
+				'Rule both [sides](neck-side-line) from behind the jaw corner to the side marks. Draw the [front](neck-front-line) from under the chin to the pit. Head turned or leaned on the body: draw all three as curves.',
 			show: {
 				...finishedHead,
 				...shownAs('normal', [
@@ -123,9 +123,9 @@ export const NECK: LessonData = {
 			slug: 'collarbones',
 			title: 'Collarbones',
 			caption:
-				'Now come the shoulders. The pale torso is given: do not draw it. It will have its own Guide, Torso. The [body plane](body-plane) cuts it into its left and right halves, through the pit.\n\nThe collarbones do not touch. The gap between them is about as wide as an eyeball, {bone-gap}. Take the [width of an eye](eye-wide) from corner to corner and [carry it down](gap-carry-in). On the shoulder line [mark half of it](bone-gap) on each side of the pit.\n\nFrom beside each mark draw a [collarbone](collarbone): a shallow S to the top of the shoulder. Seen from above it runs back beside the neck, then turns out to the shoulder. It ends a little inside the shoulder point, and further back.\n\nWhen the head turns or leans, the collarbones, the torso and the body plane stay with the body.',
+				'Now come the shoulders. The torso is given: do not draw it. It will have its own Guide, Torso. The [body plane](body-plane) cuts it into its left and right halves, through the pit.\n\nMeasure in the flat view, head straight above the body. The gap between the collarbones is about an eyeball, {bone-gap}. Take the [width of an eyeball](eye-wide), a little less than the lids, parallel to the ear-to-ear axis, and [carry it down](gap-carry-in). On the shoulder line [mark half of it](bone-gap) on each side of the pit.\n\nFrom beside each mark draw a [collarbone](collarbone): a shallow S to the top of the shoulder. Seen from above it slants out and back, then runs nearly straight out. By eye, end it a little inside the shoulder point, and further back.\n\nWhen the head turns or leans, the collarbones, the torso and the body plane stay with the body.',
 			onPaper:
-				'Mark half an [eye width](eye-wide) on each side of the pit, on the [shoulder line](bone-gap). From there draw both [collarbones](collarbone) as a shallow S to the top of the shoulder.',
+				'On the shoulder line [mark](bone-gap) half an [eyeball](eye-wide) on each side of the pit. From there draw both [collarbones](collarbone) as a shallow S to the top of the shoulder.',
 			show: {
 				...finishedHead,
 				...shownAs('normal', ['pit', 'shoulder-line', ...bothSides('shoulder')]),

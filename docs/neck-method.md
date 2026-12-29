@@ -38,7 +38,7 @@ Neck width moves the side marks off their standard place. A Standard mark of the
 
 Step 5, `neck-sides` (`parts/neck-sides.ts`): both sides from behind the jaw corner to the side marks, and the front from under the chin to the pit. No text calls the sides parallel: the tube is narrower at the jaw than at the base on most heads. The three lines leave with Step 6, because the torso covers the foot of the tube there.
 
-Step 6, `collarbones` (`parts/collarbones.ts`): the gap is one eyeball (Proko), drawn as a bar on the shoulder line. The same bar stands on the eye that is nearer to the learner, and two thin lines join their ends. These two only say that the bars are equally long, so they need no arc on a turned body. Each bone runs along the top of its ridge to the end of the bone on the form, 0.25 inside the shoulder point and 0.7 behind it.
+Step 6, `collarbones` (`parts/collarbones.ts`): the gap is one eyeball (Proko), drawn as a bar on the shoulder line. The same bar stands on the eye that is nearer to the learner, and two thin lines join their ends. These two only say that the bars are equally long, so they need no arc on a turned body. Each bone runs along the top of its ridge to the end of the bone on the form, 0.25 inside the shoulder point and 0.5 behind it.
 
 ### Lines on the skin
 
@@ -47,7 +47,7 @@ Step 6, `collarbones` (`parts/collarbones.ts`): the gap is one eyeball (Proko), 
 - A line of the tube runs from a place that goes with the head to a place of the body. Both are laid on the straight tube, the way between them is put on its skin, and the result is bent as the form is. So a turned head gives a curve round the neck, and its top stays behind the jaw.
 - The marks at the top go with the head exactly. The skin under them turns a little less, so the start of a line can lie up to 0.055 beside its mark.
 - For the collarbones the torso under the line is a short table of distances (`TORSO`), measured on the grid once. Make it again when the grid, the bones or the way out to the skin changes; `neck-lines.spec.ts` fails then.
-- While a part is dragged, the lines have the pose of this moment and the neck is the last built one, bent to it. On a move of a quarter of the range they stay within 0.015 of each other, and on a jump over the whole range within 0.04, until the rough neck comes.
+- While a part is dragged, the lines have the pose of this moment and the neck is the last built one, bent to it. On a move of a quarter of the range they stay within 0.015 of each other for every tested shape, and on a jump over the whole range within 0.05 (the most is on a wide neck), until the rough neck comes.
 
 On a turned or leaned body the lines of Steps 1 to 3 no longer start at C, E and E′. An arc (`arcOf` in `parts/body.ts`) joins each start to its mark: the way of the mark about `PIVOT`, with the turn and the lean growing together. While head and body are lined up it has no length.
 

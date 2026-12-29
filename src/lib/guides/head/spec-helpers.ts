@@ -1,3 +1,4 @@
+import { framesOf, type Bend } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import { dot, plus, size, type Field } from '#lib/guides/head/form/maths.ts';
 import { mesh, type Mesh } from '#lib/guides/head/mesher.ts';
@@ -208,4 +209,18 @@ export function cornersOf(
 				add(a.p, turnOf(onSkin(field, a.p), onSkin(field, b.p)));
 		}
 	return corners;
+}
+
+// the lines on the skin of the neck, by the form that they lie on
+export const SKIN_LINES = [
+	['tube', ['neck-side-line', 'far-neck-side-line', 'neck-front-line']],
+	['collarbones', ['collarbone', 'far-collarbone']]
+] as const;
+// in the frame of the body
+export function skinLinesOf(ids: readonly string[], shape: Shape, bend: Bend) {
+	const { lines } = HEAD_MODEL.resolve({ ...shape, ...bend }).lessons.at(-1)!;
+	const { toBody } = framesOf(bend);
+	return ids.map(
+		(id) => [id, lines.find((line) => line.id === id)!.points!.map((p) => toBody(p))] as const
+	);
 }

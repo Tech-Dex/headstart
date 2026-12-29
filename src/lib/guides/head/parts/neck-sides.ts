@@ -2,7 +2,7 @@ import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import { neckSideUnder, neckWidthBy } from '#lib/guides/head/form/ball.ts';
 import { tubeOn } from '#lib/guides/head/form/neck-tube.ts';
-import { kept, type Line, type Point, type Vec3 } from '#lib/guides/lesson.ts';
+import { kept, type Line, type NumberRecord, type Point, type Vec3 } from '#lib/guides/lesson.ts';
 import { bothSides, earOn, idOn, LIFT, mirrored, type Sign } from './marks.ts';
 
 export const NECK_SIDE_STEPS = [
@@ -18,7 +18,7 @@ export function neckSideRecords(
 	head: Head,
 	bend: Bend,
 	neckWidth: number
-): { lines: Line[]; points: Point[] } {
+): { lines: Line[]; points: Point[]; numbers: NumberRecord[] } {
 	const width = neckWidthBy(neckWidth);
 	const { PIT, chin, tops, ruled } = tubeOn(head, { ...bend, width });
 	const side = (sign: Sign): Line =>
@@ -59,6 +59,7 @@ export function neckSideRecords(
 				why: 'From under the chin down to the pit, along the front of the neck. Its top goes with the head and its foot stays with the body, so it bends when the head turns or leans.'
 			} as const)
 		],
-		points: [top(1), top(-1)]
+		points: [top(1), top(-1)],
+		numbers: []
 	};
 }
