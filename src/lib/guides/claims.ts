@@ -138,7 +138,7 @@ function movedErrors({ standard, real, bars, said, tag }: MovedMark, { points }:
 	return errors;
 }
 
-const MAX_PARALLEL_DEGREES = 0.5;
+export const MAX_PARALLEL_DEGREES = 0.5;
 const MEASURE_TOLERANCE = 0.005;
 
 export const direction = (points: readonly Vec3[]): Vec3 => {

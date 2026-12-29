@@ -20,6 +20,7 @@
 		view,
 		at,
 		gaze = STRAIGHT,
+		withBody = false,
 		neck = false,
 		highlight,
 		highlighted = $bindable(),
@@ -32,6 +33,9 @@
 		view: View;
 		at?: number;
 		gaze?: Gaze;
+		// the picture leaves room for the body, and the head can turn against it
+		withBody?: boolean;
+		// the neck and the torso are on the Stage
 		neck?: boolean;
 		highlight?: Highlight;
 		highlighted?: string;
@@ -114,7 +118,7 @@
 	const head = $derived(headIn(view));
 	const picture = $derived(
 		framed(
-			neck ? { head, bend: settings.bend } : undefined,
+			withBody ? { head, bend: settings.bend } : undefined,
 			settings.pose,
 			settings.camera,
 			size,
@@ -124,7 +128,7 @@
 	);
 
 	$effect.pre(() => {
-		settings.bodyShown = neck;
+		settings.bodyShown = withBody;
 	});
 
 	// the skin of the neck and the torso for the pointer; it brings the grid of the torso along, so it loads only

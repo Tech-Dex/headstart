@@ -24,6 +24,8 @@ export interface LineBase {
 	beside?: true;
 	// the Stage marks this many equal parts on it
 	parts?: number;
+	// which way those marks run, when the line does not stay with the head
+	across?: Vec3;
 	// how long those marks are, 1 unless given
 	markSize?: number;
 	// the Stage marks its two halves as equal
@@ -207,6 +209,8 @@ export interface LessonData {
 	// a shorter Lesson on the same form, and what this one shows more closely
 	shorter?: { id: string; shows: readonly string[] };
 	middle?: MiddleRule;
+	// it goes on from the finished head, with the eyes as the learner aimed them, and the picture leaves room for the body
+	withBody?: true;
 	steps: readonly StepData[];
 }
 

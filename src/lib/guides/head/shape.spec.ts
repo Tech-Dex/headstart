@@ -723,7 +723,7 @@ describe('the Stage on a changed shape', () => {
 	const seen: Seen = [...side, { width: 800, height: 800 }, 1];
 	const shape = { ...NEUTRAL, chinLength: 0.1 };
 	const [longer, neutral] = [resolveHead(shape), resolveHead(NEUTRAL)].map(({ lessons }) =>
-		lessons.at(-1)!.steps.at(-1)!
+		lessons.find(({ id }) => id === 'construction')!.steps.at(-1)!
 	) as [ResolvedStep, ResolvedStep];
 
 	it('finds the outline where the form of that shape is', () => {

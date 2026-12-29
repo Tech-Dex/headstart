@@ -1,5 +1,7 @@
-import { headOf } from '#lib/guides/head/field.ts';
+import { BEND_SETTINGS, LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
+import { headIn, headOf } from '#lib/guides/head/field.ts';
 import { ruledShown, CONSTRUCTION } from '#lib/guides/head/lessons/construction.ts';
+import { NECK } from '#lib/guides/head/lessons/neck.ts';
 import { SIMPLE } from '#lib/guides/head/lessons/simple.ts';
 import { boxEdges } from '#lib/guides/head/parts/box.ts';
 import { browPoints, browLines, browStandards } from '#lib/guides/head/parts/brows.ts';
@@ -37,6 +39,7 @@ import {
 	FAMILIES,
 	radiusNumber
 } from '#lib/guides/head/parts/opening.ts';
+import { pitRecords } from '#lib/guides/head/parts/pit.ts';
 import {
 	chinStandard,
 	sliceLines,
@@ -46,14 +49,21 @@ import {
 	sliceNumbers
 } from '#lib/guides/head/parts/slices.ts';
 import { SOFT_AXES, softSideLines, softSidePoints } from '#lib/guides/head/parts/soft-side.ts';
-import { NEUTRAL, SHAPE_SETTINGS, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
+import {
+	NEUTRAL,
+	SHAPE_SETTINGS,
+	shapeKey,
+	STARTING_POINTS,
+	type Shape
+} from '#lib/guides/head/shape.ts';
 import {
 	resolveLesson,
 	view,
 	type GuideModel,
 	type Line,
 	type Records,
-	type ResolvedGuide
+	type ResolvedGuide,
+	type SettingValues
 } from '#lib/guides/lesson.ts';
 
 const OUTLINE: Line = {
@@ -131,7 +141,7 @@ function records(shape: Shape): Records {
 
 const isEllipseHelper = (id: string) => /-(ends|major|minor)$|^square-line$/.test(id);
 
-export function resolveHead(shape: Shape): ResolvedGuide {
+function resolveAlone(shape: Shape): ResolvedGuide {
 	const all = records(shape);
 	const full = resolveLesson(CONSTRUCTION, all);
 	const last = full.steps.at(-1)!;
@@ -150,8 +160,39 @@ export function resolveHead(shape: Shape): ResolvedGuide {
 	};
 }
 
+// a turn or a lean asks for the same head again, so the last ones are kept: that of the learner, and Neutral,
+// which every change of page asks for
+const KEPT = 2;
+const alone = new Map<string, ResolvedGuide>();
+function headAlone(shape: Shape): ResolvedGuide {
+	const key = shapeKey(shape);
+	const made = alone.get(key) ?? resolveAlone(shape);
+	alone.set(key, made);
+	if (alone.size > KEPT) alone.delete(alone.keys().next().value!);
+	return made;
+}
+
+export function resolveHead(shape: Shape, bend: Bend = LINED_UP): ResolvedGuide {
+	const guide = headAlone(shape);
+	const { records } = guide;
+	const { lines, points, numbers } = pitRecords(headIn(records), bend);
+	const withBody: Records = {
+		...records,
+		lines: [...records.lines, ...lines],
+		points: [...records.points, ...points],
+		numbers: [...records.numbers, ...numbers]
+	};
+	return { ...guide, lessons: [...guide.lessons, resolveLesson(NECK, withBody)] };
+}
+
+const shapeIn = (values: SettingValues) =>
+	Object.fromEntries(
+		Object.entries(NEUTRAL).map(([id, neutral]) => [id, values[id] ?? neutral])
+	) as Shape;
+
 export const HEAD_MODEL: GuideModel = {
-	settings: SHAPE_SETTINGS,
+	settings: [...SHAPE_SETTINGS, ...BEND_SETTINGS],
 	startingPoints: STARTING_POINTS.filter(({ id }) => id !== 'neutral').map(({ shape }) => shape),
-	resolve: (values) => resolveHead({ ...NEUTRAL, ...values })
+	resolve: (values) =>
+		resolveHead(shapeIn(values), { turn: values.turn ?? 0, lean: values.lean ?? 0 })
 };

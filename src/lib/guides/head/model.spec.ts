@@ -1,5 +1,6 @@
 import { expect, describe, it } from 'vitest';
 import { project } from '#lib/guides/head/projection.ts';
+import { LINED_UP } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
@@ -17,10 +18,15 @@ import {
 } from '#lib/guides/head/spec-helpers.ts';
 
 describe('Starting points', () => {
-	it('are among the 69 shapes of the Claim test', () => {
-		const cases = settingCases(HEAD_MODEL).map((values) => ({ ...NEUTRAL, ...values }));
-		expect(cases).toHaveLength(69);
-		for (const { shape } of STARTING_POINTS) expect(cases).toContainEqual(shape);
+	it('are among the 73 cases of the Claim test', () => {
+		const cases = settingCases(HEAD_MODEL).map((values) => ({
+			...NEUTRAL,
+			...LINED_UP,
+			...values
+		}));
+		expect(cases).toHaveLength(73);
+		for (const { shape } of STARTING_POINTS)
+			expect(cases).toContainEqual({ ...shape, ...LINED_UP });
 	});
 
 	it.each(STARTING_POINTS)('$label is on a step of every slider', ({ shape }) => {

@@ -18,12 +18,12 @@ import { shapeNamed, stop } from './settings.ts';
 
 const OUT = 'shots';
 const MAX_PAGES = 4;
-// the Free view, the only one with the neck
+// the Free view
 const FREE = 'free';
 const USAGE = `usage: pnpm shots [options] <lesson>/<step> | ${FREE} ...
   --neck             the neck and shoulders too, in the Free view
-  --turn <degrees>   the head turned against the body, -60 to 60; it switches the neck on
-  --lean <degrees>   the head leaned against the body, -30 to 30; it switches the neck on
+  --turn <degrees>   the head turned against the body, -60 to 60, in the Free view (with the neck) or the Neck Lesson
+  --lean <degrees>   the head leaned against the body, -30 to 30, in the same places
                      write a negative number as --lean=-30
   --mild, --strong   these lenses too
   --shape <shape>    low, neutral, high, man, woman or <setting>=<value>,...; give it again to compare shapes
@@ -97,9 +97,16 @@ for (const name of ['turn', 'lean'] as const)
 		stop(
 			`shots: --${name} goes from ${-BEND_LIMITS[name]} to ${BEND_LIMITS[name]}, not "${values[name]}"`
 		);
-const neck = values.neck || !isLinedUp(bend) || Object.hasOwn(NECK_PARTS, values.zoom ?? '');
-if (neck && addresses.some((address) => address !== FREE))
-	stop(`shots: the neck shows in the Free view only, so ask for ${FREE}`);
+const onFigure = (address: string) => address === FREE || address.startsWith('neck/');
+const neck =
+	values.neck ||
+	!isLinedUp(bend) ||
+	Object.hasOwn(NECK_PARTS, values.zoom ?? '') ||
+	addresses.some((address) => address !== FREE && onFigure(address));
+if (neck && !addresses.every(onFigure))
+	stop(
+		`shots: the body is in the Free view and the Neck Lesson only, so ask for ${FREE} or neck/<Step>`
+	);
 const views = values.zoom === 'nape' ? FROM_BEHIND : VIEWS;
 const shapes = values.shape.map((name) => ({ name, shape: shapeNamed(name) }));
 
