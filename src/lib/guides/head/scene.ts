@@ -267,7 +267,7 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 		// the pose that it is bent to now
 		bentTo: Bend;
 		pitLevel: number;
-		torso: Torso;
+		torso?: Torso;
 	};
 	const group = new Group();
 	// the neck and the torso are built in the frame of the body
@@ -296,7 +296,11 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 				const last = torsos.get(order.form);
 				const fits = last?.width === order.shape.neckWidth && (order.rough || !last.rough);
 				orderedFor = fits ? last : undefined;
-				ordered = { ...order, form: order.form as NeckForm, withTorso: !fits };
+				ordered = {
+					...order,
+					form: order.form as NeckForm,
+					withTorso: !fits && order.form !== 'tube'
+				};
 				to.postMessage(ordered);
 			});
 		},
@@ -323,12 +327,9 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 				follows: data.follows,
 				bentTo: data.follows.from,
 				pitLevel: data.pitLevel,
-				torso: orderedFor ?? {
-					geometry: geometryOf(data.torso!),
-					width: shape.neckWidth,
-					rough,
-					level: 0
-				}
+				torso: data.torso
+					? { geometry: geometryOf(data.torso), width: shape.neckWidth, rough, level: 0 }
+					: orderedFor
 			};
 			const order = queue.built(made);
 			performance.measure(`neck ${rough ? 'rough' : 'full'}`, { start: from });
@@ -341,8 +342,7 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 	}
 
 	function follow() {
-		// nothing of the torso alone goes along with the head
-		if (!onStage || onStage.form === 'torso') return;
+		if (!onStage) return;
 		if (onStage.bentTo.turn === bend.turn && onStage.bentTo.lean === bend.lean) return;
 		const start = performance.now();
 		const { position, normal } = onStage.geometry.attributes as Record<string, BufferAttribute>;
@@ -360,14 +360,17 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 		onStage = made;
 		neck.geometry = made.geometry;
 		follow();
-		if (torso.geometry !== made.torso.geometry) {
-			torso.geometry.dispose();
-			torso.geometry = made.torso.geometry;
-		}
-		torsos.set(made.form, made.torso);
-		if (made.torso.level !== made.pitLevel) {
-			torso.geometry.translate(0, made.pitLevel - made.torso.level, 0);
-			made.torso.level = made.pitLevel;
+		torso.visible = !!made.torso;
+		if (made.torso) {
+			if (torso.geometry !== made.torso.geometry) {
+				torso.geometry.dispose();
+				torso.geometry = made.torso.geometry;
+			}
+			torsos.set(made.form, made.torso);
+			if (made.torso.level !== made.pitLevel) {
+				torso.geometry.translate(0, made.pitLevel - made.torso.level, 0);
+				made.torso.level = made.pitLevel;
+			}
 		}
 		shown = true;
 		onShown();
@@ -376,7 +379,7 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 	return {
 		group,
 		get geometries() {
-			return [neck.geometry, torso.geometry];
+			return torso.visible ? [neck.geometry, torso.geometry] : [neck.geometry];
 		},
 		get shown() {
 			return shown;
@@ -391,7 +394,7 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 			const order = {
 				form,
 				shape: faceOnly(shape),
-				bend: form === 'torso' ? LINED_UP : bend,
+				bend,
 				rough
 			};
 			wantedShape = shapeKey(order.shape);
@@ -1678,7 +1681,10 @@ export function createStage(
 				(bent || shapeKey(view.values as Shape) !== shapeKey(drawnShape()));
 			const moved = onlyMoved(drawn, view);
 			drawn = view;
+			const start = performance.now();
 			setLines(view, moved);
+			// a turn or a lean draws only the lines of the body again
+			if (bent) performance.measure('neck lines', { start });
 			placeForm();
 			if (again) play();
 			askForm();

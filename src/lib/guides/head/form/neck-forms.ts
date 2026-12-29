@@ -1,7 +1,8 @@
-// one form per Step that adds to the figure, in the order of the Lesson
+// Each one is the form before it with one part more, in the order of the Lesson. The tube stands alone; no Step shows
+// it with the torso and without the collarbones.
 export const NECK_FORMS = [
-	'torso',
 	'tube',
+	'torso',
 	'collarbones',
 	'side-muscle',
 	'side-muscle-end',

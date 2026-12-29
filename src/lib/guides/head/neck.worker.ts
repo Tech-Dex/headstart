@@ -22,7 +22,7 @@ onmessage = ({
 		neckMesh(made, rough ? GRID.rough : GRID.full, form),
 		made.ownSkin.neck
 	);
-	const follows = straightenedNeck(neck, pitLevel, bend, made.awayFromHead);
+	const follows = straightenedNeck(neck, pitLevel, bend, made.awayFromHead, made.restsOf(form));
 	const built: BuiltNeck = { neck, follows, pitLevel };
 	if (withTorso) {
 		// it stays on the Stage under every other turn and lean, so it is that of the straight neck

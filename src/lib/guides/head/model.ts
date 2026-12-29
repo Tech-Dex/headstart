@@ -40,7 +40,9 @@ import {
 	FAMILIES,
 	radiusNumber
 } from '#lib/guides/head/parts/opening.ts';
+import { collarboneRecords } from '#lib/guides/head/parts/collarbones.ts';
 import { neckBaseRecords } from '#lib/guides/head/parts/neck-base.ts';
+import { neckSideRecords } from '#lib/guides/head/parts/neck-sides.ts';
 import { pitRecords } from '#lib/guides/head/parts/pit.ts';
 import { shoulderRecords } from '#lib/guides/head/parts/shoulders.ts';
 import {
@@ -184,13 +186,22 @@ export function resolveHead(shape: Shape, bend: Bend = LINED_UP): ResolvedGuide 
 	const { records } = guide;
 	const head = headIn(records);
 	const base = neckBaseRecords(head, bend, shape.neckWidth);
-	const ofBody = [pitRecords(head, bend), shoulderRecords(head, bend), base];
+	const sides = neckSideRecords(head, bend, shape.neckWidth);
+	const bones = collarboneRecords(head, bend, shape.neckWidth);
+	const pit = pitRecords(head, bend);
+	const shoulders = shoulderRecords(head, bend);
 	const withBody: Records = {
 		...records,
-		lines: [...records.lines, ...ofBody.flatMap(({ lines }) => lines)],
-		points: [...records.points, ...ofBody.flatMap(({ points }) => points)],
+		lines: [
+			...records.lines,
+			...[pit, shoulders, base, sides, bones].flatMap(({ lines }) => lines)
+		],
+		points: [...records.points, ...[pit, shoulders, base, sides].flatMap(({ points }) => points)],
 		families: [...records.families, ...BODY_FAMILIES],
-		numbers: [...records.numbers, ...ofBody.flatMap(({ numbers }) => numbers)],
+		numbers: [
+			...records.numbers,
+			...[pit, shoulders, base, bones].flatMap(({ numbers }) => numbers)
+		],
 		standards: [...(records.standards ?? []), ...base.standards]
 	};
 	return { ...guide, lessons: [...guide.lessons, resolveLesson(NECK, withBody)] };

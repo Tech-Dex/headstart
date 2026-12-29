@@ -118,8 +118,8 @@ const grownAt = (made: Neck, form: NeckForm, up: number, round: number) =>
 describe('the form grows one part at a time', () => {
 	it('in the order of the Lesson', () => {
 		expect(NECK_FORMS).toEqual([
-			'torso',
 			'tube',
+			'torso',
 			'collarbones',
 			'side-muscle',
 			'side-muscle-end',
@@ -146,7 +146,7 @@ describe('the form grows one part at a time', () => {
 		const added = (x: number) =>
 			Math.max(
 				...[-0.1, -0.05, 0, 0.05, 0.1].map(
-					(up) => outAt('collarbones', x, up) - outAt('tube', x, up)
+					(up) => outAt('collarbones', x, up) - outAt('torso', x, up)
 				)
 			);
 		// the skin rises half an eyeball from the middle, 0.19

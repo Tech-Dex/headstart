@@ -1,20 +1,17 @@
-import { framesOf, isLinedUp, LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
+import { framesOf, LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
 import { headOf, type Head } from '#lib/guides/head/field.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import {
-	BALL_RADIUS,
 	knobUnder,
 	NECK_WIDTH,
 	neckSideUnder,
 	neckWidthBy,
 	PIT_FORWARD,
-	pitUnder,
-	SHOULDER_OUT,
-	SLICE_OUT
+	SHOULDER_OUT
 } from './ball.ts';
 import { clamp, plus, shared, size, soft, type Field } from './maths.ts';
-import { bentAbove, shoulderShare } from './neck-bend.ts';
+import { shoulderShare, type NeckPose } from './neck-bend.ts';
 import { FINISHED_NECK, type NeckForm } from './neck-forms.ts';
 import {
 	adamsAppleOn,
@@ -25,11 +22,10 @@ import {
 	veinOn,
 	type Bed
 } from './neck-parts.ts';
-import { between, strandThrough, WIDEST_JOIN } from './strand.ts';
+import { BACK_AT_JAW, blended, SINK, tubeOn } from './neck-tube.ts';
+import { between, WIDEST_JOIN } from './strand.ts';
 import { torsoAt } from './torso.ts';
 
-// the width in R
-export type NeckPose = Bend & { width: number; adamsApple?: boolean };
 export const PLAIN_NECK: NeckPose = { width: NECK_WIDTH, ...LINED_UP };
 
 export type Bounds = readonly [Vec3, Vec3];
@@ -38,75 +34,35 @@ export type Bounds = readonly [Vec3, Vec3];
 const OWN = { out: 1.19, down: 0.5 };
 // Two meshes overlap by this much, and each one sinks under the other towards its own end, so no edge shows.
 const LAP = 0.28;
-const SINK = 0.003;
 // the edge itself goes deeper, because a mesh is not exact on an edge
 const DEEP = 0.015;
-const JOIN = 0.2;
-// Past the join the neck sinks ever deeper into the head until it closes there. A sharp rim just under the cheek
-// would come through it, because the mesh is not exact on an edge.
-const STEEP = 10;
-// The ear makes a hollow in the cheek beside it, down to the neck inside, so there the neck sinks further.
-const HOLLOW = { deep: 0.09, from: [-0.55, -0.35] } as const;
-const CLOSED = JOIN + Math.sqrt(BALL_RADIUS / STEEP);
 // from 0 where a mesh begins to go under the other one, to 1 at its edge
 const sunk = (part: number) => SINK * clamp(part, 0, 1) + DEEP * clamp(4 * part - 3, 0, 1);
 
 const FLOOR = -1.55;
 const GRID_TOP = 0.75;
-// how far behind the ear-to-ear axis the middle of the neck is, under the jaw
-const BACK_AT_JAW = -0.16;
-// the muscles fill the tube out to the width of the neck, so it is thinner itself
-const TUBE = [0.91, 0.91, 0.92, 0.99] as const;
-const STANDARD_CORNER = 0.75 * SLICE_OUT;
 
 export type Neck = ReturnType<typeof neckOn>;
-
-// like soft(), but the skin also starts to bend slowly, so light shows no line where the join begins
-const blended = (a: number, b: number, wide: number) =>
-	Math.min(a, b) - Math.max(0, wide - Math.abs(a - b)) ** 3 / (6 * wide ** 2);
 
 // The neck and the torso under this head, in the frame of the body.
 export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: NeckPose) {
 	const { toBody, toHead } = framesOf({ turn, lean });
 	const {
-		LEVELS: { chin },
-		JAW: { corner }
-	} = head;
-	const PIT = pitUnder(chin);
+		PIT,
+		chin,
+		corner,
+		atJaw,
+		isStraight,
+		bends,
+		bentField,
+		straight,
+		tube,
+		alone,
+		aloneRests,
+		joinedTo,
+		face
+	} = tubeOn(head, { width, turn, lean });
 	const pitLevel = PIT[1];
-	const half = width / 2;
-	// a neck side starts as far from the jaw corner as on a standard jaw
-	const atJaw = half + corner[0] - STANDARD_CORNER;
-
-	// from the pit, except for the first, so that the torso only moves up and down with the pit
-	const axis: readonly Vec3[] = [
-		[0, -0.45, -0.12],
-		[0, pitLevel + 1.1, BACK_AT_JAW],
-		[0, pitLevel + 0.62, -0.23],
-		[0, pitLevel + 0.1, -0.37]
-	];
-	const straight = strandThrough(
-		axis,
-		[atJaw - 0.05, atJaw, half, half].map((radius, i) => TUBE[i]! * radius)
-	);
-
-	const isStraight = isLinedUp({ turn, lean });
-	const bends = bentAbove(pitLevel, { turn, lean });
-	// several parts ask for the same place one after the other
-	let [asked, answer]: [Vec3?, ReturnType<typeof bends.straightened>?] = [];
-	const straightenedOnce = (p: Vec3) => {
-		if (p !== asked) [asked, answer] = [p, bends.straightened(p)];
-		return answer!;
-	};
-	const bentField =
-		(field: Field): Field =>
-		(p, enough = Infinity) => {
-			if (isStraight) return field(p, enough);
-			const { place, y } = straightenedOnce(p);
-			const steepness = bends.steepnessAt(y);
-			return field(place, enough * steepness) / steepness;
-		};
-	const tube = bentField(straight.field);
 	const onStraightTube = (place: Vec3, out: number) => {
 		const { at, radius } = straight.nearest(place);
 		return between(at, place, (radius + out) / size(...plus(place, at, -1)));
@@ -139,9 +95,7 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 			const own = before(p);
 			return soft(own, part(p, own + wide), wide);
 		};
-	const hollow: Field = ([x, y, z]) => size(x, y - PIT[1] - 0.09, z - PIT[2] - 0.12) - 0.1;
-	const withBones = add(plain, collarbonesOn(bed), 0.1);
-	const withPit: Field = (p) => shared(withBones(p), -hollow(p), 0.12);
+	const withPit = collarbonesOn(plain, PIT);
 	const muscle = sideMuscleOn(bed);
 	const withMuscle = add(withPit, muscle.first, 0.16);
 	const withEnd = add(withMuscle, muscle.second, 0.08);
@@ -159,8 +113,8 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 	const withColumn = add(withTrapezius, bentField(throatOn(straightBed)), near);
 	const withThroat = adamsApple ? add(withColumn, adamsAppleOn(bed, withColumn), 0.1) : withColumn;
 	const grown: Record<NeckForm, Field> = {
-		torso,
-		tube: plain,
+		tube: alone,
+		torso: plain,
 		collarbones: withPit,
 		'side-muscle': withMuscle,
 		'side-muscle-end': withEnd,
@@ -169,31 +123,11 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 		vein: add(withThroat, veinOn(bed, withThroat), 0.05)
 	};
 
-	// the skin where it runs from the body into the head
-	const face = head.fieldOf('cheekbone');
-	const joinedTo =
-		(body: Field): Field =>
-		(p) => {
-			const own = body(p);
-			if (p[1] < chin - 0.6) return own;
-			if (own > CLOSED + 0.05) return own - CLOSED;
-			const place = toHead(p);
-			const near = face(place);
-			const past = Math.max(0, own - JOIN);
-			const under =
-				SINK * clamp(1 - (near - own) / JOIN, 0, 1) +
-				STEEP * past ** 2 +
-				HOLLOW.deep *
-					clamp((place[1] - HOLLOW.from[0]) / 0.08, 0, 1) ** 2 *
-					clamp((place[2] - HOLLOW.from[1]) / 0.15, 0, 1) ** 2;
-			// never more than the way to the skin, or the mesher skips it
-			return (blended(own, near, JOIN) + under) / (1 + 2 * STEEP * past);
-		};
 	// how far a place lies outside the part of the neck
 	const outOf = ([x, y]: Vec3) => Math.max(Math.abs(x) - OWN.out, pitLevel - OWN.down - y);
 	const formsOf = (form: NeckForm): Record<'neck' | 'torso', Field> => {
 		const body = grown[form];
-		const joined = form === 'torso' ? body : joinedTo(body);
+		const joined = joinedTo(body);
 		return {
 			neck: (p) => {
 				const out = outOf(p);
@@ -227,6 +161,8 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 		},
 		formsOf,
 		awayFromHead: (p: Vec3) => face(toHead(p)),
+		// for straightenedNeck(): the other forms rest where the trapezius lies over the shoulder
+		restsOf: (form: NeckForm) => (form === 'tube' ? aloneRests : undefined),
 		bounds: {
 			neck: [
 				[-OWN.out, pitLevel - OWN.down, -1.7],

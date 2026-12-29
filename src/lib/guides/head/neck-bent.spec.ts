@@ -100,7 +100,7 @@ it('the pointer meets the shoulders where they stand beside a turned head', () =
 it('the side muscle away from the face runs to the pit as a ridge, with no lump under the jaw', () => {
 	const bend = { turn: 60, lean: 0 };
 	const { formsOf, places } = neckOf(NEUTRAL, bend);
-	const [tube, muscle] = (['tube', 'side-muscle-end'] as const).map((form) => formsOf(form).neck);
+	const [plain, muscle] = (['torso', 'side-muscle-end'] as const).map((form) => formsOf(form).neck);
 	const skull = framesOf(bend).toBody([-0.6, -0.5, -0.2]);
 	const breast: Vec3 = [-0.17, places.PIT[1], places.PIT[2] - 0.07];
 	// how much the muscle adds to the tube on the way from the skull to the pit
@@ -108,7 +108,7 @@ it('the side muscle away from the face runs to the pit as a ridge, with no lump 
 		const [x, y, z] = between(skull, breast, t);
 		const middle: Vec3 = [0, y, -0.2];
 		const out: Vec3 = [x, 0, z + 0.2];
-		return surfaceDistance(muscle!, middle, out) - surfaceDistance(tube!, middle, out);
+		return surfaceDistance(muscle!, middle, out) - surfaceDistance(plain!, middle, out);
 	};
 	expect(added(0.4)).toBeLessThan(0.07);
 	expect(added(0.7)).toBeGreaterThan(added(0.4) + 0.03);

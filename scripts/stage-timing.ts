@@ -213,6 +213,17 @@ const settled = await page.waitForFunction(
 await settled.dispose();
 const widthBuilds = (await measured()).slice(beforeWidth);
 
+// the Steps with lines on the skin of the neck
+const NECK_STEPS = ['neck-sides', 'collarbones'];
+const onSteps: { slug: string; drag: string; made: typeof measures }[] = [];
+for (const slug of NECK_STEPS) {
+	// the pose and Move stay as they are after a load
+	await page.goto(`${base}/head/neck/${slug}/`);
+	await stage.and(page.locator('[aria-busy="false"]')).waitFor();
+	const before = (await measured()).length;
+	onSteps.push({ slug, drag: await turnHead(), made: (await measured()).slice(before) });
+}
+
 const spread = (name: string, from: typeof measures) => {
 	const all = from
 		.filter(([each]) => each.startsWith(name))
@@ -236,6 +247,12 @@ console.log(
 );
 console.log(`Neck width, rough neck and torso: ${spread('neck rough', widthBuilds)}`);
 console.log(`Neck width, full neck and torso: ${spread('neck full', widthBuilds)}`);
+for (const { slug, drag, made } of onSteps) {
+	console.log(`${slug}, head against the body, drag: ${drag}`);
+	console.log(`${slug}, neck lines: ${spread('neck lines', made)}`);
+	console.log(`${slug}, bend: ${spread('neck bend', made)}`);
+	console.log(`${slug}, rough neck: ${spread('neck rough', made)}`);
+}
 console.log(`drag, eyes on the viewer: ${gazeDrag}, ${built} forms or lines built`);
 
 console.log(`${sliderName}, rough mesh: ${spread('rough ', whileHeld)}`);
