@@ -1,5 +1,5 @@
 import { direction } from '#lib/guides/claims.ts';
-import type { Bend } from '#lib/guides/head/bend.ts';
+import { framesOf, type Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import {
 	knobUnder,
@@ -25,7 +25,7 @@ import {
 	type Sign
 } from './marks.ts';
 
-export const KNOB_STEPS = ['knob-back', 'ball-back', 'knob-drop', 'knob'];
+export const KNOB_STEPS = ['knob-back', 'ball-back', 'knob-drop', 'knob', 'chin-arc'];
 export const NECK_BASE_STEPS = [
 	'base-middle',
 	bothSides('base-fifths'),
@@ -37,6 +37,7 @@ export const NECK_BASE_STEPS = [
 
 const STANDARD_HALF = NECK_WIDTH / 2;
 const OVAL_PIECES = 96;
+const ARC_PIECES = 24;
 
 // They belong to the body, as the bars of the pit do.
 export function neckBaseRecords(
@@ -118,6 +119,19 @@ export function neckBaseRecords(
 				parallelAt: 0.6,
 				why: 'With the head straight above the body it runs from C straight back, to below the back of the ball. It carries the height of the chin to the back of the neck.'
 			}),
+			{
+				id: 'chin-arc',
+				label: 'How C has moved',
+				colour: '--line-neck',
+				kind: 'curve',
+				helper: true,
+				points: sweep(0, 1, ARC_PIECES, (part) =>
+					toHead(
+						framesOf({ turn: bend.turn * part, lean: bend.lean * part }).toBody([0, chin, front])
+					)
+				),
+				why: 'The way of C when the head turns or leans: from the start of the line back, where C is while the head is straight above the body, to C now. With the head straight there is no arc.'
+			},
 			line([0, 0, -R], [0, chin, -R], {
 				id: 'ball-back',
 				label: 'Line down from the back of the ball',

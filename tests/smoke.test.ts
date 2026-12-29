@@ -1520,7 +1520,7 @@ async function onFigureAt(
 	return [box.x + x + right, box.y + y + down] as const;
 }
 
-test('the shoulder line brings the torso alone, and its card gives the angle of a turned body', async ({
+test('the shoulder line stands without a torso, and its card gives the angle of a turned body', async ({
 	page
 }) => {
 	test.setTimeout(90_000);
@@ -1566,7 +1566,6 @@ test('the shoulder line brings the torso alone, and its card gives the angle of 
 	await controls.getByRole('slider', { name: 'Yaw' }).fill('-40');
 	await clickLine({ turn: 40, lean: 0 });
 	await expect(card).toContainText('Not parallel now. Its angle 40° to Ear-to-ear axis');
-	// the torso turns as it is
 	expect(await bodyBuilds()).toBe(built);
 
 	// nor does it bend while the finished neck of the turned body is built

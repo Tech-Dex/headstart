@@ -12,8 +12,7 @@ export const SHOULDER_STEPS = [
 	'shoulder-line',
 	bothSides('ear-r'),
 	bothSides('shoulder-carry'),
-	bothSides('shoulder'),
-	'body-plane'
+	bothSides('shoulder')
 ];
 
 // as large as the Middle plane, down and back from the pit, which lies on its edge

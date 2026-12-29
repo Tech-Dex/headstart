@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { angleBetween, claimErrors, direction } from '#lib/guides/claims.ts';
-import { framesOf, LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
-import { NECK_FORMS } from '#lib/guides/head/form/neck-forms.ts';
+import { framesOf, LINED_UP, PIVOT, type Bend } from '#lib/guides/head/bend.ts';
 import { neckOf } from '#lib/guides/head/form/neck.ts';
 import { HEAD_MODEL } from '#lib/guides/head/model.ts';
 import { onNearSide, rotated } from '#lib/guides/head/projection.ts';
@@ -172,7 +171,7 @@ describe('the shoulder line', () => {
 	const step = (lesson: Lesson) => lesson.steps.find(({ slug }) => slug === 'shoulder-line')!;
 	const SHOULDERS = ['shoulder', 'far-shoulder'];
 
-	it('is Step 2, on the torso alone, with the Proportion note', () => {
+	it('is Step 2, with the Proportion note', () => {
 		const lesson = neckAt();
 		expect(lesson.steps.map(({ slug }) => slug)).toEqual([
 			'pit',
@@ -180,8 +179,7 @@ describe('the shoulder line', () => {
 			'knob',
 			'neck-base'
 		]);
-		expect(step(lesson)).toMatchObject({ body: 'torso', proportionNote: true });
-		for (const { body, slug } of lesson.steps) if (body) expect(NECK_FORMS, slug).toContain(body);
+		expect(step(lesson).proportionNote).toBe(true);
 	});
 
 	it.each([
@@ -275,7 +273,7 @@ describe('the shoulder line', () => {
 			expect(close(toBody(pointOf(moved, id)), pointOf(still, id)), id).toBe(true);
 	});
 
-	it('comes with a Body plane that holds the pit and lies on the Middle plane while lined up', () => {
+	it('has a Body plane that holds the pit and lies on the Middle plane while lined up', () => {
 		const plane = lineOf(neckAt(), 'body-plane');
 		expect(plane.kind).toBe('plane');
 		for (const [x] of plane.points!) expect(x).toBeCloseTo(0, 9);
@@ -324,9 +322,23 @@ describe('the knob and the base of the neck', () => {
 	const MARKS = ['pit', 'knob', 'neck-side', 'far-neck-side'];
 	const WIDTHS = [-0.15, 0, 0.15];
 
-	it('stand on the torso alone, with the Proportion note', () => {
-		for (const slug of ['knob', 'neck-base'])
-			expect(stepOf(neckAt(), slug)).toMatchObject({ body: 'torso', proportionNote: true });
+	it('come before the torso and its plane, so that nobody takes them for a part to draw', () => {
+		for (const { slug, body, proportionNote, show } of neckAt().steps) {
+			expect(show, slug).not.toHaveProperty('body-plane');
+			expect(body, slug).toBeUndefined();
+			expect(proportionNote, slug).toBe(true);
+		}
+	});
+
+	it.each(POSES)('join C to the start of its line by the way C has moved: %s', (_, bend) => {
+		const lesson = neckAt(bend);
+		const { toBody } = framesOf(bend);
+		const arc = lineOf(lesson, 'chin-arc').points!;
+		const [start] = ends(lesson, 'knob-back');
+		expect(close(arc[0]!, start)).toBe(true);
+		expect(close(arc.at(-1)!, pointOf(lesson, 'chin-point'))).toBe(true);
+		const far = (at: Vec3) => Math.hypot(...direction([PIVOT, at]));
+		for (const at of arc) expect(far(toBody(at))).toBeCloseTo(far(start), 9);
 	});
 
 	it('have their marks where the form of the neck has them, on every shape', () => {
@@ -470,7 +482,9 @@ describe('a turn or a lean', () => {
 		for (const i of [0, 1]) expect(after.lessons[i]).toBe(before.lessons[i]);
 		const [still, moved] = [before, after].map(({ lessons }) => lessons[2]!) as [Lesson, Lesson];
 		const again = moved.lines.filter((line, i) => line !== still.lines[i]).map(({ id }) => id);
-		expect(new Set(again)).toEqual(new Set([...BARS, ...PARTS, ...SHOULDER_LINES, ...BASE_LINES]));
+		expect(new Set(again)).toEqual(
+			new Set([...BARS, ...PARTS, ...SHOULDER_LINES, ...BASE_LINES, 'chin-arc'])
+		);
 		expect(moved.points.filter((each, i) => each !== still.points[i]).map(({ id }) => id)).toEqual([
 			'pit',
 			'shoulder',
