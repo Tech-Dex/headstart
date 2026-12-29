@@ -93,7 +93,7 @@ export function neckBaseRecords(
 		line([side * STANDARD_HALF, pit[1], pit[2]], mirrored(standard, side), {
 			id: idOn('neck-carry', side),
 			label: `Three fifths carried up to the side of ${earOn(side)}`,
-			why: 'It carries three fifths of R from the shoulder line up and back to the line across the base of the neck.'
+			why: 'It carries three fifths of R from the shoulder line up and back to the line across the base of the neck. It runs beside the line from the pit to the knob.'
 		});
 	const neckSide = (side: Sign): Point => ({
 		id: idOn('neck-side', side),
@@ -103,6 +103,7 @@ export function neckBaseRecords(
 		at: toHead(mirrored(real, side)),
 		faces: wayOf([side, 0.3, 1]),
 		labelNear: true,
+		labelAt: 'out',
 		outward: wayOf([side, 0, 0]),
 		lines: ['base-width', 'base-oval']
 	});
@@ -128,7 +129,7 @@ export function neckBaseRecords(
 				id: 'knob-drop',
 				label: 'A little down to the knob',
 				family: familyOf('up-down', UP),
-				why: 'By eye: the knob is about as high as the chin, or a little lower.'
+				why: 'By eye: with the head straight above the body, the knob is about as high as the chin, or a little lower.'
 			}),
 			line(pit, knob, {
 				id: 'base-middle',

@@ -1361,7 +1361,9 @@ export function createStage(
 				nearOnly: !inMiddle,
 				outward: point.outward,
 				keepWith: { strokes, holder },
-				translate: movedPlace({ ...point, at: place })
+				// out to its own side, clear of the lines of the base
+				translate:
+					standard.toBody && place[0] > 0 ? RIGHT_ABOVE : movedPlace({ ...point, at: place })
 			});
 		}
 	}
