@@ -188,6 +188,12 @@ describe('hidden lines', () => {
 		expect(hiddenLines(bold, { yaw: 0, up: 0, roll: 0 }, flat, size, 1)).toEqual(['behind']);
 		expect(hiddenLines(seen(lines), { yaw: 0, up: 0, roll: 0 }, flat, size, 1)).toEqual([]);
 	});
+
+	it('leaves out a line that has no length in this pose', () => {
+		const at: Vec3 = [0, 0, -1];
+		const bold = { ...seen([curve('arc', [at, at])]), show: { arc: 'bold' } as const };
+		expect(hiddenLines(bold, { yaw: 0, up: 0, roll: 0 }, flat, size, 1)).toEqual([]);
+	});
 });
 
 it('leaves out a line on the far side of the body, also while that is the near side of the head', () => {
