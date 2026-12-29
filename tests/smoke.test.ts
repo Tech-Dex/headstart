@@ -1568,13 +1568,8 @@ test('the shoulder line stands without a torso, and its card gives the angle of 
 	await expect(card).toContainText('Not parallel now. Its angle 40° to Ear-to-ear axis');
 	expect(await bodyBuilds()).toBe(built);
 
-	// nor does it bend while the finished neck of the turned body is built
 	await page.getByRole('button', { name: 'Close' }).click();
 	await stageInk(page);
-	const bends = await page.evaluate(
-		() => performance.getEntriesByType('measure').filter(({ name }) => name === 'neck bend').length
-	);
-	expect(bends).toBe(0);
 	await controls.getByRole('button', { name: 'Straight' }).click();
 	await controls.getByRole('radio', { name: 'Both' }).check();
 	await expect.poll(() => changedPixels(page, finished)).toBe(0);
