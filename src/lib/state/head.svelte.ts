@@ -361,6 +361,12 @@ export class HeadSettings {
 		this.#save({ shiftRight: to.right, shiftUp: to.up });
 	}
 
+	zoomBy(factor: number) {
+		const { min, max } = VIEW_RANGES.zoom;
+		const zoom = Math.round(this.view.zoom * factor * 1000) / 1000;
+		this.adjust({ zoom: Math.max(min, Math.min(max, zoom)) });
+	}
+
 	get moved() {
 		return this.changed('shiftRight') || this.changed('shiftUp');
 	}
