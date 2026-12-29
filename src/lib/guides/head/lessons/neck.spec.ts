@@ -44,6 +44,14 @@ const BASE_LINES = [
 	...['knob-back', 'ball-back', 'knob-drop', 'base-middle', 'base-width', 'base-oval'],
 	...['base-fifths', 'far-base-fifths', 'neck-carry', 'far-neck-carry']
 ];
+const SKIN_LINES = [
+	...['neck-side-line', 'far-neck-side-line', 'neck-front-line'],
+	...['collarbone', 'far-collarbone']
+];
+const GAP_LINES = [
+	...['bone-gap', 'eye-wide', 'far-eye-wide'],
+	...['gap-carry-in', 'far-gap-carry-in', 'gap-carry-out', 'far-gap-carry-out']
+];
 const ARCS = ['chin-arc', 'ear-arc', 'far-ear-arc'];
 const plusOut = ([x, y, z]: Vec3, out: number): Vec3 => [x + out, y, z];
 
@@ -178,7 +186,9 @@ describe('the shoulder line', () => {
 			'pit',
 			'shoulder-line',
 			'knob',
-			'neck-base'
+			'neck-base',
+			'neck-sides',
+			'collarbones'
 		]);
 		expect(step(lesson).proportionNote).toBe(true);
 	});
@@ -324,11 +334,28 @@ describe('the knob and the base of the neck', () => {
 	const WIDTHS = [-0.15, 0, 0.15];
 
 	it('come before the torso and its plane, so that nobody takes them for a part to draw', () => {
-		for (const { slug, body, proportionNote, show } of neckAt().steps) {
+		const { steps } = neckAt();
+		const first = steps.findIndex(({ slug }) => slug === 'collarbones');
+		expect(steps.map(({ body }) => body)).toEqual([
+			...Array.from({ length: 4 }),
+			'tube',
+			'collarbones'
+		]);
+		for (const { slug, show } of steps.slice(0, first))
 			expect(show, slug).not.toHaveProperty('body-plane');
-			expect(body, slug).toBeUndefined();
-			expect(proportionNote, slug).toBe(true);
-		}
+		expect(steps[first]!.show['body-plane']).toBe('bold');
+		expect(plainText(steps[first]!.caption)).toMatch(/torso is given: do not draw it/);
+	});
+
+	it('show the Proportion note where they set a proportion', () => {
+		const noted = neckAt().steps.filter(({ proportionNote }) => proportionNote);
+		expect(noted.map(({ slug }) => slug)).toEqual([
+			'pit',
+			'shoulder-line',
+			'knob',
+			'neck-base',
+			'collarbones'
+		]);
 	});
 
 	it('have their marks where the form of the neck has them, on every shape', () => {
@@ -454,6 +481,116 @@ describe('the knob and the base of the neck', () => {
 	});
 });
 
+describe('the sides of the neck and the collarbones', () => {
+	it.each(POSES)('start behind the jaw at marks that go with the head: %s', (_, bend) => {
+		const [still, moved] = [neckAt(), neckAt(bend)];
+		const [corner, top] = [pointOf(still, 'jaw-corner'), pointOf(still, 'neck-top')];
+		expect(top[1]).toBeCloseTo(corner[1], 1);
+		expect(top[2]).toBeLessThan(corner[2] - 0.1);
+		for (const id of ['neck-top', 'far-neck-top']) {
+			expect(pointOf(moved, id)).toEqual(pointOf(still, id));
+			// the mark is on the head and the line on the skin beside it
+			const [from] = ends(moved, `${id.replace('top', 'side-line')}`);
+			expect(close(from, pointOf(moved, id), 0.06), id).toBe(true);
+		}
+	});
+
+	it.each(LEARNER_SHAPES)(
+		'find their tops from the jaw and chin lines of the head: %s',
+		(_, values) => {
+			const lesson = HEAD_MODEL.resolve({ ...values, turn: 30, lean: 10 }).lessons.at(-1)!;
+			const { show } = lesson.steps.find(({ slug }) => slug === 'neck-sides')!;
+			for (const id of ['jaw-drop', 'jaw-in', 'jaw-curve', 'far-jaw-curve'])
+				expect(show[id], id).toBe('bold');
+			expect(show['chin-forward']).toBe('normal');
+
+			const [corner, behind] = ends(lesson, 'top-back');
+			expect(close(corner, pointOf(lesson, 'jaw-corner'))).toBe(true);
+			const part = lengthOf(lesson, 'jaw-in') / 4;
+			expect(lengthOf(lesson, 'top-back')).toBeLessThan(part);
+			expect(lengthOf(lesson, 'top-back')).toBeGreaterThan(0.8 * part);
+			// the neck can be wider or slimmer than the jaw, so its side starts beside the end
+			const top = pointOf(lesson, 'neck-top');
+			expect(Math.hypot(top[1] - behind[1], top[2] - behind[2])).toBeLessThan(0.01);
+
+			const [chin, neck] = ends(lesson, 'chin-back');
+			expect(close(chin, pointOf(lesson, 'chin-point'))).toBe(true);
+			const [middle] = ends(lesson, 'chin-forward');
+			expect(middle.slice(0, 2)).toEqual([0, expect.closeTo(neck[1], 6)]);
+			const share = (chin[2] - neck[2]) / chin[2];
+			expect(share).toBeGreaterThan(0.5);
+			expect(share).toBeLessThan(0.75);
+			expect(close(ends(lesson, 'neck-front-line')[0], neck, 0.06)).toBe(true);
+			expect(claimErrors(lesson)).toEqual([]);
+		}
+	);
+
+	it.each(POSES)('end at the marks of the body: %s', (_, bend) => {
+		const lesson = neckAt(bend);
+		for (const [id, mark] of [
+			['neck-side-line', 'neck-side'],
+			['far-neck-side-line', 'far-neck-side'],
+			['neck-front-line', 'pit']
+		] as const)
+			expect(close(lineOf(lesson, id).points!.at(-1)!, pointOf(lesson, mark), 0.03), id).toBe(true);
+	});
+
+	it('are never claimed as parallel', () => {
+		for (const id of SKIN_LINES) {
+			const line = lineOf(neckAt(), id);
+			expect(line.kind, id).toBe('curve');
+			expect(line.family, id).toBeUndefined();
+		}
+	});
+
+	it('leave a gap as wide as an eye, in the middle of the shoulder line, on every shape', () => {
+		for (const [name, values] of LEARNER_SHAPES) {
+			const lesson = HEAD_MODEL.resolve({ ...values, turn: 30, lean: 10 }).lessons.at(-1)!;
+			const [far, near] = ends(lesson, 'bone-gap');
+			expect(close(mix(far, near, 0.5), pointOf(lesson, 'pit')), name).toBe(true);
+			expect(distanceToPolyline(near, lineOf(lesson, 'shoulder-line').points!), name).toBeLessThan(
+				1e-6
+			);
+			for (const id of ['bone-gap', 'eye-wide', 'far-eye-wide'])
+				expect(lengthOf(lesson, id), `${name} ${id}`).toBeCloseTo(0.375, 9);
+			for (const [side, end] of [
+				['', near],
+				['far-', far]
+			] as const)
+				expect(
+					close(lineOf(lesson, `${side}collarbone`).points![0]!, end, 0.1),
+					`${name} ${side}`
+				).toBe(true);
+		}
+	});
+
+	it.each(POSES)('carry the width of each eye down to both ends of the gap: %s', (_, bend) => {
+		const lesson = neckAt(bend);
+		const gap = ends(lesson, 'bone-gap');
+		for (const side of ['', 'far-']) {
+			const eye = ends(lesson, `${side}eye-wide`);
+			const carried = ['in', 'out'].map((end) => ends(lesson, `${side}gap-carry-${end}`));
+			for (const [i, [from]] of carried.entries()) expect(close(from, eye[i]!)).toBe(true);
+			const feet = carried.map(([, to]) => to);
+			expect(gap.every((end) => feet.some((foot) => close(foot, end)))).toBe(true);
+		}
+	});
+
+	it('put the collarbones on the shoulders, further back than the shoulder points', () => {
+		const lesson = neckAt();
+		const [x, y, z] = lineOf(lesson, 'collarbone').points!.at(-1)!;
+		const shoulder = pointOf(lesson, 'shoulder');
+		expect(x).toBeLessThan(shoulder[0] - 0.1);
+		expect(z).toBeLessThan(shoulder[2] - 0.5);
+		expect(Math.abs(y - shoulder[1])).toBeLessThan(0.1);
+	});
+
+	it.each(POSES)('make only true Claims: %s', (_, bend) => {
+		for (const neckWidth of [-0.15, 0, 0.15])
+			expect(claimErrors(neckAt(bend, { neckWidth }))).toEqual([]);
+	});
+});
+
 describe('the arcs', () => {
 	it.each(POSES)('join each mark of the head to the line that has left it: %s', (_, bend) => {
 		const lesson = neckAt(bend);
@@ -493,7 +630,16 @@ describe('a turn or a lean', () => {
 		const [still, moved] = [before, after].map(({ lessons }) => lessons[2]!) as [Lesson, Lesson];
 		const again = moved.lines.filter((line, i) => line !== still.lines[i]).map(({ id }) => id);
 		expect(new Set(again)).toEqual(
-			new Set([...BARS, ...PARTS, ...SHOULDER_LINES, ...BASE_LINES, ...ARCS])
+			new Set([
+				...BARS,
+				...PARTS,
+				...SHOULDER_LINES,
+				...BASE_LINES,
+				...ARCS,
+				...SKIN_LINES,
+				...GAP_LINES,
+				...['top-back', 'chin-back']
+			])
 		);
 		expect(moved.points.filter((each, i) => each !== still.points[i]).map(({ id }) => id)).toEqual([
 			'pit',
@@ -501,7 +647,9 @@ describe('a turn or a lean', () => {
 			'far-shoulder',
 			'knob',
 			'neck-side',
-			'far-neck-side'
+			'far-neck-side',
+			'neck-top',
+			'far-neck-top'
 		]);
 	});
 

@@ -1,7 +1,9 @@
+import { COLLARBONE_STEPS, NEAR_EYE_ONLY } from '#lib/guides/head/parts/collarbones.ts';
 import { EAR_PARTS } from '#lib/guides/head/parts/ears.ts';
 import { bothSides, shownAs } from '#lib/guides/head/parts/marks.ts';
 import { LIPS } from '#lib/guides/head/parts/mouth.ts';
 import { KNOB_STEPS, NECK_BASE_STEPS } from '#lib/guides/head/parts/neck-base.ts';
+import { NECK_SIDE_STEPS } from '#lib/guides/head/parts/neck-sides.ts';
 import { PIT_STEPS } from '#lib/guides/head/parts/pit.ts';
 import { SHOULDER_STEPS } from '#lib/guides/head/parts/shoulders.ts';
 import type { LessonData } from '#lib/guides/lesson.ts';
@@ -94,6 +96,48 @@ export const NECK: LessonData = {
 			proportionNote: true,
 			places: ['neck-side'],
 			form: 'ears-inside'
+		},
+		{
+			slug: 'neck-sides',
+			title: 'Sides of the neck',
+			caption:
+				'Now the neck becomes a simple tube that stands on its tilted base.\n\nUse your jaw lines again: [down](jaw-drop) from the slice centre, then [in](jaw-in) to the jaw corner, where the [jaw line](jaw-curve) turns.\n\nFrom there rule a [short line](top-back) straight back, parallel to the radius to F: by eye nearly as long as one part of the line in. Rule each [side](neck-side-line) from beside its end to its side mark.\n\nFrom C rule [another](chin-back) back along the line that gave its height, also parallel to the radius to F. By eye, stop a little past halfway to the up-down axis. Draw the [front](neck-front-line) from there to the pit.\n\nThe tops go with the head, the feet with the body. When the head turns or leans on the body, curve the sides and the front.\n\nThe tube is thinner than a finished neck. Later Steps fill it out.',
+			onPaper:
+				'Rule a short line back from the [jaw corner](top-back), and a longer one from [C](chin-back). From their ends draw the [sides](neck-side-line) and the [front](neck-front-line). Head turned or leaned: curve sides and front.',
+			show: {
+				...finishedHead,
+				...shownAs('normal', [
+					'chin-point',
+					'chin-forward',
+					...bothSides('slice-centre'),
+					...bothSides('jaw-corner'),
+					'pit',
+					...bothSides('neck-side'),
+					'base-oval'
+				]),
+				...shownAs('bold', NECK_SIDE_STEPS.flat())
+			},
+			drawIn: NECK_SIDE_STEPS,
+			form: 'ears-inside',
+			body: 'tube'
+		},
+		{
+			slug: 'collarbones',
+			title: 'Collarbones',
+			caption:
+				'Now come the shoulders. The torso is given: do not draw it. It will have its own Guide, Torso. The [body plane](body-plane) cuts it into its left and right halves, through the pit.\n\nMeasure in the flat view, head straight above the body. The gap between the collarbones is about an eyeball, {bone-gap}. Take the [width of an eyeball](eye-wide), a little less than the lids, parallel to the ear-to-ear axis, and [carry it down](gap-carry-in). On the shoulder line [mark half of it](bone-gap) each side of the pit.\n\nFrom beside each mark draw a [collarbone](collarbone): a shallow S to the top of the shoulder. Seen from above it goes out, slants back, then turns out again. By eye, end it a little inside the shoulder point, and further back.\n\nWhen the head turns or leans, the collarbones, the torso and the body plane stay with the body.',
+			onPaper:
+				'On the shoulder line [mark](bone-gap) half an [eyeball](eye-wide) on each side of the pit. From there draw both [collarbones](collarbone) as a shallow S to the top of the shoulder.',
+			show: {
+				...finishedHead,
+				...shownAs('normal', ['pit', 'shoulder-line', ...bothSides('shoulder')]),
+				...shownAs('bold', COLLARBONE_STEPS.flat())
+			},
+			drawIn: COLLARBONE_STEPS,
+			nearOnly: NEAR_EYE_ONLY,
+			proportionNote: true,
+			form: 'ears-inside',
+			body: 'collarbones'
 		}
 	]
 };

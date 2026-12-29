@@ -5,6 +5,7 @@
 - Only that opening construction may show before the Middle plane. The Lesson lists it in `allowedBefore`; the Claim test fails on anything else.
 - **Make a Claim (parallel, converging, vanishing point) only when it is true in the 3D form.** Say what each drawn line is parallel to.
 - A Lesson that goes on from a finished form uses the families of parallel lines of that form: a new straight line that is parallel to one of its Reference lines, or at a right angle to it, says so in the caption, and the Step shows that Reference line.
+- Every Step of the Neck Lesson finds its places from lines, marks and points that the head Lesson already drew, and shows them again: the jaw corner from `jaw-drop` and `jaw-in`, C from `chin-forward`. Look through all Steps of the head Lesson first, and add a new guide line only when none of them gives the place.
 - Only straight lines can be parallel. Never call a curve (the Brow line, the Centre line) parallel.
 - The Claim test checks parallels and caption numbers in the lesson data. No test reads caption text: check it against the drawing by hand, in the Done report's caption table.
 - When a Step draws an ellipse, the Stage draws and labels its major axis (the long one) and minor axis (the short one) before the ellipse itself, and the caption names the drawn line each one lies on. Say when this holds (for example, only in the flat view), and check it with a projection test.

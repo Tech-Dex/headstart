@@ -267,7 +267,7 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 		// the pose that it is bent to now
 		bentTo: Bend;
 		pitLevel: number;
-		torso: Torso;
+		torso?: Torso;
 	};
 	const group = new Group();
 	// the neck and the torso are built in the frame of the body
@@ -296,7 +296,11 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 				const last = torsos.get(order.form);
 				const fits = last?.width === order.shape.neckWidth && (order.rough || !last.rough);
 				orderedFor = fits ? last : undefined;
-				ordered = { ...order, form: order.form as NeckForm, withTorso: !fits };
+				ordered = {
+					...order,
+					form: order.form as NeckForm,
+					withTorso: !fits && order.form !== 'tube'
+				};
 				to.postMessage(ordered);
 			});
 		},
@@ -323,12 +327,9 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 				follows: data.follows,
 				bentTo: data.follows.from,
 				pitLevel: data.pitLevel,
-				torso: orderedFor ?? {
-					geometry: geometryOf(data.torso!),
-					width: shape.neckWidth,
-					rough,
-					level: 0
-				}
+				torso: data.torso
+					? { geometry: geometryOf(data.torso), width: shape.neckWidth, rough, level: 0 }
+					: orderedFor
 			};
 			const order = queue.built(made);
 			performance.measure(`neck ${rough ? 'rough' : 'full'}`, { start: from });
@@ -341,8 +342,7 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 	}
 
 	function follow() {
-		// nothing of the torso alone goes along with the head
-		if (!onStage || onStage.form === 'torso') return;
+		if (!onStage) return;
 		if (onStage.bentTo.turn === bend.turn && onStage.bentTo.lean === bend.lean) return;
 		const start = performance.now();
 		const { position, normal } = onStage.geometry.attributes as Record<string, BufferAttribute>;
@@ -360,14 +360,17 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 		onStage = made;
 		neck.geometry = made.geometry;
 		follow();
-		if (torso.geometry !== made.torso.geometry) {
-			torso.geometry.dispose();
-			torso.geometry = made.torso.geometry;
-		}
-		torsos.set(made.form, made.torso);
-		if (made.torso.level !== made.pitLevel) {
-			torso.geometry.translate(0, made.pitLevel - made.torso.level, 0);
-			made.torso.level = made.pitLevel;
+		torso.visible = !!made.torso;
+		if (made.torso) {
+			if (torso.geometry !== made.torso.geometry) {
+				torso.geometry.dispose();
+				torso.geometry = made.torso.geometry;
+			}
+			torsos.set(made.form, made.torso);
+			if (made.torso.level !== made.pitLevel) {
+				torso.geometry.translate(0, made.pitLevel - made.torso.level, 0);
+				made.torso.level = made.pitLevel;
+			}
 		}
 		shown = true;
 		onShown();
@@ -376,7 +379,7 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 	return {
 		group,
 		get geometries() {
-			return [neck.geometry, torso.geometry];
+			return torso.visible ? [neck.geometry, torso.geometry] : [neck.geometry];
 		},
 		get shown() {
 			return shown;
@@ -391,7 +394,7 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 			const order = {
 				form,
 				shape: faceOnly(shape),
-				bend: form === 'torso' ? LINED_UP : bend,
+				bend,
 				rough
 			};
 			wantedShape = shapeKey(order.shape);
@@ -504,6 +507,7 @@ export function createStage(
 		normal: Vector3;
 		// the label sits on the side the face points to
 		ahead?: boolean;
+		behind?: boolean;
 		nearOnly?: boolean;
 		outward?: Vec3;
 		// while one of these strokes is on the Stage, the label moves in from the sides and the bottom
@@ -1137,6 +1141,7 @@ export function createStage(
 			| 'at'
 			| 'normal'
 			| 'ahead'
+			| 'behind'
 			| 'nearOnly'
 			| 'outward'
 			| 'keepWith'
@@ -1174,13 +1179,17 @@ export function createStage(
 		const unit = end.clone().sub(start).normalize();
 		const across = from.clone().sub(start).cross(unit).setLength(ARROW.size);
 		const arrows = [
-			{ at: from.lerp(to, member.parallelAt ?? ARROW.onMember), home: homeOf(member) },
+			{
+				at: from.lerp(to, member.parallelAt ?? ARROW.onMember),
+				home: homeOf(member),
+				behind: member.parallelBehind
+			},
 			// once, for all the lines that share it
 			...(first === member
-				? [{ at: start.lerp(end, ARROW.onReference), home: homeOf(reference) }]
+				? [{ at: start.lerp(end, ARROW.onReference), home: homeOf(reference), behind: undefined }]
 				: [])
 		];
-		for (const { at, home } of arrows) {
+		for (const { at, home, behind } of arrows) {
 			const tail = at.clone().addScaledVector(unit, -ARROW.size);
 			const sides = [tail.clone().add(across), tail.clone().sub(across)];
 			const strokes = sides.flatMap((side) => [...side.toArray(), ...at.toArray()]);
@@ -1190,7 +1199,8 @@ export function createStage(
 				inside: true,
 				at,
 				normal: unit,
-				ahead: true
+				ahead: true,
+				behind
 			});
 		}
 	}
@@ -1254,7 +1264,7 @@ export function createStage(
 		return holder;
 	}
 
-	function addLineTag(line: Line) {
+	function addLineTag(line: Line, nearOnly: boolean) {
 		if (!line.tag || !line.points) return;
 		addMark(line.id, line.tag, 'small', {
 			home: homeOf(line),
@@ -1264,6 +1274,8 @@ export function createStage(
 				line.tagAt ?? 0.5
 			),
 			normal: new Vector3(),
+			nearOnly,
+			outward: line.outward,
 			// a level bar has the names of points at its ends
 			translate: line.tagLeft
 				? LEFT_ABOVE
@@ -1392,7 +1404,7 @@ export function createStage(
 					near.add(
 						segments(line.id, halfTicks(line.points, [0, 0, 1], midpoint(line.points)), color, show)
 					);
-				addLineTag(line);
+				addLineTag(line, view.nearOnly.includes(line.id));
 				return;
 			}
 			if (line.kind === 'plane') {
@@ -1436,7 +1448,7 @@ export function createStage(
 				);
 			if (view.nearOnly.includes(line.id))
 				sided.push({ object: holder, at: line.points[0]!, outward: line.outward });
-			addLineTag(line);
+			addLineTag(line, view.nearOnly.includes(line.id));
 		};
 		for (const line of view.lines) {
 			if (only && !only.has(line.id)) continue;
@@ -1620,7 +1632,8 @@ export function createStage(
 				);
 			});
 		for (const mark of marks) {
-			const { el, revealed, home, inside, at, normal, ahead, nearOnly, keepWith, onTick } = mark;
+			const { el, revealed, home, inside, at, normal, ahead, behind, nearOnly, keepWith, onTick } =
+				mark;
 			const p = at.clone().applyMatrix4(home.matrixWorld);
 			const n = normal.clone().transformDirection(home.matrixWorld);
 			const toEye =
@@ -1630,7 +1643,7 @@ export function createStage(
 				(!inside && n.dot(toEye) <= 0) ||
 				(!!nearOnly && !onNearSide(at.toArray(), pose, mark.outward)) ||
 				(!!keepWith && !isOnStage(keepWith));
-			if (ahead) el.style.translate = facingSide(pose) === 1 ? LEFT_ABOVE : '';
+			if (ahead) el.style.translate = (facingSide(pose) === 1) !== !!behind ? LEFT_ABOVE : '';
 			else if (home === beside) {
 				const { translate = '' } = mark;
 				el.style.translate =
@@ -1678,7 +1691,10 @@ export function createStage(
 				(bent || shapeKey(view.values as Shape) !== shapeKey(drawnShape()));
 			const moved = onlyMoved(drawn, view);
 			drawn = view;
+			const start = performance.now();
 			setLines(view, moved);
+			// a turn or a lean draws only the lines of the body again
+			if (bent) performance.measure('neck lines', { start });
 			placeForm();
 			if (again) play();
 			askForm();

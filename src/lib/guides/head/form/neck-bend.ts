@@ -3,11 +3,14 @@ import type { Vec3 } from '#lib/guides/lesson.ts';
 import type { Mesh } from '#lib/guides/head/mesher.ts';
 import { clamp, plus } from './maths.ts';
 
+// the width in R
+export type NeckPose = Bend & { width: number; adamsApple?: boolean };
+
 // The neck is laid out straight. Then the space round it turns and leans, each height by its own share: not at all at
 // the base, wholly at the skull. A tube along a bent line instead has a fold on the inside of the bend.
 const SKULL = -0.5;
 // from 0 to 1, slow at both ends
-const eased = (part: number) => {
+export const eased = (part: number) => {
 	const t = clamp(part, 0, 1);
 	return t * t * (3 - 2 * t);
 };
@@ -93,12 +96,13 @@ function anglesAbove(pitLevel: number, bend: Bend) {
 	};
 }
 
-// `awayFromHead` is the distance to the skin of the head, in the frame of the body.
+// `awayFromHead` is the distance to the skin of the head, in the frame of the body; `rests` is 1 where the neck stays with it.
 export function straightenedNeck(
 	{ positions, normals }: Skin,
 	pitLevel: number,
 	from: Bend,
-	awayFromHead: (p: Vec3) => number
+	awayFromHead: (p: Vec3) => number,
+	rests = (p: Vec3) => shoulderShare(p, pitLevel)
 ): Straightened {
 	const count = positions.length / 3;
 	const straight = new Float32Array(positions.length);
@@ -108,7 +112,7 @@ export function straightenedNeck(
 	const anglesAt = anglesAbove(pitLevel, from);
 	for (let i = 0, n = 0; i < count; i++, n += 3) {
 		const p: Vec3 = [positions[n]!, positions[n + 1]!, positions[n + 2]!];
-		moves[i] = 1 - shoulderShare(p, pitLevel);
+		moves[i] = 1 - rests(p);
 		onHead[i] = 1 - eased(awayFromHead(p) / HELD_WITHIN);
 		const { place, y } = straightened(p);
 		straight.set(place, n);

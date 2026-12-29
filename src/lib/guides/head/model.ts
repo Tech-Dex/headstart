@@ -40,7 +40,9 @@ import {
 	FAMILIES,
 	radiusNumber
 } from '#lib/guides/head/parts/opening.ts';
+import { collarboneRecords } from '#lib/guides/head/parts/collarbones.ts';
 import { neckBaseRecords } from '#lib/guides/head/parts/neck-base.ts';
+import { neckSideRecords } from '#lib/guides/head/parts/neck-sides.ts';
 import { pitRecords } from '#lib/guides/head/parts/pit.ts';
 import { shoulderRecords } from '#lib/guides/head/parts/shoulders.ts';
 import {
@@ -184,7 +186,13 @@ export function resolveHead(shape: Shape, bend: Bend = LINED_UP): ResolvedGuide 
 	const { records } = guide;
 	const head = headIn(records);
 	const base = neckBaseRecords(head, bend, shape.neckWidth);
-	const ofBody = [pitRecords(head, bend), shoulderRecords(head, bend), base];
+	const ofBody = [
+		pitRecords(head, bend),
+		shoulderRecords(head, bend),
+		base,
+		neckSideRecords(head, bend, shape.neckWidth),
+		collarboneRecords(head, bend, shape.neckWidth)
+	];
 	const withBody: Records = {
 		...records,
 		lines: [...records.lines, ...ofBody.flatMap(({ lines }) => lines)],

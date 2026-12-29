@@ -1,6 +1,6 @@
 import { BEND_LIMITS } from '#lib/guides/head/bend.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
-import { clamp, normal, plus, soft, surfaceDistance, type Field } from './maths.ts';
+import { clamp, normal, plus, shared, size, soft, surfaceDistance, type Field } from './maths.ts';
 import { between, strandThrough } from './strand.ts';
 
 // What the parts of the neck are laid on, in the frame of the body.
@@ -33,18 +33,29 @@ const pair = (made: (side: Side) => Field, wide: number): Field => {
 const fromPit = ({ PIT }: Bed, place: Vec3) => plus(PIT, place, 1);
 
 // a shallow S from one eyeball apart at the pit to the shoulder point: forward near the pit, back near the shoulder
-const COLLARBONE: readonly Vec3[] = [
-	[0.27, -0.015, -0.07],
-	[0.6, 0.02, -0.21],
-	[1.05, 0.08, -0.43],
-	[1.45, 0.045, -0.53],
-	[1.75, -0.09, -0.62]
-];
+const COLLARBONE = strandThrough(
+	[
+		[0.27, -0.015, -0.07],
+		[0.6, 0.02, -0.21],
+		[1.05, 0.08, -0.43],
+		[1.45, 0.045, -0.53],
+		[1.75, -0.09, -0.62]
+	],
+	[0.085, 0.072, 0.064, 0.06, 0.03]
+);
+// the middle of the right bone, from the pit: `along` is 0 at its inner end and 4 on top of the shoulder
+export const collarboneAt = COLLARBONE.on;
 
-export function collarbonesOn(bed: Bed): Field {
-	const places = COLLARBONE.map((place) => fromPit(bed, place));
-	const { field } = strandThrough(places, [0.085, 0.072, 0.064, 0.06, 0.03]);
-	return ([x, y, z], enough) => field([Math.abs(x), y, z], enough);
+// Both bones and the hollow between them, on the tube with the torso.
+export function collarbonesOn(before: Field, pit: Vec3): Field {
+	const wide = 0.1;
+	return (p) => {
+		const [x, y, z] = plus(p, pit, -1);
+		const own = before(p);
+		const bones = COLLARBONE.field([Math.abs(x), y, z], own + wide);
+		const hollow = size(x, y - 0.09, z - 0.12) - 0.1;
+		return shared(soft(own, bones, wide), -hollow, 0.12);
+	};
 }
 
 // how far the outside of the side muscle lies from the plain tube: at rest, and at the furthest turn on each side
