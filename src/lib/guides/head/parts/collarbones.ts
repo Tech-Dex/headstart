@@ -49,7 +49,7 @@ const TORSO = [
 	[-0.05, 0.045]
 ] as const;
 
-// They belong to the body. Only their inner ends move a little, with the skin of the neck beside them.
+// They belong to the body, so a turn or a lean leaves them. A wider neck moves only their inner ends a little.
 export function collarboneRecords(
 	head: Head,
 	bend: Bend,
