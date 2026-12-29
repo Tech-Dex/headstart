@@ -3,11 +3,17 @@ import type { Head } from '#lib/guides/head/field.ts';
 import { neckSideUnder, neckWidthBy } from '#lib/guides/head/form/ball.ts';
 import { tubeOn } from '#lib/guides/head/form/neck-tube.ts';
 import { kept, type Line, type NumberRecord, type Point, type Vec3 } from '#lib/guides/lesson.ts';
+import { chinPoint } from './jaw.ts';
 import { bothSides, earOn, idOn, LIFT, mirrored, type Sign } from './marks.ts';
 
 export const NECK_SIDE_STEPS = [
+	'jaw-drop',
+	'jaw-in',
+	bothSides('jaw-curve'),
+	'top-back',
 	bothSides('neck-top'),
 	bothSides('neck-side-line'),
+	'chin-back',
 	'neck-front-line'
 ];
 
@@ -37,15 +43,35 @@ export function neckSideRecords(
 		id: idOn('neck-top', sign),
 		label: 'Top',
 		name: `Top of the side of the neck, on the side of ${earOn(sign)}`,
-		why: 'Behind the jaw corner and level with it, where the neck comes out from under the head. It goes with the head.',
+		why: 'Beside the end of the short line back from the jaw corner, where the neck comes out from under the head. It goes with the head.',
 		at: mirrored(tops.side, sign),
 		faces: [sign, 0, -0.35] satisfies Vec3,
 		labelAt: 'out',
 		labelNear: true,
 		lines: [idOn('neck-side-line', sign)]
 	});
+	const { corner } = head.JAW;
+	const ofHead = { colour: '--line-neck', kind: 'straight', family: 'front-back' } as const;
 	return {
 		lines: [
+			{
+				...ofHead,
+				id: 'top-back',
+				label: 'Line back from the jaw corner',
+				facing: true,
+				points: [corner, [corner[0], corner[1], tops.side[2]]],
+				why: 'From the jaw corner straight back, by eye nearly as long as one of the four parts of the line in to it. The side of the neck starts beside its end.'
+			},
+			{
+				...ofHead,
+				id: 'chin-back',
+				label: 'Line back from C to the neck',
+				markParallel: true,
+				parallelAt: 0.95,
+				parallelBehind: true,
+				points: [chinPoint(head), tops.front],
+				why: 'From C back along the line that gave C its height, to the front of the neck: a little past halfway to the up-down axis. The front of the neck starts at its end.'
+			},
 			side(1),
 			side(-1),
 			kept({

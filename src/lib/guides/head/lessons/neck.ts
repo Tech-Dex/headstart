@@ -101,13 +101,14 @@ export const NECK: LessonData = {
 			slug: 'neck-sides',
 			title: 'Sides of the neck',
 			caption:
-				'Now the neck becomes a simple tube that stands on its tilted base.\n\nOn both sides rule a [line](neck-side-line) from behind the jaw corner down to the side mark on the base. By eye, start level with the jaw corner and a little behind it, below the ear.\n\nThen draw the [front](neck-front-line) of the neck, from under the chin down to the pit. By eye, start well behind C, where the underside of the chin turns into the neck.\n\nThe top of each line goes with the head, and its foot stays with the body. So when the head turns or leans on the body, the neck bends: draw all three as curves then.\n\nThe tube is a little thinner than a finished neck. The muscles of the later Steps fill it out.',
+				'Now the neck becomes a simple tube that stands on its tilted base.\n\nUse your jaw lines again: [down](jaw-drop) from the slice centre, then [in](jaw-in) to the jaw corner, where the [jaw line](jaw-curve) turns.\n\nFrom there rule a [short line](top-back) straight back, parallel to the radius to F: by eye nearly as long as one part of the line in. Rule each [side](neck-side-line) from beside its end to its side mark.\n\nFrom C rule [another](chin-back) back along the line that gave its height, also parallel to the radius to F. By eye, stop a little past halfway to the up-down axis. Draw the [front](neck-front-line) from there to the pit.\n\nThe tops go with the head, the feet with the body. When the head turns or leans on the body, draw all three as curves.\n\nThe tube is thinner than a finished neck. Later Steps fill it out.',
 			onPaper:
-				'Rule both [sides](neck-side-line) from behind the jaw corner to the side marks. Draw the [front](neck-front-line) from under the chin to the pit. Head turned or leaned on the body: draw all three as curves.',
+				'Rule a short line back from the [jaw corner](top-back), and a longer one from [C](chin-back). From their ends draw the [sides](neck-side-line) and the [front](neck-front-line). Head turned or leaned: draw curves.',
 			show: {
 				...finishedHead,
 				...shownAs('normal', [
 					'chin-point',
+					'chin-forward',
 					...bothSides('jaw-corner'),
 					'pit',
 					...bothSides('neck-side'),

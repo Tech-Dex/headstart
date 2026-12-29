@@ -495,6 +495,36 @@ describe('the sides of the neck and the collarbones', () => {
 		}
 	});
 
+	it.each(LEARNER_SHAPES)(
+		'find their tops from the jaw and chin lines of the head: %s',
+		(_, values) => {
+			const lesson = HEAD_MODEL.resolve({ ...values, turn: 30, lean: 10 }).lessons.at(-1)!;
+			const { show } = lesson.steps.find(({ slug }) => slug === 'neck-sides')!;
+			for (const id of ['jaw-drop', 'jaw-in', 'jaw-curve', 'far-jaw-curve'])
+				expect(show[id], id).toBe('bold');
+			expect(show['chin-forward']).toBe('normal');
+
+			const [corner, behind] = ends(lesson, 'top-back');
+			expect(close(corner, pointOf(lesson, 'jaw-corner'))).toBe(true);
+			const part = lengthOf(lesson, 'jaw-in') / 4;
+			expect(lengthOf(lesson, 'top-back')).toBeLessThan(part);
+			expect(lengthOf(lesson, 'top-back')).toBeGreaterThan(0.8 * part);
+			// the neck can be wider or slimmer than the jaw, so its side starts beside the end
+			const top = pointOf(lesson, 'neck-top');
+			expect(Math.hypot(top[1] - behind[1], top[2] - behind[2])).toBeLessThan(0.01);
+
+			const [chin, neck] = ends(lesson, 'chin-back');
+			expect(close(chin, pointOf(lesson, 'chin-point'))).toBe(true);
+			const [middle] = ends(lesson, 'chin-forward');
+			expect(middle.slice(0, 2)).toEqual([0, expect.closeTo(neck[1], 6)]);
+			const share = (chin[2] - neck[2]) / chin[2];
+			expect(share).toBeGreaterThan(0.5);
+			expect(share).toBeLessThan(0.75);
+			expect(close(ends(lesson, 'neck-front-line')[0], neck, 0.06)).toBe(true);
+			expect(claimErrors(lesson)).toEqual([]);
+		}
+	);
+
 	it.each(POSES)('end at the marks of the body: %s', (_, bend) => {
 		const lesson = neckAt(bend);
 		for (const [id, mark] of [
@@ -607,7 +637,8 @@ describe('a turn or a lean', () => {
 				...BASE_LINES,
 				...ARCS,
 				...SKIN_LINES,
-				...GAP_LINES
+				...GAP_LINES,
+				...['top-back', 'chin-back']
 			])
 		);
 		expect(moved.points.filter((each, i) => each !== still.points[i]).map(({ id }) => id)).toEqual([

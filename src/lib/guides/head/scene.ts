@@ -507,6 +507,7 @@ export function createStage(
 		normal: Vector3;
 		// the label sits on the side the face points to
 		ahead?: boolean;
+		behind?: boolean;
 		nearOnly?: boolean;
 		outward?: Vec3;
 		// while one of these strokes is on the Stage, the label moves in from the sides and the bottom
@@ -1140,6 +1141,7 @@ export function createStage(
 			| 'at'
 			| 'normal'
 			| 'ahead'
+			| 'behind'
 			| 'nearOnly'
 			| 'outward'
 			| 'keepWith'
@@ -1177,13 +1179,17 @@ export function createStage(
 		const unit = end.clone().sub(start).normalize();
 		const across = from.clone().sub(start).cross(unit).setLength(ARROW.size);
 		const arrows = [
-			{ at: from.lerp(to, member.parallelAt ?? ARROW.onMember), home: homeOf(member) },
+			{
+				at: from.lerp(to, member.parallelAt ?? ARROW.onMember),
+				home: homeOf(member),
+				behind: member.parallelBehind
+			},
 			// once, for all the lines that share it
 			...(first === member
-				? [{ at: start.lerp(end, ARROW.onReference), home: homeOf(reference) }]
+				? [{ at: start.lerp(end, ARROW.onReference), home: homeOf(reference), behind: undefined }]
 				: [])
 		];
-		for (const { at, home } of arrows) {
+		for (const { at, home, behind } of arrows) {
 			const tail = at.clone().addScaledVector(unit, -ARROW.size);
 			const sides = [tail.clone().add(across), tail.clone().sub(across)];
 			const strokes = sides.flatMap((side) => [...side.toArray(), ...at.toArray()]);
@@ -1193,7 +1199,8 @@ export function createStage(
 				inside: true,
 				at,
 				normal: unit,
-				ahead: true
+				ahead: true,
+				behind
 			});
 		}
 	}
@@ -1625,7 +1632,8 @@ export function createStage(
 				);
 			});
 		for (const mark of marks) {
-			const { el, revealed, home, inside, at, normal, ahead, nearOnly, keepWith, onTick } = mark;
+			const { el, revealed, home, inside, at, normal, ahead, behind, nearOnly, keepWith, onTick } =
+				mark;
 			const p = at.clone().applyMatrix4(home.matrixWorld);
 			const n = normal.clone().transformDirection(home.matrixWorld);
 			const toEye =
@@ -1635,7 +1643,7 @@ export function createStage(
 				(!inside && n.dot(toEye) <= 0) ||
 				(!!nearOnly && !onNearSide(at.toArray(), pose, mark.outward)) ||
 				(!!keepWith && !isOnStage(keepWith));
-			if (ahead) el.style.translate = facingSide(pose) === 1 ? LEFT_ABOVE : '';
+			if (ahead) el.style.translate = (facingSide(pose) === 1) !== !!behind ? LEFT_ABOVE : '';
 			else if (home === beside) {
 				const { translate = '' } = mark;
 				el.style.translate =

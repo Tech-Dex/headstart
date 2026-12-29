@@ -46,6 +46,8 @@ export interface LineBase {
 	markParallel?: true;
 	// where that mark sits on it, as a share of its way: near the end unless given
 	parallelAt?: number;
+	// its text sits on the side the back of the head points to, clear of a label in front
+	parallelBehind?: true;
 	// which way its side of the body faces, when it belongs to the body: the sides of the head can face another way
 	outward?: Vec3;
 	// an edge of the box round this form; the learner switches the box on as a whole

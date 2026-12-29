@@ -2,7 +2,7 @@ import { framesOf, isLinedUp } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import { BALL_RADIUS, knobUnder, neckSideUnder, pitUnder, SLICE_OUT } from './ball.ts';
-import { clamp, dot, plus, shared, size, type Field } from './maths.ts';
+import { clamp, dot, plus, shared, size, surfaceDistance, type Field } from './maths.ts';
 import { bentAbove, eased, type NeckPose } from './neck-bend.ts';
 import { between, strandThrough } from './strand.ts';
 
@@ -120,6 +120,12 @@ export function tubeOn(head: Head, { width, turn, lean }: NeckPose) {
 		return { at, skin: plus(at, [x / flat, y, z], long) };
 	};
 
+	const frontAt = (level: number): Vec3 => {
+		const middle: Vec3 = [0, level, BACK_AT_JAW];
+		const out = surfaceDistance((p) => upright.field(squeezed(p)), middle, [0, 0, 1], 1);
+		return plus(middle, [0, 0, 1], out);
+	};
+
 	return {
 		PIT,
 		chin,
@@ -135,9 +141,9 @@ export function tubeOn(head: Head, { width, turn, lean }: NeckPose) {
 		aloneRests: (p: Vec3) => 1 - eased(overBase(p) / RESTS_BELOW),
 		joinedTo,
 		face,
-		// on the straight neck: under the middle of the chin and behind the jaw corner, where that tube comes out of the head
+		// on the straight neck: the front at the height of the chin, and behind the jaw corner where that tube comes out of the head
 		tops: {
-			front: onAlone([0, chin, 1]).skin,
+			front: frontAt(chin),
 			side: onAlone([1, corner[1], BACK_AT_JAW]).skin
 		},
 		// A line on that tube from a place that goes with the head to one of the body, both on the skin and in the frame of the head.
