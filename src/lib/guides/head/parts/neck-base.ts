@@ -135,7 +135,7 @@ export function neckBaseRecords(
 			line(pit, knob, {
 				id: 'base-middle',
 				label: 'Line from the pit to the knob',
-			family: 'base-rise',
+				family: 'base-rise',
 				parts: 2,
 				across: [wayOf(OUT), wayOf(UP)],
 				why: 'It rises from the front of the neck to its back. The sides of the neck are level with its middle.'
