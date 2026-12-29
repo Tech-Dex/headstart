@@ -83,8 +83,14 @@
 		{ id: 'straight', label: 'Straight' }
 	] as const;
 
-	const id = $props.id();
-	const bodyHint = `${id}-body-hint`;
+	const uid = $props.id();
+	const bodyHint = $derived.by(() => {
+		if (settings.bodyHeld)
+			return settings.storedBody
+				? 'Locked. Untick Lock body to use Straight and Back to body position.'
+				: 'Locked. Untick Lock body to use Straight. No stored body position yet.';
+		return settings.storedBody ? undefined : 'No stored body position yet.';
+	});
 
 	const hold = ({ button }: PointerEvent) => (settings.held = button === 0);
 	const letGo = () => (settings.held = false);
@@ -261,11 +267,11 @@
 								{/if}
 							{/each}
 							{#if settings.moves === 'body'}
-								{@const why = settings.bodyHeld ? bodyHint : undefined}
+								{@const describedby = bodyHint && `${uid}-body-hint`}
 								<div class="row wraps">
 									<Button
 										disabled={settings.bodyHeld}
-										aria-describedby={why}
+										aria-describedby={settings.bodyHeld ? describedby : undefined}
 										onclick={() => settings.straighten()}
 									>
 										Straight
@@ -273,19 +279,13 @@
 									<Button onclick={() => settings.storeBody()}>Store body position</Button>
 									<Button
 										disabled={settings.bodyHeld || !settings.storedBody}
-										aria-describedby={why}
+										aria-describedby={describedby}
 										onclick={() => settings.restoreBody()}
 									>
 										Back to body position
 									</Button>
 								</div>
-								{#if settings.bodyHeld}
-									<p class="small muted" id={bodyHint}>
-										Locked. Untick Lock body to use Straight and Back to body position.
-									</p>
-								{:else if !settings.storedBody}
-									<p class="small muted">No stored body position yet.</p>
-								{/if}
+								{#if bodyHint}<p class="small muted" id={describedby}>{bodyHint}</p>{/if}
 							{:else}
 								<div class="row">
 									<Button onclick={() => settings.storeView()}>Store view</Button>

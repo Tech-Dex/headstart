@@ -110,9 +110,10 @@
 	};
 	const turnedBody = demoSettings(turned);
 	const storeBody = (settings: HeadSettings) => settings.storeBody();
-	const bothLocked = demoSettings(turned, storeBody, (settings) => {
+	const lockBoth = (settings: HeadSettings) => {
 		settings.headLocked = settings.bodyLocked = true;
-	});
+	};
+	const bothLocked = demoSettings(turned, storeBody, lockBoth);
 	const lockedHead = demoSettings((settings) => void (settings.headLocked = true));
 	const neckOn = (settings: HeadSettings) => void (settings.neck = true);
 	const onFigure = (settings: HeadSettings) => void (settings.bodyShown = true);
@@ -176,6 +177,10 @@
 			settings: demoSettings(onFigure, (settings) => void (settings.bodyLocked = true))
 		},
 		{ label: 'Pose, both locked, on Body', settings: bothLocked },
+		{
+			label: 'Pose, both locked, on Body, no stored body position',
+			settings: demoSettings(turned, lockBoth)
+		},
 		{ label: 'Shape, Neutral', settings: demoSettings(onTab('shape')) },
 		{
 			label: 'Shape, Neutral, with the neck on the Stage',

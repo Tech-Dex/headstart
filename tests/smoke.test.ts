@@ -1605,6 +1605,7 @@ test('the head turns alone against the body, stops at a locked one, and all of i
 	await move.getByRole('radio', { name: 'Body' }).check();
 	await expect(controls.getByRole('button', { name: 'Back to stored view' })).toHaveCount(0);
 	await expect(backToBody).toBeDisabled();
+	await expect(backToBody).toHaveAccessibleDescription('No stored body position yet.');
 	const { yaw: headYaw } = await stored();
 	await controls.getByRole('button', { name: 'Store body position' }).click();
 	await straight.click();
