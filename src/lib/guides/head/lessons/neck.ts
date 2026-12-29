@@ -85,9 +85,9 @@ export const NECK: LessonData = {
 			slug: 'neck-base',
 			title: 'Base of the neck',
 			caption:
-				'The neck stands on a tilted base: high at the knob, low at the pit.\n\nMeasure with the head straight above the body. Rule a [line](base-middle) from the pit to the knob and mark its middle.\n\nTake [the part of the shoulder line](base-fifths) beside the pit and split it into five equal parts. Three of them are half the standard width of the neck.\n\nThrough the middle mark rule a [line](base-width) parallel to the shoulder line. [Carry the three parts](neck-carry) up to it on both sides. The standard place of each side is {neck-out} from the middle mark.\n\nDraw the [oval](base-oval) through the four marks: pit, side, knob, side. It belongs to the body, so it stays there when the head turns or leans. Muscles will cover most of it later.',
+				'The neck stands on a tilted base: high at the knob, low at the pit.\n\nMeasure in the flat view, with the head straight above the body. Turn the view back from the side, or you see the shoulder line end-on. Rule a [line](base-middle) from the pit to the knob and mark its middle.\n\nTake [the part of the shoulder line](base-fifths) beside the pit and split it into five equal parts. Three of them are half the standard width of the neck.\n\nThrough the middle mark rule a [line](base-width) parallel to the shoulder line. [Carry the three parts](neck-carry) up to it on both sides. The standard place of each side is {neck-out} from the middle mark.\n\nDraw the [oval](base-oval) through the pit, the knob and your two side marks. It belongs to the body, so it stays there when the head turns or leans. Muscles will cover most of it later.',
 			onPaper:
-				'Mark the middle between [pit and knob](base-middle). Go three fifths of R to each side, [parallel](base-width) to the shoulder line. Draw the tilted [oval](base-oval) through the four marks.',
+				'Flat view, head straight above the body: halve the line from [pit to knob](base-middle). Go three fifths of R to each side, [parallel](base-width) to the shoulder line. Draw the [oval](base-oval) through your marks.',
 			show: {
 				...finishedHead,
 				...shownAs('normal', ['pit', 'knob', 'shoulder-line']),

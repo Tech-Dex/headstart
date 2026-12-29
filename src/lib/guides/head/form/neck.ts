@@ -7,6 +7,7 @@ import {
 	knobUnder,
 	NECK_WIDTH,
 	neckSideUnder,
+	neckWidthBy,
 	PIT_FORWARD,
 	pitUnder,
 	SHOULDER_OUT,
@@ -242,7 +243,7 @@ export function neckOn(head: Head, { width, turn, lean, adamsApple = false }: Ne
 export const neckOf = (shape: Shape, bend: Bend = LINED_UP) =>
 	neckOn(headOf(shape), {
 		...bend,
-		width: PLAIN_NECK.width * (1 + shape.neckWidth),
+		width: neckWidthBy(shape.neckWidth),
 		adamsApple: shape.adamsApple > 0
 	});
 

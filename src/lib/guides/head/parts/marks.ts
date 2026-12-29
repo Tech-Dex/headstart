@@ -119,6 +119,8 @@ export const drawnBold = (steps: DrawIn, onlyMoved: readonly string[]) =>
 	);
 
 export const bothSides = (id: string) => [id, `far-${id}`];
+export const idOn = (id: string, side: Sign) => bothSides(id)[side === 1 ? 0 : 1]!;
+export const earOn = (side: Sign) => (side === 1 ? 'E' : 'E′');
 
 // a mark on both sides of the face, with level ticks
 export const standardMark = (id: string, name: string, at: Vec3): StandardMark => ({

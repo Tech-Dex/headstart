@@ -239,7 +239,7 @@ export interface LessonData {
 export type SettingValues = Readonly<Record<string, number>>;
 
 export interface Records {
-	// the settings that these lines, points and numbers are made for
+	// the settings that the form and its lines are made for; Neck width reads 0 here, because it never makes a new head
 	values: SettingValues;
 	lines: readonly Line[];
 	points: readonly Point[];

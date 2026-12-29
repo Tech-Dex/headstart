@@ -1,14 +1,22 @@
 import { direction } from '#lib/guides/claims.ts';
 import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
-import { knobUnder, NECK_WIDTH, neckSideUnder, pitUnder } from '#lib/guides/head/form/ball.ts';
+import {
+	knobUnder,
+	NECK_WIDTH,
+	neckSideUnder,
+	neckWidthBy,
+	pitUnder
+} from '#lib/guides/head/form/ball.ts';
 import type { Line, NumberRecord, Point, StandardMark, Vec3 } from '#lib/guides/lesson.ts';
 import { onBody, OUT, UP } from './body.ts';
 import { chinPoint } from './jaw.ts';
 import {
 	between,
 	bothSides,
+	earOn,
 	FORWARD,
+	idOn,
 	inR,
 	mirrored,
 	R,
@@ -16,7 +24,6 @@ import {
 	sweep,
 	type Sign
 } from './marks.ts';
-import { earOn, idOn } from './shoulders.ts';
 
 export const KNOB_STEPS = ['knob-back', 'ball-back', 'knob-drop', 'knob'];
 export const NECK_BASE_STEPS = [
@@ -43,7 +50,7 @@ export function neckBaseRecords(
 	const knob = knobUnder(chin);
 	const middle = between(pit, knob, 0.5);
 	const standard = neckSideUnder(chin, NECK_WIDTH);
-	const real = neckSideUnder(chin, NECK_WIDTH * (1 + neckWidth));
+	const real = neckSideUnder(chin, neckWidthBy(neckWidth));
 	const line = (
 		from: Vec3,
 		to: Vec3,

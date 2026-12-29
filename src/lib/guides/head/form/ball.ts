@@ -17,9 +17,10 @@ export const PIT_FORWARD = 0.3;
 export const SHOULDER_OUT = 2 * BALL_RADIUS;
 export const pitUnder = (chin: number): Vec3 => [0, pitLevelUnder(chin), PIT_FORWARD];
 
-// the knob at the back of the neck
 export const knobUnder = (chin: number): Vec3 => [0, chin - 0.1, PIT_FORWARD - 1.1];
 export const NECK_WIDTH = 1.2 * BALL_RADIUS;
+// the setting Neck width is a share
+export const neckWidthBy = (change: number) => NECK_WIDTH * (1 + change);
 // where the right side of a neck of this width meets its base, halfway from the pit to the knob
 export const neckSideUnder = (chin: number, width: number): Vec3 => {
 	const [, y, z] = pitUnder(chin);

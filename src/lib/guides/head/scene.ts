@@ -1312,7 +1312,7 @@ export function createStage(
 		});
 	}
 
-	function onBody(object: Object3D) {
+	function inBodyFrame(object: Object3D) {
 		const holder = new Group().add(object);
 		holder.matrixAutoUpdate = false;
 		bodyMatrix(holder.matrix, bend);
@@ -1349,7 +1349,7 @@ export function createStage(
 				holder.position.z = at[2] - point.at[2];
 				for (const pass of far ? (['hidden', 'visible'] as const) : (['top'] as const))
 					addStrokes(holder, id, strokes, pass);
-				const object = standard.toBody ? onBody(holder) : holder;
+				const object = standard.toBody ? inBodyFrame(holder) : holder;
 				lines.add(object);
 				if (!inMiddle) sided.push({ object, at: point.at, outward: point.outward, far });
 			}
