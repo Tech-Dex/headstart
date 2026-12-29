@@ -1968,6 +1968,47 @@ test('hover lights nothing until the learner switches it on; a click always does
 	await expect(canvas).toHaveCSS('cursor', 'pointer');
 });
 
+test('the wheel zooms on the canvas only, and the middle button moves the picture while it is held', async ({
+	page
+}) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const moveView = stage.getByRole('button', { name: 'Move view' });
+	const controls = rail(page);
+	const zoom = controls.getByRole('slider', { name: 'Zoom' });
+	const yaw = controls.getByRole('slider', { name: 'Yaw' });
+	await stage.scrollIntoViewIfNeeded();
+	const box = (await stage.locator('canvas').boundingBox())!;
+	const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+
+	await page.mouse.move(x, y);
+	await page.mouse.wheel(0, -400);
+	await expect(zoom).toHaveValue('1.5');
+	await page.mouse.wheel(0, 400);
+	await expect(zoom).toHaveValue('1');
+	await page.mouse.wheel(0, -5000);
+	await expect(zoom).toHaveValue('3');
+
+	await moveView.hover();
+	await page.mouse.wheel(0, 100);
+	await controls.getByRole('heading', { name: 'Head', exact: true }).hover();
+	await page.mouse.wheel(0, 100);
+	await expect(zoom).toHaveValue('3');
+
+	await stage.scrollIntoViewIfNeeded();
+	const now = (await stage.locator('canvas').boundingBox())!;
+	const [left, top] = [now.x + now.width / 2, now.y + now.height / 2];
+	await page.mouse.move(left, top);
+	await page.mouse.down({ button: 'middle' });
+	await expect(moveView).toHaveAttribute('aria-pressed', 'true');
+	await page.mouse.move(left + 60, top + 20, { steps: 4 });
+	await page.mouse.up({ button: 'middle' });
+	await expect(moveView).toHaveAttribute('aria-pressed', 'false');
+	await expect(stage.getByRole('button', { name: 'Centre' })).toBeVisible();
+	await expect(yaw).toHaveValue('35');
+});
+
 test('Move view moves the zoomed picture, not the head; a moved line still lights, and Reset view brings all back', async ({
 	page
 }) => {

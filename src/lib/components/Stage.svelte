@@ -49,6 +49,9 @@
 
 	const DEGREES_PER_PIXEL = 0.4;
 	const DEGREES_PER_KEY = 5;
+	const ZOOM_PER_PIXEL = 0.001;
+	// some browsers count a wheel in lines
+	const PIXELS_PER_LINE = 33;
 	const PIXELS_PER_KEY = 20;
 	const CLICK_SLOP = 4;
 	const WORDS = {
@@ -68,8 +71,15 @@
 	let labels: HTMLDivElement;
 	let stage = $state.raw<Stage3D>();
 	let size = $state.raw({ width: 1, height: 1 });
-	let drag = $state.raw<{ finger: number; x: number; y: number; moving: boolean }>();
-	const movesView = $derived(settings.drags === 'view');
+	let drag = $state.raw<{
+		finger: number;
+		x: number;
+		y: number;
+		moving: boolean;
+		// with the middle button down, Move view is on for this drag
+		middle: boolean;
+	}>();
+	const movesView = $derived(settings.drags === 'view' || !!drag?.middle);
 	const locked = $derived(!movesView && !settings.canTurn && !settings.canTip);
 	const label = $derived.by(() => {
 		if (movesView) return 'Head: drag or use the arrow keys to move the picture';
@@ -206,7 +216,20 @@
 	function down(event: PointerEvent) {
 		if (drag) return;
 		canvas.setPointerCapture(event.pointerId);
-		drag = { finger: event.pointerId, x: event.clientX, y: event.clientY, moving: false };
+		drag = {
+			finger: event.pointerId,
+			x: event.clientX,
+			y: event.clientY,
+			moving: false,
+			middle: event.button === 1
+		};
+	}
+
+	function wheel(event: WheelEvent) {
+		event.preventDefault();
+		const pixels =
+			event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : PIXELS_PER_LINE);
+		settings.zoomBy(Math.exp(-pixels * ZOOM_PER_PIXEL));
 	}
 
 	function focusOn(hover: string | undefined, pin: string | undefined) {
@@ -283,6 +306,11 @@
 		class:locked
 		class:hovered
 		class:held={movesView && drag?.moving}
+		onwheel={wheel}
+		onmousedown={(event) => {
+			// no scroll mark of the browser under the middle button
+			if (event.button === 1) event.preventDefault();
+		}}
 		onpointerdown={down}
 		onpointermove={move}
 		onpointerup={up}
