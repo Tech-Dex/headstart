@@ -441,6 +441,11 @@ describe('the knob and the base of the neck', () => {
 		expect(parallelTo!.join()).toContain(name);
 	});
 
+	it.each(POSES)('carry the three parts parallel to the line to the knob: %s', (_, bend) => {
+		const { parallelTo } = highlightOf(base(neckAt(bend)), 'neck-carry')!;
+		expect(parallelTo).toContain('Line from the pit to the knob');
+	});
+
 	it('leave the Box to the axes of the head', () => {
 		const lesson = neckAt({ turn: 40, lean: 10 });
 		for (const step of lesson.steps) expect(boxReady(step, lesson), step.slug).toBe(true);

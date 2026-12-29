@@ -24,6 +24,12 @@ export const BODY_FAMILIES: readonly Family[] = [
 		label: 'Left-right lines of the body',
 		why: 'Lines that run from one side of the body to the other.',
 		reference: 'base-fifths'
+	},
+	{
+		id: 'base-rise',
+		label: 'Lines that rise from the pit to the knob',
+		why: 'Lines that run up and back along the base of the neck.',
+		reference: 'base-middle'
 	}
 ];
 
