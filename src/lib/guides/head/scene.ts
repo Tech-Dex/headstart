@@ -1259,8 +1259,10 @@ export function createStage(
 	}
 
 	function addBand(line: Line, home: Object3D) {
+		// the points of a line on the skin are slow to work out, and a drag does not need them
+		if (!line.band) return;
 		const { points, band } = line;
-		if (!points || !band) return;
+		if (!points) return;
 		const quadsOf = (points: readonly Vec3[], band: readonly Vec3[]) =>
 			points.slice(1).flatMap((b, i) => {
 				const [a, c, d] = [points[i]!, band[i]!, band[i + 1]!];
