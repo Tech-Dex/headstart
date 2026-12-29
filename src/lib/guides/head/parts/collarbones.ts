@@ -85,6 +85,7 @@ export function collarboneRecords(
 			parts: 1,
 			ends: true,
 			tag: inR(2 * half),
+			tagBelow: true,
 			why: 'From corner to corner, as wide as the eyeball. The gap between the collarbones is as long.'
 		},
 		...(['in', 'out'] as const).map((end, i): Line => ({

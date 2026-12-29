@@ -1257,7 +1257,7 @@ export function createStage(
 		return holder;
 	}
 
-	function addLineTag(line: Line) {
+	function addLineTag(line: Line, nearOnly: boolean) {
 		if (!line.tag || !line.points) return;
 		addMark(line.id, line.tag, 'small', {
 			home: homeOf(line),
@@ -1267,6 +1267,8 @@ export function createStage(
 				line.tagAt ?? 0.5
 			),
 			normal: new Vector3(),
+			nearOnly,
+			outward: line.outward,
 			// a level bar has the names of points at its ends
 			translate: line.tagLeft
 				? LEFT_ABOVE
@@ -1395,7 +1397,7 @@ export function createStage(
 					near.add(
 						segments(line.id, halfTicks(line.points, [0, 0, 1], midpoint(line.points)), color, show)
 					);
-				addLineTag(line);
+				addLineTag(line, view.nearOnly.includes(line.id));
 				return;
 			}
 			if (line.kind === 'plane') {
@@ -1439,7 +1441,7 @@ export function createStage(
 				);
 			if (view.nearOnly.includes(line.id))
 				sided.push({ object: holder, at: line.points[0]!, outward: line.outward });
-			addLineTag(line);
+			addLineTag(line, view.nearOnly.includes(line.id));
 		};
 		for (const line of view.lines) {
 			if (only && !only.has(line.id)) continue;

@@ -141,7 +141,7 @@ export function tubeOn(head: Head, { width, turn, lean }: NeckPose) {
 			side: onAlone([1, corner[1], BACK_AT_JAW]).skin
 		},
 		// A line on that tube from a place that goes with the head to one of the body, both on the skin and in the frame of the head.
-		ruled(top: Vec3, foot: Vec3, pieces: number, lift: number): Vec3[] {
+		ruled: (top: Vec3, foot: Vec3, pieces: number, lift: number): Vec3[] => {
 			const [from, to] = [toBody(top), foot].map((end) => bends.straightened(end).place) as [
 				Vec3,
 				Vec3

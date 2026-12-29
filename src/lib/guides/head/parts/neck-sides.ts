@@ -40,6 +40,7 @@ export function neckSideRecords(
 		why: 'Behind the jaw corner and level with it, where the neck comes out from under the head. It goes with the head.',
 		at: mirrored(tops.side, sign),
 		faces: [sign, 0, -0.35] satisfies Vec3,
+		labelAt: 'out',
 		labelNear: true,
 		lines: [idOn('neck-side-line', sign)]
 	});
