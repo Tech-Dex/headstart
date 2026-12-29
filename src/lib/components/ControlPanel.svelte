@@ -576,6 +576,8 @@
 		min-height: 0;
 		padding: var(--space-3) var(--space-4);
 		overflow: auto;
+		/* a tab that needs to scroll must not make its sliders shorter */
+		scrollbar-gutter: stable;
 	}
 
 	.body[hidden] {

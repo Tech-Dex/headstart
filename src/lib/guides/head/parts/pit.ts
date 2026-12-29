@@ -29,7 +29,7 @@ export function pitRecords(
 	const line = (
 		from: Vec3,
 		to: Vec3,
-		rest: Pick<Line, 'id' | 'label' | 'why' | 'tag' | 'tagAt' | 'parts' | 'across'>
+		rest: Pick<Line, 'id' | 'label' | 'why' | 'tag' | 'tagAt' | 'parts' | 'across' | 'markParallel'>
 	): Line => ({
 		...rest,
 		colour: '--line-neck',
@@ -48,11 +48,13 @@ export function pitRecords(
 		lines: [
 			line([0, R, 0], top, {
 				id: 'head-top',
+				markParallel: true,
 				label: 'Line forward, at the top',
 				why: 'With the head straight above the body it runs from the top of the ball straight forward, to straight above C. It carries the height of the top to the front.'
 			}),
 			line(top, [0, chin, front], {
 				id: 'head-height',
+				markParallel: true,
 				label: 'Height of the head',
 				parts: 3,
 				across,

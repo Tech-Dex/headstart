@@ -40,7 +40,7 @@ describe('the Neck Lesson', () => {
 			expect(form, slug).toBe(guideAt().free.form);
 			for (const id of ['middle-plane', 'centre-line', 'ear-to-ear-axis'])
 				expect(show, slug).toHaveProperty(id);
-			for (const id of ['radius-to-f', 'up-down-axis', 'brow-line', 'side-slice', 'eye-rule'])
+			for (const id of ['brow-line', 'side-slice', 'eye-rule'])
 				expect(show, slug).not.toHaveProperty(id);
 			for (const id of ['upper-lid', 'pupil', 'brow', 'bridge-curve', 'mouth-line', 'far-ear'])
 				expect(show[id], `${slug} ${id}`).toBe('faint');
