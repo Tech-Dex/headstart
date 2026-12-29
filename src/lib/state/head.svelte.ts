@@ -45,7 +45,8 @@ export type Moves = (typeof MOVES)[number];
 type SavedView = Partial<HeadView>;
 
 type Values = SavedView & {
-	stored: SavedView | null;
+	// turn and lean are missing in a view stored without a body on the Stage
+	stored: (SavedView & Partial<Bend>) | null;
 	chords: ChordDisplay;
 	box: boolean;
 	layers: Layers;
@@ -323,14 +324,14 @@ export class HeadSettings {
 			: moveBody(figure, to, this.headLocked);
 	}
 
-	#show({ yaw, up, roll, ...rest }: HeadView, bodyStays: boolean) {
+	#show({ yaw, up, roll, ...rest }: HeadView, bend = this.bend) {
 		const wanted = { yaw, up, roll };
-		const { head, bend } = this.headLocked
+		const to = this.headLocked
 			? this.#figure
-			: bodyStays
-				? placeHead(this.#figure, wanted, this.bodyHeld)
-				: { head: wanted, bend: this.bend };
-		this.#save({ ...rest, ...head, ...bend });
+			: this.moves === 'both'
+				? { head: wanted, bend }
+				: placeHead(this.#figure, wanted, this.bodyHeld);
+		this.#save({ ...rest, ...to.head, ...to.bend });
 	}
 
 	get canResetView() {
@@ -374,7 +375,7 @@ export class HeadSettings {
 	}
 
 	resetView() {
-		this.#show(withDefaults({}), this.moves !== 'both');
+		this.#show(withDefaults({}));
 	}
 
 	get stored() {
@@ -382,11 +383,17 @@ export class HeadSettings {
 	}
 
 	storeView() {
-		this.#save({ stored: this.view });
+		this.#save({ stored: { ...this.view, ...(this.bodyShown && this.bend) } });
 	}
 
 	restoreView() {
-		if (this.stored) this.#show(withDefaults(this.stored), this.bodyShown);
+		if (!this.stored) return;
+		const { turn, lean } = this.stored;
+		const withBody = this.bodyShown && turn !== undefined && lean !== undefined;
+		this.#show(
+			withDefaults(this.stored),
+			withBody ? withinLimits({ turn: finite(turn), lean: finite(lean) }) : undefined
+		);
 	}
 
 	get storedBody(): Bend | undefined {

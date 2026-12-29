@@ -605,7 +605,35 @@ describe('HeadSettings resets with a body', () => {
 		expectBend(settings, [-60, 0]);
 	});
 
-	it.each(['both', 'head', 'body'] as const)(
+	it('Back to stored view with Both brings the head and the body back as they were stored', () => {
+		const backend = memoryBackend();
+		const settings = withBody({ yaw: 10, up: 5 }, backend);
+		bend(settings, 20, -10);
+		settings.storeView();
+		const { pose, body } = settings;
+		settings.adjust({ yaw: 150, up: -30 });
+		bend(settings, -45, 0);
+		const later = new HeadSettings(backend);
+		later.bodyShown = true;
+		later.restoreView();
+		expect(later.pose).toEqual(pose);
+		expectBend(later, [20, -10]);
+		expectStill(later.body, body);
+	});
+
+	it('Back to stored view with Both turns the figure as one when the view was stored without a body', () => {
+		const settings = withBody({ yaw: 10 });
+		settings.bodyShown = false;
+		settings.storeView();
+		settings.bodyShown = true;
+		settings.adjust({ yaw: 100 });
+		bend(settings, 20, 10);
+		settings.restoreView();
+		expect(settings.pose).toEqual({ yaw: 10, up: 0, roll: 0 });
+		expectBend(settings, [20, 10]);
+	});
+
+	it.each(['head', 'body'] as const)(
 		'Back to stored view with %s moves the body only as far as the limit needs',
 		(move) => {
 			const settings = withBody({ yaw: 10 });
