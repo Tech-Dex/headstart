@@ -45,7 +45,7 @@ import { grow, slid } from './grow.ts';
 import { rebent, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
 import { formQueue } from './forms.ts';
 import type { Mesh as Built } from './mesher.ts';
-import type { NeckForm } from './form/neck-forms.ts';
+import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 import type { BuiltNeck, NeckOrder } from './neck.worker.ts';
 import { faceOnly, headOnly, NEUTRAL, shapeKey, type Shape } from './shape.ts';
 import {
@@ -254,6 +254,7 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 	type Made = {
 		geometry: BufferGeometry;
 		follows: Straightened;
+		form: string;
 		// the pose that it is bent to now
 		bentTo: Bend;
 		pitLevel: number;
@@ -309,6 +310,7 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 					positions: data.neck.positions.slice(),
 					normals: data.neck.normals.slice()
 				}),
+				form: ordered.form,
 				follows: data.follows,
 				bentTo: data.follows.from,
 				pitLevel: data.pitLevel,
@@ -323,15 +325,16 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 			performance.measure(`neck ${rough ? 'rough' : 'full'}`, { start: from });
 			if (data.torso) performance.measure('torso', { start: from });
 			// behind a slider an older shape will do, but not as the first neck on the Stage
-			if (order && (shown || shapeKey(order.shape) === wantedShape)) show(made, order.form);
+			if (order && (shown || shapeKey(order.shape) === wantedShape)) show(made);
 			else if (!queue.keeps(made)) made.geometry.dispose();
 		};
 		return started;
 	}
 
 	function follow() {
-		if (!onStage || (onStage.bentTo.turn === bend.turn && onStage.bentTo.lean === bend.lean))
-			return;
+		// nothing of the torso alone goes along with the head
+		if (!onStage || onStage.form === 'torso') return;
+		if (onStage.bentTo.turn === bend.turn && onStage.bentTo.lean === bend.lean) return;
 		const start = performance.now();
 		const { position, normal } = onStage.geometry.attributes as Record<string, BufferAttribute>;
 		rebent(onStage.follows, bend, {
@@ -343,7 +346,7 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 		performance.measure('neck bend', { start });
 	}
 
-	function show(made: Made, of: string) {
+	function show(made: Made) {
 		if (onStage && onStage !== made && !queue.keeps(onStage)) onStage.geometry.dispose();
 		onStage = made;
 		neck.geometry = made.geometry;
@@ -352,7 +355,7 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 			torso.geometry.dispose();
 			torso.geometry = made.torso.geometry;
 		}
-		torsos.set(of, made.torso);
+		torsos.set(made.form, made.torso);
 		torso.geometry.translate(0, made.pitLevel - made.torso.level, 0);
 		made.torso.level = made.pitLevel;
 		shown = true;
@@ -372,16 +375,20 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 		},
 		want(wanted: NeckForm, shape: Shape, to: Bend, rough: boolean) {
 			form = wanted;
-			// nothing of the torso alone goes along with the head
-			bend = form === 'torso' ? LINED_UP : to;
-			const { toHead } = framesOf(to);
+			bend = to;
+			const { toHead } = framesOf(bend);
 			const middle = new Vector3(...toHead([0, 0, 0]));
 			const along = (...end: Vec3) => new Vector3(...toHead(end)).sub(middle);
 			group.matrix.makeBasis(along(1, 0, 0), along(0, 1, 0), along(0, 0, 1)).setPosition(middle);
-			const order = { form, shape: faceOnly(shape), bend, rough };
+			const order = {
+				form,
+				shape: faceOnly(shape),
+				bend: form === 'torso' ? LINED_UP : bend,
+				rough
+			};
 			wantedShape = shapeKey(order.shape);
 			const made = queue.want(order);
-			if (made) show(made, form);
+			if (made) show(made);
 			else follow();
 		},
 		hide() {

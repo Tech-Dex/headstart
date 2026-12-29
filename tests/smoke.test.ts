@@ -1503,6 +1503,7 @@ test('the shoulder line brings the torso alone, and its card gives the angle of 
 	const tab = (name: string) => controls.getByRole('tab', { name }).click();
 	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
 	await page.goto('/head/');
+	await stageInk(page);
 	await tab('Layers');
 	await controls.getByRole('checkbox', { name: 'Neck and shoulders' }).check();
 	await stageInk(page);
@@ -1528,25 +1529,30 @@ test('the shoulder line brings the torso alone, and its card gives the angle of 
 	await expect(card).toContainText('Parallel to Ear-to-ear axis');
 	await expect(card).not.toContainText('Not parallel now');
 
-	const torsoBuilds = () =>
+	const bodyBuilds = () =>
 		page.evaluate(
 			() =>
 				performance.getEntriesByType('measure').filter(({ name }) => /^neck|^torso/.test(name))
 					.length
 		);
-	const built = await torsoBuilds();
+	const built = await bodyBuilds();
 	await tab('Pose');
 	await controls.getByRole('radio', { name: 'Body' }).check();
 	await controls.getByRole('slider', { name: 'Yaw' }).fill('-40');
 	await clickLine({ turn: 40, lean: 0 });
 	await expect(card).toContainText('Not parallel now. Its angle 40° to Ear-to-ear axis');
 	// the torso turns as it is
-	expect(await torsoBuilds()).toBe(built);
+	expect(await bodyBuilds()).toBe(built);
 
-	await controls.getByRole('button', { name: 'Straight' }).click();
-	await controls.getByRole('radio', { name: 'Both' }).check();
+	// nor does it bend while the finished neck of the turned body is built
 	await page.getByRole('button', { name: 'Close' }).click();
 	await stageInk(page);
+	const bends = await page.evaluate(
+		() => performance.getEntriesByType('measure').filter(({ name }) => name === 'neck bend').length
+	);
+	expect(bends).toBe(0);
+	await controls.getByRole('button', { name: 'Straight' }).click();
+	await controls.getByRole('radio', { name: 'Both' }).check();
 	await expect.poll(() => changedPixels(page, finished)).toBe(0);
 });
 

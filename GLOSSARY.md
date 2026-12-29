@@ -84,6 +84,10 @@ _Avoid_: neck pit, throat hollow, suprasternal notch
 The straight line through the pit of the neck from one shoulder point to the other, square to the Body plane. It belongs to the body, so it is parallel to the ear-to-ear axis only while head and body are lined up.
 _Avoid_: collarbone line, shoulder axis
 
+**Shoulder point**:
+One of the two ends of the Shoulder line, as far from the pit of the neck as the ball of the head is wide. It is a mark for the drawing, a little in front of the skin of the shoulder.
+_Avoid_: shoulder tip
+
 **Turn**:
 How far the head is turned to one side against the body, up to 60° either way. The angle of the head on the Stage is its yaw, not its turn.
 _Avoid_: twist, body yaw

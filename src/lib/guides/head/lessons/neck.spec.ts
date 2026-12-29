@@ -222,6 +222,20 @@ describe('the shoulder line', () => {
 		}
 	});
 
+	it('marks R on the ear-to-ear axis, as long as each part of the shoulder line, and leaves it on the head', () => {
+		for (const [, bend] of POSES) {
+			const lesson = neckAt(bend);
+			for (const [id, ear] of [
+				['ear-r', 'ear-point'],
+				['far-ear-r', 'far-ear-point']
+			] as const) {
+				expect(ends(lesson, id)).toEqual([[0, 0, 0], pointOf(lesson, ear)]);
+				const { parts } = lineOf(lesson, 'shoulder-line');
+				expect(lengthOf(lesson, id)).toBeCloseTo(lengthOf(lesson, 'shoulder-line') / parts!, 9);
+			}
+		}
+	});
+
 	it('takes R from the ear-to-ear axis, down to its first mark on each side', () => {
 		const lesson = neckAt();
 		for (const [id, ear, side] of [

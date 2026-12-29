@@ -1,7 +1,7 @@
 import { GRID, neckMesh, outlinedFirst, torsoMesh, type Outlined } from './form-mesh.ts';
 import { neckOf } from '#lib/guides/head/form/neck.ts';
 import { straightenedNeck, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
-import type { NeckForm } from './form/neck-forms.ts';
+import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 import { LINED_UP } from './bend.ts';
 import type { Order } from './forms.ts';
 

@@ -3,7 +3,7 @@ import type { Field } from '#lib/guides/head/form/maths.ts';
 import { LINED_UP } from './bend.ts';
 import { GRID, neckMesh, outlinedFirst, torsoMesh } from './form-mesh.ts';
 import { neckOf } from './form/neck.ts';
-import { FINISHED_NECK } from './form/neck-forms.ts';
+import { FINISHED_NECK } from '#lib/guides/head/form/neck-forms.ts';
 import type { Mesh } from './mesher.ts';
 import { contour, type Camera } from './projection.ts';
 import { NEUTRAL } from './shape.ts';
