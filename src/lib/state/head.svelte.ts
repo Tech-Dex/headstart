@@ -3,6 +3,7 @@ import {
 	bodyOf,
 	isLinedUp,
 	BEND_LIMITS,
+	LINED_UP,
 	halfTurn,
 	moveBody,
 	moveHead,
@@ -44,7 +45,8 @@ export type Moves = (typeof MOVES)[number];
 type SavedView = Partial<HeadView>;
 
 type Values = SavedView & {
-	stored: SavedView | null;
+	// turn and lean are missing in a view stored without a body on the Stage
+	stored: (SavedView & Partial<Bend>) | null;
 	chords: ChordDisplay;
 	box: boolean;
 	layers: Layers;
@@ -56,6 +58,8 @@ type Values = SavedView & {
 	moves?: Moves;
 	turn?: number;
 	lean?: number;
+	// missing until the learner stores a body position
+	storedBody?: Bend;
 	// missing in settings saved before the head had a neck
 	neck?: boolean;
 	// missing in settings saved before the Shape tab existed
@@ -320,14 +324,14 @@ export class HeadSettings {
 			: moveBody(figure, to, this.headLocked);
 	}
 
-	#show({ yaw, up, roll, ...rest }: HeadView) {
+	#show({ yaw, up, roll, ...rest }: HeadView, bend = this.bend) {
 		const wanted = { yaw, up, roll };
-		const { head, bend } = this.headLocked
+		const to = this.headLocked
 			? this.#figure
 			: this.moves === 'both'
-				? { head: wanted, bend: this.bend }
+				? { head: wanted, bend }
 				: placeHead(this.#figure, wanted, this.bodyHeld);
-		this.#save({ ...rest, ...head, ...bend });
+		this.#save({ ...rest, ...to.head, ...to.bend });
 	}
 
 	get canResetView() {
@@ -379,11 +383,38 @@ export class HeadSettings {
 	}
 
 	storeView() {
-		this.#save({ stored: this.view });
+		this.#save({ stored: { ...this.view, ...(this.bodyShown && this.bend) } });
 	}
 
 	restoreView() {
-		if (this.stored) this.#show(withDefaults(this.stored));
+		if (!this.stored) return;
+		const { turn, lean } = this.stored;
+		const withBody = this.bodyShown && turn !== undefined && lean !== undefined;
+		this.#show(
+			withDefaults(this.stored),
+			withBody ? withinLimits({ turn: finite(turn), lean: finite(lean) }) : undefined
+		);
+	}
+
+	get storedBody(): Bend | undefined {
+		const saved = this.#saved.value.storedBody;
+		return saved && withinLimits({ turn: finite(saved.turn), lean: finite(saved.lean) });
+	}
+
+	storeBody() {
+		this.#save({ storedBody: this.bend });
+	}
+
+	restoreBody() {
+		if (this.storedBody) this.#moveBodyTo(this.storedBody);
+	}
+
+	straighten() {
+		this.#moveBodyTo(LINED_UP);
+	}
+
+	#moveBodyTo({ turn, lean }: Bend) {
+		if (!this.bodyHeld) this.#save({ turn, lean });
 	}
 
 	get shape() {

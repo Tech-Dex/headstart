@@ -88,6 +88,9 @@ _Avoid_: tilt, body roll, nod
 Said of a head and a body with no turn and no lean between them. The Middle plane and the Body plane are then one plane.
 _Avoid_: neutral
 
+**Body position**:
+The turn and the lean of the body against the head, which the learner can store and bring back. It holds no angle of the head.
+
 **Centre line**:
 The curve where the middle plane meets the surface of the head. It runs down the middle of the face.
 _Avoid_: middle line, midline

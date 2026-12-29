@@ -83,6 +83,15 @@
 		{ id: 'straight', label: 'Straight' }
 	] as const;
 
+	const uid = $props.id();
+	const bodyHint = $derived.by(() => {
+		if (settings.bodyHeld)
+			return settings.storedBody
+				? 'Locked. Untick Lock body to use Straight and Back to body position.'
+				: 'Locked. Untick Lock body to use Straight. No stored body position yet.';
+		return settings.storedBody ? undefined : 'No stored body position yet.';
+	});
+
 	const hold = ({ button }: PointerEvent) => (settings.held = button === 0);
 	const letGo = () => (settings.held = false);
 
@@ -257,13 +266,35 @@
 									</div>
 								{/if}
 							{/each}
-							<div class="row">
-								<Button onclick={() => settings.storeView()}>Store view</Button>
-								<Button disabled={!settings.stored} onclick={() => settings.restoreView()}>
-									Back to stored view
-								</Button>
-							</div>
-							{#if !settings.stored}<p class="small muted">No stored view yet.</p>{/if}
+							{#if settings.moves === 'body'}
+								{@const describedby = bodyHint && `${uid}-body-hint`}
+								<div class="row wraps">
+									<Button
+										disabled={settings.bodyHeld}
+										aria-describedby={settings.bodyHeld ? describedby : undefined}
+										onclick={() => settings.straighten()}
+									>
+										Straight
+									</Button>
+									<Button onclick={() => settings.storeBody()}>Store body position</Button>
+									<Button
+										disabled={settings.bodyHeld || !settings.storedBody}
+										aria-describedby={describedby}
+										onclick={() => settings.restoreBody()}
+									>
+										Back to body position
+									</Button>
+								</div>
+								{#if bodyHint}<p class="small muted" id={describedby}>{bodyHint}</p>{/if}
+							{:else}
+								<div class="row">
+									<Button onclick={() => settings.storeView()}>Store view</Button>
+									<Button disabled={!settings.stored} onclick={() => settings.restoreView()}>
+										Back to stored view
+									</Button>
+								</div>
+								{#if !settings.stored}<p class="small muted">No stored view yet.</p>{/if}
+							{/if}
 						</div>
 					{/snippet}
 				</Tabs.Content>
@@ -544,6 +575,10 @@
 	.foot {
 		display: flex;
 		gap: var(--space-2);
+	}
+
+	.wraps {
+		flex-wrap: wrap;
 	}
 
 	.foot {
