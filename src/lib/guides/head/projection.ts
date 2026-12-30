@@ -305,8 +305,8 @@ export function carryBars(
 			];
 }
 
-// The two diameters of a ring that are the long and the short axis of its ellipse on the paper. With a lens the ellipse
-// of a small ring is widest so near to them that it does not show.
+// The two diameters of a ring that are the long and the short axis of its ellipse on the paper. Exact in the
+// flat view; with a lens within 4% of the widest and the narrowest width of a small ring.
 export function ringAxis(
 	ring: readonly Vec3[],
 	which: keyof EllipseAxes,

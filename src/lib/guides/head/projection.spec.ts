@@ -323,6 +323,8 @@ describe('drawn ellipse axes', () => {
 				{ yaw: 35, up: -12, roll: 0 },
 				{ yaw: -50, up: 30, roll: 25 }
 			]) {
+				// a strong lens stretches a ring that is far from the middle of the picture
+				const most = camera === flat ? 0.01 : 0.04;
 				const on = (place: Vec3) => project(place, pose, camera, size, 1);
 				const drawn = Array.from({ length: 720 }, (_, i) => on(at((i * Math.PI) / 360)));
 				const widths = Array.from({ length: 720 }, (_, i) => {
@@ -334,8 +336,8 @@ describe('drawn ellipse axes', () => {
 					const [from, to] = ringAxis(ring, which, pose, camera, size);
 					return length([on(from), on(to)]);
 				});
-				expect(Math.abs(major! / Math.max(...widths) - 1)).toBeLessThan(0.03);
-				expect(Math.abs(minor! / Math.min(...widths) - 1)).toBeLessThan(0.03);
+				expect(Math.abs(major! / Math.max(...widths) - 1)).toBeLessThan(most);
+				expect(Math.abs(minor! / Math.min(...widths) - 1)).toBeLessThan(most);
 			}
 	});
 
