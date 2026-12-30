@@ -70,7 +70,6 @@ export function throatRecords(head: Head, bend: Bend, shape: NeckShape): NeckRec
 							label: 'Adam’s apple',
 							colour: '--line-ink',
 							line: 'apple',
-							onTop: true,
 							form: 'throat',
 							why: 'A small bump on the front of the throat, below the corner. It is larger in many men.'
 						})

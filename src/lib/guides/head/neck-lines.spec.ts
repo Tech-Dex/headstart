@@ -21,7 +21,7 @@ import {
 	SKIN_LINES as LINES,
 	skinLinesOf as linesOf
 } from '#lib/guides/head/spec-helpers.ts';
-import type { Vec3 } from '#lib/guides/lesson.ts';
+import type { SpaceLine, Vec3 } from '#lib/guides/lesson.ts';
 
 const skinOf = (form: NeckForm, shape: Shape, bend: Bend) => {
 	const { neck, torso } = neckOf(shape, bend).formsOf(form);
@@ -77,6 +77,25 @@ describe('the lines that come from the worker', () => {
 			});
 		}
 	});
+
+	it.each(['side-muscle-end', 'throat', 'vein'] as const)(
+		'come laid out for a drag, so that the page works out nothing for a new neck: %s',
+		(form) => {
+			const [built, now]: Bend[] = [
+				{ turn: 20, lean: 5 },
+				{ turn: 24, lean: 2 }
+			];
+			const shape: Shape = { ...NEUTRAL, adamsApple: 1 };
+			const solved = solvedLines(shape, built!, form);
+			const sent = new Set(solved.laid.keys());
+			keepSolved(headOf(shape), neckPoseOf(shape, built!), solved);
+			const lesson = HEAD_MODEL.resolve({ ...shape, ...now! }).lessons.at(-1)!;
+			for (const { body, lines } of lesson.steps)
+				if (body === form) for (const line of lines as SpaceLine[]) line.followed?.(built!);
+			expect(sent.size).toBeGreaterThan(0);
+			expect([...solved.laid.keys()].filter((key) => !sent.has(key))).toEqual([]);
+		}
+	);
 
 	it.each(CASES)('leave the bone where it is on a straight neck: %s', (_, shape, bend) => {
 		const boneAt = (at: Bend) => skinLinesFor(headOf(shape), neckPoseOf(shape, at)).bone(1);

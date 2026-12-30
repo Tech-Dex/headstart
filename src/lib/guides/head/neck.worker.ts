@@ -56,7 +56,8 @@ onmessage = ({
 				...[positions, normals, index],
 				...(added ? [added] : [])
 			]),
-			...[straight, upright, moves, onHead]
+			...[straight, upright, moves, onHead],
+			...built.lines.laid.values()
 		].map(({ buffer }) => buffer)
 	});
 };

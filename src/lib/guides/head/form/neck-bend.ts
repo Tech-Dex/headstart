@@ -137,30 +137,52 @@ export function straightenedNeck(
 	return { from, pitLevel, skin: { positions, normals }, straight, upright, moves, onHead };
 }
 
-// The same for places on the skin, without a mesh. What a bend does not change is worked out once.
-export function following(
+// The same for places on the skin, without a mesh: what a bend does not change, worked out once. For each place where
+// it is, how far it stays on the head and with the body, where it is on the straight neck, and where on the head.
+const PER_PLACE = 11;
+export function laidStraight(
 	places: readonly Vec3[],
 	pitLevel: number,
 	from: Bend,
 	awayFromHead: (p: Vec3) => number
-): (to: Bend) => Vec3[] {
+): Float64Array {
 	const { straightened } = bentAbove(pitLevel, from);
 	const { toHead } = framesOf(from);
-	const laidOut = places.map((place) => ({
-		place,
-		stuck: 1 - eased(awayFromHead(place) / HELD_WITHIN),
-		rests: shoulderShare(place, pitLevel),
-		straight: straightened(place).place,
-		inHead: toHead(place)
-	}));
-	return (to) => {
-		const { bent } = bentAbove(pitLevel, to);
-		const { toBody } = framesOf(to);
-		return laidOut.map(({ place, stuck, rests, straight, inHead }) => {
-			const onNeck = plus(plus([0, 0, 0], bent(straight), 1 - rests), place, rests);
-			return plus(plus([0, 0, 0], onNeck, 1 - stuck), toBody(inHead), stuck);
-		});
-	};
+	const laid = new Float64Array(places.length * PER_PLACE);
+	for (const [i, place] of places.entries()) {
+		const stuck = 1 - eased(awayFromHead(place) / HELD_WITHIN);
+		const rests = shoulderShare(place, pitLevel);
+		const straight = straightened(place).place;
+		laid.set([...place, stuck, rests, ...straight, ...toHead(place)], i * PER_PLACE);
+	}
+	return laid;
+}
+
+// where those places go on the neck that is bent to this pose
+export function following(laid: Float64Array, pitLevel: number, to: Bend): Vec3[] {
+	const { partOf } = heightsAbove(pitLevel);
+	const [turned, leant] = radiansOf(to);
+	const [px, py, pz] = PIVOT;
+	const places: Vec3[] = [];
+	for (let n = 0; n < laid.length; n += PER_PLACE) {
+		const [stuck, rests] = [laid[n + 3]!, laid[n + 4]!];
+		// turns and leans a place by this share, as bentAbove() does, and adds this part of it
+		let [x, y, z] = [0, 0, 0];
+		const add = (k: number, share: number, part: number) => {
+			const [c, s] = [Math.cos(share * turned), Math.sin(share * turned)];
+			const [d, t] = [Math.cos(share * leant), Math.sin(share * leant)];
+			const [x0, y0, z0] = [laid[k]! - px, laid[k + 1]! - py, laid[k + 2]! - pz];
+			const xr = c * x0 + s * z0;
+			x += part * (d * xr - t * y0 + px);
+			y += part * (t * xr + d * y0 + py);
+			z += part * (c * z0 - s * x0 + pz);
+		};
+		const [onHead, onNeck, onBody] = [stuck, (1 - stuck) * (1 - rests), (1 - stuck) * rests];
+		if (onHead > 0) add(n + 8, 1, onHead);
+		if (onNeck > 0) add(n + 5, eased(partOf(laid[n + 6]!)), onNeck);
+		places.push([x + onBody * laid[n]!, y + onBody * laid[n + 1]!, z + onBody * laid[n + 2]!]);
+	}
+	return places;
 }
 
 // The heights between the base and the skull at which the turn and the lean are worked out; between two of them the

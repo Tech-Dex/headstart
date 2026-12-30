@@ -58,7 +58,8 @@ export interface LineBase {
 
 // works out each getter of an object when something first reads it, and then keeps the value
 export function kept<T extends object>(object: T): T {
-	for (const [name, own] of Object.entries(Object.getOwnPropertyDescriptors(object)))
+	for (const name of Object.keys(object)) {
+		const own = Object.getOwnPropertyDescriptor(object, name)!;
 		if (own.get)
 			Object.defineProperty(object, name, {
 				get() {
@@ -67,6 +68,7 @@ export function kept<T extends object>(object: T): T {
 					return value;
 				}
 			});
+	}
 	return object;
 }
 
@@ -369,12 +371,11 @@ export function view(show: ShowMap, form: string, records: Records, body?: strin
 			);
 		},
 		get hiddenReferences() {
-			return records.lines.filter(
-				(line) =>
-					!(line.id in show) &&
-					(this.families.some((family) => family.reference === line.id) ||
-						this.lines.some((each) => each.kind === 'straight' && each.comparedTo === line.id))
-			);
+			const named = new Set([
+				...this.families.map(({ reference }) => reference),
+				...this.lines.map((line) => (line.kind === 'straight' ? line.comparedTo : undefined))
+			]);
+			return records.lines.filter(({ id }) => !(id in show) && named.has(id));
 		},
 		drawIn: [],
 		fadeIn: false,
@@ -437,7 +438,7 @@ export const pointAt = (point: Point, chords: ChordDisplay) =>
 
 const MARKED_NAME = /\[([^\]]+)\]\(([\w-]+)\)/;
 
-function runsOf(text: string, lines: readonly Line[], slug: string): Paragraph {
+function runsOf(text: string, lines: ReadonlyMap<string, Line>, slug: string): Paragraph {
 	// text, name, id, text, name, id, ... text
 	const parts = text.split(MARKED_NAME);
 	const runs: TextRun[] = [];
@@ -445,7 +446,7 @@ function runsOf(text: string, lines: readonly Line[], slug: string): Paragraph {
 		if (parts[i]) runs.push({ text: parts[i]! });
 		const id = parts[i + 2];
 		if (!id) continue;
-		const line = lines.find((l) => l.id === id);
+		const line = lines.get(id);
 		if (!line) throw new Error(`Step ${slug}: no line ${id}`);
 		runs.push({ text: parts[i + 1]!, line: { id, colour: line.colour } });
 	}
@@ -456,6 +457,7 @@ export const plainText = (paragraphs: readonly Paragraph[]) =>
 	paragraphs.map((runs) => runs.map(({ text }) => text).join('')).join(' ');
 
 export function resolveLesson(data: LessonData, records: Records): ResolvedLesson {
+	const lines = new Map(records.lines.map((line) => [line.id, line]));
 	const steps = data.steps.map((step, index) => {
 		if (/\d/.test(step.caption.replace(/\{[\w-]+\}|\]\([\w-]+\)/g, '')))
 			throw new Error(`Step ${step.slug}: caption has a bare number; refer to a number by id`);
@@ -468,7 +470,7 @@ export function resolveLesson(data: LessonData, records: Records): ResolvedLesso
 			numbers.push(number);
 			return formatNumber(number);
 		});
-		const runs = (text: string) => runsOf(text, records.lines, step.slug);
+		const runs = (text: string) => runsOf(text, lines, step.slug);
 		const before = data.steps[index - 1]?.form ?? 'none';
 		const placed = (records.standards ?? []).filter(({ id }) => step.places?.includes(id));
 		const moved = placed.flatMap((standard) => movedMark(standard, records.points) ?? []);
