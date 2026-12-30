@@ -38,6 +38,8 @@ export interface LineBase {
 	tagBelow?: true;
 	// a construction line that only carries a length or a direction: the Stage draws it one weight down
 	helper?: true;
+	// the learner draws it softer than the others: the Stage draws it one weight down too
+	light?: true;
 	// a short text the Stage writes at its middle, or at the end of a Paper line
 	tag?: string;
 	// where that text sits, as a share of the way from its first point to its last: halfway unless given
@@ -104,6 +106,8 @@ export interface Point {
 	name: string;
 	why: string;
 	at: Vec3;
+	// its place on a neck that was built for another turn and lean and is bent to this one
+	followed?: (built: { turn: number; lean: number }) => Vec3;
 	// a later form may cover it this deep, and it still shows in front
 	coveredBy?: number;
 	// its place on the wrap of its line, straight ahead of the place on the chord

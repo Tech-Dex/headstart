@@ -214,7 +214,7 @@ await settled.dispose();
 const widthBuilds = (await measured()).slice(beforeWidth);
 
 // the Steps with lines on the skin of the neck
-const NECK_STEPS = ['neck-sides', 'collarbones', 'side-muscle', 'trapezius'];
+const NECK_STEPS = ['neck-sides', 'collarbones', 'side-muscle', 'trapezius', 'throat', 'vein'];
 const onSteps: { slug: string; drag: string; made: typeof measures }[] = [];
 for (const slug of NECK_STEPS) {
 	// the pose and Move stay as they are after a load

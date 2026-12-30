@@ -1,10 +1,11 @@
 import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import { BEHIND, BONE_COVERED, partOf } from '#lib/guides/head/form/skin-lines.ts';
-import type { Line, NumberRecord, Point } from '#lib/guides/lesson.ts';
+import type { NeckShape } from '#lib/guides/head/shape.ts';
+import type { Line, Point } from '#lib/guides/lesson.ts';
 import { bothSides, type Sign } from './marks.ts';
 import { onBody } from './body.ts';
-import { onSkinOf } from './on-skin.ts';
+import { onSkinOf, type NeckRecords } from './on-skin.ts';
 
 const SIDES = [1, -1] as const;
 
@@ -14,7 +15,7 @@ export const SIDE_MUSCLE_STEPS = [
 	bothSides('muscle-top-back'),
 	bothSides('side-muscle-back')
 ];
-const BONE_PARTS = ['bone-part-1', 'bone-part-2', 'bone-part-3'];
+export const BONE_PARTS = ['bone-part-1', 'bone-part-2', 'bone-part-3'];
 export const SIDE_MUSCLE_END_STEPS = [
 	...BONE_PARTS.map(bothSides),
 	bothSides('bone-third'),
@@ -23,12 +24,8 @@ export const SIDE_MUSCLE_END_STEPS = [
 ];
 
 // They start at the head and end on the body, so they bend with the neck between.
-export function muscleRecords(
-	head: Head,
-	bend: Bend,
-	neckWidth: number
-): { lines: Line[]; points: Point[]; numbers: NumberRecord[] } {
-	const { lineOn, boneLineOn, markOn, topOn, boneMark } = onSkinOf(head, bend, neckWidth);
+export function muscleRecords(head: Head, bend: Bend, shape: NeckShape): NeckRecords {
+	const { lineOn, boneLineOn, markOn, topOn, boneMark } = onSkinOf(head, bend, shape);
 	const { wayOf } = onBody(bend);
 
 	const linesOf = (side: Sign): Line[] => [

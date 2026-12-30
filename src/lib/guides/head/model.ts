@@ -1,7 +1,7 @@
 import { BEND_SETTINGS, LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
 import { headIn, headOf } from '#lib/guides/head/field.ts';
 import { ruledShown, CONSTRUCTION } from '#lib/guides/head/lessons/construction.ts';
-import { NECK } from '#lib/guides/head/lessons/neck.ts';
+import { neckLessonOf } from '#lib/guides/head/lessons/neck.ts';
 import { SIMPLE } from '#lib/guides/head/lessons/simple.ts';
 import { BODY_FAMILIES } from '#lib/guides/head/parts/body.ts';
 import { boxEdges } from '#lib/guides/head/parts/box.ts';
@@ -46,6 +46,7 @@ import { neckSideRecords } from '#lib/guides/head/parts/neck-sides.ts';
 import { pitRecords } from '#lib/guides/head/parts/pit.ts';
 import { muscleRecords } from '#lib/guides/head/parts/side-muscle.ts';
 import { shoulderRecords } from '#lib/guides/head/parts/shoulders.ts';
+import { throatRecords, veinRecords } from '#lib/guides/head/parts/throat.ts';
 import { trapeziusRecords } from '#lib/guides/head/parts/trapezius.ts';
 import {
 	chinStandard,
@@ -193,9 +194,11 @@ export function resolveHead(shape: Shape, bend: Bend = LINED_UP): ResolvedGuide 
 		shoulderRecords(head, bend),
 		base,
 		neckSideRecords(head, bend, shape.neckWidth),
-		collarboneRecords(head, bend, shape.neckWidth),
-		muscleRecords(head, bend, shape.neckWidth),
-		trapeziusRecords(head, bend, shape.neckWidth)
+		collarboneRecords(head, bend, shape),
+		muscleRecords(head, bend, shape),
+		trapeziusRecords(head, bend, shape),
+		throatRecords(head, bend, shape),
+		veinRecords(head, bend, shape)
 	];
 	const withBody: Records = {
 		...records,
@@ -205,7 +208,7 @@ export function resolveHead(shape: Shape, bend: Bend = LINED_UP): ResolvedGuide 
 		numbers: [...records.numbers, ...ofBody.flatMap(({ numbers }) => numbers)],
 		standards: [...(records.standards ?? []), ...base.standards]
 	};
-	return { ...guide, lessons: [...guide.lessons, resolveLesson(NECK, withBody)] };
+	return { ...guide, lessons: [...guide.lessons, resolveLesson(neckLessonOf(shape), withBody)] };
 }
 
 const shapeIn = (values: SettingValues) =>

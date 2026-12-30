@@ -103,5 +103,5 @@ export function strandThrough(places: readonly Vec3[], radii: readonly number[])
 		const { thick, t } = stretchAt(along);
 		return valueOf(thick, t);
 	};
-	return { on, radiusAt, field, nearest: (p: Vec3) => refined(p, guess(p).along) };
+	return { on, last, radiusAt, field, nearest: (p: Vec3) => refined(p, guess(p).along) };
 }

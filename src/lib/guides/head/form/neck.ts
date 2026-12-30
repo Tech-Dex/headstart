@@ -2,16 +2,9 @@ import { framesOf, LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
 import { headOf, type Head } from '#lib/guides/head/field.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
-import {
-	knobUnder,
-	NECK_WIDTH,
-	neckSideUnder,
-	neckWidthBy,
-	PIT_FORWARD,
-	SHOULDER_OUT
-} from './ball.ts';
+import { knobUnder, NECK_WIDTH, neckSideUnder, PIT_FORWARD, SHOULDER_OUT } from './ball.ts';
 import { clamp, type Field } from './maths.ts';
-import type { NeckPose } from './neck-bend.ts';
+import { neckPoseOf, type NeckPose } from './neck-bend.ts';
 import { FINISHED_NECK, type NeckForm } from './neck-forms.ts';
 import { FLOOR, grownOn } from './neck-grown.ts';
 import { BACK_AT_JAW, SINK, tubeOn } from './neck-tube.ts';
@@ -94,11 +87,7 @@ export function neckOn(head: Head, pose: NeckPose) {
 }
 
 export const neckOf = (shape: Shape, bend: Bend = LINED_UP) =>
-	neckOn(headOf(shape), {
-		...bend,
-		width: neckWidthBy(shape.neckWidth),
-		adamsApple: shape.adamsApple > 0
-	});
+	neckOn(headOf(shape), neckPoseOf(shape, bend));
 
 // The skin of the neck and the torso together, for the pointer, in the frame of the head.
 export function bodyFieldOf(shape: Shape, bend: Bend, form = FINISHED_NECK): Field {

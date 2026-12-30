@@ -3,10 +3,11 @@ import type { Head } from '#lib/guides/head/field.ts';
 import { knobUnder, NECK_WIDTH, neckSideUnder, neckWidthBy } from '#lib/guides/head/form/ball.ts';
 import { plus } from '#lib/guides/head/form/maths.ts';
 import { BEHIND, BONE_COVERED } from '#lib/guides/head/form/skin-lines.ts';
-import { kept, type Line, type NumberRecord, type Point, type Vec3 } from '#lib/guides/lesson.ts';
+import type { NeckShape } from '#lib/guides/head/shape.ts';
+import { kept, type Line, type Point, type Vec3 } from '#lib/guides/lesson.ts';
 import { onBody, OUT, UP } from './body.ts';
 import { bothSides, earOn, FORWARD, idOn, mirrored, R, type Sign } from './marks.ts';
-import { onSkinOf } from './on-skin.ts';
+import { onSkinOf, type NeckRecords } from './on-skin.ts';
 
 const SIDES = [1, -1] as const;
 const NECK_HALF = NECK_WIDTH / 2;
@@ -38,12 +39,8 @@ export const TRAPEZIUS_FRONT_STEPS = [
 ];
 
 // First how high and how broad it is, then its front edge. The cuts between marks of the body stay with the body.
-export function trapeziusRecords(
-	head: Head,
-	bend: Bend,
-	neckWidth: number
-): { lines: Line[]; points: Point[]; numbers: NumberRecord[] } {
-	const { lineOn, pointOn, markOn, topOn, boneMark, skinLines } = onSkinOf(head, bend, neckWidth);
+export function trapeziusRecords(head: Head, bend: Bend, shape: NeckShape): NeckRecords {
+	const { lineOn, pointOn, markOn, topOn, boneMark, skinLines } = onSkinOf(head, bend, shape);
 	const { toHead, wayOf, familyOf } = onBody(bend);
 	const cut = (
 		side: Sign,
@@ -67,7 +64,7 @@ export function trapeziusRecords(
 	const besideKnob = plus(KNOB, OUT, NECK_HALF);
 	const slope = plus(besideKnob, FORWARD, FORWARD_BY);
 	const cornerOn = (side: Sign) =>
-		toHead(mirrored(neckSideUnder(head.LEVELS.chin, neckWidthBy(neckWidth)), side));
+		toHead(mirrored(neckSideUnder(head.LEVELS.chin, neckWidthBy(shape.neckWidth)), side));
 	const slopeOn = (side: Sign) => toHead(mirrored(slope, side));
 	const oldSide = neckSideUnder(head.LEVELS.chin, NECK_WIDTH);
 	const across = [wayOf(UP), wayOf(FORWARD)];

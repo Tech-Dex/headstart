@@ -1448,13 +1448,21 @@ export function createStage(
 		if (!line.followed || !built || isStill(built)) return drawnPoints(line, view.chords);
 		return line.followed(built);
 	}
+	const placeOf = (point: Point, view: View) => {
+		const built = neck.builtFor;
+		return !point.followed || !built || isStill(built)
+			? pointAt(point, view.chords)
+			: point.followed(built);
+	};
 	function followNeck() {
 		const built = neck.builtFor;
 		const fits =
 			(isStill(built) && isStill(linesFor)) ||
 			(built?.turn === linesFor?.turn && built?.lean === linesFor?.lean);
 		if (fits || playing || !drawn) return;
-		const ids = drawn.lines.filter((line) => 'followed' in line).map(({ id }) => id);
+		const ids = [...drawn.lines, ...drawn.points]
+			.filter((each) => 'followed' in each)
+			.map(({ id }) => id);
 		if (ids.length > 0) setLines(drawn, new Set(ids));
 	}
 
@@ -1489,7 +1497,7 @@ export function createStage(
 			}
 			if (line.markParallel && show !== 'faint') addParallelMarks(line, view);
 			const color = token(line.colour);
-			const weight = line.helper || (line.facing && line.parts) ? HELPER[show] : show;
+			const weight = line.helper || line.light || (line.facing && line.parts) ? HELPER[show] : show;
 			if (line.facing) {
 				near.add(segments(line.id, pairsOf(line.points), color, weight));
 				if (line.parts) near.add(segments(line.id, partTicks(line), color, weight));
@@ -1578,7 +1586,7 @@ export function createStage(
 				});
 				return;
 			}
-			const at = pointAt(point, view.chords);
+			const at = placeOf(point, view);
 			const nearOnly = view.nearOnly.includes(point.id);
 			const inside = field(at) < -0.01;
 			const radius = show === 'bold' ? 0.035 : SMALL_DOT;

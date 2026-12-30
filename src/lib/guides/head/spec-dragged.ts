@@ -6,7 +6,7 @@ import { rebent, straightenedNeck } from '#lib/guides/head/form/neck-bend.ts';
 import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 import { neckOf } from '#lib/guides/head/form/neck.ts';
 import type { Shape } from './shape.ts';
-import { CREASE, FURTHEST, MUSCLE_LINES, SKIN_LINES, skinLinesOf } from './spec-helpers.ts';
+import { CREASE, FROM_HEAD, FURTHEST, SKIN_LINES, skinLinesOf } from './spec-helpers.ts';
 
 // a jump over the whole range shows for a moment, until the rough neck of that pose comes
 const MOVES = [
@@ -16,7 +16,11 @@ const MOVES = [
 const LOOSE = 0.025;
 
 // The lines of a moment of a drag, against the neck that the Stage bends to that moment.
-export function expectOnBentNeck(shape: Shape, forms: readonly NeckForm[]) {
+export function expectOnBentNeck(
+	shape: Shape,
+	forms: readonly NeckForm[],
+	more: readonly string[] = []
+) {
 	const made = neckOf(shape);
 	const face = headOf(shape).fieldOf('cheekbone');
 	for (const [form, ids] of SKIN_LINES.filter(([form]) => forms.includes(form))) {
@@ -34,12 +38,13 @@ export function expectOnBentNeck(shape: Shape, forms: readonly NeckForm[]) {
 				const to = { turn: part * turn, lean: part * lean };
 				const { toHead } = framesOf(to);
 				rebent(straight, to, into);
-				const places = skinLinesOf(ids, shape, to, form, LINED_UP).flatMap(([id, points]) =>
-					points
-						.slice(0, -1)
-						.filter(made.ownSkin.neck)
-						.map((at) => ({ id, at, fromHead: MUSCLE_LINES.includes(id) ? face(toHead(at)) : 1 }))
-						.filter(({ fromHead }) => fromHead > 0)
+				const places = skinLinesOf([...ids, ...more], shape, to, form, LINED_UP).flatMap(
+					([id, points]) =>
+						points
+							.slice(0, -1)
+							.filter(made.ownSkin.neck)
+							.map((at) => ({ id, at, fromHead: FROM_HEAD.includes(id) ? face(toHead(at)) : 1 }))
+							.filter(({ fromHead }) => fromHead > 0)
 				);
 				expect(places.length).toBeGreaterThan(0);
 				for (const { id, at, fromHead } of places) {

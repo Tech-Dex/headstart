@@ -173,3 +173,6 @@ export const faceOnly = (shape: Shape): Shape => ({
 export const headOnly = (shape: Shape): Shape => ({ ...shape, neckWidth: 0, adamsApple: 0 });
 
 export const shapeKey = (shape: Shape) => Object.values(shape).join(' ');
+
+// what the neck takes from the learner's shape
+export type NeckShape = Pick<Shape, 'neckWidth' | 'adamsApple'>;

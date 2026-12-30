@@ -1,7 +1,7 @@
 import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
-import { neckWidthBy } from '#lib/guides/head/form/ball.ts';
 import { plus } from '#lib/guides/head/form/maths.ts';
+import { neckPoseOf } from '#lib/guides/head/form/neck-bend.ts';
 import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 import {
 	BONE_COVERED,
@@ -10,13 +10,21 @@ import {
 	type SkinLine,
 	type SkinPlace
 } from '#lib/guides/head/form/skin-lines.ts';
-import { kept, type Line, type Point, type Vec3 } from '#lib/guides/lesson.ts';
+import type { NeckShape } from '#lib/guides/head/shape.ts';
+import { kept, type Line, type NumberRecord, type Point, type Vec3 } from '#lib/guides/lesson.ts';
 import { onBody } from './body.ts';
 import { earOn, idOn, LIFT, type Sign } from './marks.ts';
 
+export type NeckRecords = { lines: Line[]; points: Point[]; numbers: NumberRecord[] };
+
 type OnSkin = Pick<Line, 'id' | 'label' | 'why'> & {
+	colour?: Line['colour'];
+	light?: true;
+	// over a line that is drawn in the same place
+	onTop?: true;
 	line: SkinLine;
-	side: Sign;
+	// none for a line in the middle
+	side?: Sign;
 	// the form of the Step that draws it first
 	form: NeckForm;
 };
@@ -29,12 +37,11 @@ type OnBone = Pick<Line, 'id' | 'label' | 'why'> & {
 
 // Lines on the bones and muscles of the neck. Each form of the body has its own skin, so they are laid on that of the
 // Step, and only when something draws them.
-export function onSkinOf(head: Head, bend: Bend, neckWidth: number) {
-	const width = neckWidthBy(neckWidth);
-	const skinLines = (at = bend) => skinLinesFor(head, { ...at, width });
+export function onSkinOf(head: Head, bend: Bend, shape: NeckShape) {
+	const skinLines = (at = bend) => skinLinesFor(head, neckPoseOf(shape, at));
 	const { toHead, wayOf } = onBody(bend);
 
-	const lifted = ({ at, out }: SkinPlace) => plus(at, out, LIFT);
+	const lifted = ({ at, out }: SkinPlace, by = LIFT) => plus(at, out, by);
 	// a line along the collarbone, or this piece of it: it stays on the bone in every Step
 	const boneLineOn = ({ side, cut = (places) => places, ...rest }: OnBone): Line =>
 		kept({
@@ -48,9 +55,11 @@ export function onSkinOf(head: Head, bend: Bend, neckWidth: number) {
 				return cut(skinLines().bone(side)).map((place) => toHead(lifted(place)));
 			}
 		} as const);
-	const lineOn = ({ line, side, form, ...rest }: OnSkin): Line => {
+	const lineOn = ({ line, side, form, onTop, ...rest }: OnSkin): Line => {
 		const placesOn = (at: Bend, form: NeckForm) => {
-			return skinLines(at).on(line, form, side).map(lifted);
+			return skinLines(at)
+				.on(line, form, side ?? 1)
+				.map((place) => lifted(place, onTop && 2.5 * LIFT));
 		};
 		const laid = new Map<NeckForm, Line>();
 		const lineOnForm = (body: string): Line => {
@@ -60,8 +69,10 @@ export function onSkinOf(head: Head, bend: Bend, neckWidth: number) {
 				kept({
 					colour: '--line-neck',
 					...rest,
-					id: idOn(rest.id, side),
-					label: `${rest.label}, on the side of ${earOn(side)}`,
+					...(side && {
+						id: idOn(rest.id, side),
+						label: `${rest.label}, on the side of ${earOn(side)}`
+					}),
 					kind: 'curve',
 					get points() {
 						return placesOn(bend, form).map(toHead);
@@ -77,6 +88,19 @@ export function onSkinOf(head: Head, bend: Bend, neckWidth: number) {
 		};
 		return lineOnForm(form);
 	};
+	// a mark on the lines of the skin, which goes along with them while the Stage bends the neck
+	type SkinLines = ReturnType<typeof skinLines>;
+	const markOnLines = (rest: Omit<Point, 'at'>, placeOn: (lines: SkinLines) => Vec3): Point =>
+		kept({
+			...rest,
+			get at() {
+				return toHead(placeOn(skinLines()));
+			},
+			followed: (built: Bend) => {
+				const lines = skinLines(built);
+				return toHead(lines.followed(placeOn(lines), bend));
+			}
+		} as const);
 	// a place in the frame of the body, on the skin of this form
 	const pointOn = (form: NeckForm, place: Vec3) => toHead(skinLines().laid(form, place).at);
 	const markOn = (
@@ -100,5 +124,5 @@ export function onSkinOf(head: Head, bend: Bend, neckWidth: number) {
 		toHead(skinLines().topOf(side, back, form).at);
 	const boneMark = (side: Sign, part: number) => () =>
 		toHead(partOf(skinLines().bone(side), part).place.at);
-	return { lineOn, boneLineOn, pointOn, markOn, topOn, boneMark, skinLines };
+	return { lineOn, boneLineOn, pointOn, markOn, markOnLines, topOn, boneMark, skinLines };
 }

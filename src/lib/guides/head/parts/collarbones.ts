@@ -3,10 +3,11 @@ import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import { pitUnder, SHOULDER_OUT } from '#lib/guides/head/form/ball.ts';
 import { plus } from '#lib/guides/head/form/maths.ts';
-import type { Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
+import type { NeckShape } from '#lib/guides/head/shape.ts';
+import type { Line, Point, Vec3 } from '#lib/guides/lesson.ts';
 import { onBody, OUT, UP } from './body.ts';
 import { eyeMarks } from './eyes.ts';
-import { onSkinOf } from './on-skin.ts';
+import { onSkinOf, type NeckRecords } from './on-skin.ts';
 import { bothSides, earOn, FORWARD, idOn, inR, LIFT, mirrored, R, type Sign } from './marks.ts';
 
 export const BONE_GAP_STEPS = [
@@ -35,13 +36,9 @@ const BEND = { out: R, up: 0.125, back: R / 3 } as const;
 const END = { in: 0.25, back: R / 2 } as const;
 
 // They belong to the body, so a turn or a lean leaves them. A wider neck moves only their inner ends a little.
-export function collarboneRecords(
-	head: Head,
-	pose: Bend,
-	neckWidth: number
-): { lines: Line[]; points: Point[]; numbers: NumberRecord[] } {
+export function collarboneRecords(head: Head, pose: Bend, shape: NeckShape): NeckRecords {
 	const { toHead, wayOf, familyOf } = onBody(pose);
-	const { boneLineOn } = onSkinOf(head, pose, neckWidth);
+	const { boneLineOn } = onSkinOf(head, pose, shape);
 	const PIT = pitUnder(head.LEVELS.chin);
 	const half = head.EYE.radius;
 	const { pupil, inner, outer } = eyeMarks(head);

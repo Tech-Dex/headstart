@@ -9,13 +9,19 @@ import { LIPS } from '#lib/guides/head/parts/mouth.ts';
 import { KNOB_STEPS, NECK_BASE_STEPS } from '#lib/guides/head/parts/neck-base.ts';
 import { NECK_SIDE_STEPS } from '#lib/guides/head/parts/neck-sides.ts';
 import { PIT_STEPS } from '#lib/guides/head/parts/pit.ts';
-import { SIDE_MUSCLE_END_STEPS, SIDE_MUSCLE_STEPS } from '#lib/guides/head/parts/side-muscle.ts';
+import {
+	BONE_PARTS,
+	SIDE_MUSCLE_END_STEPS,
+	SIDE_MUSCLE_STEPS
+} from '#lib/guides/head/parts/side-muscle.ts';
 import {
 	SLOPE_START_STEPS,
 	TRAPEZIUS_FRONT_STEPS,
 	TRAPEZIUS_STEPS
 } from '#lib/guides/head/parts/trapezius.ts';
 import { SHOULDER_STEPS } from '#lib/guides/head/parts/shoulders.ts';
+import { APPLE_IDS, THROAT_STEPS, VEIN_STEPS } from '#lib/guides/head/parts/throat.ts';
+import type { NeckShape } from '#lib/guides/head/shape.ts';
 import type { LessonData } from '#lib/guides/lesson.ts';
 import { FACE } from './construction.ts';
 
@@ -31,7 +37,7 @@ const finishedHead = {
 
 const SIDE_MUSCLE_EDGES = ['side-muscle-front', 'side-muscle-back'].flatMap(bothSides);
 
-export const NECK: LessonData = {
+const NECK: LessonData = {
 	id: 'neck',
 	title: 'Neck',
 	start: {
@@ -288,6 +294,58 @@ export const NECK: LessonData = {
 			drawIn: TRAPEZIUS_FRONT_STEPS,
 			form: 'ears-inside',
 			body: 'trapezius'
+		},
+		{
+			slug: 'throat',
+			title: 'Throat',
+			caption:
+				'Under the chin the jaw turns into the neck: the corner of the throat.\n\nStart in the side view, head straight above the body. The line back from C ends at the front of the neck. By eye, mark the corner a little above and in front of that end.\n\nDraw the [underside of the jaw](throat-under) from the chin to the corner, then the [front of the throat](throat-front) to the pit. The shaded skin is all this adds: a low ridge, about as wide as the gap between the collarbones.\n\nThe Adam’s apple is a small bump. It starts a little below the corner and stands out most about halfway to the pit. It is larger in many men; this head shows it with Man.\n\nWhen the head turns or leans on the body, the corner goes only part of the way with it and leaves the line from C.',
+			onPaper:
+				'Side view, head straight above the body: the corner is just above and in front of where the line from C meets the neck. Draw the [jaw’s underside](throat-under), then the [throat](throat-front) to the pit.',
+			show: {
+				...finishedHead,
+				...shownAs('normal', [
+					...['chin-point', 'pit', 'bone-gap'],
+					...SIDE_MUSCLE_EDGES,
+					...bothSides('collarbone')
+				]),
+				// faint has no mark for parallel, which would lie under the name of the corner
+				...shownAs('faint', ['chin-back']),
+				...shownAs('bold', THROAT_STEPS)
+			},
+			drawIn: THROAT_STEPS,
+			form: 'ears-inside',
+			body: 'throat',
+			shadedWith: 'throat-front'
+		},
+		{
+			slug: 'vein',
+			title: 'Vein',
+			caption:
+				'One vein is worth drawing on the side of the neck. It often shows under strain: in effort, in a shout, with held breath. On a calm neck leave it out. It differs from person to person, so this path is only a common one.\n\nMark its start a little below the jaw corner. Mark its end just above the collarbone, a little outside the first third mark.\n\nDraw [one light line](vein) between them. On your paper keep it softer than the edges of the muscles: it is only a low ridge under the skin.\n\nWith the head straight above the body it starts just behind the front edge of the side muscle, crosses the back edge and ends behind the second end. When the head turns or leans, the start goes with it, but the end stays with the body. Then use the two marks, not the muscle.',
+			onPaper:
+				'Only for a neck under strain: draw [one light line](vein) from a little below the jaw corner, across the side muscle, to just above the collarbone, outside the first third mark.',
+			show: {
+				...finishedHead,
+				...shownAs('normal', ['pit', ...bothSides('jaw-corner'), ...bothSides('bone-third')]),
+				...shownAs('normal', BONE_PARTS.flatMap(bothSides)),
+				...shownAs('faint', [...SIDE_MUSCLE_EDGES, ...bothSides('side-muscle-end-back')]),
+				...shownAs('bold', VEIN_STEPS.flat())
+			},
+			drawIn: VEIN_STEPS,
+			form: 'ears-inside',
+			body: 'vein'
 		}
 	]
 };
+
+// Only a neck with an Adam’s apple has its line and its mark; the texts are the same.
+const WITHOUT_APPLE: LessonData = {
+	...NECK,
+	steps: NECK.steps.map((step) => ({
+		...step,
+		show: Object.fromEntries(Object.entries(step.show).filter(([id]) => !APPLE_IDS.includes(id))),
+		drawIn: step.drawIn.filter((item) => ![item].flat().some((id) => APPLE_IDS.includes(id)))
+	}))
+};
+export const neckLessonOf = ({ adamsApple }: NeckShape) => (adamsApple > 0 ? NECK : WITHOUT_APPLE);
