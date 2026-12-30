@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { angleBetween, claimErrors, direction } from '#lib/guides/claims.ts';
 import { framesOf, LINED_UP, PIVOT, type Bend } from '#lib/guides/head/bend.ts';
+import { headOf } from '#lib/guides/head/field.ts';
 import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import { neckOf } from '#lib/guides/head/form/neck.ts';
 import { HEAD_MODEL } from '#lib/guides/head/model.ts';
@@ -35,6 +36,10 @@ type Lesson = ReturnType<typeof neckAt>;
 const lineOf = (lesson: Lesson, id: string) => lesson.lines.find((line) => line.id === id)!;
 const ends = (lesson: Lesson, id: string) => lineOf(lesson, id).points as readonly [Vec3, Vec3];
 const pointOf = (lesson: Lesson, id: string) => lesson.points.find((each) => each.id === id)!.at;
+const onForm = (lesson: Lesson, id: string, form: string) => {
+	const line = lineOf(lesson, id);
+	return ((line.kind === 'curve' && line.onBody?.(form)) || line).points!;
+};
 const lengthOf = (lesson: Lesson, id: string) => {
 	const [a, b] = ends(lesson, id);
 	return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -682,10 +687,7 @@ describe('the construction of the collarbone', () => {
 describe('the side muscle and the trapezius', () => {
 	const onBodyOf = (bend: Bend, form: string) => {
 		const lesson = neckAt(bend);
-		return (id: string) => {
-			const line = lineOf(lesson, id);
-			return ((line.kind === 'curve' && line.onBody?.(form)) || line).points!;
-		};
+		return (id: string) => onForm(lesson, id, form);
 	};
 
 	it.each(POSES)('start on the ring of the nose base, behind the ear: %s', (_, bend) => {
@@ -869,10 +871,7 @@ describe('the throat', () => {
 	const MAN = STARTING_POINTS.find(({ id }) => id === 'man')!.shape;
 	const APPLE = ['adams-apple', 'adams-apple-mark'];
 	const throat = (lesson: Lesson) => lesson.steps.find(({ slug }) => slug === 'throat')!;
-	const onThroat = (lesson: Lesson, id: string) => {
-		const line = lineOf(lesson, id);
-		return ((line.kind === 'curve' && line.onBody?.('throat')) || line).points!;
-	};
+	const onThroat = (lesson: Lesson, id: string) => onForm(lesson, id, 'throat');
 
 	it.each(POSES)('runs from C to the corner and down to the pit: %s', (_, bend) => {
 		for (const [name, values] of LEARNER_SHAPES) {
@@ -960,6 +959,45 @@ describe('the throat', () => {
 			for (const at of line) expect(over(at)).toBeLessThan(over(mark!) + 0.009);
 		}
 	});
+	it.each(POSES)('keeps the Adam’s apple about halfway down the throat: %s', (_, bend) => {
+		const { toBody } = framesOf(bend);
+		const lesson = neckAt(bend, MAN);
+		const [corner, mark, pit] = ['throat-corner', 'adams-apple-mark', 'pit'].map((id) =>
+			toBody(pointOf(lesson, id))
+		);
+		const down = (corner![1] - mark![1]) / (corner![1] - pit![1]);
+		expect(down).toBeGreaterThan(0.4);
+		expect(down).toBeLessThan(0.6);
+	});
+
+	it.each(FURTHEST)(
+		'leaves the underside of the jaw on the head while the neck is bent: %s',
+		(_, bend) => {
+			const under = lineOf(neckAt(bend), 'throat-under');
+			const still = lineOf(neckAt(), 'throat-under').points!;
+			if (under.kind !== 'curve') throw new Error('throat-under');
+			const face = headOf(NEUTRAL).fieldOf('cheekbone');
+			const onJaw = still.flatMap((at, i) => (face(at) < 0.01 ? [i] : []));
+			expect(onJaw.length).toBeGreaterThan(still.length / 2);
+			const places = under.followed!(LINED_UP);
+			for (const i of onJaw) expect(face(places[i]!)).toBeLessThan(0.012);
+		}
+	);
+
+	it.each(FURTHEST)('keeps its marks on its lines while the neck is bent: %s', (_, bend) => {
+		const lesson = neckAt(bend, MAN);
+		for (const [id, line, i] of [
+			['throat-corner', 'throat-under', -1],
+			['throat-corner', 'throat-front', 0],
+			['vein-start', 'vein', 0],
+			['vein-end', 'vein', -1]
+		] as const) {
+			const { followed } = lesson.points.find((each) => each.id === id)!;
+			const own = lineOf(lesson, line);
+			if (own.kind !== 'curve') throw new Error(id);
+			expect(close(followed!(LINED_UP), own.followed!(LINED_UP).at(i)!, 0.01), id).toBe(true);
+		}
+	});
 });
 
 describe('the vein', () => {
@@ -997,10 +1035,7 @@ describe('the vein', () => {
 	it('crosses the side muscle from its front edge to behind its second end', () => {
 		for (const [name, values] of LEARNER_SHAPES) {
 			const lesson = HEAD_MODEL.resolve({ ...values, ...LINED_UP }).lessons.at(-1)!;
-			const on = (id: string) => {
-				const line = lineOf(lesson, id);
-				return ((line.kind === 'curve' && line.onBody?.('vein')) || line).points!;
-			};
+			const on = (id: string) => onForm(lesson, id, 'vein');
 			// how far round the neck a line is, at the height of a place
 			const round = (id: string, height: number) => {
 				const [x, , z] = on(id).reduce((a, b) =>

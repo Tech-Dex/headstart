@@ -16,7 +16,11 @@ const MOVES = [
 const LOOSE = 0.025;
 
 // The lines of a moment of a drag, against the neck that the Stage bends to that moment.
-export function expectOnBentNeck(shape: Shape, forms: readonly NeckForm[]) {
+export function expectOnBentNeck(
+	shape: Shape,
+	forms: readonly NeckForm[],
+	more: readonly string[] = []
+) {
 	const made = neckOf(shape);
 	const face = headOf(shape).fieldOf('cheekbone');
 	for (const [form, ids] of SKIN_LINES.filter(([form]) => forms.includes(form))) {
@@ -34,12 +38,13 @@ export function expectOnBentNeck(shape: Shape, forms: readonly NeckForm[]) {
 				const to = { turn: part * turn, lean: part * lean };
 				const { toHead } = framesOf(to);
 				rebent(straight, to, into);
-				const places = skinLinesOf(ids, shape, to, form, LINED_UP).flatMap(([id, points]) =>
-					points
-						.slice(0, -1)
-						.filter(made.ownSkin.neck)
-						.map((at) => ({ id, at, fromHead: FROM_HEAD.includes(id) ? face(toHead(at)) : 1 }))
-						.filter(({ fromHead }) => fromHead > 0)
+				const places = skinLinesOf([...ids, ...more], shape, to, form, LINED_UP).flatMap(
+					([id, points]) =>
+						points
+							.slice(0, -1)
+							.filter(made.ownSkin.neck)
+							.map((at) => ({ id, at, fromHead: FROM_HEAD.includes(id) ? face(toHead(at)) : 1 }))
+							.filter(({ fromHead }) => fromHead > 0)
 				);
 				expect(places.length).toBeGreaterThan(0);
 				for (const { id, at, fromHead } of places) {

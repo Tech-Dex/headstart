@@ -34,11 +34,11 @@ describe('the lines on the skin of the neck', () => {
 		for (const [form, ids] of LINES) {
 			const skin = skinOf(form, shape, bend);
 			for (const [id, points] of linesOf(ids, shape, bend, form)) {
-				const isMuscle = FROM_HEAD.includes(id);
+				const fromTheHead = FROM_HEAD.includes(id);
 				const shown = points
 					// the trapezius ends on the bone, under its own skin
 					.slice(0, id.includes('trapezius') ? -1 : undefined)
-					.map((p) => ({ off: skin(p), fromHead: isMuscle ? face(toHead(p)) : 1 }))
+					.map((p) => ({ off: skin(p), fromHead: fromTheHead ? face(toHead(p)) : 1 }))
 					.filter(({ fromHead }) => fromHead > 0);
 				expect(shown.length, id).toBeGreaterThan(points.length / 2);
 				for (const { off, fromHead } of shown) {

@@ -11,9 +11,11 @@ import {
 	type SkinPlace
 } from '#lib/guides/head/form/skin-lines.ts';
 import type { NeckShape } from '#lib/guides/head/shape.ts';
-import { kept, type Line, type Point, type Vec3 } from '#lib/guides/lesson.ts';
+import { kept, type Line, type NumberRecord, type Point, type Vec3 } from '#lib/guides/lesson.ts';
 import { onBody } from './body.ts';
 import { earOn, idOn, LIFT, type Sign } from './marks.ts';
+
+export type NeckRecords = { lines: Line[]; points: Point[]; numbers: NumberRecord[] };
 
 type OnSkin = Pick<Line, 'id' | 'label' | 'why'> & {
 	colour?: Line['colour'];
@@ -86,6 +88,19 @@ export function onSkinOf(head: Head, bend: Bend, shape: NeckShape) {
 		};
 		return lineOnForm(form);
 	};
+	// a mark on the lines of the skin, which goes along with them while the Stage bends the neck
+	type SkinLines = ReturnType<typeof skinLines>;
+	const markOnLines = (rest: Omit<Point, 'at'>, placeOn: (lines: SkinLines) => Vec3): Point =>
+		kept({
+			...rest,
+			get at() {
+				return toHead(placeOn(skinLines()));
+			},
+			followed: (built: Bend) => {
+				const lines = skinLines(built);
+				return toHead(lines.followed(placeOn(lines), bend));
+			}
+		} as const);
 	// a place in the frame of the body, on the skin of this form
 	const pointOn = (form: NeckForm, place: Vec3) => toHead(skinLines().laid(form, place).at);
 	const markOn = (
@@ -109,5 +124,5 @@ export function onSkinOf(head: Head, bend: Bend, shape: NeckShape) {
 		toHead(skinLines().topOf(side, back, form).at);
 	const boneMark = (side: Sign, part: number) => () =>
 		toHead(partOf(skinLines().bone(side), part).place.at);
-	return { lineOn, boneLineOn, pointOn, markOn, topOn, boneMark, skinLines };
+	return { lineOn, boneLineOn, pointOn, markOn, markOnLines, topOn, boneMark, skinLines };
 }

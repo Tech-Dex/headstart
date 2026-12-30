@@ -4,10 +4,10 @@ import { knobUnder, NECK_WIDTH, neckSideUnder, neckWidthBy } from '#lib/guides/h
 import { plus } from '#lib/guides/head/form/maths.ts';
 import { BEHIND, BONE_COVERED } from '#lib/guides/head/form/skin-lines.ts';
 import type { NeckShape } from '#lib/guides/head/shape.ts';
-import { kept, type Line, type NumberRecord, type Point, type Vec3 } from '#lib/guides/lesson.ts';
+import { kept, type Line, type Point, type Vec3 } from '#lib/guides/lesson.ts';
 import { onBody, OUT, UP } from './body.ts';
 import { bothSides, earOn, FORWARD, idOn, mirrored, R, type Sign } from './marks.ts';
-import { onSkinOf } from './on-skin.ts';
+import { onSkinOf, type NeckRecords } from './on-skin.ts';
 
 const SIDES = [1, -1] as const;
 const NECK_HALF = NECK_WIDTH / 2;
@@ -39,11 +39,7 @@ export const TRAPEZIUS_FRONT_STEPS = [
 ];
 
 // First how high and how broad it is, then its front edge. The cuts between marks of the body stay with the body.
-export function trapeziusRecords(
-	head: Head,
-	bend: Bend,
-	shape: NeckShape
-): { lines: Line[]; points: Point[]; numbers: NumberRecord[] } {
+export function trapeziusRecords(head: Head, bend: Bend, shape: NeckShape): NeckRecords {
 	const { lineOn, pointOn, markOn, topOn, boneMark, skinLines } = onSkinOf(head, bend, shape);
 	const { toHead, wayOf, familyOf } = onBody(bend);
 	const cut = (

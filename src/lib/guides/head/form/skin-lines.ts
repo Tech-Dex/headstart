@@ -77,9 +77,9 @@ const FIRST_ON = {
 const ON_HEAD = 0.18;
 
 export type SkinLine = keyof typeof FIRST_ON;
-type MiddleLine = 'throat' | 'under-chin' | 'apple';
-const inMiddle = (line: SkinLine): line is MiddleLine =>
-	line === 'throat' || line === 'under-chin' || line === 'apple';
+const MIDDLE_LINES = ['throat', 'under-chin', 'apple'] as const;
+type MiddleLine = (typeof MIDDLE_LINES)[number];
+const inMiddle = (line: SkinLine): line is MiddleLine => MIDDLE_LINES.some((id) => id === line);
 export const BONE_COVERED = 0.05;
 
 // from this far in front of the ear-to-ear axis the throat is looked for
@@ -265,7 +265,7 @@ function skinLinesOn(head: Head, pose: NeckPose) {
 		// the second end leaves the back edge as it is drawn
 		const onBack = (along: number) => {
 			const from = (at: Vec3) => size(...plus(at, back(along), -1));
-			return muscleLine('back', side).reduce(
+			return sideLine('back', side).reduce(
 				(near, { at }) => (from(at) < from(near) ? at : near),
 				topOf(side, BEHIND.back).at
 			);
@@ -310,7 +310,7 @@ function skinLinesOn(head: Head, pose: NeckPose) {
 		return places;
 	};
 	const onHead = (line: SkinLine, i: number) => line in BEHIND && i / PIECES <= ON_HEAD;
-	const muscleLine = (line: Exclude<SkinLine, MiddleLine>, side: Side): SkinPlace[] =>
+	const sideLine = (line: Exclude<SkinLine, MiddleLine>, side: Side): SkinPlace[] =>
 		once(`${line} ${side}`, () => {
 			const form = FIRST_ON[line];
 			const path = pathOf(line, side);
@@ -339,7 +339,7 @@ function skinLinesOn(head: Head, pose: NeckPose) {
 			once(`${line} ${form} ${side}`, () => {
 				// the vein, the only later part, does not reach the middle
 				if (inMiddle(line)) return middleLine(line);
-				const places = muscleLine(line, side);
+				const places = sideLine(line, side);
 				// On a later form it only comes out with the skin, so that the crease between two muscles does not draw it
 				// aside.
 				return form === FIRST_ON[line]

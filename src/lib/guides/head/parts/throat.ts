@@ -1,10 +1,10 @@
 import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import type { NeckShape } from '#lib/guides/head/shape.ts';
-import { kept, type Line, type NumberRecord, type Point } from '#lib/guides/lesson.ts';
+import type { Point } from '#lib/guides/lesson.ts';
 import { onBody } from './body.ts';
-import { bothSides, type Sign } from './marks.ts';
-import { onSkinOf } from './on-skin.ts';
+import { bothSides, earOn, idOn, type Sign } from './marks.ts';
+import { onSkinOf, type NeckRecords } from './on-skin.ts';
 
 const SIDES = [1, -1] as const;
 
@@ -12,12 +12,10 @@ export const APPLE_IDS: readonly string[] = ['adams-apple', 'adams-apple-mark'];
 export const THROAT_STEPS = ['throat-corner', 'throat-under', 'throat-front', ...APPLE_IDS];
 export const VEIN_STEPS = [bothSides('vein-start'), bothSides('vein-end'), bothSides('vein')];
 
-type NeckRecords = { lines: Line[]; points: Point[]; numbers: NumberRecord[] };
-
 // In the middle of the neck: from the chin, which goes with the head, to the pit, which stays with the body.
 export function throatRecords(head: Head, bend: Bend, shape: NeckShape): NeckRecords {
-	const { lineOn, skinLines } = onSkinOf(head, bend, shape);
-	const { toHead, wayOf } = onBody(bend);
+	const { lineOn, markOnLines } = onSkinOf(head, bend, shape);
+	const { wayOf } = onBody(bend);
 	const faces = wayOf([0, -0.3, 1]);
 	const apple = shape.adamsApple > 0;
 	return {
@@ -51,31 +49,31 @@ export function throatRecords(head: Head, bend: Bend, shape: NeckShape): NeckRec
 				: [])
 		],
 		points: [
-			kept({
-				id: 'throat-corner',
-				label: 'Corner',
-				name: 'Corner of the throat',
-				why: 'Where the underside of the jaw turns down into the neck. It follows only part of a turn of the head.',
-				faces,
-				labelAt: 'above',
-				lines: ['throat-under', 'throat-front'],
-				get at() {
-					return toHead(skinLines().cornerOfThroat());
-				}
-			} as const),
+			markOnLines(
+				{
+					id: 'throat-corner',
+					label: 'Corner',
+					name: 'Corner of the throat',
+					why: 'Where the underside of the jaw turns down into the neck. It follows only part of a turn of the head.',
+					faces,
+					labelAt: 'above',
+					lines: ['throat-under', 'throat-front']
+				},
+				(lines) => lines.cornerOfThroat()
+			),
 			...(apple
 				? [
-						kept({
-							id: 'adams-apple-mark',
-							label: 'Adam’s apple',
-							name: 'Adam’s apple, where it stands out most',
-							why: 'On the front of the throat, about halfway from the corner to the pit.',
-							faces,
-							lines: ['adams-apple', 'throat-front'],
-							get at() {
-								return toHead(skinLines().topOfApple());
-							}
-						} as const)
+						markOnLines(
+							{
+								id: 'adams-apple-mark',
+								label: 'Adam’s apple',
+								name: 'Adam’s apple, where it stands out most',
+								why: 'On the front of the throat, about halfway from the corner to the pit.',
+								faces,
+								lines: ['adams-apple', 'throat-front']
+							},
+							(lines) => lines.topOfApple()
+						)
 					]
 				: [])
 		],
@@ -84,10 +82,26 @@ export function throatRecords(head: Head, bend: Bend, shape: NeckShape): NeckRec
 }
 
 export function veinRecords(head: Head, bend: Bend, shape: NeckShape): NeckRecords {
-	const { lineOn, markOn, skinLines } = onSkinOf(head, bend, shape);
-	const { toHead } = onBody(bend);
-	const endOf = (side: Sign, end: 0 | -1) => () =>
-		toHead(skinLines().on('vein', 'vein', side).at(end)!.at);
+	const { lineOn, markOnLines } = onSkinOf(head, bend, shape);
+	const { wayOf } = onBody(bend);
+	const endMark = (
+		side: Sign,
+		end: 0 | -1,
+		id: string,
+		rest: Pick<Point, 'label' | 'name' | 'why'>
+	) =>
+		markOnLines(
+			{
+				...rest,
+				id: idOn(id, side),
+				name: `${rest.name}, on the side of ${earOn(side)}`,
+				unwritten: true,
+				labelNear: true,
+				outward: wayOf([side, 0, 0]),
+				lines: [idOn('vein', side)]
+			},
+			(lines) => lines.on('vein', 'vein', side).at(end)!.at
+		);
 	return {
 		lines: SIDES.map((side) =>
 			lineOn({
@@ -101,19 +115,15 @@ export function veinRecords(head: Head, bend: Bend, shape: NeckShape): NeckRecor
 			})
 		),
 		points: SIDES.flatMap((side) => [
-			markOn(side, 'vein-start', endOf(side, 0), {
+			endMark(side, 0, 'vein-start', {
 				label: 'Start',
 				name: 'Start of the vein',
-				unwritten: true,
-				why: 'A little below the jaw corner.',
-				lines: ['vein']
+				why: 'A little below the jaw corner.'
 			}),
-			markOn(side, 'vein-end', endOf(side, -1), {
+			endMark(side, -1, 'vein-end', {
 				label: 'End',
 				name: 'End of the vein',
-				unwritten: true,
-				why: 'Just above the collarbone, outside the first third mark and behind the second end of the side muscle.',
-				lines: ['vein']
+				why: 'Just above the collarbone, outside the first third mark and behind the second end of the side muscle.'
 			})
 		]),
 		numbers: []

@@ -106,6 +106,8 @@ export interface Point {
 	name: string;
 	why: string;
 	at: Vec3;
+	// its place on a neck that was built for another turn and lean and is bent to this one
+	followed?: (built: { turn: number; lean: number }) => Vec3;
 	// a later form may cover it this deep, and it still shows in front
 	coveredBy?: number;
 	// its place on the wrap of its line, straight ahead of the place on the chord
