@@ -13,6 +13,7 @@ import {
 	MeshBasicMaterial,
 	MeshLambertMaterial,
 	type Object3D,
+	type Material,
 	OrthographicCamera,
 	PerspectiveCamera,
 	Scene,
@@ -218,6 +219,20 @@ function slide(
 // how far from the middle of the ball the form reaches: the head with its lines, or down to the cut of the torso
 const REACH = { head: 3, figure: 5 };
 
+// Tests its depth as if it were this much nearer to the camera, without moving it on the page.
+function showThrough(material: Material, deep: number) {
+	material.onBeforeCompile = (shader) => {
+		const end = shader.vertexShader.lastIndexOf('}');
+		const nearer = `
+	vec2 nearer = vec2( gl_Position.z, gl_Position.w ) + ${deep.toFixed(4)} * vec2( projectionMatrix[ 2 ][ 2 ], projectionMatrix[ 2 ][ 3 ] );
+	gl_Position.z = nearer.x / nearer.y * gl_Position.w;
+`;
+		shader.vertexShader =
+			shader.vertexShader.slice(0, end) + nearer + shader.vertexShader.slice(end);
+	};
+	material.customProgramCacheKey = () => `nearer ${deep}`;
+}
+
 export function makeCamera(
 	camera: Camera,
 	size: StageSize,
@@ -246,10 +261,17 @@ export function makeCamera(
 	return lens;
 }
 
-function geometryOf({ positions, normals, index, outlined }: Built & { outlined?: number }) {
+function geometryOf({
+	positions,
+	normals,
+	index,
+	outlined,
+	added
+}: Built & { outlined?: number; added?: Uint8Array }) {
 	const geometry = new BufferGeometry();
 	geometry.setAttribute('position', new BufferAttribute(positions, 3));
 	geometry.setAttribute('normal', new BufferAttribute(normals, 3));
+	if (added) geometry.setAttribute('color', new BufferAttribute(added, 4, true));
 	geometry.setIndex(new BufferAttribute(index, 1));
 	// how much of the index the outline goes round
 	geometry.userData.outlined = outlined ?? index.length;
@@ -257,7 +279,7 @@ function geometryOf({ positions, normals, index, outlined }: Built & { outlined?
 }
 
 // The neck and the torso. Their worker starts when they are first shown, and the head never waits for it.
-function createNeck(material: MeshLambertMaterial, onShown: () => void) {
+function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown: () => void) {
 	// a neck comes with a torso when the last one of its form is not for its width: otherwise that one moves with the pit
 	type Torso = { geometry: BufferGeometry; width: number; rough: boolean; level: number };
 	type Made = {
@@ -277,7 +299,23 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 	let form: NeckForm | undefined;
 	let bend = LINED_UP;
 	const [neck, torso] = [new Mesh(new BufferGeometry(), material), new Mesh(undefined, material)];
-	group.add(neck, torso);
+	// the shade over what this form adds to the one before it, on the same places
+	const shade = new MeshBasicMaterial({
+		color: shadeColour,
+		vertexColors: true,
+		transparent: true,
+		opacity: 0,
+		depthWrite: false
+	});
+	const shades = [neck, torso].map(({ geometry }) => new Mesh(geometry, shade));
+	group.add(neck, torso, ...shades);
+	function placeShades() {
+		for (const [i, part] of [neck, torso].entries()) {
+			shades[i]!.geometry = part.geometry;
+			shades[i]!.frustumCulled = part.frustumCulled;
+			shades[i]!.visible = part.visible && shade.opacity > 0 && part.geometry.hasAttribute('color');
+		}
+	}
 	// a bend moves its places out of the ball that three.js worked out for it
 	neck.frustumCulled = false;
 	let worker: Worker | undefined;
@@ -372,6 +410,7 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 				made.torso.level = made.pitLevel;
 			}
 		}
+		placeShades();
 		shown = true;
 		onShown();
 	}
@@ -386,6 +425,14 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 		},
 		get form() {
 			return form;
+		},
+		shade(part: number, strength: number) {
+			shade.opacity = BAND.tone * part * strength;
+			placeShades();
+		},
+		// the turn and the lean that the neck on the Stage was built for
+		get builtFor() {
+			return shown ? onStage?.follows.from : undefined;
 		},
 		want(wanted: NeckForm, shape: Shape, to: Bend, rough: boolean) {
 			form = wanted;
@@ -411,6 +458,7 @@ function createNeck(material: MeshLambertMaterial, onShown: () => void) {
 			worker?.terminate();
 			queue.clear();
 			for (const part of [neck, torso]) part.geometry.dispose();
+			shade.dispose();
 		}
 	};
 }
@@ -452,7 +500,8 @@ export function createStage(
 			polygonOffsetUnits: 1
 		})
 	);
-	const neck = createNeck(form.material, () => {
+	const neck = createNeck(form.material, token('--line-neck'), () => {
+		followNeck();
 		render();
 		onNeck(true);
 	});
@@ -616,6 +665,7 @@ export function createStage(
 
 	function play() {
 		stop();
+		followNeck();
 		if (!drawn) return;
 		let total = 0;
 		const items = drawn.drawIn.map((item) => {
@@ -642,8 +692,9 @@ export function createStage(
 					reveal(clamp((elapsed / DRAW_MS - item.from) / item.slots));
 			if (playing.fade) fade(clamp(elapsed / FADE_MS));
 			if (elapsed >= Math.max(playing.slots * DRAW_MS, playing.fade ? FADE_MS : 0)) {
-				render();
-				return stop();
+				stop();
+				followNeck();
+				return render();
 			}
 		}
 		render();
@@ -782,13 +833,15 @@ export function createStage(
 		{
 			places,
 			slot,
-			keepsWeight
+			keepsWeight,
+			coveredBy
 		}: {
 			places?: readonly number[][];
 			// which part of the time of its item it is drawn in, of three
 			slot?: number;
 			// a highlight does not make it bolder
 			keepsWeight?: boolean;
+			coveredBy?: number;
 		} = {}
 	) => {
 		const hidden = pass === 'hidden';
@@ -799,6 +852,7 @@ export function createStage(
 			...(hidden && { depthFunc: GreaterDepth, depthWrite: false }),
 			...(pass === 'top' && { depthTest: false, depthWrite: false })
 		});
+		if (coveredBy) showThrough(material, coveredBy);
 		const made = new LineSegments2(new LineSegmentsGeometry().setPositions(positions), material);
 		made.renderOrder = RENDER_ORDER[pass];
 		addWeigh(id, (weight) => {
@@ -1206,8 +1260,10 @@ export function createStage(
 	}
 
 	function addBand(line: Line, home: Object3D) {
+		// the points of a line on the skin are slow to work out, and a drag does not need them
+		if (!line.band) return;
 		const { points, band } = line;
-		if (!points || !band) return;
+		if (!points) return;
 		const quadsOf = (points: readonly Vec3[], band: readonly Vec3[]) =>
 			points.slice(1).flatMap((b, i) => {
 				const [a, c, d] = [points[i]!, band[i]!, band[i + 1]!];
@@ -1259,8 +1315,9 @@ export function createStage(
 		// a pencil tone has no outline of its own, and its strips would show
 		if (line.tone) return holder;
 		const places = line.slide?.map((place) => pairsOf(place.points));
+		const coveredBy = line.kind === 'paper' ? undefined : line.coveredBy;
 		for (const pass of ['hidden', 'visible'] as const)
-			holder.add(segments(id, pairsOf(points), token(colour), show, pass, { places }));
+			holder.add(segments(id, pairsOf(points), token(colour), show, pass, { places, coveredBy }));
 		return holder;
 	}
 
@@ -1380,9 +1437,45 @@ export function createStage(
 		}
 	}
 
+	// While a part is dragged the neck on the Stage is an older one, bent to the pose of this moment: its muscles do
+	// not work or rest yet, and their lines wait with them.
+	// shortcut: the lines of the muscles do not start to work before the next neck comes, bend them with the muscle when the rough neck comes too late
+	let linesFor: Bend | undefined;
+	const isStill = (built: Bend | undefined) =>
+		!built || (built.turn === bend.turn && built.lean === bend.lean);
+	function placesOf(line: Exclude<Line, { kind: 'paper' }>, view: View) {
+		const built = neck.builtFor;
+		if (!line.followed || !built || isStill(built)) return drawnPoints(line, view.chords);
+		return line.followed(built);
+	}
+	function followNeck() {
+		const built = neck.builtFor;
+		const fits =
+			(isStill(built) && isStill(linesFor)) ||
+			(built?.turn === linesFor?.turn && built?.lean === linesFor?.lean);
+		if (fits || playing || !drawn) return;
+		const ids = drawn.lines.filter((line) => 'followed' in line).map(({ id }) => id);
+		if (ids.length > 0) setLines(drawn, new Set(ids));
+	}
+
+	function addShade(id: string) {
+		let [part, strength] = [1, 1];
+		addReveal(id, (t) => neck.shade((part = t), strength));
+		addWeigh(id, (weight) => {
+			strength = weight === 'dim' ? DIM : 1;
+			neck.shade(part, strength);
+		});
+	}
+
 	function setLines(view: View, only?: ReadonlySet<string>) {
 		if (only) removeOf(only);
-		else clearLines();
+		else {
+			clearLines();
+			neck.shade(0, 1);
+		}
+		const { shadedWith } = view;
+		if (shadedWith && (!only || only.has(shadedWith))) addShade(shadedWith);
+		linesFor = neck.builtFor;
 		const shaped = headIn(view);
 		const addLine = (line: Line) => {
 			const show = view.show[line.id]!;
@@ -1439,7 +1532,7 @@ export function createStage(
 				});
 				return;
 			}
-			const holder = addSpaceLine(drawnPoints(line, view.chords), line, weight);
+			const holder = addSpaceLine(placesOf(line, view), line, weight);
 			addBand(line, holder);
 			if (line.parts) holder.add(segments(line.id, partTicks(line), color, HELPER[show]));
 			if (line.halves && show === 'bold')
@@ -1497,6 +1590,7 @@ export function createStage(
 					transparent: inside
 				})
 			);
+			if (point.coveredBy) showThrough(dot.material, point.coveredBy);
 			dot.position.set(...at);
 			dot.renderOrder = inside ? 6 : 3;
 			addReveal(point.id, (t) => dot.scale.setScalar(t));
@@ -1527,6 +1621,7 @@ export function createStage(
 						depthWrite: false
 					})
 				);
+				if (point.coveredBy) showThrough(behind.material, point.coveredBy);
 				behind.renderOrder = 2;
 				dot.add(behind);
 				addWeigh(

@@ -1,10 +1,20 @@
-import { COLLARBONE_STEPS, NEAR_EYE_ONLY } from '#lib/guides/head/parts/collarbones.ts';
+import {
+	BONE_GAP_STEPS,
+	COLLARBONE_STEPS,
+	NEAR_EYE_ONLY
+} from '#lib/guides/head/parts/collarbones.ts';
 import { EAR_PARTS } from '#lib/guides/head/parts/ears.ts';
 import { bothSides, shownAs } from '#lib/guides/head/parts/marks.ts';
 import { LIPS } from '#lib/guides/head/parts/mouth.ts';
 import { KNOB_STEPS, NECK_BASE_STEPS } from '#lib/guides/head/parts/neck-base.ts';
 import { NECK_SIDE_STEPS } from '#lib/guides/head/parts/neck-sides.ts';
 import { PIT_STEPS } from '#lib/guides/head/parts/pit.ts';
+import { SIDE_MUSCLE_END_STEPS, SIDE_MUSCLE_STEPS } from '#lib/guides/head/parts/side-muscle.ts';
+import {
+	SLOPE_START_STEPS,
+	TRAPEZIUS_FRONT_STEPS,
+	TRAPEZIUS_STEPS
+} from '#lib/guides/head/parts/trapezius.ts';
 import { SHOULDER_STEPS } from '#lib/guides/head/parts/shoulders.ts';
 import type { LessonData } from '#lib/guides/lesson.ts';
 import { FACE } from './construction.ts';
@@ -18,6 +28,8 @@ const finishedHead = {
 	]),
 	...shownAs('normal', ['centre-line', 'ear-to-ear-axis', 'radius-to-f', 'up-down-axis'])
 };
+
+const SIDE_MUSCLE_EDGES = ['side-muscle-front', 'side-muscle-back'].flatMap(bothSides);
 
 export const NECK: LessonData = {
 	id: 'neck',
@@ -122,22 +134,160 @@ export const NECK: LessonData = {
 			body: 'tube'
 		},
 		{
-			slug: 'collarbones',
-			title: 'Collarbones',
+			slug: 'bone-gap',
+			title: 'Gap between the collarbones',
 			caption:
-				'Now come the shoulders. The torso is given: do not draw it. It will have its own Guide, Torso. The [body plane](body-plane) cuts it into its left and right halves, through the pit.\n\nMeasure in the flat view, head straight above the body. The gap between the collarbones is about an eyeball, {bone-gap}. Take the [width of an eyeball](eye-wide), a little less than the lids, parallel to the ear-to-ear axis, and [carry it down](gap-carry-in). On the shoulder line [mark half of it](bone-gap) each side of the pit.\n\nFrom beside each mark draw a [collarbone](collarbone): a shallow S to the top of the shoulder. Seen from above it goes out, slants back, then turns out again. By eye, end it a little inside the shoulder point, and further back.\n\nWhen the head turns or leans, the collarbones, the torso and the body plane stay with the body.',
+				'Now come the shoulders. The torso is given: do not draw it. It will have its own Guide, Torso. The [body plane](body-plane) cuts it into its left and right halves, through the pit.\n\nMeasure in the flat view, head straight above the body. The gap between the collarbones is about an eyeball, {bone-gap}. Take the [width of an eyeball](eye-wide), a little less than the lids, parallel to the ear-to-ear axis, and [carry it down](gap-carry-in).\n\nOn the shoulder line [mark half of it](bone-gap) each side of the pit. The collarbones start beside these marks.\n\nWhen the head turns or leans, the gap, the torso and the body plane stay with the body.',
 			onPaper:
-				'On the shoulder line [mark](bone-gap) half an [eyeball](eye-wide) on each side of the pit. From there draw both [collarbones](collarbone) as a shallow S to the top of the shoulder.',
+				'Flat view, head straight above the body: take the [width of an eyeball](eye-wide). On the shoulder line [mark half of it](bone-gap) on each side of the pit.',
 			show: {
 				...finishedHead,
 				...shownAs('normal', ['pit', 'shoulder-line', ...bothSides('shoulder')]),
-				...shownAs('bold', COLLARBONE_STEPS.flat())
+				...shownAs('bold', BONE_GAP_STEPS.flat())
 			},
-			drawIn: COLLARBONE_STEPS,
+			drawIn: BONE_GAP_STEPS,
 			nearOnly: NEAR_EYE_ONLY,
 			proportionNote: true,
 			form: 'ears-inside',
 			body: 'collarbones'
+		},
+		{
+			slug: 'collarbones',
+			title: 'Collarbones',
+			caption:
+				'Find each collarbone with straight lines first.\n\nFrom the mark halfway to the shoulder point go [up](bone-up) at a right angle, by eye an eighth of a part, then [straight back](bone-back) a third of a part. Mark the bend.\n\nFrom the shoulder point go [straight back](bone-end-back) too, half a part, then a quarter of a part [in](bone-end-in), parallel to the shoulder line. Mark the end.\n\nBoth lines back are parallel to the line back to the pit, so they give the angle on a turned body. In the flat view, straight in front of the body, they are points: turn the view.\n\nNow draw three cuts: [half the gap again](bone-cut-in) along the shoulder line, [to the bend](bone-cut-middle), [to the end](bone-cut-out). Round the corners into a shallow [S](collarbone), and let it rise a little over the outer cut.\n\nThe bones stay with the body when the head turns or leans.',
+			onPaper:
+				'Rule the lines [back](bone-back) parallel to the line to the pit. Mark bend and end. Join them with three [straight cuts](bone-cut-middle), then round these into an [S](collarbone).',
+			show: {
+				...finishedHead,
+				...shownAs('normal', [
+					'pit',
+					'pit-back',
+					'bone-gap',
+					'shoulder-line',
+					...bothSides('shoulder')
+				]),
+				...shownAs('bold', COLLARBONE_STEPS.flat())
+			},
+			drawIn: COLLARBONE_STEPS,
+			proportionNote: true,
+			form: 'ears-inside',
+			body: 'collarbones'
+		},
+		{
+			slug: 'side-muscle',
+			title: 'Side muscle',
+			caption:
+				'On each side a big muscle runs from behind the ear to the pit. It turns the head.\n\nIts top is broad and thin. On the ring of the nose base mark its front edge, by eye just behind the lobe. Mark its back edge behind the back line of the ear, by eye about as far as the front edge is before it.\n\nDraw the [front edge](side-muscle-front) down behind the jaw corner, then forward round the neck to the pit. Draw the [back edge](side-muscle-back) to the inner end of the collarbone. The two edges come closer on the way down.\n\nThe tops go with the head, the feet with the body. When the head turns, the muscle on the side away from the face works: it gets shorter, runs more upright and stands out. The other one sinks in.',
+			onPaper:
+				'On the ring of the nose base mark both edges behind the ear. Draw the [front edge](side-muscle-front) behind the jaw to the pit, and the [back edge](side-muscle-back) to the inner end of the collarbone.',
+			show: {
+				...finishedHead,
+				...shownAs('normal', [
+					...['nose-level', 'ear-back', 'pit'],
+					...bothSides('jaw-corner'),
+					...bothSides('collarbone')
+				]),
+				...shownAs('bold', SIDE_MUSCLE_STEPS.flat())
+			},
+			drawIn: SIDE_MUSCLE_STEPS,
+			form: 'ears-inside',
+			body: 'side-muscle'
+		},
+		{
+			slug: 'side-muscle-end',
+			title: 'Second end of the side muscle',
+			caption:
+				'The side muscle has two ends. You drew both edges of the first one, a round cord to the pit. The second one is flat and holds on to the collarbone.\n\nSplit each collarbone into three equal parts, measured along the bone: [inner](bone-part-1), [middle](bone-part-2) and [outer](bone-part-3). Mark the first third.\n\nFrom the back edge of the muscle, about halfway down, draw the [outer edge](side-muscle-end-back) of the second end to the bone. By eye, stop a little inside the mark. Draw its [inner edge](side-muscle-end-front) from lower on that back edge.\n\nBetween the two ends stays a small gap, a narrow triangle that stands on the collarbone.',
+			onPaper:
+				'Split the collarbone into three equal parts along the bone. Draw the [outer edge](side-muscle-end-back) and the [inner edge](side-muscle-end-front) of the second end to its inner third. Leave a small gap beside the cord.',
+			show: {
+				...finishedHead,
+				...shownAs('normal', ['pit', ...SIDE_MUSCLE_EDGES]),
+				...shownAs('bold', SIDE_MUSCLE_END_STEPS.flat())
+			},
+			drawIn: SIDE_MUSCLE_END_STEPS,
+			form: 'ears-inside',
+			body: 'side-muscle-end'
+		},
+		{
+			slug: 'slope-start',
+			title: 'Where the shoulder slope starts',
+			caption:
+				'The next muscle fills the corner between the neck and the shoulders. First find where its slope starts: beside the knob, and as high.\n\nYou have the knob from the line back from C, the line down from the back of the ball, and a little down from near their corner.\n\nGo back to the lines that carried three fifths of R up to the sides of the neck. [Carry them on](trapezius-carry) as far again. They end level with the knob.\n\nCheck it: the bar [out from the knob](trapezius-out), parallel to the shoulder line, is {trapezius-out}, the same three fifths.\n\nFrom there go [forward](trapezius-forward), parallel to the line back to the pit, by eye a little more than one of those fifths. Mark the slope.\n\nAll these marks belong to the body: they stay when the head turns or leans.',
+			onPaper:
+				'[Carry](trapezius-carry) the three fifths on to the height of the knob. Check them with the bar [out from the knob](trapezius-out). Go a little more than one fifth [forward](trapezius-forward) and mark the slope.',
+			show: {
+				...finishedHead,
+				...shownAs('normal', [
+					...['pit', 'knob', 'shoulder-line', 'base-middle', 'chin-point', 'chin-arc'],
+					...KNOB_STEPS.slice(0, 3),
+					...['base-fifths', 'neck-carry'].flatMap(bothSides)
+				]),
+				...shownAs('faint', [
+					...['pit-back', 'base-width'],
+					...SIDE_MUSCLE_EDGES,
+					...bothSides('collarbone')
+				]),
+				...shownAs('bold', SLOPE_START_STEPS.flat())
+			},
+			drawIn: SLOPE_START_STEPS,
+			proportionNote: true,
+			form: 'ears-inside',
+			body: 'side-muscle-end'
+		},
+		{
+			slug: 'trapezius',
+			title: 'Trapezius: how big it is',
+			caption:
+				'The trapezius covers the back of the neck and fills the corner to the shoulders. The shaded skin is all that it adds.\n\nMark its top on the ring of the nose base, behind the side muscle, by a third of the gap between the two edges of that muscle.\n\nDraw two straight cuts: [down the back of the neck](trapezius-back) to the slope mark, then the [slope](trapezius-slope) to the end of the collarbone. The muscle stands about as high as this line. Round the cuts into the [top edge](trapezius-top-edge).\n\nTurn the view to the back. On the ring, mark halfway between this top and the middle plane. Draw [a line](trapezius-spine) down beside the middle, then in to the knob. Seen nearly from the side, it is about the outline of the back of the neck.\n\nThe tops go with the head. The slope and the knob stay with the body.',
+			onPaper:
+				'Mark the top behind the side muscle. Cut [down](trapezius-back) to the slope mark, then along the [slope](trapezius-slope). Round both into the [top edge](trapezius-top-edge). At the back, draw the [line](trapezius-spine) down to the knob.',
+			show: {
+				...finishedHead,
+				...shownAs('normal', [
+					...['nose-level', 'pit', 'knob'],
+					...[
+						...['muscle-top-front', 'muscle-top-back', 'bone-end', 'collarbone'],
+						...['trapezius-out', 'trapezius-forward', 'trapezius-slope-mark']
+					].flatMap(bothSides),
+					...SIDE_MUSCLE_EDGES,
+					...SIDE_MUSCLE_END_STEPS.flat()
+				]),
+				...shownAs('bold', TRAPEZIUS_STEPS.flat())
+			},
+			drawIn: TRAPEZIUS_STEPS,
+			form: 'ears-inside',
+			body: 'trapezius',
+			shadedWith: 'trapezius-top-edge'
+		},
+		{
+			slug: 'trapezius-edge',
+			title: 'Front edge of the trapezius',
+			caption:
+				'The front edge shows where the trapezius ends on the side of the neck. It starts at the same top as the top edge.\n\nMark the corner: the side mark of the base of the neck. Mark the foot: the second mark on the collarbone.\n\nJoin the top, the corner and the foot with two straight cuts, [down the neck](trapezius-cut-neck) and [out over the shoulder](trapezius-cut-shoulder). Then draw the [front edge](trapezius-front) and round the corner widely, above the mark.\n\nThe inner third of the collarbone holds the side muscle and the outer third the trapezius. Over the middle third the skin sinks in: leave the hollow open.\n\nThe top goes with the head. The corner and the foot stay with the body.',
+			onPaper:
+				'Mark the corner and the foot. Join them to the top with [two](trapezius-cut-neck) [straight cuts](trapezius-cut-shoulder), then round the corner widely into the [front edge](trapezius-front). Leave the hollow open.',
+			show: {
+				...finishedHead,
+				...shownAs('normal', [
+					...['nose-level', 'pit'],
+					...[
+						'muscle-top-front',
+						'muscle-top-back',
+						'trapezius-top',
+						'trapezius-top-edge',
+						'trapezius-spine'
+					].flatMap(bothSides),
+					...SIDE_MUSCLE_EDGES,
+					...SIDE_MUSCLE_END_STEPS.flat()
+				]),
+				...shownAs('faint', ['base-oval']),
+				...shownAs('bold', TRAPEZIUS_FRONT_STEPS.flat())
+			},
+			drawIn: TRAPEZIUS_FRONT_STEPS,
+			form: 'ears-inside',
+			body: 'trapezius'
 		}
 	]
 };

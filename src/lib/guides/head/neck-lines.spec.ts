@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
+import { framesOf, LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
+import { headOf } from '#lib/guides/head/field.ts';
 import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
+import { BONE_COVERED } from '#lib/guides/head/form/skin-lines.ts';
 import { neckOf } from '#lib/guides/head/form/neck.ts';
+import { HEAD_MODEL } from '#lib/guides/head/model.ts';
 import { NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
 import {
 	BENT_NECKS,
+	BONE_LINES,
+	CREASE,
 	LEARNER_SHAPES,
+	MUSCLE_LINES,
 	SKIN_LINES as LINES,
 	skinLinesOf as linesOf
 } from '#lib/guides/head/spec-helpers.ts';
@@ -23,12 +29,80 @@ const CASES = [
 
 describe('the lines on the skin of the neck', () => {
 	it.each(CASES)('lie on the form of their Step: %s', (_, shape, bend) => {
+		const { toHead } = framesOf(bend);
+		const face = headOf(shape).fieldOf('cheekbone');
 		for (const [form, ids] of LINES) {
 			const skin = skinOf(form, shape, bend);
-			for (const [id, points] of linesOf(ids, shape, bend)) {
-				const off = points.map((p) => skin(p));
-				expect(Math.min(...off), id).toBeGreaterThan(-0.003);
-				expect(Math.max(...off), id).toBeLessThan(0.012);
+			for (const [id, points] of linesOf(ids, shape, bend, form)) {
+				const isMuscle = MUSCLE_LINES.includes(id);
+				const shown = points
+					// the trapezius ends on the bone, under its own skin
+					.slice(0, id.includes('trapezius') ? -1 : undefined)
+					.map((p) => ({ off: skin(p), fromHead: isMuscle ? face(toHead(p)) : 1 }))
+					.filter(({ fromHead }) => fromHead > 0);
+				expect(shown.length, id).toBeGreaterThan(points.length / 2);
+				for (const { off, fromHead } of shown) {
+					const loose = fromHead < CREASE ? 0.022 : 0;
+					expect(off, `${form} ${id}, ${fromHead.toFixed(3)} from the head`).toBeGreaterThan(
+						-0.003 - loose
+					);
+					expect(off, `${form} ${id}, ${fromHead.toFixed(3)} from the head`).toBeLessThan(
+						0.012 + loose
+					);
+				}
+			}
+		}
+	});
+});
+
+describe('the line down the back of the trapezius', () => {
+	it.each(LEARNER_SHAPES)('is about the outline, seen nearly from the side: %s', (_, values) => {
+		const shape = values as Shape;
+		const skin = skinOf('trapezius', shape, LINED_UP);
+		const [[, points]] = linesOf(['trapezius-spine'], shape, LINED_UP, 'trapezius') as [
+			readonly [string, Vec3[]]
+		];
+		const side = Math.sign(points[0]![0]);
+		for (const degrees of [70, 80]) {
+			const yaw = (degrees * Math.PI) / 180;
+			const [out, back] = [side * Math.cos(yaw), -Math.sin(yaw)];
+			for (const [x, y, z] of points)
+				for (let sight = -1.5; sight <= 1.5; sight += 0.02) {
+					const beside: Vec3 = [x + 0.09 * out - sight * back, y, z + 0.09 * back + sight * out];
+					expect(skin(beside), `${degrees} degrees, height ${y.toFixed(2)}`).toBeGreaterThan(0);
+				}
+		}
+	});
+});
+
+describe('the collarbone under a muscle', () => {
+	it.each(CASES)('stays where it was drawn, close enough to show through: %s', (_, shape, bend) => {
+		for (const form of ['side-muscle', 'side-muscle-end', 'trapezius'] as const) {
+			const skin = skinOf(form, shape, bend);
+			for (const [id, points] of linesOf(BONE_LINES, shape, bend, form)) {
+				expect(points, id).toEqual(linesOf([id], shape, bend, 'collarbones')[0]![1]);
+				for (const p of points) expect(skin(p), `${form} ${id}`).toBeGreaterThan(-BONE_COVERED);
+			}
+		}
+	});
+});
+
+describe('the marks on the skin of the neck', () => {
+	const MARKS = [
+		['side-muscle', ['muscle-top-front', 'muscle-top-back']],
+		['collarbones', ['bone-third', 'bone-two-thirds']],
+		['trapezius', ['trapezius-top', 'hollow']]
+	] as const;
+
+	it.each(CASES)('lie on it, or on the head where that covers it: %s', (_, shape, bend) => {
+		const { points } = HEAD_MODEL.resolve({ ...shape, ...bend }).lessons.at(-1)!;
+		const { toBody } = framesOf(bend);
+		const face = headOf(shape).fieldOf('cheekbone');
+		for (const [form, ids] of MARKS) {
+			const skin = skinOf(form, shape, bend);
+			for (const id of ids.flatMap((id) => [id, `far-${id}`])) {
+				const { at } = points.find((point) => point.id === id)!;
+				expect(Math.abs(Math.min(skin(toBody(at)), face(at))), id).toBeLessThan(0.012);
 			}
 		}
 	});

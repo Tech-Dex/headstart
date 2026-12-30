@@ -1,0 +1,307 @@
+import type { Bend } from '#lib/guides/head/bend.ts';
+import type { Head } from '#lib/guides/head/field.ts';
+import type { Vec3 } from '#lib/guides/lesson.ts';
+import { knobUnder, neckSideUnder } from './ball.ts';
+import { clamp, cross, dot, plus, size, surfaceDistance, type Field } from './maths.ts';
+import { eased, followed } from './neck-bend.ts';
+import type { NeckForm } from './neck-forms.ts';
+import { grownOn } from './neck-grown.ts';
+import { collarboneAt, type Side } from './neck-parts.ts';
+import { tubeOn } from './neck-tube.ts';
+import { between, strandThrough, type Strand } from './strand.ts';
+import { torsoNearAt } from './torso-near.ts';
+
+const unit = (way: Vec3): Vec3 => {
+	const long = size(...way) || 1;
+	return [way[0] / long, way[1] / long, way[2] / long];
+};
+const onSide = ([x, y, z]: Vec3, side: Side): Vec3 => [side * x, y, z];
+
+// how far out to its side an edge runs along a strand, as a share of its thickness
+const ASIDE = 0.85;
+const OVER = Math.sqrt(1 - ASIDE ** 2);
+// steps from a place near the skin to the skin, and how near is on it
+const STEPS = 6;
+const EXACT = 3e-4;
+
+// the soft join with the head lifts the skin of the neck by up to this much
+const JOINED_OUT = 0.05;
+
+// a place on the skin and the way out of it
+export type SkinPlace = { at: Vec3; out: Vec3 };
+
+const E = 0.004;
+// four corners of a tetrahedron, because the skin of a whole neck is slow to ask
+function wayOut(skin: Field, [x, y, z]: Vec3): Vec3 {
+	const a = skin([x + E, y - E, z - E]);
+	const b = skin([x - E, y - E, z + E]);
+	const c = skin([x - E, y + E, z - E]);
+	const d = skin([x + E, y + E, z + E]);
+	return unit([a - b - c + d, c + d - a - b, b + d - a - c]);
+}
+
+// A line along the top of a bone runs from the middle of the bone this way out to the skin.
+const RISES = Math.atan(0.8);
+const TO_TOP: Vec3 = [0, Math.sin(RISES), Math.cos(RISES)];
+const BONE_PIECES = 16;
+const PIECES = 18;
+// shortcut: in the crease under the jaw the evened line lies up to 0.025 off the skin in the furthest poses, use more pieces there when it shows
+const ROUNDS = 6;
+// how far along the collarbone the second end of the side muscle reaches, in and out
+const COLLAR = [0.45, 0.95] as const;
+
+// how far behind the ear-to-ear axis the muscles leave the skull, at the height of the nose base
+const NAPE = -0.5 - (0.5 - 0.165) / 3;
+// halfway from there to the middle of the back
+const [SPINE, SPINE_OUT] = [-0.73, 0.23];
+export const BEHIND = { front: -0.165, back: -0.5, nape: NAPE, ridge: NAPE, spine: SPINE } as const;
+
+// how far in front of the top of the side of the neck its front edge passes the jaw corner
+const BEHIND_JAW = 0.06;
+
+// the form of the Step that draws each line first
+const FIRST_ON = {
+	front: 'side-muscle',
+	back: 'side-muscle',
+	'end-front': 'side-muscle-end',
+	'end-back': 'side-muscle-end',
+	nape: 'trapezius',
+	ridge: 'trapezius',
+	spine: 'trapezius'
+} as const satisfies Record<string, NeckForm>;
+// this part of a line that starts at the skull lies on the head
+const ON_HEAD = 0.18;
+
+export type SkinLine = keyof typeof FIRST_ON;
+export const BONE_COVERED = 0.05;
+
+function evened(places: Vec3[]) {
+	for (let round = 0; round < ROUNDS; round++)
+		places = places.map((at, i) => {
+			const [before, after] = [places[i - 1], places[i + 1]];
+			return before && after ? between(at, between(before, after, 0.5), 0.5) : at;
+		});
+	return places;
+}
+// The lines on the bones and the muscles of a neck, in the frame of the body.
+function skinLinesOn(head: Head, pose: Bend & { width: number }) {
+	const tube = tubeOn(head, pose);
+	const { PIT, faceAt, joinedTo } = tube;
+	const { grown, muscle, nape, onShoulders, onTube, outAt } = grownOn(tube, pose, torsoNearAt);
+	const { toBody } = tube;
+	const joined = new Map<NeckForm, Field>();
+	const joinedOf = (form: NeckForm) => {
+		const skin = joined.get(form) ?? joinedTo(grown[form]);
+		joined.set(form, skin);
+		return skin;
+	};
+	const outTo = (skin: Field, place: Vec3, way: Vec3) => {
+		let at = place;
+		for (let step = 0; step < STEPS; step++) {
+			const off = skin(at);
+			at = plus(at, way, -off);
+			if (Math.abs(off) < EXACT) break;
+		}
+		return at;
+	};
+	const outOn = (form: NeckForm, place: Vec3, out: Vec3): SkinPlace => {
+		const onNeck = outTo(grown[form], place, out);
+		// under the jaw it stays on the neck and goes out of sight, and does not climb on the jaw
+		if (joinedOf(form)(onNeck) < -2 * JOINED_OUT) return { at: onNeck, out };
+		const far = size(...plus(outTo(joinedOf(form), onNeck, out), onNeck, -1));
+		return { at: plus(onNeck, out, far * (1 - eased(far / JOINED_OUT - 1))), out };
+	};
+	const laid = (form: NeckForm, place: Vec3) => outOn(form, place, wayOut(grown[form], place));
+	// on the head, or on the join with the neck where that covers it
+	const onJoin = ({ at, out }: SkinPlace, form: NeckForm): SkinPlace => {
+		const joined = joinedOf(form);
+		return { at: outTo((p) => Math.min(joined(p), faceAt(p)), at, out), out };
+	};
+	const edgeOf = (strand: Strand, last: number, side: Side, edge: 1 | -1) => (along: number) => {
+		const at = strand.on(along);
+		const on = (t: number) => strand.on(clamp(t, 0, last));
+		const out = unit(outAt(at));
+		const front = unit(cross(plus(on(along + 0.05), on(along - 0.05), -1), out));
+		const radius = strand.radiusAt(along);
+		return plus(plus(at, front, side * edge * ASIDE * radius), out, OVER * radius);
+	};
+	// a mark on the head, on the ring of the nose base level
+	const topOf = (side: Side, back: number): SkinPlace => {
+		const { nose } = head.LEVELS;
+		// the skull faces back there, and not to the side
+		const from = back < NAPE ? back / 2 : back;
+		const inside = toBody([0, nose, from]);
+		const out = unit(plus(toBody([side * (back < NAPE ? SPINE_OUT : 1), nose, back]), inside, -1));
+		return { at: plus(inside, out, surfaceDistance(faceAt, inside, out)), out };
+	};
+	// between two of its places a path can lead through the middle of a bent neck, so it is put on the tube again
+	const roundNeck =
+		(path: (part: number) => Vec3, until = 2) =>
+		(part: number) =>
+			part <= ON_HEAD
+				? path(part)
+				: between(onTube(path(part), 0.02), path(part), eased((part - until) / 0.3));
+	const through = (places: readonly Vec3[]) => {
+		const { on } = strandThrough(
+			places,
+			places.map(() => 1)
+		);
+		return (part: number) => on(part * (places.length - 1));
+	};
+
+	// It stays where the Step of the collarbones draws it, also under a muscle that covers it later.
+	const boneOn = (side: Side): SkinPlace[] => {
+		const middles: readonly Vec3[] = [
+			[head.EYE.radius, -0.015, -0.04],
+			...Array.from({ length: BONE_PIECES + 1 }, (_, i) => collarboneAt((4 * i) / BONE_PIECES))
+		];
+		return middles.map((middle) => {
+			const from = plus(PIT, onSide(middle, side), 1);
+			return { at: outTo(grown.collarbones, plus(from, TO_TOP, 0.07), TO_TOP), out: TO_TOP };
+		});
+	};
+	// where it lies on top of the bone, near the skin
+	const onBone = (side: Side, along: number) =>
+		plus(plus(PIT, onSide(collarboneAt(along), side), 1), TO_TOP, 0.07);
+
+	const pathOf = (line: SkinLine, side: Side): ((part: number) => Vec3) => {
+		if (line === 'spine') {
+			const { at } = topOf(side, SPINE);
+			const knob = laid('trapezius', knobUnder(head.LEVELS.chin)).at;
+			// it runs down beside the middle and only then in to the knob
+			const down = (part: number) =>
+				plus(between(at, knob, part), [side, 0, 0], (part - part ** 2) * Math.abs(at[0] - knob[0]));
+			return roundNeck(through([at, down(1 / 3), down(2 / 3), knob]), 0.7);
+		}
+		const [cord, sheet, second] = muscle.strandsOf(side);
+		if (line === 'front') {
+			const edge = edgeOf(cord, 5, side, 1);
+			// the jaw covers the cord higher up, so the edge comes from behind the jaw corner
+			const [x, y, z] = tube.tops.side;
+			return roundNeck(
+				through([
+					topOf(side, BEHIND.front).at,
+					toBody([side * x, y, z + BEHIND_JAW]),
+					...[3, 4, 5].map(edge)
+				])
+			);
+		}
+		const cordBack = edgeOf(cord, 5, side, -1);
+		// the sheet at the skull runs into the cord at 2
+		const sheetBack = edgeOf(sheet, 2, side, -1);
+		const back = (along: number) =>
+			between(sheetBack(Math.min(along, 2)), cordBack(along), eased(along - 1));
+		if (line === 'back')
+			return roundNeck(
+				through([topOf(side, BEHIND.back).at, ...[0.9, 1.5, 2.2, 3, 4, 5].map(back)])
+			);
+		// the second end leaves the back edge as it is drawn
+		const onBack = (along: number) => {
+			const from = (at: Vec3) => size(...plus(at, back(along), -1));
+			return muscleLine('back', side).reduce(
+				(near, { at }) => (from(at) < from(near) ? at : near),
+				topOf(side, BEHIND.back).at
+			);
+		};
+		if (line === 'end-front') {
+			const edge = edgeOf(second, 3, side, 1);
+			return roundNeck(
+				through([onBack(3.6), ...[2.1, 2.5].map(edge), onBone(side, COLLAR[0])]),
+				0.3
+			);
+		}
+		if (line === 'end-back') {
+			const edge = edgeOf(second, 3, side, -1);
+			return roundNeck(
+				through([onBack(2), ...[0.9, 1.5, 2.1, 2.6].map(edge), onBone(side, COLLAR[1])]),
+				0.5
+			);
+		}
+		// from the skull to the shoulder the front of the trapezius looks to the side and then up, its top edge back and
+		// then up
+		const strand = nape.strandOf(side);
+		const places = [1, 2, 3].map((along) => {
+			const at = strand.on(along);
+			const down = unit(plus(strand.on(along + 0.05), strand.on(along - 0.05), -1));
+			const over = along / 3;
+			const wanted: Vec3 =
+				line === 'nape'
+					? [side * (1 - over) * 0.7, over * 0.6, 1]
+					: [side * 0.7, over ** 2 * 3, over - 1];
+			const way = unit(plus(wanted, down, -dot(wanted, down)));
+			return onShoulders(plus(at, way, strand.radiusAt(along)));
+		});
+		const bone = boneOn(side);
+		const foot = line === 'nape' ? partOf(bone, 2 / 3).place : bone.at(-1)!;
+		return through([topOf(side, NAPE).at, ...places, foot.at]);
+	};
+
+	const made = new Map<string, SkinPlace[]>();
+	const once = (key: string, make: () => SkinPlace[]) => {
+		const places = made.get(key) ?? make();
+		made.set(key, places);
+		return places;
+	};
+	const onHead = (line: SkinLine, i: number) => line in BEHIND && i / PIECES <= ON_HEAD;
+	const muscleLine = (line: SkinLine, side: Side): SkinPlace[] =>
+		once(`${line} ${side}`, () => {
+			const form = FIRST_ON[line];
+			const path = pathOf(line, side);
+			const skull = line in BEHIND ? topOf(side, BEHIND[line as keyof typeof BEHIND]) : undefined;
+			// the top edge runs down the back, so it leaves the skull that way and not to the side
+			if (skull && line === 'ridge') skull.out = topOf(side, SPINE).out;
+			const put = (place: Vec3, i: number) =>
+				skull && onHead(line, i) ? onJoin({ at: place, out: skull.out }, form) : laid(form, place);
+			const places = Array.from({ length: PIECES + 1 }, (_, i) => put(path(i / PIECES), i).at);
+			// the creases of the skin put kinks in it
+			const laidOut = evened(places).map(put);
+			// it ends on the bone, also where it covers the bone
+			return line === 'nape' || line === 'ridge'
+				? [...laidOut.slice(0, -1), { ...laidOut.at(-1)!, at: path(1) }]
+				: laidOut;
+		});
+	return {
+		PIT,
+		SIDE: neckSideUnder(head.LEVELS.chin, pose.width),
+		laid,
+		topOf: (side: Side, back: number, form: NeckForm) => onJoin(topOf(side, back), form),
+		bone: (side: Side) => once(`bone ${side}`, () => boneOn(side)),
+		on: (line: SkinLine, form: NeckForm, side: Side): SkinPlace[] =>
+			once(`${line} ${form} ${side}`, () => {
+				const places = muscleLine(line, side);
+				// On a later form it only comes out with the skin, so that the crease between two muscles does not draw it
+				// aside.
+				return form === FIRST_ON[line]
+					? places
+					: places.map((place, i) =>
+							onHead(line, i) ? onJoin(place, form) : outOn(form, place.at, place.out)
+						);
+			}),
+		// where a place on this neck goes when the Stage bends it to another pose
+		followed: (place: Vec3, to: Bend) => followed(place, PIT[1], pose, to, faceAt)
+	};
+}
+
+// The place at this part of the length of a line, and how many of its places come before it.
+export function partOf(places: readonly SkinPlace[], part: number) {
+	const lengths = places.slice(1).map(({ at }, i) => size(...plus(at, places[i]!.at, -1)));
+	let left = part * lengths.reduce((sum, long) => sum + long, 0);
+	let i = 0;
+	while (i < lengths.length - 1 && left > lengths[i]!) left -= lengths[i++]!;
+	const [from, to] = [places[i]!, places[i + 1]!];
+	const at = between(from.at, to.at, left / lengths[i]!);
+	return { place: { at, out: from.out }, before: i + 1 };
+}
+
+// A drag asks again and again for the neck that is on the Stage and for the one of this moment.
+const KEPT = 3;
+const necks: { head: Head; key: string; lines: ReturnType<typeof skinLinesOn> }[] = [];
+export function skinLinesFor(head: Head, pose: Bend & { width: number }) {
+	const key = `${pose.width} ${pose.turn} ${pose.lean}`;
+	const found = necks.findIndex((neck) => neck.head === head && neck.key === key);
+	const [neck] =
+		found < 0 ? [{ head, key, lines: skinLinesOn(head, pose) }] : necks.splice(found, 1);
+	necks.unshift(neck!);
+	necks.length = Math.min(necks.length, KEPT);
+	return neck!.lines;
+}

@@ -68,7 +68,15 @@ export function kept<T extends object>(object: T): T {
 	return object;
 }
 
-type SpaceLine = LineBase & { points: readonly Vec3[] };
+export type SpaceLine = LineBase & {
+	points: readonly Vec3[];
+	// a later form may cover it this deep, and it still shows in front
+	coveredBy?: number;
+	// a line on the skin of the body: the same one, laid on this form of the body
+	onBody?: (body: string) => Line;
+	// its places on a neck that was built for another turn and lean and is bent to this one
+	followed?: (built: { turn: number; lean: number }) => readonly Vec3[];
+};
 
 export type Line =
 	| (SpaceLine & {
@@ -96,6 +104,8 @@ export interface Point {
 	name: string;
 	why: string;
 	at: Vec3;
+	// a later form may cover it this deep, and it still shows in front
+	coveredBy?: number;
 	// its place on the wrap of its line, straight ahead of the place on the chord
 	wrap?: Vec3;
 	// the way it looks, where the form has a corner and so no one direction
@@ -195,11 +205,15 @@ export interface StepData {
 	form: string;
 	// the form of the neck and the torso under that head: without one the head is alone
 	body?: string;
+	// the Stage shades all that this form of the body adds to the one before it, drawn in with this line
+	shadedWith?: string;
 }
 
 export interface View {
 	show: ShowMap;
 	form: string;
+	body?: string;
+	shadedWith?: string | undefined;
 	values: SettingValues;
 	lines: Line[];
 	points: Point[];
@@ -319,13 +333,16 @@ export const shapeNotes = (moved: readonly MovedMark[]) =>
 
 export const carrierOf = ({ middleOf, tickOn }: Point) => middleOf ?? tickOn;
 
-export function view(show: ShowMap, form: string, records: Records): View {
+export function view(show: ShowMap, form: string, records: Records, body?: string): View {
 	return kept({
 		show,
 		form,
+		body,
 		values: records.values,
 		get lines() {
-			return records.lines.filter((line) => line.id in show);
+			return records.lines
+				.filter((line) => line.id in show)
+				.map((line) => (body && line.kind !== 'paper' && line.onBody ? line.onBody(body) : line));
 		},
 		get points() {
 			return records.points.filter((point) => point.id in show);
@@ -384,13 +401,14 @@ export function learnerView(
 		if (carrier && !(carrier in show)) delete show[point.id];
 	}
 	return {
-		...view(show, base.form, records),
+		...view(show, base.form, records, base.body),
 		drawIn: base.drawIn.flatMap((item): DrawIn => {
 			if (typeof item === 'string') return item in show ? [item] : [];
 			const drawn = item.filter((id) => id in show);
 			return drawn.length > 0 ? [drawn] : [];
 		}),
 		fadeIn: base.fadeIn,
+		shadedWith: base.shadedWith,
 		chords,
 		nearOnly: base.nearOnly,
 		moved: base.moved.filter(({ standard }) => standard.points.every((id) => id in show))
@@ -447,7 +465,7 @@ export function resolveLesson(data: LessonData, records: Records): ResolvedLesso
 		};
 		const unmoved = placed.flatMap(({ points }) => points).filter((id) => !(id in show));
 		// not spread, because that reads the lines of every Step
-		return Object.assign(view(show, step.form, records), {
+		return Object.assign(view(show, step.form, records, step.body), {
 			...step,
 			show,
 			drawIn: step.drawIn.filter((item) => ![item].flat().every((id) => unmoved.includes(id))),

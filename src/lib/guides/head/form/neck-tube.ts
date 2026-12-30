@@ -33,6 +33,7 @@ const RESTS_BELOW = 0.2;
 export const blended = (a: number, b: number, wide: number) =>
 	Math.min(a, b) - Math.max(0, wide - Math.abs(a - b)) ** 3 / (6 * wide ** 2);
 
+export type Tube = ReturnType<typeof tubeOn>;
 // In the frame of the body.
 export function tubeOn(head: Head, { width, turn, lean }: NeckPose) {
 	const { toBody, toHead } = framesOf({ turn, lean });
@@ -93,6 +94,11 @@ export function tubeOn(head: Head, { width, turn, lean }: NeckPose) {
 
 	// the skin where it runs from the body into the head
 	const face = head.fieldOf('cheekbone');
+	let [facing, faced]: [Vec3?, number?] = [];
+	const faceAt = (p: Vec3) => {
+		if (p !== facing) [facing, faced] = [p, face(toHead(p))];
+		return faced!;
+	};
 	const joinedTo =
 		(body: Field): Field =>
 		(p) => {
@@ -100,7 +106,7 @@ export function tubeOn(head: Head, { width, turn, lean }: NeckPose) {
 			if (p[1] < chin - 0.6) return own;
 			if (own > CLOSED + 0.05) return own - CLOSED;
 			const place = toHead(p);
-			const near = face(place);
+			const near = faceAt(p);
 			const past = Math.max(0, own - JOIN);
 			const under =
 				SINK * clamp(1 - (near - own) / JOIN, 0, 1) +
@@ -127,6 +133,8 @@ export function tubeOn(head: Head, { width, turn, lean }: NeckPose) {
 	};
 
 	return {
+		toBody,
+		toHead,
 		PIT,
 		chin,
 		corner,
@@ -140,7 +148,8 @@ export function tubeOn(head: Head, { width, turn, lean }: NeckPose) {
 		// 1 where that tube stays with the body while the Stage bends it, so that its cut does not leave the oval
 		aloneRests: (p: Vec3) => 1 - eased(overBase(p) / RESTS_BELOW),
 		joinedTo,
-		face,
+		// the distance to the skin of the head
+		faceAt,
 		// on the straight neck: the front at the height of the chin, and behind the jaw corner where that tube comes out of the head
 		tops: {
 			front: frontAt(chin),

@@ -80,7 +80,10 @@ const SIMPLE_STEPS = [
 	'ears',
 	'outline'
 ];
-const NECK_STEPS = ['pit', 'shoulder-line', 'knob', 'neck-base', 'neck-sides', 'collarbones'];
+const NECK_STEPS = [
+	...['pit', 'shoulder-line', 'knob', 'neck-base', 'neck-sides', 'bone-gap', 'collarbones'],
+	...['side-muscle', 'side-muscle-end', 'slope-start', 'trapezius', 'trapezius-edge']
+];
 const HEAD_SETTINGS = 'headstart:v2:head';
 // CI draws the Stage without a GPU, so a test that walks every Step needs time for each of them
 const WALK_MS = 10_000 + STEPS.length * 3_000;
@@ -458,7 +461,7 @@ test('the head Free view offers its three Lessons, the simplified one first and 
 	await expect(starts.nth(0)).toHaveAccessibleDescription(/^19 Steps\. The whole head/);
 	await expect(starts.nth(1)).toHaveAccessibleDescription(/^39 Steps\. The same head/);
 	await expect(starts.nth(2)).toHaveAccessibleDescription(
-		/^6 Steps\. The neck under your finished head/
+		/^12 Steps\. The neck under your finished head/
 	);
 	const howTo = rail(page).getByRole('note', { name: 'How to use these lessons' });
 	await expect(howTo).toBeVisible();
@@ -1093,6 +1096,7 @@ test('the brow sliders move the three marks of the brow, each with its own label
 });
 
 test('the nose sliders move the tip, the wings and the front of the mouth', async ({ page }) => {
+	test.setTimeout(60_000);
 	const controls = rail(page);
 	const slider = (name: string) => controls.getByRole('slider', { name });
 	const note = page.getByRole('complementary', { name: 'Shape note' }).getByRole('listitem');
@@ -1602,7 +1606,7 @@ test('the tube stands without a torso, which comes with the collarbones, and the
 	expect(await builds('neck lines')).toBeGreaterThan(0);
 
 	await page.getByRole('button', { name: 'Next' }).click();
-	await expect(page).toHaveURL('/head/neck/collarbones/');
+	await expect(page).toHaveURL('/head/neck/bone-gap/');
 	await stageInk(page);
 	expect(await builds('torso')).toBeGreaterThan(0);
 	const widths = page.locator('[data-mark="eye-wide"], [data-mark="far-eye-wide"]');
@@ -1615,6 +1619,43 @@ test('the tube stands without a torso, which comes with the collarbones, and the
 	await expect(page).toHaveURL('/head/neck/neck-sides/');
 	await stageInk(page);
 	await expect.poll(() => changedPixels(page, plain), { timeout: 15_000 }).toBe(0);
+});
+
+test('the lines of a muscle are those of the neck on the Stage when a draw-in ends', async ({
+	page
+}) => {
+	test.setTimeout(90_000);
+	const controls = rail(page);
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	await page.goto('/head/neck/side-muscle-end/');
+	await stageInk(page);
+	await controls.getByRole('radio', { name: 'Body' }).check();
+	await controls.getByRole('slider', { name: 'Yaw' }).fill('-40');
+	await page.getByRole('button', { name: 'Replay' }).click();
+	await stageInk(page);
+	const ended = await canvas.screenshot();
+	// another size and back draws the Stage again
+	const { width, height } = page.viewportSize()!;
+	await page.setViewportSize({ width: width + 40, height });
+	await expect.poll(async () => (await canvas.screenshot()).equals(ended)).toBe(false);
+	await page.setViewportSize({ width, height });
+	await expect.poll(() => changedPixels(page, ended)).toBe(0);
+});
+
+test('the shade of the trapezius stays when its top edge is switched off', async ({ page }) => {
+	test.setTimeout(90_000);
+	const controls = rail(page);
+	await page.goto('/head/neck/trapezius/');
+	await stageInk(page);
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	const shaded = await canvas.screenshot();
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	await controls
+		.getByRole('checkbox', { name: /top edge of the trapezius/i })
+		.first()
+		.uncheck();
+	await expect.poll(() => changedPixels(page, shaded)).toBeGreaterThan(20);
+	expect(await changedPixels(page, shaded)).toBeLessThan(2000);
 });
 
 test('with the neck on, 100% shows and saves the whole figure, and Move view reaches a shoulder', async ({

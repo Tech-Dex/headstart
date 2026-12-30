@@ -1,81 +1,141 @@
 import { direction } from '#lib/guides/claims.ts';
 import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
-import { neckWidthBy } from '#lib/guides/head/form/ball.ts';
-import { plus, surfaceDistance, type Field } from '#lib/guides/head/form/maths.ts';
-import { collarboneAt, collarbonesOn } from '#lib/guides/head/form/neck-parts.ts';
-import { blended, tubeOn } from '#lib/guides/head/form/neck-tube.ts';
-import { WIDEST_JOIN } from '#lib/guides/head/form/strand.ts';
-import { kept, type Line, type NumberRecord, type Point, type Vec3 } from '#lib/guides/lesson.ts';
-import { onBody, OUT } from './body.ts';
+import { pitUnder, SHOULDER_OUT } from '#lib/guides/head/form/ball.ts';
+import { plus } from '#lib/guides/head/form/maths.ts';
+import type { Line, NumberRecord, Point, Vec3 } from '#lib/guides/lesson.ts';
+import { onBody, OUT, UP } from './body.ts';
 import { eyeMarks } from './eyes.ts';
-import { bothSides, earOn, idOn, inR, LIFT, mirrored, type Sign } from './marks.ts';
+import { onSkinOf } from './on-skin.ts';
+import { bothSides, earOn, FORWARD, idOn, inR, LIFT, mirrored, R, type Sign } from './marks.ts';
 
-export const COLLARBONE_STEPS = [
+export const BONE_GAP_STEPS = [
 	bothSides('eye-wide'),
 	[...bothSides('gap-carry-in'), ...bothSides('gap-carry-out')],
 	'bone-gap',
-	bothSides('collarbone'),
 	'body-plane'
 ];
 // each eye has its own bar and its own way down
-export const NEAR_EYE_ONLY = COLLARBONE_STEPS.slice(0, 2).flat();
+export const NEAR_EYE_ONLY = BONE_GAP_STEPS.slice(0, 2).flat();
+export const COLLARBONE_STEPS = [
+	bothSides('bone-up'),
+	bothSides('bone-back'),
+	bothSides('bone-bend'),
+	bothSides('bone-end-back'),
+	bothSides('bone-end-in'),
+	bothSides('bone-end'),
+	bothSides('bone-cut-in'),
+	bothSides('bone-cut-middle'),
+	bothSides('bone-cut-out'),
+	bothSides('collarbone')
+];
 
-// The line runs along the top of the bone: from the middle of the bone this way out to the skin.
-const WAY_RISES = Math.atan(0.8);
-const WAY: Vec3 = [0, Math.sin(WAY_RISES), Math.cos(WAY_RISES)];
-// How far the skin of the torso is at these two distances on that way, for each place of the line. The torso is the
-// same for every head, so these few numbers stand in for its grid, which the page loads only with the neck.
-// shortcut: measured once by hand, make them in scripts/torso-grid.ts when the grid, the bones or the way out changes again
-const SAMPLED = [0.05, 0.2] as const;
-const TORSO = [
-	[0.053, 0.174],
-	[0.041, 0.164],
-	[0.036, 0.159],
-	[0.031, 0.156],
-	[0.03, 0.158],
-	[0.032, 0.162],
-	[0.033, 0.167],
-	[0.034, 0.172],
-	[0.031, 0.173],
-	[0.023, 0.167],
-	[0.014, 0.158],
-	[0.006, 0.148],
-	[-0.004, 0.134],
-	[-0.016, 0.117],
-	[-0.033, 0.093],
-	[-0.047, 0.067],
-	[-0.053, 0.05],
-	[-0.05, 0.045]
-] as const;
+// From the pit: over the first mark of the shoulder line, and behind the shoulder point.
+const BEND = { out: R, up: 0.125, back: R / 3 } as const;
+const END = { in: 0.25, back: R / 2 } as const;
 
 // They belong to the body, so a turn or a lean leaves them. A wider neck moves only their inner ends a little.
 export function collarboneRecords(
 	head: Head,
-	bend: Bend,
+	pose: Bend,
 	neckWidth: number
 ): { lines: Line[]; points: Point[]; numbers: NumberRecord[] } {
-	const { toHead, wayOf, familyOf } = onBody(bend);
-	const { PIT, tube } = tubeOn(head, { ...bend, width: neckWidthBy(neckWidth) });
+	const { toHead, wayOf, familyOf } = onBody(pose);
+	const { boneLineOn } = onSkinOf(head, pose, neckWidth);
+	const PIT = pitUnder(head.LEVELS.chin);
 	const half = head.EYE.radius;
-	const middles: readonly Vec3[] = [
-		[half, -0.015, -0.04],
-		...TORSO.slice(1).map((_, i) => collarboneAt(i / 4))
-	];
-	const onSkin = (sign: Sign) =>
-		middles.map((middle, i) => {
-			const from = plus(PIT, mirrored(middle, sign), 1);
-			const [near, far] = TORSO[i]!;
-			const torso = (out: number) =>
-				near + ((far - near) * (out - SAMPLED[0])) / (SAMPLED[1] - SAMPLED[0]);
-			const before: Field = (p) => blended(tube(p), torso((p[2] - from[2]) / WAY[2]), WIDEST_JOIN);
-			const out = surfaceDistance(collarbonesOn(before, PIT), from, WAY, 0.4);
-			return toHead(plus(from, WAY, out + LIFT));
-		});
 	const { pupil, inner, outer } = eyeMarks(head);
 	// in front of the eyeball, or the lids would cover it
 	const eyeEnds = [inner, outer].map(([x, y]): Vec3 => [x, y, pupil[2] + 5 * LIFT]);
 	const gapEnds = [-1, 1].map((sign) => plus(PIT, OUT, sign * half));
+	const at = (sign: Sign, out: number, up = 0, back = 0): Vec3 =>
+		plus(PIT, [sign * out, up, -back], 1);
+	const bend = (sign: Sign) => at(sign, BEND.out, BEND.up, BEND.back);
+	const end = (sign: Sign) => at(sign, SHOULDER_OUT - END.in, 0, END.back);
+	const bonesOf = (sign: Sign): Line[] => {
+		const line = (
+			id: string,
+			from: Vec3,
+			to: Vec3,
+			rest: Pick<Line, 'label' | 'why'> & Partial<Line>
+		) =>
+			({
+				colour: '--line-neck',
+				kind: 'straight',
+				points: [toHead(from), toHead(to)],
+				...rest,
+				id: idOn(id, sign),
+				label: `${rest.label}, on the side of ${earOn(sign)}`
+			}) as Line;
+		const frontBack = { family: familyOf('front-back', FORWARD), helper: true } as const;
+		const up = at(sign, BEND.out, BEND.up);
+		const behind = at(sign, SHOULDER_OUT, 0, END.back);
+		const corner = at(sign, 2 * half);
+		return [
+			line('bone-up', at(sign, BEND.out), up, {
+				label: 'A little up from the first mark',
+				family: familyOf('up-down', UP),
+				helper: true,
+				why: 'From the mark halfway to the shoulder point up to the height of the collarbone, by eye an eighth of a part of that line.'
+			}),
+			line('bone-back', up, bend(sign), {
+				label: 'Back to the bend of the collarbone',
+				...frontBack,
+				why: 'Straight back on the body, by eye a third of a part of the shoulder line, and parallel to the line back to the pit in every pose. It gives the angle when the body is turned.'
+			}),
+			line('bone-end-back', at(sign, SHOULDER_OUT), behind, {
+				label: 'Back from the shoulder point',
+				...frontBack,
+				why: 'Straight back on the body, by eye half a part of the shoulder line, and parallel to the line back to the pit in every pose.'
+			}),
+			line('bone-end-in', behind, end(sign), {
+				label: 'In to the end of the collarbone',
+				family: familyOf('left-right', OUT),
+				helper: true,
+				why: 'A quarter of a part of the shoulder line, parallel to that line. It gives the outer end of the collarbone.'
+			}),
+			line('bone-cut-in', at(sign, half), corner, {
+				label: 'First cut of the collarbone',
+				why: 'Along the shoulder line, half the gap again. The bone starts beside it.'
+			}),
+			line('bone-cut-middle', corner, bend(sign), {
+				label: 'Middle cut of the collarbone',
+				why: 'From the end of the first cut to the bend, out and back round the neck.'
+			}),
+			line('bone-cut-out', bend(sign), end(sign), {
+				label: 'Outer cut of the collarbone',
+				why: 'From the bend to the end on top of the shoulder. The bone turns outwards again and rises a little over this cut.'
+			})
+		];
+	};
+	const markOf = (sign: Sign, id: string, label: string, place: Vec3, why: string): Point => ({
+		id: idOn(id, sign),
+		label,
+		name: `${label} of the collarbone, on the side of ${earOn(sign)}`,
+		why,
+		at: toHead(place),
+		faces: wayOf([0, 1, 1]),
+		labelNear: true,
+		labelAt: 'above',
+		outward: wayOf([sign, 0, 0]),
+		lines: ['bone-back', 'bone-end-in', 'bone-cut-out'].map((line) => idOn(line, sign))
+	});
+	const marksOf = (sign: Sign) => [
+		markOf(
+			sign,
+			'bone-bend',
+			'Bend',
+			bend(sign),
+			'Where the collarbone stops slanting back and turns outwards again. It is behind the first mark of the shoulder line and a little higher.'
+		),
+		markOf(
+			sign,
+			'bone-end',
+			'End',
+			end(sign),
+			'The outer end of the collarbone, on top of the shoulder: behind the shoulder point and a little inside it.'
+		)
+	];
 	const ofSide = (sign: Sign): Line[] => [
 		{
 			id: idOn('eye-wide', sign),
@@ -99,16 +159,13 @@ export function collarboneRecords(
 			points: [mirrored(eyeEnds[i]!, sign), toHead(mirrored(gapEnds[i]!, sign))],
 			why: 'It joins an end of the bar on the eye to an end of the gap between the collarbones, because the two are as long as each other.'
 		})),
-		kept({
-			id: idOn('collarbone', sign),
-			label: `Collarbone, on the side of ${earOn(sign)}`,
-			colour: '--line-neck',
-			kind: 'curve',
-			get points() {
-				return onSkin(sign);
-			},
+		...bonesOf(sign),
+		boneLineOn({
+			id: 'collarbone',
+			label: 'Collarbone',
+			side: sign,
 			why: 'A shallow S along the top of the bone, from beside the pit to the top of the shoulder. It belongs to the body, so a turn or a lean of the head alone leaves it where it is.'
-		} as const)
+		})
 	];
 	const gap = {
 		id: 'bone-gap',
@@ -126,7 +183,7 @@ export function collarboneRecords(
 	} satisfies Line;
 	return {
 		lines: [...ofSide(1), ...ofSide(-1), gap],
-		points: [],
+		points: [...marksOf(1), ...marksOf(-1)],
 		numbers: [
 			{
 				id: 'bone-gap',

@@ -1,7 +1,7 @@
-import { GRID, neckMesh, outlinedFirst, torsoMesh, type Outlined } from './form-mesh.ts';
+import { addedTo, GRID, neckMesh, outlinedFirst, torsoMesh, type Outlined } from './form-mesh.ts';
 import { neckOf } from '#lib/guides/head/form/neck.ts';
 import { straightenedNeck, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
-import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
+import { NECK_FORMS, SHADED_FORMS, type NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 import { LINED_UP } from './bend.ts';
 import type { Order } from './forms.ts';
 
@@ -22,6 +22,8 @@ onmessage = ({
 		neckMesh(made, rough ? GRID.rough : GRID.full, form),
 		made.ownSkin.neck
 	);
+	const before = SHADED_FORMS.includes(form) && NECK_FORMS[NECK_FORMS.indexOf(form) - 1];
+	if (before) neck.added = addedTo(made.formsOf(before).neck, made.ownSkin.neck, neck);
 	const follows = straightenedNeck(neck, pitLevel, bend, made.awayFromHead, made.restsOf(form));
 	const built: BuiltNeck = { neck, follows, pitLevel };
 	if (withTorso) {
@@ -29,6 +31,12 @@ onmessage = ({
 		const straight = neckOf(shape);
 		const torso = torsoMesh(straight, form, rough ? GRID.roughTorso : GRID.torso);
 		built.torso = outlinedFirst(torso, straight.ownSkin.torso);
+		if (before)
+			built.torso.added = addedTo(
+				straight.formsOf(before).torso,
+				straight.ownSkin.torso,
+				built.torso
+			);
 		// from the pit, so that the Stage can move it
 		const { positions } = built.torso;
 		for (let i = 1; i < positions.length; i += 3) positions[i]! -= pitLevel;
@@ -37,7 +45,10 @@ onmessage = ({
 	const { straight, upright, moves, onHead } = follows;
 	postMessage(built, {
 		transfer: [
-			...parts.flatMap(({ positions, normals, index }) => [positions, normals, index]),
+			...parts.flatMap(({ positions, normals, index, added }) => [
+				...[positions, normals, index],
+				...(added ? [added] : [])
+			]),
 			...[straight, upright, moves, onHead]
 		].map(({ buffer }) => buffer)
 	});
