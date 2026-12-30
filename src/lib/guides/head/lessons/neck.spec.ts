@@ -6,17 +6,23 @@ import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import { FINISHED_NECK } from '#lib/guides/head/form/neck-forms.ts';
 import { neckOf } from '#lib/guides/head/form/neck.ts';
 import { HEAD_MODEL } from '#lib/guides/head/model.ts';
-import { onNearSide, rotated } from '#lib/guides/head/projection.ts';
+import { BONE_CYLINDER } from '#lib/guides/head/parts/collarbones.ts';
+import { MUSCLE_ROUND_STEPS } from '#lib/guides/head/parts/side-muscle.ts';
+import { APPLE_ROUND, VEIN_ROUND_STEPS } from '#lib/guides/head/parts/throat.ts';
+import { onNearSide, ringAxis, rotated } from '#lib/guides/head/projection.ts';
 import { NEUTRAL, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
 import {
 	bothOf,
+	BONE_CONTOURS,
 	BONE_LINES,
 	close,
 	distanceToPolyline,
+	END_CONTOURS,
 	FURTHEST,
 	LEARNER_SHAPES,
 	mix,
-	MUSCLE_LINES
+	MUSCLE_LINES,
+	VEIN_CONTOURS
 } from '#lib/guides/head/spec-helpers.ts';
 import { highlightOf } from '#lib/guides/highlight.ts';
 import {
@@ -56,6 +62,8 @@ const BASE_LINES = [
 ];
 const SKIN_LINES = [
 	...bothOf(['vein']),
+	...[...BONE_CONTOURS, ...END_CONTOURS, ...VEIN_CONTOURS, ...BONE_CYLINDER],
+	...[...MUSCLE_ROUND_STEPS, ...VEIN_ROUND_STEPS].flat(),
 	...['neck-side-line', 'far-neck-side-line', 'neck-front-line'],
 	...BONE_LINES,
 	...MUSCLE_LINES
@@ -206,8 +214,11 @@ describe('the shoulder line', () => {
 			'neck-sides',
 			'bone-gap',
 			'collarbones',
+			'bone-cylinder',
+			'bone-contours',
 			'side-muscle',
 			'side-muscle-end',
+			'muscle-contours',
 			'slope-start',
 			'trapezius',
 			'trapezius-edge',
@@ -367,7 +378,10 @@ describe('the knob and the base of the neck', () => {
 			'tube',
 			'collarbones',
 			'collarbones',
+			'collarbones',
+			'collarbones',
 			'side-muscle',
+			'side-muscle-end',
 			'side-muscle-end',
 			'side-muscle-end',
 			'trapezius',
@@ -575,7 +589,9 @@ describe('the sides of the neck and the collarbones', () => {
 	it('are never claimed as parallel', () => {
 		for (const id of SKIN_LINES) {
 			const line = lineOf(neckAt(), id);
-			expect(line.kind, id).toBe('curve');
+			expect(line.kind, id).toBe(
+				/(^|-)(bone-tube|cord|band|vein-tube)$/.test(id) ? 'tube' : 'curve'
+			);
 			expect(line.family, id).toBeUndefined();
 		}
 	});
@@ -625,6 +641,111 @@ describe('the sides of the neck and the collarbones', () => {
 	it.each(POSES)('make only true Claims: %s', (_, bend) => {
 		for (const neckWidth of [-0.15, 0, 0.15])
 			expect(claimErrors(neckAt(bend, { neckWidth }))).toEqual([]);
+	});
+});
+
+describe('the collarbone as a cylinder', () => {
+	it.each(LEARNER_SHAPES)('carries the cross contours on its rings: %s', (_, shape) => {
+		const lesson = neckAt(LINED_UP, shape);
+		for (const number of [1, 2, 3, 4])
+			for (const side of ['', 'far-']) {
+				const ring = lineOf(lesson, `${side}bone-ring-${number}`).points!;
+				const contour = lineOf(lesson, `${side}bone-cross-${number}`).points!;
+				const off = contour.map((at) => distanceToPolyline(at, ring));
+				expect(Math.min(...off)).toBeLessThan(0.02);
+				// at both ends it is on the skin beside the bone
+				expect(Math.min(off[0]!, off.at(-1)!)).toBeGreaterThan(0.1);
+			}
+	});
+});
+
+describe('the round forms under the skin', () => {
+	const flat = { kind: 'orthographic' } as const;
+	const middleOf = (lesson: Lesson, id: string) => {
+		const { points } = lineOf(lesson, id);
+		return Array.from({ length: points!.length / 33 }, (_, i) =>
+			mix(points![i * 33]!, points![i * 33 + 16]!, 0.5)
+		).slice(5, -5);
+	};
+	const MAN = STARTING_POINTS.find(({ id }) => id === 'man')!.shape;
+	const size = { width: 900, height: 700 };
+
+	it.each(POSES)('have the minor axis of each ellipse on their middle line: %s', (_, bend) => {
+		const lesson = neckAt(bend);
+		const pose = { yaw: -30, up: 15, roll: 0 };
+		const paper = (at: Vec3): Vec3 => [...rotated(at, pose).slice(0, 2), 0] as unknown as Vec3;
+		for (const [name, count] of [
+			['bone', 4],
+			['cord', 2],
+			['vein-tube', 2]
+		] as const)
+			for (const side of ['', 'far-'])
+				for (let i = 1; i <= count; i++) {
+					const ring = lineOf(lesson, `${side}${name}-ring-${i}`).points!;
+					// the vein has no middle line of its own: its rings and round ends have the middle
+					const middle =
+						name === 'vein-tube'
+							? middleOf(lesson, `${side}vein-tube`)
+							: lineOf(lesson, `${side}${name}-middle`).points!;
+					const [major, minor] = (['major', 'minor'] as const).map((which) => {
+						const axis = lineOf(lesson, `${side}${name}-${which}-${i}`);
+						return ringAxis(axis.points!, which, pose, flat, size).map(paper) as [Vec3, Vec3];
+					}) as [[Vec3, Vec3], [Vec3, Vec3]];
+					expect(distanceToPolyline(mix(ring[0]!, ring[16]!, 0.5), middle)).toBeLessThan(0.003);
+					const centre = mix(ring[0]!, ring[16]!, 0.5);
+					const reach = 0.75 * Math.hypot(...direction([ring[0]!, ring[16]!]));
+					const near = middle.findIndex((at) => close(at, centre, reach));
+					const last = middle.findLastIndex((at) => close(at, centre, reach));
+					const along = direction([paper(middle[near]!), paper(middle[last]!)]);
+					// a middle that points at the learner has no direction on the paper
+					if (Math.hypot(...along) > reach / 2) {
+						const angle = angleBetween(direction(minor), along);
+						expect(Math.min(angle, 180 - angle), `${side}${name} ${i}`).toBeLessThan(8);
+					}
+					expect(angleBetween(direction(major), direction(minor))).toBeCloseTo(90, 6);
+				}
+	});
+
+	it('are drawn from what the captions say: the gap for the bone, the two edges for the cord', () => {
+		const lesson = neckAt();
+		const ring = lineOf(lesson, 'bone-ring-1').points!;
+		const thick = Math.hypot(...direction([ring[0]!, ring[16]!]));
+		expect(thick / lengthOf(lesson, 'bone-gap')).toBeCloseTo(0.4, 1);
+		const across = (id: string, y: number) => {
+			const seen = lineOf(lesson, id).points!.map((at) =>
+				rotated(at, { yaw: -45, up: 0, roll: 0 })
+			);
+			return seen.reduce((a, b) => (Math.abs(b[1] - y) < Math.abs(a[1] - y) ? b : a))[0];
+		};
+		for (const y of [-1.4, -1.6, -1.8, -1.95]) {
+			expect(across('cord-middle', y)).toBeGreaterThan(across('side-muscle-front', y));
+			expect(across('cord-middle', y)).toBeLessThan(across('side-muscle-back', y));
+		}
+	});
+
+	it('stay round forms on the body of a later Step, where Layers can switch them on', () => {
+		const cord = lineOf(neckAt(), 'cord');
+		const later = 'onBody' in cord ? cord.onBody?.('vein') : undefined;
+		expect(later).toMatchObject({ kind: 'tube', ring: 33, coveredBy: 0.2 });
+	});
+
+	it('carry the cross contours of the vein and of the Adam’s apple', () => {
+		const lesson = neckAt(LINED_UP, MAN);
+		for (const [contour, ring] of [
+			['vein-cross-1', 'vein-tube-ring-1'],
+			['vein-cross-2', 'vein-tube-ring-2'],
+			['apple-cross-1', 'apple-ball-ring-1']
+		] as const) {
+			const round = lineOf(lesson, ring).points!;
+			const off = lineOf(lesson, contour).points!.map((at) => distanceToPolyline(at, round));
+			expect(Math.min(...off), contour).toBeLessThan(0.05);
+		}
+	});
+
+	it('draw the ball of the Adam’s apple only where the apple shows', () => {
+		const ids = (shape: Partial<Shape>) => neckAt(LINED_UP, shape).lines.map(({ id }) => id);
+		expect(ids(MAN)).toEqual(expect.arrayContaining([...APPLE_ROUND]));
+		for (const id of APPLE_ROUND) expect(ids(NEUTRAL)).not.toContain(id);
 	});
 });
 
@@ -857,9 +978,10 @@ describe('the side muscle and the trapezius', () => {
 	});
 
 	it('are never called stretched or parallel', () => {
-		const steps = neckAt().steps.slice(-9);
+		const steps = neckAt().steps.slice(-10);
 		expect(steps.map(({ slug }) => slug)).toEqual([
-			...['side-muscle', 'side-muscle-end', 'slope-start', 'trapezius', 'trapezius-edge'],
+			...['side-muscle', 'side-muscle-end', 'muscle-contours', 'slope-start'],
+			...['trapezius', 'trapezius-edge'],
 			...['throat', 'vein', 'outline', 'turn-body']
 		]);
 		const texts = steps.flatMap(({ caption, onPaper }) => plainText([...caption, onPaper]));
@@ -1013,7 +1135,7 @@ describe('the vein', () => {
 	it('is one light curve on each side, and its caption says when it shows', () => {
 		const lesson = neckAt();
 		const { drawIn, caption } = vein(lesson);
-		expect(drawIn.at(-1)).toEqual(['vein', 'far-vein']);
+		expect(drawIn[2]).toEqual(['vein', 'far-vein']);
 		for (const id of ['vein', 'far-vein'])
 			expect(lineOf(lesson, id)).toMatchObject({ kind: 'curve', light: true });
 		expect(plainText(caption)).toMatch(/often shows under strain/);

@@ -6,6 +6,7 @@ import { mesh } from '#lib/guides/head/mesher.ts';
 import {
 	contour,
 	ellipseAxes,
+	ringAxis,
 	endDots,
 	ballOutline,
 	facesEye,
@@ -303,6 +304,40 @@ describe('drawn ellipse axes', () => {
 				expect(length(axes.minor) / Math.min(...widths)).toBeCloseTo(1, 3);
 				for (const end of [...axes.major, ...axes.minor])
 					expect(Math.min(...drawn.map((p) => length([p, end])))).toBeLessThan(1);
+			}
+	});
+
+	it('are the longest and shortest widths of a small ring anywhere, at any lens', () => {
+		// two ways of the same length, square to each other
+		const [a, b]: Vec3[] = [
+			[0.04, 0.05, 0],
+			[-0.03, 0.024, Math.sqrt(0.0041 - 0.03 ** 2 - 0.024 ** 2)]
+		];
+		const at = (t: number) =>
+			[0.6, -1.9, 0.4].map(
+				(x, i) => x + Math.cos(t) * a![i]! + Math.sin(t) * b![i]!
+			) as unknown as Vec3;
+		const ring = Array.from({ length: 33 }, (_, i) => at((i * Math.PI) / 16));
+		for (const camera of [flat, mild, strong])
+			for (const pose of [
+				{ yaw: 35, up: -12, roll: 0 },
+				{ yaw: -50, up: 30, roll: 25 }
+			]) {
+				// a strong lens stretches a ring that is far from the middle of the picture
+				const most = camera === flat ? 0.01 : 0.04;
+				const on = (place: Vec3) => project(place, pose, camera, size, 1);
+				const drawn = Array.from({ length: 720 }, (_, i) => on(at((i * Math.PI) / 360)));
+				const widths = Array.from({ length: 720 }, (_, i) => {
+					const t = (i * Math.PI) / 720;
+					const along = drawn.map(([x, y]) => x * Math.cos(t) + y * Math.sin(t));
+					return Math.max(...along) - Math.min(...along);
+				});
+				const [major, minor] = (['major', 'minor'] as const).map((which) => {
+					const [from, to] = ringAxis(ring, which, pose, camera, size);
+					return length([on(from), on(to)]);
+				});
+				expect(Math.abs(major! / Math.max(...widths) - 1)).toBeLessThan(most);
+				expect(Math.abs(minor! / Math.min(...widths) - 1)).toBeLessThan(most);
 			}
 	});
 

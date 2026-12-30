@@ -11,6 +11,10 @@ export const plus = (a: Vec3, b: Vec3, k: number): Vec3 => [
 	a[1] + k * b[1],
 	a[2] + k * b[2]
 ];
+export const unit = (way: Vec3): Vec3 => {
+	const long = size(...way) || 1;
+	return [way[0] / long, way[1] / long, way[2] / long];
+};
 export const clamp = (t: number, low: number, high: number) => Math.min(high, Math.max(low, t));
 
 // joins two parts with a soft crease, this wide; `|| 1` because a join can end in a point, 0 wide

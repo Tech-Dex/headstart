@@ -170,9 +170,25 @@ export const GUIDES: readonly Guide[] = [
 				author: 'Life Drawing Academy',
 				title: 'How to Draw Neck and Shoulders',
 				url: 'https://lifedrawing.academy/drawing-lessons/how-to-draw-neck-and-shoulders'
+			},
+			{
+				author: 'Drawabox',
+				title: 'Lesson 2: Contour Lines, Texture and Construction',
+				url: 'https://drawabox.com/lesson/2'
+			},
+			{
+				author: 'Proko',
+				title: 'How to Draw Cross Contour on 3D Forms',
+				url: 'https://www.proko.com/course-lesson/how-to-draw-cross-contour-on-3d-forms/notes'
+			},
+			{
+				author: 'The Virtual Instructor',
+				title: 'Cross Contour Lines',
+				url: 'https://thevirtualinstructor.com/members/25-days-to-better-drawings-day-six-cross-contour-lines'
 			}
 		],
-		drawingSourcesNote: 'The order of the Steps in the Neck Lesson is our own.',
+		drawingSourcesNote:
+			'The order of the Steps in the Neck Lesson is our own. We could read the last three sources, on cross contours, only in part.',
 		technicalSources: [
 			{
 				author: 'MakeHuman',

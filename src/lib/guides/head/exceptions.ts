@@ -46,7 +46,8 @@ export const HIDDEN_LINES: readonly Exception[] = [
 			'construction/soft-side': ['soft-curve', 'soft-flat-ring'],
 			'construction/cheekbone': ['cheek-under'],
 			'construction/ears': ['ear', 'ear-rim'],
-			'construction/ear-inside': EAR_PARTS
+			'construction/ear-inside': EAR_PARTS,
+			'neck/vein': ['vein-tube-major-1']
 		}
 	}
 ];

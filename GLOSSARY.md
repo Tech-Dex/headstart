@@ -100,8 +100,12 @@ The tilted oval on which the neck stands, through the pit of the neck, the knob 
 _Avoid_: neck ring, base ellipse
 
 **Side muscle**:
-The big muscle on each side of the neck, from the skull behind the ear down to the front of the body. It has two ends there: a round cord at the pit of the neck, and a flat second end on the inner third of the collarbone. Its top goes with the head and its ends belong to the body. When the head turns, the one on the side away from the face is shortened, works and stands out.
+The big muscle on each side of the neck, from the skull behind the ear down to the front of the body. It has two ends there: a round cord at the pit of the neck, and a flat, thin second end on the inner third of the collarbone. Its top goes with the head and its ends belong to the body. When the head turns, the one on the side away from the face is shortened, works and stands out.
 _Avoid_: sternomastoid, sternocleidomastoid, SCM, stretched muscle
+
+**Cross contour**:
+A curve straight across a form that lies on its skin, so that it shows where the skin rises, turns over and falls again. It is never called parallel. The Centre line and the Brow line also lie on the form, but they show where the face looks, not how round one part is.
+_Avoid_: contour line, section line, ring; the outline is not a contour either
 
 **Corner of the throat**:
 The place in the middle under the chin where the underside of the jaw turns into the front of the neck. It follows only part of a turn of the head.
@@ -151,7 +155,7 @@ An upright line and a level line through the middle of the paper circle. They fa
 _Avoid_: crosshair
 
 **Paper line**:
-A line or mark drawn flat on the paper, facing the learner, not on the 3D form: the circle, the Centre cross, the Square line, the major and minor axis of an ellipse, the lines R and h that give the size of a Side slice, the dots where the Brow line and the Centre line meet the circle, the outline of the eyeball, and the outline of the head. A Paper line belongs to no Parallel family.
+A line or mark drawn flat on the paper, facing the learner, not on the 3D form: the circle, the Centre cross, the Square line, the major and minor axis of an ellipse on the head (those of the small ellipses round a bone, a muscle or a vein lie in space, so the body covers them), the lines R and h that give the size of a Side slice, the dots where the Brow line and the Centre line meet the circle, the outline of the eyeball, and the outline of the head. A Paper line belongs to no Parallel family.
 _Avoid_: screen line, 2D line
 
 **Square line**:

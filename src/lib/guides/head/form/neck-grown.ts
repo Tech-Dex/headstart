@@ -73,12 +73,16 @@ export function grownOn(
 		return out === 0 ? bentNape(p, enough) : (1 - out) * bentNape(p) + out * nape.field(p);
 	};
 	const withTrapezius = add(withEnd, trapezius, 0.25);
-	const withThroat = () => {
-		// a side muscle comes near the throat when the head turns and leans to one side
-		const near = 0.12 + Math.abs(turn * lean) / 30_000;
-		const withColumn = add(withTrapezius, bentField(throatOn(straightBed)), near);
-		return adamsApple ? add(withColumn, adamsAppleOn(bed, withColumn), 0.1) : withColumn;
-	};
+	const throat = kept({
+		get column() {
+			// a side muscle comes near the throat when the head turns and leans to one side
+			const near = 0.12 + Math.abs(turn * lean) / 30_000;
+			return add(withTrapezius, bentField(throatOn(straightBed)), near);
+		},
+		get apple() {
+			return adamsAppleOn(bed, this.column);
+		}
+	});
 	const vein = kept({
 		get made() {
 			return veinOn(bed, grown.throat);
@@ -92,7 +96,7 @@ export function grownOn(
 		'side-muscle-end': withEnd,
 		trapezius: withTrapezius,
 		get throat() {
-			return withThroat();
+			return adamsApple ? add(throat.column, throat.apple.field, 0.1) : throat.column;
 		},
 		get vein() {
 			return add(this.throat, vein.made.field, 0.05);
@@ -103,6 +107,7 @@ export function grownOn(
 		grown,
 		muscle,
 		nape,
+		appleOf: () => throat.apple,
 		veinOf: (side: Side) => vein.made.strands[side],
 		// from the straight neck to where the trapezius has a place
 		onShoulders: (place: Vec3) => between(bends.bent(place), place, shoulderShare(place, pitLevel)),

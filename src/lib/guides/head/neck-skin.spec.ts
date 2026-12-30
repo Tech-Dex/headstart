@@ -35,6 +35,16 @@ const MOVE_THE_NECK = ['chinLength', 'chinWidth', 'chinForward', 'jawWidth', 'ne
 
 it.each([
 	...NECK_FORMS.map((form) => [`Neutral, ${form}`, NEUTRAL, form] as const),
+	// the forms on which a Step shows the bone and the second end before the later muscles cover them
+	...(['collarbones', 'side-muscle-end'] as const).flatMap((form) => [
+		[`low, ${form}`, LOW, form] as const,
+		[`high, ${form}`, HIGH, form] as const,
+		...(['chinLength', 'neckWidth'] as const).flatMap((name) =>
+			[LOW, HIGH].map(
+				(end) => [`${name} ${end[name]}, ${form}`, { ...NEUTRAL, [name]: end[name] }, form] as const
+			)
+		)
+	]),
 	...STARTING_POINTS.slice(1).map(({ id, shape }) => [id, shape, FINISHED_NECK] as const),
 	...(['chinLength', 'neckWidth'] as const).flatMap((name) =>
 		[LOW, HIGH].map(

@@ -1,5 +1,8 @@
 import { FINISHED_NECK } from '#lib/guides/head/form/neck-forms.ts';
 import {
+	BONE_CONTOUR_STEPS,
+	BONE_CYLINDER,
+	BONE_CYLINDER_STEPS,
 	BONE_GAP_STEPS,
 	COLLARBONE_STEPS,
 	NEAR_EYE_ONLY
@@ -12,6 +15,7 @@ import { NECK_SIDE_STEPS } from '#lib/guides/head/parts/neck-sides.ts';
 import { PIT_STEPS } from '#lib/guides/head/parts/pit.ts';
 import {
 	BONE_PARTS,
+	MUSCLE_CONTOUR_STEPS,
 	SIDE_MUSCLE_END_STEPS,
 	SIDE_MUSCLE_STEPS
 } from '#lib/guides/head/parts/side-muscle.ts';
@@ -190,6 +194,38 @@ const NECK: LessonData = {
 			body: 'collarbones'
 		},
 		{
+			slug: 'bone-cylinder',
+			title: 'The collarbone as a cylinder',
+			caption:
+				'Under the skin the collarbone is like a bent cylinder. Build it from your S.\n\nThe S lies on top of the bone. Draw it again a little lower: the [middle line](bone-middle) of the cylinder.\n\nMark four places on it by eye: near the pit, two over the middle, near the shoulder. At each one draw an ellipse. In the flat view its [minor axis](bone-minor-3), the short one, lies along the middle line there.\n\nIts [major axis](bone-major-3), the long one, crosses that line at a right angle. It is as long as the bone is thick: near the pit about two fifths of the gap between the bones, then less.\n\nThe more the bone points towards or away from you, the rounder the [ellipse](bone-ring-3). On a bone seen square on it is only a line.\n\nJoin the major axes with two smooth edges and round off both ends: the [cylinder](bone-tube).',
+			onPaper:
+				'Draw the [middle line](bone-middle) under the S. Across it draw four [major axes](bone-major-3) at a right angle, then an [ellipse](bone-ring-3) on each. Join their ends with two edges.',
+			show: {
+				...finishedHead,
+				...shownAs('normal', ['pit', 'bone-gap', ...bothSides('collarbone')]),
+				...shownAs('bold', BONE_CYLINDER)
+			},
+			drawIn: BONE_CYLINDER_STEPS,
+			form: 'ears-inside',
+			body: 'collarbones'
+		},
+		{
+			slug: 'bone-contours',
+			title: 'The collarbone is round',
+			caption:
+				'Now lay the skin over the cylinder. Where the bone lifts it, the skin is round too.\n\nA cross contour is a short line straight across a form that follows its skin. Over the bone it runs along an ellipse, so it bows with it. Beside the bone the ellipse goes on round the back, but the cross contour lies on the skin.\n\nDraw one over each ellipse: [near the pit](bone-cross-1), two over [the](bone-cross-2) [middle](bone-cross-3) and [near the shoulder](bone-cross-4). Go from the skin above the bone, over its top, to the chest. The upper side faces more upwards, the lower side more to the front.\n\nOn a bone that you see square on, the lines look nearly straight. Turn the view until it points more towards you or away from you: then the bows show.\n\nBones and contours stay with the body when the head turns or leans.',
+			onPaper:
+				'Over each ellipse draw a cross contour: [along the skin above the bone, over its top, down to the chest](bone-cross-2). Then rub out the parts of the ellipses under the skin.',
+			show: {
+				...finishedHead,
+				...shownAs('normal', ['pit', ...BONE_CYLINDER.filter((id) => /-(tube|ring)/.test(id))]),
+				...shownAs('bold', BONE_CONTOUR_STEPS.flat())
+			},
+			drawIn: BONE_CONTOUR_STEPS,
+			form: 'ears-inside',
+			body: 'collarbones'
+		},
+		{
 			slug: 'side-muscle',
 			title: 'Side muscle',
 			caption:
@@ -222,6 +258,26 @@ const NECK: LessonData = {
 				...shownAs('bold', SIDE_MUSCLE_END_STEPS.flat())
 			},
 			drawIn: SIDE_MUSCLE_END_STEPS,
+			form: 'ears-inside',
+			body: 'side-muscle-end'
+		},
+		{
+			slug: 'muscle-contours',
+			title: 'Round end, flat end',
+			caption:
+				'Under the skin the first end is a round [cord](cord), the second a flat [band](band).\n\nDraw the cord like the collarbone. In a three-quarter view its [middle line](cord-middle) runs between the two edges, down to beside the pit. Near its foot draw two ellipses: the [minor axis](cord-minor-2) lies along it, the [major axis](cord-major-2) crosses it. The [rings](band-ring-2) of the band are nearly flat.\n\nBy eye draw two level cross contours round the side of the neck: [one](ends-cross-1) a little above the collarbone, [one](ends-cross-2) higher. They go from beside the throat to near the outer edge of the second end. Over the cord they bow round, over the band flatter.\n\nAt eye level, in the flat view, they are straight: look from above or below.\n\nThe difference is small. In the Pose tab set Move to Body and turn it: the cord on the side away from the face stands out.',
+			onPaper:
+				'Draw the first end as a round [cord](cord) and the second as a flat [band](band). Then two lines round the neck, [low](ends-cross-1) and [higher](ends-cross-2): a round bow, then a flatter one.',
+			show: {
+				...finishedHead,
+				...shownAs('faint', [
+					...SIDE_MUSCLE_EDGES,
+					...['side-muscle-end-front', 'side-muscle-end-back', 'collarbone'].flatMap(bothSides)
+				]),
+				pit: 'normal',
+				...shownAs('bold', MUSCLE_CONTOUR_STEPS.flat())
+			},
+			drawIn: MUSCLE_CONTOUR_STEPS,
 			form: 'ears-inside',
 			body: 'side-muscle-end'
 		},
@@ -308,7 +364,7 @@ const NECK: LessonData = {
 			slug: 'throat',
 			title: 'Throat',
 			caption:
-				'Under the chin the jaw turns into the neck: the corner of the throat.\n\nStart in the side view, head straight above the body. The line back from C ends at the front of the neck. By eye, mark the corner a little above and in front of that end.\n\nDraw the [underside of the jaw](throat-under) from the chin to the corner, then the [front of the throat](throat-front) to the pit. The shaded skin is all this adds: a low ridge, about as wide as the gap between the collarbones.\n\nThe Adam’s apple is a small bump. It starts a little below the corner and stands out most about halfway to the pit. It is larger in many men; this head shows it with Man.\n\nWhen the head turns or leans on the body, the corner goes only part of the way with it and leaves the line from C.',
+				'Under the chin the jaw turns into the neck: the corner of the throat.\n\nStart in the side view, head straight above the body. The line back from C ends at the front of the neck. By eye mark the corner a little above and before it.\n\nDraw the [underside of the jaw](throat-under) from the chin to the corner, then the [front of the throat](throat-front) to the pit. The shaded skin is all this adds: a low ridge, about as wide as the gap between the collarbones.\n\nThe Adam’s apple is a small bump, like a ball under the skin. It stands out most about halfway from the corner to the pit. It is larger in many men; here it shows with Man.\n\nWhen the head turns or leans on the body, the corner goes only part of the way with it and leaves the line from C.',
 			onPaper:
 				'Side view, head straight above the body: the corner is just above and in front of where the line from C meets the neck. Draw the [jaw’s underside](throat-under), then the [throat](throat-front) to the pit.',
 			show: {
@@ -331,7 +387,7 @@ const NECK: LessonData = {
 			slug: 'vein',
 			title: 'Vein',
 			caption:
-				'One vein is worth drawing on the side of the neck. It often shows under strain: in effort, in a shout, with held breath. On a calm neck leave it out. It differs from person to person, so this path is only a common one.\n\nMark its start a little below the jaw corner. Mark its end just above the collarbone, a little outside the first third mark.\n\nDraw [one light line](vein) between them. On your paper keep it softer than the edges of the muscles: it is only a low ridge under the skin.\n\nWith the head straight above the body it starts just behind the front edge of the side muscle, crosses the back edge and ends behind the second end. When the head turns or leans, the start goes with it, but the end stays with the body. Then use the two marks, not the muscle.',
+				'One vein is worth drawing on the side of the neck. It often shows under strain, as in a shout. On a calm neck leave it out. This path is only a common one.\n\nMark its start a little below the jaw corner. Mark its end just above the collarbone, a little outside the first third mark.\n\nDraw [one light line](vein) between them. Keep it softer than the edges of the muscles. The vein is a thin [cylinder](vein-tube): each [ellipse](vein-tube-ring-1) has its minor axis along it. Two tiny cross contours, [halfway down](vein-cross-1) and [near the end](vein-cross-2), hardly rise.\n\nWith the head straight above the body it starts just behind the front edge of the side muscle and ends behind the second end. When the head turns or leans, the start goes with it, but the end stays with the body. Then use the two marks.',
 			onPaper:
 				'Only for a neck under strain: draw [one light line](vein) from a little below the jaw corner, across the side muscle, to just above the collarbone, outside the first third mark.',
 			show: {

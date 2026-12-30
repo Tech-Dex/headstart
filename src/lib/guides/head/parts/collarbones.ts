@@ -2,13 +2,32 @@ import { direction } from '#lib/guides/claims.ts';
 import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import { pitUnder, SHOULDER_OUT } from '#lib/guides/head/form/ball.ts';
+import { crossAt, crossLines } from '#lib/guides/head/form/skin-lines.ts';
 import { plus } from '#lib/guides/head/form/maths.ts';
+import {
+	COLLARBONE_ROUND,
+	collarboneAt,
+	collarboneRing
+} from '#lib/guides/head/form/neck-parts.ts';
+import { RING } from '#lib/guides/head/form/strand.ts';
 import type { NeckShape } from '#lib/guides/head/shape.ts';
-import type { Line, Point, Vec3 } from '#lib/guides/lesson.ts';
+import { kept, type Line, type Point, type Vec3 } from '#lib/guides/lesson.ts';
 import { onBody, OUT, UP } from './body.ts';
 import { eyeMarks } from './eyes.ts';
-import { onSkinOf, type NeckRecords } from './on-skin.ts';
-import { bothSides, earOn, FORWARD, idOn, inR, LIFT, mirrored, R, type Sign } from './marks.ts';
+import { onSkinOf, UNDER_SKIN, type NeckRecords } from './on-skin.ts';
+import {
+	bothSides,
+	earOn,
+	FORWARD,
+	idOn,
+	inR,
+	LIFT,
+	mirrored,
+	R,
+	ringAxes,
+	roundSteps,
+	type Sign
+} from './marks.ts';
 
 export const BONE_GAP_STEPS = [
 	bothSides('eye-wide'),
@@ -31,6 +50,13 @@ export const COLLARBONE_STEPS = [
 	bothSides('collarbone')
 ];
 
+const RINGS = crossLines('bone').map((line, i) => ({
+	id: `bone-ring-${i + 1}`,
+	at: crossAt(line)
+}));
+export const BONE_CYLINDER_STEPS = roundSteps('bone', 'bone-tube', RINGS.length);
+export const BONE_CYLINDER = BONE_CYLINDER_STEPS.flat();
+export const BONE_CONTOUR_STEPS = crossLines('bone').map(bothSides);
 // From the pit: over the first mark of the shoulder line, and behind the shoulder point.
 const BEND = { out: R, up: 0.125, back: R / 3 } as const;
 const END = { in: 0.25, back: R / 2 } as const;
@@ -38,7 +64,7 @@ const END = { in: 0.25, back: R / 2 } as const;
 // They belong to the body, so a turn or a lean leaves them. A wider neck moves only their inner ends a little.
 export function collarboneRecords(head: Head, pose: Bend, shape: NeckShape): NeckRecords {
 	const { toHead, wayOf, familyOf } = onBody(pose);
-	const { boneLineOn } = onSkinOf(head, pose, shape);
+	const { boneLineOn, lineOn } = onSkinOf(head, pose, shape);
 	const PIT = pitUnder(head.LEVELS.chin);
 	const half = head.EYE.radius;
 	const { pupil, inner, outer } = eyeMarks(head);
@@ -133,37 +159,99 @@ export function collarboneRecords(head: Head, pose: Bend, shape: NeckShape): Nec
 			'The outer end of the collarbone, on top of the shoulder: behind the shoulder point and a little inside it.'
 		)
 	];
-	const ofSide = (sign: Sign): Line[] => [
-		{
-			id: idOn('eye-wide', sign),
-			label: `Width of the eyeball, on the side of ${earOn(sign)}`,
+	const onBone = (sign: Sign, places: readonly Vec3[]) =>
+		places.map((place) => toHead(plus(PIT, mirrored(place, sign), 1)));
+	const roundBone = (sign: Sign): Line[] => [
+		kept({
+			id: idOn('bone-middle', sign),
+			label: `Middle line of the collarbone, on the side of ${earOn(sign)}`,
+			colour: '--line-ink',
+			kind: 'curve',
+			coveredBy: UNDER_SKIN.bone,
+			get points() {
+				return onBone(
+					sign,
+					Array.from({ length: 33 }, (_, i) => collarboneAt(i / 8))
+				);
+			},
+			why: 'It runs through the middle of the bone, a little below the S on its top. The minor axis of each ellipse lies along it.'
+		} as const),
+		kept({
+			id: idOn('bone-tube', sign),
+			label: `Collarbone as a cylinder, on the side of ${earOn(sign)}`,
 			colour: '--line-neck',
-			kind: 'straight',
-			family: 'left-right',
-			points: eyeEnds.map((end) => mirrored(end, sign)),
-			parts: 1,
-			ends: true,
-			tag: inR(2 * half),
-			tagBelow: true,
-			why: 'As wide as the eyeball; the lids reach a little further. It is parallel to the ear-to-ear axis. The gap between the collarbones is as long.'
-		},
-		...(['in', 'out'] as const).map((end, i): Line => ({
-			id: idOn(`gap-carry-${end}`, sign),
-			label: `Width of the eye carried down, ${end === 'in' ? 'inner' : 'outer'} corner`,
-			colour: '--line-neck',
-			kind: 'straight',
-			helper: true,
-			points: [mirrored(eyeEnds[i]!, sign), toHead(mirrored(gapEnds[i]!, sign))],
-			why: 'It joins an end of the bar on the eye to an end of the gap between the collarbones, because the two are as long as each other.'
-		})),
-		...bonesOf(sign),
-		boneLineOn({
-			id: 'collarbone',
-			label: 'Collarbone',
-			side: sign,
-			why: 'A shallow S along the top of the bone, from beside the pit to the top of the shoulder. It belongs to the body, so a turn or a lean of the head alone leaves it where it is.'
-		})
+			kind: 'tube',
+			coveredBy: UNDER_SKIN.bone,
+			ring: RING,
+			get points() {
+				return onBone(sign, COLLARBONE_ROUND);
+			},
+			why: 'The bone without the skin: a bent cylinder, thinner towards the shoulder.'
+		} as const),
+		...RINGS.map(({ id, at }): Line =>
+			kept({
+				id: idOn(id, sign),
+				label: `Ring round the collarbone, on the side of ${earOn(sign)}`,
+				colour: '--line-ink',
+				kind: 'curve',
+				light: true,
+				coveredBy: UNDER_SKIN.bone,
+				get points() {
+					return onBone(sign, collarboneRing(at, LIFT));
+				},
+				why: 'A circle round the bone, square to its middle line. On the paper it is an ellipse, rounder where the bone points more towards you or away from you.'
+			} as const)
+		)
 	];
+	const ofSide = (sign: Sign): Line[] => {
+		const bone = roundBone(sign);
+		const rings = bone.slice(-RINGS.length);
+		return [
+			...bone,
+			...rings.flatMap((ring, i) =>
+				ringAxes('bone', i + 1, sign, 'Collarbone', ring, wayOf(FORWARD), sign === 1 && i === 2)
+			),
+			{
+				id: idOn('eye-wide', sign),
+				label: `Width of the eyeball, on the side of ${earOn(sign)}`,
+				colour: '--line-neck',
+				kind: 'straight',
+				family: 'left-right',
+				points: eyeEnds.map((end) => mirrored(end, sign)),
+				parts: 1,
+				ends: true,
+				tag: inR(2 * half),
+				tagBelow: true,
+				why: 'As wide as the eyeball; the lids reach a little further. It is parallel to the ear-to-ear axis. The gap between the collarbones is as long.'
+			},
+			...(['in', 'out'] as const).map((end, i): Line => ({
+				id: idOn(`gap-carry-${end}`, sign),
+				label: `Width of the eye carried down, ${end === 'in' ? 'inner' : 'outer'} corner`,
+				colour: '--line-neck',
+				kind: 'straight',
+				helper: true,
+				points: [mirrored(eyeEnds[i]!, sign), toHead(mirrored(gapEnds[i]!, sign))],
+				why: 'It joins an end of the bar on the eye to an end of the gap between the collarbones, because the two are as long as each other.'
+			})),
+			...bonesOf(sign),
+			boneLineOn({
+				id: 'collarbone',
+				label: 'Collarbone',
+				side: sign,
+				why: 'A shallow S along the top of the bone, from beside the pit to the top of the shoulder. It belongs to the body, so a turn or a lean of the head alone leaves it where it is.'
+			}),
+			...crossLines('bone').map((line) =>
+				lineOn({
+					id: line,
+					label: 'Cross contour of the collarbone',
+					line,
+					side: sign,
+					form: 'collarbones',
+					why: 'Straight across the bone, on the skin: up its upper side, over the top and down its lower side. It shows that the bone is round.'
+				})
+			)
+		];
+	};
 	const gap = {
 		id: 'bone-gap',
 		label: 'Gap between the collarbones',

@@ -4,6 +4,7 @@ import {
 	BufferAttribute,
 	BufferGeometry,
 	CircleGeometry,
+	Color,
 	DirectionalLight,
 	DoubleSide,
 	Group,
@@ -57,6 +58,8 @@ import {
 	contour,
 	END_DOTS,
 	ellipseAxes,
+	ringAxis,
+	rotated,
 	ellipsesOf,
 	endDots,
 	ballsOf,
@@ -101,6 +104,7 @@ const PAPER_TICK = 0.08;
 const DRAW_MS = 400;
 // a carried length is shown on its source, then travels, then is laid down
 const CARRY = { slots: 4, leave: 0.3, land: 0.7, cap: 5, arrow: 8, tag: 20 };
+const TUBE = { opacity: 0.9, tint: 0.3 };
 const BAND = { opacity: 0.55, tone: 0.35, offset: -3 };
 const TAGGED_BARS: Record<string, number> = { 'carry-h': 4, 'carry-ball': 1 };
 const SLIDE_SLOTS = 4;
@@ -131,6 +135,7 @@ const MIRRORED: Readonly<Record<string, string>> = { '': LEFT_ABOVE, [LEFT_ABOVE
 const CENTRED_BELOW = '-50% var(--space-1)';
 const CENTRED_ABOVE = '-50% calc(-100% - var(--space-1))';
 const RIGHT_ABOVE = 'var(--space-2) -100%';
+const RIGHT_BELOW = 'var(--space-2) var(--space-2)';
 function labelPlace({ labelAt, at }: Point) {
 	if (labelAt === 'below') return CENTRED_BELOW;
 	if (labelAt === 'above') return CENTRED_ABOVE;
@@ -589,6 +594,7 @@ export function createStage(
 		  }
 		| undefined;
 	// far: drawn only while it is on the side away from the learner
+	const turning: { object: Object3D; turn: (pose: Pose, camera: Camera) => void }[] = [];
 	const sided: { object: Object3D; at: Vec3; outward?: Vec3; far?: boolean }[] = [];
 	const pupils: { id: keyof ReturnType<typeof pupilsAt>; dot: Object3D }[] = [];
 	const tags: HTMLElement[] = [];
@@ -800,6 +806,7 @@ export function createStage(
 		keep(marks, ({ el }) => el.dataset.mark);
 		keep(weighs, ({ id }) => id);
 		keep(sided, ({ object }) => object.userData.of as string);
+		keep(turning, ({ object }) => object.userData.of as string);
 	}
 
 	// A turn, a lean or another width of the neck makes only its own lines and points again: which ones, when all else is the same.
@@ -832,6 +839,7 @@ export function createStage(
 		places = [];
 		outline = undefined;
 		sided.length = 0;
+		turning.length = 0;
 		pupils.length = 0;
 	}
 
@@ -1321,6 +1329,40 @@ export function createStage(
 		paint();
 	}
 
+	let tubesOut = 0;
+	function addTube(
+		{ id, colour, ring, coveredBy }: Extract<Line, { kind: 'tube' }>,
+		points: readonly Vec3[]
+	) {
+		// the last place of a ring is its first one again
+		const round = ring - 1;
+		const corners = points.filter((_, i) => i % ring < round).flat();
+		const faces = Array.from({ length: points.length / ring - 1 }, (_, i) =>
+			Array.from({ length: round }, (_, k) => {
+				const [a, b] = [i * round + k, i * round + ((k + 1) % round)];
+				return [a, a + round, b, b, a + round, b + round];
+			}).flat()
+		).flat();
+		const geometry = new BufferGeometry();
+		geometry.setAttribute('position', new BufferAttribute(new Float32Array(corners), 3));
+		geometry.setIndex(faces);
+		geometry.computeVertexNormals();
+		// it writes its depth, so the far half of a ring round it shows pale
+		const material = new MeshLambertMaterial({
+			color: new Color(token('--canvas-form')).lerp(new Color(token(colour)), TUBE.tint),
+			side: DoubleSide,
+			transparent: true
+		});
+		if (coveredBy) showThrough(material, coveredBy);
+		const tube = new Mesh(geometry, material);
+		tube.renderOrder = 1;
+		lines.add(tube);
+		// it grows along its middle, ring after ring
+		const stretches = points.length / ring - 1;
+		addReveal(id, (t) => geometry.setDrawRange(0, Math.round(t * stretches) * round * 6));
+		addWeigh(id, (weight) => (material.opacity = TUBE.opacity * (weight === 'dim' ? DIM : 1)));
+	}
+
 	function addSpaceLine(points: readonly Vec3[], line: Line, show: Show) {
 		const { id, colour } = line;
 		const holder = new Group();
@@ -1328,10 +1370,51 @@ export function createStage(
 		// a pencil tone has no outline of its own, and its strips would show
 		if (line.tone) return holder;
 		const places = line.slide?.map((place) => pairsOf(place.points));
-		const coveredBy = line.kind === 'paper' ? undefined : line.coveredBy;
+		// a tube stands out of the skin that covers it, and a line on that skin still lies over it
+		const coveredBy =
+			line.kind === 'paper'
+				? undefined
+				: Math.max(line.coveredBy ?? 0, line.onBody || line.coveredBy ? tubesOut : 0);
 		for (const pass of ['hidden', 'visible'] as const)
 			holder.add(segments(id, pairsOf(points), token(colour), show, pass, { places, coveredBy }));
 		return holder;
+	}
+
+	function addRingAxis(ring: readonly Vec3[], line: Exclude<Line, { kind: 'paper' }>, show: Show) {
+		const holder = addSpaceLine(
+			[
+				[0, 0, 0],
+				[1, 0, 0]
+			],
+			line,
+			show
+		);
+		const tagAt = new Vector3();
+		if (line.tag)
+			addMark(line.id, line.tag, 'small', {
+				home: homeOf(line),
+				inside: false,
+				at: tagAt,
+				// from behind, the body covers the ring
+				normal: new Vector3(...line.outward!),
+				translate: line.ringAxis === 'major' ? LEFT_ABOVE : RIGHT_BELOW
+			});
+		turning.push({
+			object: holder,
+			turn: (pose, camera) => {
+				const [from, to] = ringAxis(ring, line.ringAxis!, pose, camera, size).map(
+					(at) => new Vector3(...at)
+				) as [Vector3, Vector3];
+				// the long one is written over its upper end and the short one under its lower end
+				const fromIsUpper = rotated(from.toArray(), pose)[1] > rotated(to.toArray(), pose)[1];
+				tagAt.copy(fromIsUpper === (line.ringAxis === 'major') ? from : to);
+				const way = to.sub(from);
+				const long = way.length();
+				holder.position.copy(from);
+				holder.quaternion.setFromUnitVectors(new Vector3(1, 0, 0), way.divideScalar(long));
+				holder.scale.setScalar(long);
+			}
+		});
 	}
 
 	function addLineTag(line: Line, nearOnly: boolean) {
@@ -1497,6 +1580,10 @@ export function createStage(
 		const { shadedWith } = view;
 		if (shadedWith && (!only || only.has(shadedWith))) addShade(shadedWith);
 		linesFor = neck.builtFor;
+		tubesOut = Math.max(
+			0,
+			...view.lines.map((line) => (line.kind === 'tube' ? (line.coveredBy ?? 0) : 0))
+		);
 		const shaped = headIn(view);
 		const addLine = (line: Line) => {
 			const show = view.show[line.id]!;
@@ -1551,6 +1638,14 @@ export function createStage(
 					strength = weight === 'dim' ? DIM : 1;
 					paint();
 				});
+				return;
+			}
+			if (line.kind === 'tube') {
+				addTube(line, placesOf(line, view));
+				return;
+			}
+			if (line.ringAxis) {
+				addRingAxis(placesOf(line, view), line, weight);
 				return;
 			}
 			const holder = addSpaceLine(placesOf(line, view), line, weight);
@@ -1611,7 +1706,8 @@ export function createStage(
 					transparent: inside
 				})
 			);
-			if (point.coveredBy) showThrough(dot.material, point.coveredBy);
+			const coveredBy = Math.max(point.coveredBy ?? 0, point.outward ? tubesOut : 0);
+			if (coveredBy) showThrough(dot.material, coveredBy);
 			dot.position.set(...at);
 			dot.renderOrder = inside ? 6 : 3;
 			addReveal(point.id, (t) => dot.scale.setScalar(t));
@@ -1712,6 +1808,7 @@ export function createStage(
 			// its pale copy for hidden marks would look like a pupil on the lid
 			for (const pale of dot.children) pale.visible = isStraight(gaze);
 		}
+		for (const { turn } of turning) turn(pose, camera);
 		head.updateMatrixWorld();
 		const seen: Seen = [pose, camera, size, zoom];
 		// never without the head that it carries

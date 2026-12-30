@@ -1,7 +1,7 @@
 import { BEND_LIMITS } from '#lib/guides/head/bend.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import { clamp, normal, plus, shared, size, soft, surfaceDistance, type Field } from './maths.ts';
-import { between, strandThrough, type Strand } from './strand.ts';
+import { between, ringOn, roundOf, strandThrough, type Strand } from './strand.ts';
 
 // What the parts of the neck are laid on, in the frame of the body.
 export type Bed = {
@@ -35,20 +35,23 @@ const fromPit = ({ PIT }: Bed, place: Vec3) => plus(PIT, place, 1);
 // a shallow S from one eyeball apart at the pit to the shoulder point: forward near the pit, back near the shoulder
 const COLLARBONE = strandThrough(
 	[
-		[0.27, -0.015, -0.07],
-		[0.6, 0.02, -0.21],
-		[1.05, 0.08, -0.43],
-		[1.45, 0.045, -0.53],
-		[1.75, -0.09, -0.62]
+		[0.27, -0.006, -0.058],
+		[0.6, 0.042, -0.183],
+		[1.05, 0.092, -0.414],
+		[1.45, 0.076, -0.491],
+		[1.75, -0.077, -0.604]
 	],
-	[0.085, 0.072, 0.064, 0.06, 0.03]
+	[0.08, 0.07, 0.064, 0.06, 0.035]
 );
 // the middle of the right bone, from the pit: `along` is 0 at its inner end and 4 on top of the shoulder
 export const collarboneAt = COLLARBONE.on;
+// the bone itself
+export const COLLARBONE_ROUND = roundOf(COLLARBONE);
+export const collarboneRing = (along: number, off: number) => ringOn(COLLARBONE, along, off);
 
 // Both bones and the hollow between them, on the tube with the torso.
 export function collarbonesOn(before: Field, pit: Vec3): Field {
-	const wide = 0.1;
+	const wide = 0.07;
 	return (p) => {
 		const [x, y, z] = plus(p, pit, -1);
 		const own = before(p);
@@ -69,8 +72,8 @@ const RISE = [0.3, 0.8] as const;
 // they make a lump on the outline, and the second end stays under the cord.
 const JOINT = { at: 0.35, wide: 0.45, deeper: 0.04 } as const;
 const SECOND_DEEPER = 0.03;
-// how much further out its second end lies, or the wide base of the neck would hide it
-const SECOND_OUT = 0.045;
+// The second end is flat: broad and deep, so that only a low part of it comes out. How far out it lies on the way down.
+const SECOND = { radii: [0.09, 0.11, 0.13, 0.13], out: [0.06, 0.036, 0.016] } as const;
 
 // The side muscle: its cord from behind the ear to the pit with the broad sheet at the skull, and its second end.
 // The one away from the face stands out, the other sinks in.
@@ -106,20 +109,21 @@ export function sideMuscleOn(bed: Bed) {
 			laid(between(back, joint, t), t * SLACK_FROM, 0.075 * thick)
 		);
 		// a wider neck covers more of the collarbone, so the end moves out with it
-		const collar = fromPit(bed, [side * 0.52, 0.05, -0.175 + 0.4 * (thick - 1)]);
-		const second = [0, 1 / 3, 2 / 3].map((t) =>
+		const collar = fromPit(bed, [side * 0.52, 0.03, -0.28 + 0.1 * (thick - 1)]);
+		const second = [0, 1 / 3, 2 / 3].map((t, i) =>
 			onTube(
 				between(joint, collar, t),
 				AT_REST +
 					rests * (SLACK - AT_REST) -
 					works * (JOINT.deeper * (1 - t) + SECOND_DEEPER) -
-					(0.07 * thick - SECOND_OUT)
+					SECOND.radii[i]! * thick +
+					SECOND.out[i]!
 			)
 		);
 		const strands = [
 			strand([...cord, breast], [0.07, 0.1, 0.12, 0.11, 0.085, 0.06]),
 			strand(sheet, [0.05, 0.075, 0.09]),
-			strand([...second, collar], [0.09, 0.075, 0.06, 0.05])
+			strand([...second, collar], SECOND.radii)
 		] as const;
 		return {
 			first: ((p, enough = Infinity) => {
@@ -178,7 +182,7 @@ export const APPLE = {
 	radii: [0.04, 0.108, 0.112, 0.09, 0.05]
 } as const;
 
-export function adamsAppleOn({ chin, bent }: Bed, skin: Field): Field {
+export function adamsAppleOn({ chin, bent }: Bed, skin: Field): Strand {
 	const [top, bottom] = APPLE.down.map((down): Vec3 => {
 		const inside = bent([0, chin - down, 0]);
 		const forward = plus(bent([0, chin - down, 1]), inside, -1);
@@ -188,7 +192,7 @@ export function adamsAppleOn({ chin, bent }: Bed, skin: Field): Field {
 	return strandThrough(
 		APPLE.radii.map((_, i) => between(top, bottom, i / last)),
 		APPLE.radii
-	).field;
+	);
 }
 
 // its places on the skin, how far under it, and how thick; the join lifts it to a low ridge
@@ -204,7 +208,7 @@ export function veinOn(bed: Bed, skin: Field) {
 	};
 	const strandOf = (side: Side) => {
 		const from = bent([side * (corner[0] + 0.05), corner[1] - 0.12, 0]);
-		const to = fromPit(bed, [side * 0.8, 0.14, -0.2]);
+		const to = fromPit(bed, [side * 0.8, 0.18, -0.22]);
 		const places = Array.from({ length: VEIN.places }, (_, i) =>
 			under(between(from, to, i / (VEIN.places - 1)))
 		);
