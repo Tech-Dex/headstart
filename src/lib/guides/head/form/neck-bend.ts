@@ -137,8 +137,9 @@ export function straightenedNeck(
 	return { from, pitLevel, skin: { positions, normals }, straight, upright, moves, onHead };
 }
 
-// The same for places on the skin, without a mesh: what a bend does not change, worked out once. For each place where
-// it is, how far it stays on the head and with the body, where it is on the straight neck, and where on the head.
+// The same for places on the skin, without a mesh: what a bend does not change, worked out once. The numbers of each
+// place: 0 to 2 the place itself, 3 how far it stays on the head, 4 how far it stays with the body, 5 to 7 the place on
+// the straight neck, 8 to 10 the place in the frame of the head.
 const PER_PLACE = 11;
 export function laidStraight(
 	places: readonly Vec3[],
@@ -166,7 +167,8 @@ export function following(laid: Float64Array, pitLevel: number, to: Bend): Vec3[
 	const places: Vec3[] = [];
 	for (let n = 0; n < laid.length; n += PER_PLACE) {
 		const [stuck, rests] = [laid[n + 3]!, laid[n + 4]!];
-		// turns and leans a place by this share, as bentAbove() does, and adds this part of it
+		// Turns and leans a place by this share and adds this part of it. bentAbove() does the same with arrays, which is
+		// slow for the rings of a round form.
 		let [x, y, z] = [0, 0, 0];
 		const add = (k: number, share: number, part: number) => {
 			const [c, s] = [Math.cos(share * turned), Math.sin(share * turned)];

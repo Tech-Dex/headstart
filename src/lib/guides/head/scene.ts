@@ -525,17 +525,18 @@ export function createStage(
 		})
 	);
 	// a new neck waits for the next frame, and a drag that draws before that takes it along
-	let arrived = 0;
+	let neckFrame = 0;
 	const neck = createNeck(form.material, token('--line-neck'), () => {
 		if (drawn) neck.keepLines(drawn.values as Shape);
-		arrived ||= requestAnimationFrame(() => {
+		neckFrame ||= requestAnimationFrame(() => {
 			if (takeNeck()) render();
 		});
 	});
+	// whether a new neck was waiting
 	function takeNeck() {
-		cancelAnimationFrame(arrived);
-		const news = arrived > 0 && neck.shown;
-		arrived = 0;
+		cancelAnimationFrame(neckFrame);
+		const news = neckFrame > 0 && neck.shown;
+		neckFrame = 0;
 		if (!news) return false;
 		followNeck();
 		onNeck(true);
@@ -882,6 +883,7 @@ export function createStage(
 		const buffer = (geometry.attributes.instanceStart as InterleavedBufferAttribute | undefined)
 			?.data;
 		if (buffer?.array.length !== positions.length) {
+			// three.js counts the strokes of a geometry only once, until it is disposed of
 			geometry.dispose();
 			geometry.setPositions(positions);
 			return;
@@ -2014,13 +2016,19 @@ export function createStage(
 
 	function showNeck(form: NeckForm | undefined) {
 		neckWanted = form;
-		if (form) return askNeck();
+		if (form) {
+			askNeck();
+			// one that is kept shows at once
+			if (takeNeck()) render();
+			return;
+		}
 		neck.hide();
 		onNeck(false);
 		render();
 	}
 
 	function png() {
+		takeNeck();
 		render();
 		const sheet = document.createElement('canvas');
 		sheet.width = canvas.width;
@@ -2060,7 +2068,7 @@ export function createStage(
 		},
 		dispose() {
 			cancelAnimationFrame(frame);
-			cancelAnimationFrame(arrived);
+			cancelAnimationFrame(neckFrame);
 			worker.terminate();
 			neck.dispose();
 			clearLines();

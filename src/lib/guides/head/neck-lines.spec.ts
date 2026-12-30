@@ -79,7 +79,7 @@ describe('the lines that come from the worker', () => {
 	});
 
 	it.each(['side-muscle-end', 'throat', 'vein'] as const)(
-		'come laid out for a drag, so that the page works out nothing for a new neck: %s',
+		'come laid out for a drag, so that the page works out no line of a new neck: %s',
 		(form) => {
 			const [built, now]: Bend[] = [
 				{ turn: 20, lean: 5 },

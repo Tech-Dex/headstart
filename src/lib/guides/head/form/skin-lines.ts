@@ -479,9 +479,9 @@ function skinLinesOn(head: Head, pose: NeckPose, solved = unsolved()) {
 	};
 
 	const laidOnce = (key: string, places: () => Vec3[]) => {
-		const laid = solved.laid.get(key) ?? laidStraight(places(), PIT[1], pose, faceAt);
-		solved.laid.set(key, laid);
-		return laid;
+		const numbers = solved.laid.get(key) ?? laidStraight(places(), PIT[1], pose, faceAt);
+		solved.laid.set(key, numbers);
+		return numbers;
 	};
 	const once = (key: string, make: () => SkinPlace[]) => {
 		const places = solved.places.get(key) ?? make();
