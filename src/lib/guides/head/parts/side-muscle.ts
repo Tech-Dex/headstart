@@ -63,7 +63,7 @@ export function muscleRecords(head: Head, bend: Bend, shape: NeckShape): NeckRec
 				side,
 				form: 'side-muscle-end',
 				colour: '--line-ink',
-				why: 'It runs through the middle of the cord, between the two edges of the muscle. The minor axis of each ellipse lies along it.'
+				why: 'It runs through the middle of the cord, under the skin; in a three-quarter view it lies between the two edges of the muscle. The minor axis of each ellipse lies along it.'
 			})
 		];
 	};

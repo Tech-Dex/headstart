@@ -661,6 +661,12 @@ describe('the collarbone as a cylinder', () => {
 
 describe('the round forms under the skin', () => {
 	const flat = { kind: 'orthographic' } as const;
+	const middleOf = (lesson: Lesson, id: string) => {
+		const { points } = lineOf(lesson, id);
+		return Array.from({ length: points!.length / 33 }, (_, i) =>
+			mix(points![i * 33]!, points![i * 33 + 16]!, 0.5)
+		).slice(5, -5);
+	};
 	const MAN = STARTING_POINTS.find(({ id }) => id === 'man')!.shape;
 	const size = { width: 900, height: 700 };
 
@@ -670,28 +676,57 @@ describe('the round forms under the skin', () => {
 		const paper = (at: Vec3): Vec3 => [...rotated(at, pose).slice(0, 2), 0] as unknown as Vec3;
 		for (const [name, count] of [
 			['bone', 4],
-			['cord', 2]
+			['cord', 2],
+			['vein-tube', 2]
 		] as const)
 			for (const side of ['', 'far-'])
 				for (let i = 1; i <= count; i++) {
 					const ring = lineOf(lesson, `${side}${name}-ring-${i}`).points!;
-					const middle = lineOf(lesson, `${side}${name}-middle`).points!;
+					// the vein has no middle line of its own: its rings and round ends have the middle
+					const middle =
+						name === 'vein-tube'
+							? middleOf(lesson, `${side}vein-tube`)
+							: lineOf(lesson, `${side}${name}-middle`).points!;
 					const [major, minor] = (['major', 'minor'] as const).map((which) => {
 						const axis = lineOf(lesson, `${side}${name}-${which}-${i}`);
 						return ringAxis(axis.points!, which, pose, flat, size).map(paper) as [Vec3, Vec3];
 					}) as [[Vec3, Vec3], [Vec3, Vec3]];
 					expect(distanceToPolyline(mix(ring[0]!, ring[16]!, 0.5), middle)).toBeLessThan(0.003);
 					const centre = mix(ring[0]!, ring[16]!, 0.5);
-					const near = middle.findIndex((at) => close(at, centre, 0.1));
-					const last = middle.findLastIndex((at) => close(at, centre, 0.1));
+					const reach = 0.75 * Math.hypot(...direction([ring[0]!, ring[16]!]));
+					const near = middle.findIndex((at) => close(at, centre, reach));
+					const last = middle.findLastIndex((at) => close(at, centre, reach));
 					const along = direction([paper(middle[near]!), paper(middle[last]!)]);
 					// a middle that points at the learner has no direction on the paper
-					if (Math.hypot(...along) > 0.05) {
+					if (Math.hypot(...along) > reach / 2) {
 						const angle = angleBetween(direction(minor), along);
 						expect(Math.min(angle, 180 - angle), `${side}${name} ${i}`).toBeLessThan(8);
 					}
 					expect(angleBetween(direction(major), direction(minor))).toBeCloseTo(90, 6);
 				}
+	});
+
+	it('are drawn from what the captions say: the gap for the bone, the two edges for the cord', () => {
+		const lesson = neckAt();
+		const ring = lineOf(lesson, 'bone-ring-1').points!;
+		const thick = Math.hypot(...direction([ring[0]!, ring[16]!]));
+		expect(thick / lengthOf(lesson, 'bone-gap')).toBeCloseTo(0.4, 1);
+		const across = (id: string, y: number) => {
+			const seen = lineOf(lesson, id).points!.map((at) =>
+				rotated(at, { yaw: -45, up: 0, roll: 0 })
+			);
+			return seen.reduce((a, b) => (Math.abs(b[1] - y) < Math.abs(a[1] - y) ? b : a))[0];
+		};
+		for (const y of [-1.4, -1.6, -1.8, -1.95]) {
+			expect(across('cord-middle', y)).toBeGreaterThan(across('side-muscle-front', y));
+			expect(across('cord-middle', y)).toBeLessThan(across('side-muscle-back', y));
+		}
+	});
+
+	it('stay round forms on the body of a later Step, where Layers can switch them on', () => {
+		const cord = lineOf(neckAt(), 'cord');
+		const later = 'onBody' in cord ? cord.onBody?.('vein') : undefined;
+		expect(later).toMatchObject({ kind: 'tube', ring: 33, coveredBy: 0.2 });
 	});
 
 	it('carry the cross contours of the vein and of the Adam’s apple', () => {

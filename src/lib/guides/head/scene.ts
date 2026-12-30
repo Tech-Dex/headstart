@@ -1705,7 +1705,7 @@ export function createStage(
 					transparent: inside
 				})
 			);
-			const coveredBy = Math.max(point.coveredBy ?? 0, tubesOut);
+			const coveredBy = Math.max(point.coveredBy ?? 0, point.outward ? tubesOut : 0);
 			if (coveredBy) showThrough(dot.material, coveredBy);
 			dot.position.set(...at);
 			dot.renderOrder = inside ? 6 : 3;

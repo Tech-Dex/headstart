@@ -4,7 +4,7 @@ import type { NeckShape } from '#lib/guides/head/shape.ts';
 import type { Point } from '#lib/guides/lesson.ts';
 import { onBody } from './body.ts';
 import { crossLines, roundLines } from '#lib/guides/head/form/skin-lines.ts';
-import { bothSides, earOn, idOn, type Sign } from './marks.ts';
+import { bothSides, earOn, idOn, ringAxes, roundSteps, type Sign } from './marks.ts';
 import { onSkinOf, type NeckRecords } from './on-skin.ts';
 
 const SIDES = [1, -1] as const;
@@ -13,9 +13,11 @@ export const APPLE_ROUND = roundLines('apple-ball');
 const APPLE_STEPS = [...APPLE_ROUND, ...crossLines('apple'), 'adams-apple', 'adams-apple-mark'];
 export const APPLE_IDS: readonly string[] = APPLE_STEPS;
 export const THROAT_STEPS = ['throat-corner', 'throat-under', 'throat-front', ...APPLE_STEPS];
-export const VEIN_ROUND_STEPS = [roundLines('vein-tube').slice(1), ['vein-tube']].map((ids) =>
-	ids.flatMap(bothSides)
-);
+export const VEIN_ROUND_STEPS = roundSteps(
+	'vein-tube',
+	'vein-tube',
+	crossLines('vein').length
+).slice(1);
 export const VEIN_STEPS = [
 	bothSides('vein-start'),
 	bothSides('vein-end'),
@@ -129,6 +131,21 @@ export function veinRecords(head: Head, bend: Bend, shape: NeckShape): NeckRecor
 			},
 			(lines) => lines.on('vein', 'vein', side).at(end)!.at
 		);
+	const tubeOf = (side: Sign) => {
+		const tube = roundOn({
+			round: 'vein-tube',
+			side,
+			form: 'vein',
+			label: 'Vein as a cylinder',
+			why: 'A thin bent cylinder just under the skin. It thins out at both ends.'
+		});
+		return [
+			...tube,
+			...tube
+				.slice(1)
+				.flatMap((ring, i) => ringAxes('vein-tube', i + 1, side, 'Vein', ring, wayOf([0, 0, 1])))
+		];
+	};
 	return {
 		lines: SIDES.flatMap((side) => [
 			lineOn({
@@ -140,13 +157,7 @@ export function veinRecords(head: Head, bend: Bend, shape: NeckShape): NeckRecor
 				form: 'vein',
 				why: 'From below the jaw corner across the side muscle to just above the collarbone. It often shows under strain, and its path differs from person to person.'
 			}),
-			...roundOn({
-				round: 'vein-tube',
-				side,
-				form: 'vein',
-				label: 'Vein as a cylinder',
-				why: 'A thin bent cylinder just under the skin. It thins out at both ends.'
-			}),
+			...tubeOf(side),
 			...crossLines('vein').map((line) =>
 				lineOn({
 					id: line,

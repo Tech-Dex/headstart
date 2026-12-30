@@ -14,7 +14,7 @@ import type { NeckShape } from '#lib/guides/head/shape.ts';
 import { kept, type Line, type Point, type Vec3 } from '#lib/guides/lesson.ts';
 import { onBody, OUT, UP } from './body.ts';
 import { eyeMarks } from './eyes.ts';
-import { onSkinOf, type NeckRecords } from './on-skin.ts';
+import { onSkinOf, UNDER_SKIN, type NeckRecords } from './on-skin.ts';
 import {
 	bothSides,
 	earOn,
@@ -57,9 +57,6 @@ const RINGS = crossLines('bone').map((line, i) => ({
 export const BONE_CYLINDER_STEPS = roundSteps('bone', 'bone-tube', RINGS.length);
 export const BONE_CYLINDER = BONE_CYLINDER_STEPS.flat();
 export const BONE_CONTOUR_STEPS = crossLines('bone').map(bothSides);
-// the bone shows through the skin on it, but not through the neck or the shoulder
-const UNDER_SKIN = 0.35;
-
 // From the pit: over the first mark of the shoulder line, and behind the shoulder point.
 const BEND = { out: R, up: 0.125, back: R / 3 } as const;
 const END = { in: 0.25, back: R / 2 } as const;
@@ -170,7 +167,7 @@ export function collarboneRecords(head: Head, pose: Bend, shape: NeckShape): Nec
 			label: `Middle line of the collarbone, on the side of ${earOn(sign)}`,
 			colour: '--line-ink',
 			kind: 'curve',
-			coveredBy: UNDER_SKIN,
+			coveredBy: UNDER_SKIN.bone,
 			get points() {
 				return onBone(
 					sign,
@@ -184,7 +181,7 @@ export function collarboneRecords(head: Head, pose: Bend, shape: NeckShape): Nec
 			label: `Collarbone as a cylinder, on the side of ${earOn(sign)}`,
 			colour: '--line-neck',
 			kind: 'tube',
-			coveredBy: UNDER_SKIN,
+			coveredBy: UNDER_SKIN.bone,
 			ring: RING,
 			get points() {
 				return onBone(sign, COLLARBONE_ROUND);
@@ -198,7 +195,7 @@ export function collarboneRecords(head: Head, pose: Bend, shape: NeckShape): Nec
 				colour: '--line-ink',
 				kind: 'curve',
 				light: true,
-				coveredBy: UNDER_SKIN,
+				coveredBy: UNDER_SKIN.bone,
 				get points() {
 					return onBone(sign, collarboneRing(at, LIFT));
 				},

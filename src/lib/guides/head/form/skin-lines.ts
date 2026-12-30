@@ -91,13 +91,13 @@ const OVER_VEIN = 0.06;
 const OVER_APPLE = 0.2;
 
 // The round forms under the skin that make the cross contours bow, and a ring round them under each contour.
-const ROUND_FORMS = {
+const CROSSED_BY = {
 	cord: 'ends-cross',
 	band: 'ends-cross',
 	'vein-tube': 'vein-cross',
 	'apple-ball': 'apple-cross'
 } as const;
-export type Round = keyof typeof ROUND_FORMS;
+export type Round = keyof typeof CROSSED_BY;
 type RoundRing =
 	| 'cord-ring-1'
 	| 'cord-ring-2'
@@ -106,21 +106,21 @@ type RoundRing =
 	| 'vein-tube-ring-1'
 	| 'vein-tube-ring-2'
 	| 'apple-ball-ring-1';
-export type RoundLine = Round | RoundRing | 'cord-middle';
-const isRoundForm = (id: string): id is Round => id in ROUND_FORMS;
+type RoundLine = Round | RoundRing | 'cord-middle';
+const isRoundForm = (id: string): id is Round => id in CROSSED_BY;
 const isRound = (id: string): id is RoundLine =>
 	id === 'cord-middle' || isRoundForm(id.replace(/-ring-\d$/, ''));
 const crossUnder = (ring: RoundRing) => {
 	const round = ring.replace(/-ring-\d$/, '') as Round;
-	return `${ROUND_FORMS[round]}-${ring.at(-1)}` as CrossLine;
+	return `${CROSSED_BY[round]}-${ring.at(-1)}` as CrossLine;
 };
 export const roundLines = (round: Round): readonly RoundLine[] => [
 	round,
-	...CROSS_LINES.filter((id) => id.startsWith(ROUND_FORMS[round])).map(
+	...CROSS_LINES.filter((id) => id.startsWith(CROSSED_BY[round])).map(
 		(id) => `${round}-ring-${id.at(-1)}` as RoundRing
 	)
 ];
-const roundForm = (round: Round) => CROSSED_ON[CROSSES[`${ROUND_FORMS[round]}-1`].over];
+const roundForm = (round: Round) => CROSSED_ON[CROSSES[`${CROSSED_BY[round]}-1`].over];
 // the cord comes out of the sheet from here on, and the band runs from here to the collarbone
 const CORD_FROM = 2.3;
 const RING_OFF = 0.004;
@@ -310,11 +310,11 @@ function skinLinesOn(head: Head, pose: NeckPose, solved = unsolved()) {
 		const none: Vec3 = [0, 0, 0];
 		return ringRound(
 			middle,
-			plus(none, across, BAND.wide * bandThick + off),
+			plus(none, across, BAND.wide * widened + off),
 			plus(none, out, BAND.thick + off)
 		);
 	};
-	const bandThick = pose.width / NECK_WIDTH;
+	const widened = pose.width / NECK_WIDTH;
 	const atHeight = (strand: Strand, height: number) => {
 		let [above, below] = [0, strand.last];
 		for (let step = 0; step < 20; step++) {
@@ -579,7 +579,7 @@ export function solvedLines(shape: Shape, bend: Bend, form: NeckForm): SolvedLin
 	for (const line of CROSS_LINES)
 		if (CROSSED_ON[CROSSES[line].over] === form)
 			for (const side of sidesOf(line)) lines.on(line, form, side);
-	for (const round of Object.keys(ROUND_FORMS) as Round[])
+	for (const round of Object.keys(CROSSED_BY) as Round[])
 		if (roundForm(round) === form)
 			for (const line of [
 				...roundLines(round),

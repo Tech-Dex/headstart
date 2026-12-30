@@ -111,6 +111,7 @@ export function pitRecords(
 				at: toHead(pit),
 				// a little up, so its label stays in a level side view
 				faces: wayOf([0, 0.3, 1]),
+				outward: wayOf([0, 0, 1]),
 				lines: ['pit-drop', 'pit-back']
 			}
 		],
