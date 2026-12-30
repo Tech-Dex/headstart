@@ -112,6 +112,18 @@ describe('the queue of forms', () => {
 		expect(queue.want(neck(0))).toBeUndefined();
 	});
 
+	it('builds a form again that the Stage did not take', () => {
+		const { queue, sent } = bench();
+		queue.want(order(0.1, true));
+		queue.want(order(0, true));
+		expect(queue.built('older')).toEqual(order(0.1, true));
+		queue.notTaken();
+		queue.want(order(0.1, true));
+		expect(queue.built('newer')).toEqual(order(0, true));
+		expect(sent).toEqual([order(0.1, true), order(0, true), order(0.1, true)]);
+		expect(queue.built('again')).toEqual(order(0.1, true));
+	});
+
 	it('forgets a waiting form that is no longer wanted', () => {
 		const { queue, sent } = bench();
 		queue.want(order(0));

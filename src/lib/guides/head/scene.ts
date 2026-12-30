@@ -49,7 +49,7 @@ import { DOT as SMALL_DOT, isPupil, isStraight, pupilsAt, STRAIGHT, type Gaze } 
 import { grow, slid } from './grow.ts';
 import { neckPoseOf, rebent, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
 import { keepSolved, type SolvedLines } from '#lib/guides/head/form/skin-lines.ts';
-import { formQueue } from './forms.ts';
+import { formQueue, type Order } from './forms.ts';
 import type { Mesh as Built } from './mesher.ts';
 import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 import type { BuiltNeck, NeckOrder } from './neck.worker.ts';
@@ -295,6 +295,7 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 		lines: SolvedLines;
 		shape: Shape;
 		form: string;
+		rough: boolean;
 		// the pose that it is bent to now
 		bentTo: Bend;
 		pitLevel: number;
@@ -304,8 +305,6 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 	// the neck and the torso are built in the frame of the body
 	group.matrixAutoUpdate = false;
 	let shown = false;
-	let wantedShape = '';
-	let form: NeckForm | undefined;
 	let bend = LINED_UP;
 	const [neck, torso] = [new Mesh(new BufferGeometry(), material), new Mesh(undefined, material)];
 	// the shade over what this form adds to the one before it, on the same places
@@ -331,6 +330,8 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 	let start = 0;
 	let onStage: Made | undefined;
 	const torsos = new Map<string, Torso>();
+	// what the learner needs now; the worker may get a rough one first
+	let asked: (Order & { form: NeckForm }) | undefined;
 	let ordered: NeckOrder;
 	let orderedFor: Torso | undefined;
 	const queue = formQueue<Made>(
@@ -371,6 +372,7 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 					normals: data.neck.normals.slice()
 				}),
 				form: ordered.form,
+				rough,
 				follows: data.follows,
 				lines: data.lines,
 				shape,
@@ -384,8 +386,14 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 			performance.measure(`neck ${rough ? 'rough' : 'full'}`, { start: from });
 			if (data.torso) performance.measure('torso', { start: from });
 			// behind a slider an older shape will do, but not as the first neck on the Stage
-			if (order && (shown || shapeKey(order.shape) === wantedShape)) show(made);
-			else if (!queue.keeps(made)) made.geometry.dispose();
+			if (order && asked && (shown || shapeKey(order.shape) === shapeKey(asked.shape))) {
+				show(made);
+				// a rough neck may have come first
+				queue.want(asked);
+			} else {
+				if (order) queue.notTaken();
+				if (!queue.keeps(made)) made.geometry.dispose();
+			}
 		};
 		return started;
 	}
@@ -434,7 +442,11 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 			return shown;
 		},
 		get form() {
-			return form;
+			return asked?.form;
+		},
+		// a full neck is on its way
+		get unfinished() {
+			return !!onStage?.rough && !asked?.rough;
 		},
 		shade(part: number, strength: number) {
 			shade.opacity = BAND.tone * part * strength;
@@ -451,25 +463,18 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 		get builtFor() {
 			return shown ? onStage?.follows.from : undefined;
 		},
-		want(wanted: NeckForm, shape: Shape, to: Bend, rough: boolean) {
-			form = wanted;
+		want(form: NeckForm, shape: Shape, to: Bend, rough: boolean) {
 			bend = to;
 			bodyMatrix(group.matrix, bend);
-			const order = {
-				form,
-				shape: faceOnly(shape),
-				bend,
-				rough
-			};
-			wantedShape = shapeKey(order.shape);
-			const made = queue.want(order);
+			asked = { form, shape: faceOnly(shape), bend, rough };
+			const made = queue.want({ ...asked, rough: rough || !shown });
 			if (made) show(made);
 		},
 		// bends the neck on the Stage to the pose of this moment
 		follow,
 		hide() {
 			queue.forget();
-			form = undefined;
+			asked = undefined;
 			shown = false;
 		},
 		dispose() {
@@ -539,7 +544,7 @@ export function createStage(
 		neckFrame = 0;
 		if (!news) return false;
 		followNeck();
-		onNeck(true);
+		if (!neck.unfinished) onNeck(true);
 		return true;
 	}
 	head.add(form, neck.group, lines, near, beside);
@@ -1889,7 +1894,9 @@ export function createStage(
 		const seen: Seen = [pose, camera, size, zoom];
 		if (neck.shown) neck.follow();
 		// never without the head that it carries
-		neck.group.visible = neck.shown && form.visible && !!form.geometry.attributes.position;
+		const withNeck = neck.shown && form.visible && !!form.geometry.attributes.position;
+		if (withNeck && !neck.group.visible) performance.mark('neck on the Stage');
+		neck.group.visible = withNeck;
 		placeOutline(...seen);
 		const by = slideOf(shift, camera, size, zoom);
 		const eye = makeCamera(camera, size, zoom, by, neck.group.visible ? REACH.figure : REACH.head);

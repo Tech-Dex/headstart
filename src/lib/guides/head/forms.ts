@@ -78,6 +78,10 @@ export function formQueue<Geometry>(
 			runWaiting();
 			return news ? order : undefined;
 		},
+		// the Stage left out the form that built() gave it
+		notTaken() {
+			shown = onStage = undefined;
+		},
 		forget() {
 			wanted = waiting = shown = onStage = undefined;
 		},
