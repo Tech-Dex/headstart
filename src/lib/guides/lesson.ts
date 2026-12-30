@@ -250,6 +250,8 @@ export interface LessonData {
 	title: string;
 	// the button in the Free view that starts it, and the words under that button
 	start: { label: string; text: string };
+	// the Lesson that goes on from the end of this one
+	then?: string;
 	// a shorter Lesson on the same form, and what this one shows more closely
 	shorter?: { id: string; shows: readonly string[] };
 	middle?: MiddleRule;
@@ -278,6 +280,8 @@ export interface ResolvedGuide {
 	lessons: ResolvedLesson[];
 	free: View;
 	records: Records;
+	// the same two with the neck and the shoulders on
+	figure: { free: View; records: Records };
 }
 
 export interface Setting {

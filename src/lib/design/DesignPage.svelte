@@ -68,7 +68,8 @@
 	};
 
 	setHeadSettings(new HeadSettings());
-	const { free, lessons, records } = resolveHead(NEUTRAL);
+	const guide = resolveHead(NEUTRAL);
+	const { free, figure, lessons, records } = guide;
 	const full = lessons.find(({ id }) => id === 'construction')!;
 	const ofNeck = lessons.find(({ id }) => id === 'neck')!;
 	const steps = full.steps;
@@ -121,6 +122,7 @@
 		settings.adjust({ yaw: -45, roll: 15 });
 	};
 	const turnedBody = demoSettings(turned);
+	const turnedFigure = resolveHead(NEUTRAL, turnedBody.bend).figure.free;
 	const storeBody = (settings: HeadSettings) => settings.storeBody();
 	const lockBoth = (settings: HeadSettings) => {
 		settings.headLocked = settings.bodyLocked = true;
@@ -279,6 +281,7 @@
 		{
 			label: 'Layers, neck on, in the Free view',
 			settings: demoSettings(onTab('layers'), neckOn),
+			from: figure.records,
 			loading: true
 		},
 		{
@@ -397,19 +400,19 @@
 		</div>
 		<p class="small muted">Neck and shoulders on, at 100% zoom: the whole figure, in the middle</p>
 		<div class="stage-sample">
-			<Stage view={free} neck={FINISHED_NECK} settings={withNeck} />
+			<Stage view={figure.free} neck={FINISHED_NECK} settings={withNeck} />
 		</div>
 		<p class="small muted">Neck and shoulders on, zoomed in and moved to a shoulder</p>
 		<div class="stage-sample">
-			<Stage view={free} neck={FINISHED_NECK} settings={toShoulder} />
+			<Stage view={figure.free} neck={FINISHED_NECK} settings={toShoulder} />
 		</div>
 		<p class="small muted">The body turned and leaned against the head; a drag turns the body</p>
 		<div class="stage-sample">
-			<Stage view={free} neck={FINISHED_NECK} settings={turnedBody} />
+			<Stage view={turnedFigure} neck={FINISHED_NECK} settings={turnedBody} />
 		</div>
 		<p class="small muted">Head and body locked: a drag turns nothing</p>
 		<div class="stage-sample">
-			<Stage view={free} neck={FINISHED_NECK} settings={bothLocked} />
+			<Stage view={turnedFigure} neck={FINISHED_NECK} settings={bothLocked} />
 		</div>
 		<p class="small muted">Head locked: a drag turns nothing, a click still lights a line</p>
 		<div class="stage-sample">
@@ -576,7 +579,7 @@
 	<div class="cards">
 		{#each panels as { label, settings, forced, from = records, lesson = full, loading, lit } (label)}
 			{@const base = loading
-				? free
+				? (from === figure.records ? figure : guide).free
 				: lesson === ofNeck
 					? ofNeck.steps[0]!
 					: from === records
@@ -659,6 +662,19 @@
 				caption={steps[index]!.caption}
 				onPaper={steps[index]!.onPaper}
 				pastel="--tint-face"
+			/>
+		{/each}
+		{#each [{ label: 'Last Step, with a link to the next Lesson' }, { label: 'Link hover', forced: 'hover' }, { label: 'Link focus', forced: 'focus' }] as const as { label, ...rest } (label)}
+			<p class="small muted">{label}</p>
+			<LessonBar
+				number={steps.length}
+				count={steps.length}
+				title={steps.at(-1)!.title}
+				caption={steps.at(-1)!.caption}
+				onPaper={steps.at(-1)!.onPaper}
+				then={{ title: ofNeck.title, href: '#lesson-bar' }}
+				pastel="--tint-face"
+				{...rest}
 			/>
 		{/each}
 	</div>
@@ -948,13 +964,14 @@
 			</span>
 		</p>
 		{@render themes(lessonStartsStates)}
-		<h3 class="heading">LessonBar</h3>
+		<h3 class="heading" id="lesson-bar">LessonBar</h3>
 		<p class="body muted">
 			Docked under the Stage: one tick per Step (done in ink, the current one in the group's
 			pastel), the title, the caption in paragraphs and the On paper sentence. The name of a line
 			the Step newly draws is bold with an underline in the colour of the line; a line-ink name is
 			bold only. When the learner's shape moves a mark of the Step, the Shape note stands beside the
-			caption, where it shows without scrolling.
+			caption, where it shows without scrolling. The last Step of a Lesson that another one goes on
+			from has a link to it there.
 			<span class="readout">
 				rule sunk ink ink-muted tint-* size-measure space-2 space-4 type-readout type-heading
 				type-body

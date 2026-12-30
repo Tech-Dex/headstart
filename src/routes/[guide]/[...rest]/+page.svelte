@@ -15,7 +15,7 @@
 	import Stage from '#lib/components/Stage.svelte';
 	import TurnNote from '#lib/components/TurnNote.svelte';
 	import { headOf } from '#lib/guides/head/field.ts';
-	import { FINISHED_NECK, type NeckForm } from '#lib/guides/head/form/neck-forms.ts';
+	import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 	import { atViewer, showsGaze, STRAIGHT } from '#lib/guides/head/gaze.ts';
 	import { headOnly, type Shape } from '#lib/guides/head/shape.ts';
 	import { highlightOf } from '#lib/guides/highlight.ts';
@@ -39,11 +39,7 @@
 	// the shape of the form on the Stage: it follows the sliders as fast as the forms are built
 	let shape = $state.raw(headOnly(settings.shape));
 	const drawShape = (ready: Shape) => (shape = ready);
-	const {
-		lessons,
-		free,
-		records: ofHead
-	} = $derived(
+	const { lessons, figure, ...alone } = $derived(
 		data.model.resolve({
 			...shape,
 			neckWidth: settings.shape.neckWidth,
@@ -54,12 +50,11 @@
 	const at = $derived(stepAt(lessons, data.rest));
 	const step = $derived(at?.step);
 	const lesson = $derived(at?.lesson);
-	const records = $derived(lesson ?? ofHead);
-	const base = $derived(step ?? free);
+	const shown = $derived(settings.neck ? figure : alone);
+	const records = $derived(lesson ?? shown.records);
+	const base = $derived(step ?? shown.free);
 	const view = $derived(learnerView(base, records, settings));
-	const neck = $derived(
-		step ? (step.body as NeckForm | undefined) : settings.neck ? FINISHED_NECK : undefined
-	);
+	const neck = $derived(base.body as NeckForm | undefined);
 	const withBody = $derived(!!neck || !!lesson?.withBody);
 
 	const gaze = $derived(
@@ -97,7 +92,7 @@
 	{/if}
 {/snippet}
 
-{#snippet sources(title: string, list: readonly Source[])}
+{#snippet sources(title: string, list: readonly Source[], note?: string)}
 	<div>
 		<h2 class="heading">{title}</h2>
 		<ul class="ui" aria-label={title}>
@@ -105,6 +100,7 @@
 				<li>{author}, <a href={url} rel="external"><cite>{title}</cite></a></li>
 			{/each}
 		</ul>
+		{#if note}<p class="ui">{note}</p>{/if}
 	</div>
 {/snippet}
 
@@ -178,6 +174,7 @@
 					caption={step.caption}
 					onPaper={step.onPaper}
 					notes={shapeNotes(step.moved)}
+					then={data.then && { ...data.then, href: urlOf(data.then.start) }}
 					pastel={groupOf(data.guide).pastel}
 				/>
 			{:else}
@@ -189,7 +186,11 @@
 							the head step by step.
 						</p>
 					</div>
-					{@render sources('Drawing sources', data.guide.drawingSources)}
+					{@render sources(
+						'Drawing sources',
+						data.guide.drawingSources,
+						data.guide.drawingSourcesNote
+					)}
 					{@render sources('Technical sources and 3D model', data.guide.technicalSources)}
 				</section>
 			{/if}
