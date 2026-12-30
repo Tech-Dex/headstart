@@ -45,9 +45,14 @@ import { BONE_CYLINDER, collarboneRecords } from '#lib/guides/head/parts/collarb
 import { neckBaseRecords } from '#lib/guides/head/parts/neck-base.ts';
 import { neckSideRecords } from '#lib/guides/head/parts/neck-sides.ts';
 import { pitRecords } from '#lib/guides/head/parts/pit.ts';
-import { muscleRecords } from '#lib/guides/head/parts/side-muscle.ts';
+import { MUSCLE_ROUND_STEPS, muscleRecords } from '#lib/guides/head/parts/side-muscle.ts';
 import { shoulderRecords } from '#lib/guides/head/parts/shoulders.ts';
-import { throatRecords, veinRecords } from '#lib/guides/head/parts/throat.ts';
+import {
+	APPLE_ROUND,
+	throatRecords,
+	VEIN_ROUND_STEPS,
+	veinRecords
+} from '#lib/guides/head/parts/throat.ts';
 import { trapeziusRecords } from '#lib/guides/head/parts/trapezius.ts';
 import {
 	chinStandard,
@@ -189,8 +194,14 @@ function headAlone(shape: Shape): HeadAlone {
 	return made;
 }
 
+const ROUND_FORMS = new Set<string>([
+	...BONE_CYLINDER,
+	...MUSCLE_ROUND_STEPS.flat(),
+	...APPLE_ROUND,
+	...VEIN_ROUND_STEPS.flat()
+]);
 // they explain one form in the Step that draws them
-const inOneStep = (id: string) => isCross(id.replace(/^far-/, '')) || BONE_CYLINDER.includes(id);
+const inOneStep = (id: string) => isCross(id.replace(/^far-/, '')) || ROUND_FORMS.has(id);
 
 // the head of the Free view on the neck at the end of its Lesson
 function figureOf(

@@ -2,14 +2,14 @@ import type { Bend } from '#lib/guides/head/bend.ts';
 import { headOf, type Head } from '#lib/guides/head/field.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
-import { knobUnder, neckSideUnder } from './ball.ts';
+import { knobUnder, NECK_WIDTH, neckSideUnder } from './ball.ts';
 import { clamp, cross, dot, plus, size, surfaceDistance, type Field, unit } from './maths.ts';
 import { eased, following, neckPoseOf, type NeckPose } from './neck-bend.ts';
 import { NECK_FORMS, type NeckForm } from './neck-forms.ts';
 import { grownOn } from './neck-grown.ts';
 import { APPLE, collarboneAt, type Side } from './neck-parts.ts';
 import { tubeOn } from './neck-tube.ts';
-import { between, strandThrough, type Strand } from './strand.ts';
+import { between, ringOn, ringRound, roundOf, strandThrough, type Strand } from './strand.ts';
 import { torsoNearAt } from './torso-near.ts';
 
 const onSide = ([x, y, z]: Vec3, side: Side): Vec3 => [side * x, y, z];
@@ -60,7 +60,7 @@ export const BEHIND = { front: -0.165, back: -0.5, nape: NAPE, ridge: NAPE, spin
 const BEHIND_JAW = 0.06;
 
 // Cross contours: lines straight over a form, which follow its skin. `at` is a place along the collarbone, a height above
-// the pit for those over both ends of the side muscle, and a part of the length of the vein.
+// the pit for those over both ends of the side muscle, and a part of the length of the vein and of the Adam's apple.
 const CROSSES = {
 	'bone-cross-1': { over: 'bone', at: 0.55 },
 	'bone-cross-2': { over: 'bone', at: 1.35 },
@@ -69,7 +69,8 @@ const CROSSES = {
 	'ends-cross-1': { over: 'ends', at: 0.16 },
 	'ends-cross-2': { over: 'ends', at: 0.27 },
 	'vein-cross-1': { over: 'vein', at: 0.5 },
-	'vein-cross-2': { over: 'vein', at: 0.87 }
+	'vein-cross-2': { over: 'vein', at: 0.87 },
+	'apple-cross-1': { over: 'apple', at: 0.42 }
 } as const;
 type CrossLine = keyof typeof CROSSES;
 type Crossed = (typeof CROSSES)[CrossLine]['over'];
@@ -77,7 +78,8 @@ type Crossed = (typeof CROSSES)[CrossLine]['over'];
 const CROSSED_ON = {
 	bone: 'collarbones',
 	ends: 'side-muscle-end',
-	vein: 'vein'
+	vein: 'vein',
+	apple: 'throat'
 } as const satisfies Record<Crossed, NeckForm>;
 const CROSS_LINES = Object.keys(CROSSES) as CrossLine[];
 export const isCross = (id: string): id is CrossLine => id in CROSSES;
@@ -86,6 +88,44 @@ export const crossAt = (line: CrossLine) => CROSSES[line].at;
 // how far they reach to each side of the bone and of the vein
 const OVER_BONE = 0.2;
 const OVER_VEIN = 0.06;
+const OVER_APPLE = 0.2;
+
+// The round forms under the skin that make the cross contours bow, and a ring round them under each contour.
+const ROUND_FORMS = {
+	cord: 'ends-cross',
+	band: 'ends-cross',
+	'vein-tube': 'vein-cross',
+	'apple-ball': 'apple-cross'
+} as const;
+export type Round = keyof typeof ROUND_FORMS;
+type RoundRing =
+	| 'cord-ring-1'
+	| 'cord-ring-2'
+	| 'band-ring-1'
+	| 'band-ring-2'
+	| 'vein-tube-ring-1'
+	| 'vein-tube-ring-2'
+	| 'apple-ball-ring-1';
+export type RoundLine = Round | RoundRing | 'cord-middle';
+const isRoundForm = (id: string): id is Round => id in ROUND_FORMS;
+const isRound = (id: string): id is RoundLine =>
+	id === 'cord-middle' || isRoundForm(id.replace(/-ring-\d$/, ''));
+const crossUnder = (ring: RoundRing) => {
+	const round = ring.replace(/-ring-\d$/, '') as Round;
+	return `${ROUND_FORMS[round]}-${ring.at(-1)}` as CrossLine;
+};
+export const roundLines = (round: Round): readonly RoundLine[] => [
+	round,
+	...CROSS_LINES.filter((id) => id.startsWith(ROUND_FORMS[round])).map(
+		(id) => `${round}-ring-${id.at(-1)}` as RoundRing
+	)
+];
+const roundForm = (round: Round) => CROSSED_ON[CROSSES[`${ROUND_FORMS[round]}-1`].over];
+// the cord comes out of the sheet from here on, and the band runs from here to the collarbone
+const CORD_FROM = 2.3;
+const RING_OFF = 0.004;
+const BAND = { from: 0.8, wide: 0.115, thick: 0.02 } as const;
+
 // how far round the neck they go over the side muscle, from the front
 const ROUND_ENDS = [6, 76] as const;
 
@@ -107,7 +147,7 @@ const FIRST_ON = {
 const ON_HEAD = 0.18;
 
 type StrandLine = keyof typeof FIRST_ON;
-export type SkinLine = StrandLine | CrossLine;
+export type SkinLine = StrandLine | CrossLine | RoundLine;
 const MIDDLE_LINES = ['throat', 'under-chin', 'apple'] as const;
 type MiddleLine = (typeof MIDDLE_LINES)[number];
 type PathLine = Exclude<StrandLine, MiddleLine>;
@@ -131,7 +171,7 @@ function evened(places: Vec3[]) {
 function skinLinesOn(head: Head, pose: NeckPose, solved = unsolved()) {
 	const tube = tubeOn(head, pose);
 	const { PIT, faceAt, joinedTo } = tube;
-	const { grown, muscle, nape, veinOf, onShoulders, onTube, outAt } = grownOn(
+	const { grown, muscle, nape, appleOf, veinOf, onShoulders, onTube, outAt } = grownOn(
 		tube,
 		pose,
 		torsoNearAt
@@ -234,15 +274,18 @@ function skinLinesOn(head: Head, pose: NeckPose, solved = unsolved()) {
 				};
 			};
 		}
-		const vein = veinOf(side);
-		const isBone = over === 'bone';
+		const strand = over === 'vein' ? veinOf(side) : over === 'apple' ? appleOf() : undefined;
 		const middleAt = (place: number): Vec3 =>
-			isBone ? plus(PIT, onSide(collarboneAt(place), side), 1) : vein.on(place * vein.last);
+			strand ? strand.on(place * strand.last) : plus(PIT, onSide(collarboneAt(place), side), 1);
 		const middle = middleAt(at);
 		const way = unit(plus(middleAt(at + 0.02), middleAt(at - 0.02), -1));
-		const wanted = isBone ? TO_TOP : wayOut(grown.throat, middle);
+		const wanted = strand ? wayOut(grown.throat, middle) : TO_TOP;
 		const out = unit(plus(wanted, way, -dot(wanted, way)));
-		const [reach, deep] = isBone ? [OVER_BONE, 0.3] : [OVER_VEIN, 0.05];
+		const [reach, deep] = {
+			bone: [OVER_BONE, 0.3],
+			vein: [OVER_VEIN, 0.05],
+			apple: [OVER_APPLE, 0.2]
+		}[over] as [number, number];
 		const across = cross(out, way);
 		const down = across[1] > 0 ? plus([0, 0, 0], across, -1) : across;
 		return (part) => ({ from: plus(plus(middle, down, (2 * part - 1) * reach), out, -deep), out });
@@ -255,6 +298,60 @@ function skinLinesOn(head: Head, pose: NeckPose, solved = unsolved()) {
 				return { at: firstSkin(joinedOf(CROSSED_ON[CROSSES[line].over]), from, out).at, out };
 			});
 		});
+
+	// the second end as a flat band just under the skin
+	const bandRing = (side: Side, along: number, off = 0) => {
+		const second = muscle.strandsOf(side)[2];
+		const at = second.on(along);
+		const out = unit(outAt(at));
+		const down = plus(second.on(Math.min(along + 0.05, 3)), second.on(along - 0.05), -1);
+		const across = unit(cross(unit(down), out));
+		const middle = plus(at, out, second.radiusAt(along) - BAND.thick);
+		const none: Vec3 = [0, 0, 0];
+		return ringRound(
+			middle,
+			plus(none, across, BAND.wide * bandThick + off),
+			plus(none, out, BAND.thick + off)
+		);
+	};
+	const bandThick = pose.width / NECK_WIDTH;
+	const atHeight = (strand: Strand, height: number) => {
+		let [above, below] = [0, strand.last];
+		for (let step = 0; step < 20; step++) {
+			const half = (above + below) / 2;
+			if (strand.on(half)[1] > PIT[1] + height) above = half;
+			else below = half;
+		}
+		return above;
+	};
+	const roundPlaces = (line: RoundLine, side: Side): readonly Vec3[] => {
+		const [cord, , second] = muscle.strandsOf(side);
+		if (line === 'cord') return roundOf(cord, CORD_FROM);
+		if (line === 'cord-middle')
+			return Array.from({ length: PIECES + 1 }, (_, i) =>
+				cord.on(CORD_FROM + ((cord.last - CORD_FROM) * i) / PIECES)
+			);
+		if (line === 'band')
+			return Array.from({ length: 17 }, (_, i) =>
+				bandRing(side, BAND.from + ((3 - BAND.from) * i) / 16)
+			).flat();
+		if (line === 'vein-tube') return roundOf(veinOf(side));
+		if (line === 'apple-ball') {
+			const at = CROSSES['apple-cross-1'].at * appleOf().last;
+			return roundOf(appleOf(), at, at);
+		}
+		const { over, at } = CROSSES[crossUnder(line)];
+		if (over !== 'ends') {
+			const strand = over === 'vein' ? veinOf(side) : appleOf();
+			return ringOn(strand, at * strand.last, RING_OFF);
+		}
+		return line.startsWith('band')
+			? bandRing(side, atHeight(second, at), RING_OFF)
+			: ringOn(cord, atHeight(cord, at), RING_OFF);
+	};
+	// it does not lie on the skin, so nothing lifts it
+	const roundLine = (line: RoundLine, side: Side): SkinPlace[] =>
+		once(`${line} ${side}`, () => roundPlaces(line, side).map((at) => ({ at, out: [0, 0, 0] })));
 
 	const { chin } = tube;
 	const throatSkin = (p: Vec3) => Math.min(joinedOf('throat')(p), faceAt(p));
@@ -412,6 +509,7 @@ function skinLinesOn(head: Head, pose: NeckPose, solved = unsolved()) {
 			once(`${line} ${form} ${side}`, () => {
 				// the vein, the only later part, does not reach the middle
 				if (inMiddle(line)) return middleLine(line);
+				if (isRound(line)) return roundLine(line, side);
 				const places = isCross(line) ? crossLine(line, side) : sideLine(line, side);
 				// On a later form it only comes out with the skin, so that the crease between two muscles does not draw it
 				// aside.
@@ -471,6 +569,8 @@ export function keepSolved(head: Head, pose: NeckPose, solved: SolvedLines) {
 export function solvedLines(shape: Shape, bend: Bend, form: NeckForm): SolvedLines {
 	const solved = unsolved();
 	const lines = skinLinesOn(headOf(shape), neckPoseOf(shape, bend), solved);
+	const sidesOf = (line: SkinLine): readonly Side[] =>
+		!line.startsWith('apple') ? [1, -1] : shape.adamsApple > 0 ? [1] : [];
 	const drawn = NECK_FORMS.slice(0, NECK_FORMS.indexOf(form) + 1);
 	for (const [line, first] of Object.entries(FIRST_ON) as [StrandLine, NeckForm][])
 		if (drawn.includes(first))
@@ -478,7 +578,14 @@ export function solvedLines(shape: Shape, bend: Bend, form: NeckForm): SolvedLin
 				lines.on(line, form, side);
 	for (const line of CROSS_LINES)
 		if (CROSSED_ON[CROSSES[line].over] === form)
-			for (const side of [1, -1] as const) lines.on(line, form, side);
+			for (const side of sidesOf(line)) lines.on(line, form, side);
+	for (const round of Object.keys(ROUND_FORMS) as Round[])
+		if (roundForm(round) === form)
+			for (const line of [
+				...roundLines(round),
+				...(round === 'cord' ? (['cord-middle'] as const) : [])
+			])
+				for (const side of sidesOf(line)) lines.on(line, form, side);
 	if (drawn.includes('throat')) lines.topOfApple();
 	return solved;
 }

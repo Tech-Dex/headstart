@@ -6,10 +6,13 @@ import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 import {
 	BONE_COVERED,
 	partOf,
+	roundLines,
+	type Round,
 	skinLinesFor,
 	type SkinLine,
 	type SkinPlace
 } from '#lib/guides/head/form/skin-lines.ts';
+import { RING } from '#lib/guides/head/form/strand.ts';
 import type { NeckShape } from '#lib/guides/head/shape.ts';
 import { kept, type Line, type NumberRecord, type Point, type Vec3 } from '#lib/guides/lesson.ts';
 import { onBody } from './body.ts';
@@ -20,7 +23,6 @@ export type NeckRecords = { lines: Line[]; points: Point[]; numbers: NumberRecor
 type OnSkin = Pick<Line, 'id' | 'label' | 'why'> & {
 	colour?: Line['colour'];
 	light?: true;
-	coveredBy?: number;
 	// over a line that is drawn in the same place
 	onTop?: true;
 	line: SkinLine;
@@ -29,6 +31,9 @@ type OnSkin = Pick<Line, 'id' | 'label' | 'why'> & {
 	// the form of the Step that draws it first
 	form: NeckForm;
 };
+
+// how deep in the skin a round form still shows
+const UNDER_SKIN = 0.2;
 
 type OnBone = Pick<Line, 'id' | 'label' | 'why'> & {
 	side: Sign;
@@ -93,6 +98,22 @@ export function onSkinOf(head: Head, bend: Bend, shape: NeckShape) {
 		};
 		return lineOnForm(form);
 	};
+	// A round form under the skin with its rings, for the Step that shows why the lines over it bow.
+	const roundOn = ({ round, ...rest }: Omit<OnSkin, 'id' | 'line'> & { round: Round }): Line[] =>
+		roundLines(round).map((line, i): Line => {
+			const made = lineOn({
+				...rest,
+				id: line,
+				line,
+				...(i && {
+					label: `Ring: ${rest.label}`,
+					why: 'Round the form under the skin. It shows how round or how flat the form is there.',
+					colour: '--line-ink',
+					light: true
+				})
+			});
+			return Object.assign(made, { coveredBy: UNDER_SKIN }, !i && { kind: 'tube', ring: RING });
+		});
 	// a mark on the lines of the skin, which goes along with them while the Stage bends the neck
 	type SkinLines = ReturnType<typeof skinLines>;
 	const markOnLines = (rest: Omit<Point, 'at'>, placeOn: (lines: SkinLines) => Vec3): Point =>
@@ -128,5 +149,5 @@ export function onSkinOf(head: Head, bend: Bend, shape: NeckShape) {
 	const topOn = (side: Sign, back: number, form: NeckForm) => () =>
 		toHead(skinLines().topOf(side, back, form).at);
 	const boneMark = (side: Sign, part: number) => () => toHead(partOf(boneOn(side), part).place.at);
-	return { lineOn, boneLineOn, pointOn, markOn, markOnLines, topOn, boneMark, skinLines };
+	return { lineOn, roundOn, boneLineOn, pointOn, markOn, markOnLines, topOn, boneMark, skinLines };
 }

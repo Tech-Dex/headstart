@@ -1,18 +1,7 @@
 import { BEND_LIMITS } from '#lib/guides/head/bend.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
-import {
-	clamp,
-	cross,
-	normal,
-	plus,
-	shared,
-	size,
-	soft,
-	surfaceDistance,
-	unit,
-	type Field
-} from './maths.ts';
-import { between, strandThrough, type Strand } from './strand.ts';
+import { clamp, normal, plus, shared, size, soft, surfaceDistance, type Field } from './maths.ts';
+import { between, ringOn, roundOf, strandThrough, type Strand } from './strand.ts';
 
 // What the parts of the neck are laid on, in the frame of the body.
 export type Bed = {
@@ -56,42 +45,9 @@ const COLLARBONE = strandThrough(
 );
 // the middle of the right bone, from the pit: `along` is 0 at its inner end and 4 on top of the shoulder
 export const collarboneAt = COLLARBONE.on;
-
-const ROUND = 32;
-// closed: its last place is its first one again
-function ringRound(middle: Vec3, way: Vec3, radius: number): Vec3[] {
-	const front = unit(cross(way, [0, 1, 0]));
-	const up = cross(front, way);
-	return Array.from({ length: ROUND + 1 }, (_, i) => {
-		const turn = (2 * Math.PI * (i % ROUND)) / ROUND;
-		return plus(plus(middle, up, -radius * Math.cos(turn)), front, radius * Math.sin(turn));
-	});
-}
-const collarboneWay = (along: number) => {
-	const [from, to] = [Math.max(along - 0.02, 0), Math.min(along + 0.02, COLLARBONE.last)];
-	return unit(plus(COLLARBONE.on(to), COLLARBONE.on(from), -1));
-};
-// round the bone and square to it, this far off it
-export const collarboneRing = (along: number, off = 0) =>
-	ringRound(COLLARBONE.on(along), collarboneWay(along), COLLARBONE.radiusAt(along) + off);
-const PER_PLACE = 8;
-const CAP = 5;
-// the whole bone as rings from end to end, with its two round ends
-export function collarboneRings(): Vec3[][] {
-	const { last, on, radiusAt } = COLLARBONE;
-	const capAt = (along: number, side: 1 | -1) =>
-		Array.from({ length: CAP }, (_, i) => {
-			const round = ((i + 1) / CAP) * (Math.PI / 2);
-			const [way, radius] = [collarboneWay(along), radiusAt(along)];
-			const middle = plus(on(along), way, side * radius * Math.sin(round));
-			return ringRound(middle, way, radius * Math.cos(round));
-		});
-	return [
-		...capAt(0, -1).reverse(),
-		...Array.from({ length: last * PER_PLACE + 1 }, (_, i) => collarboneRing(i / PER_PLACE)),
-		...capAt(last, 1)
-	];
-}
+// the bone itself
+export const COLLARBONE_ROUND = roundOf(COLLARBONE);
+export const collarboneRing = (along: number, off: number) => ringOn(COLLARBONE, along, off);
 
 // Both bones and the hollow between them, on the tube with the torso.
 export function collarbonesOn(before: Field, pit: Vec3): Field {
@@ -226,7 +182,7 @@ export const APPLE = {
 	radii: [0.04, 0.108, 0.112, 0.09, 0.05]
 } as const;
 
-export function adamsAppleOn({ chin, bent }: Bed, skin: Field): Field {
+export function adamsAppleOn({ chin, bent }: Bed, skin: Field): Strand {
 	const [top, bottom] = APPLE.down.map((down): Vec3 => {
 		const inside = bent([0, chin - down, 0]);
 		const forward = plus(bent([0, chin - down, 1]), inside, -1);
@@ -236,7 +192,7 @@ export function adamsAppleOn({ chin, bent }: Bed, skin: Field): Field {
 	return strandThrough(
 		APPLE.radii.map((_, i) => between(top, bottom, i / last)),
 		APPLE.radii
-	).field;
+	);
 }
 
 // its places on the skin, how far under it, and how thick; the join lifts it to a low ridge

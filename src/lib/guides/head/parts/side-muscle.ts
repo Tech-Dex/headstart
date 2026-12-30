@@ -1,9 +1,15 @@
 import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
-import { BEHIND, BONE_COVERED, crossLines, partOf } from '#lib/guides/head/form/skin-lines.ts';
+import {
+	BEHIND,
+	BONE_COVERED,
+	crossLines,
+	partOf,
+	roundLines
+} from '#lib/guides/head/form/skin-lines.ts';
 import type { NeckShape } from '#lib/guides/head/shape.ts';
 import type { Line, Point } from '#lib/guides/lesson.ts';
-import { bothSides, type Sign } from './marks.ts';
+import { bothSides, ringAxes, roundSteps, type Sign } from './marks.ts';
 import { onBody } from './body.ts';
 import { onSkinOf, type NeckRecords } from './on-skin.ts';
 
@@ -23,13 +29,44 @@ export const SIDE_MUSCLE_END_STEPS = [
 	bothSides('side-muscle-end-back')
 ];
 
-export const MUSCLE_CONTOUR_STEPS = crossLines('ends').map(bothSides);
+export const MUSCLE_ROUND_STEPS = [
+	...roundSteps('cord', 'cord', crossLines('ends').length),
+	roundLines('band').slice(1).flatMap(bothSides),
+	bothSides('band')
+];
+export const MUSCLE_CONTOUR_STEPS = [...MUSCLE_ROUND_STEPS, ...crossLines('ends').map(bothSides)];
 
 // They start at the head and end on the body, so they bend with the neck between.
 export function muscleRecords(head: Head, bend: Bend, shape: NeckShape): NeckRecords {
-	const { lineOn, boneLineOn, markOn, topOn, boneMark } = onSkinOf(head, bend, shape);
+	const { lineOn, roundOn, boneLineOn, markOn, topOn, boneMark } = onSkinOf(head, bend, shape);
 	const { wayOf } = onBody(bend);
 
+	const cordOn = (side: Sign): Line[] => {
+		const cord = roundOn({
+			round: 'cord',
+			side,
+			form: 'side-muscle-end',
+			label: 'First end of the side muscle as a cylinder',
+			why: 'A round cord under the skin, down to beside the pit. The cross contours over it bow round.'
+		});
+		return [
+			...cord,
+			...cord
+				.slice(1)
+				.flatMap((ring, i) =>
+					ringAxes('cord', i + 1, side, 'First end of the side muscle', ring, wayOf([0, 0, 1]))
+				),
+			lineOn({
+				id: 'cord-middle',
+				label: 'Middle line of the first end of the side muscle',
+				line: 'cord-middle',
+				side,
+				form: 'side-muscle-end',
+				colour: '--line-ink',
+				why: 'It runs through the middle of the cord, between the two edges of the muscle. The minor axis of each ellipse lies along it.'
+			})
+		];
+	};
 	const linesOf = (side: Sign): Line[] => [
 		lineOn({
 			id: 'side-muscle-front',
@@ -75,6 +112,14 @@ export function muscleRecords(head: Head, bend: Bend, shape: NeckShape): NeckRec
 			side,
 			form: 'side-muscle-end',
 			why: 'It leaves the back edge of the side muscle halfway down and ends on the collarbone, a little inside the first third mark.'
+		}),
+		...cordOn(side),
+		...roundOn({
+			round: 'band',
+			side,
+			form: 'side-muscle-end',
+			label: 'Second end of the side muscle as a flat band',
+			why: 'A broad, thin sheet under the skin, down to the collarbone. The lines over it make a flatter bow.'
 		}),
 		...crossLines('ends').map((line) =>
 			lineOn({

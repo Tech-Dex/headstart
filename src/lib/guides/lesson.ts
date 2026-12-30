@@ -74,6 +74,8 @@ export type SpaceLine = LineBase & {
 	points: readonly Vec3[];
 	// a later form may cover it this deep, and it still shows in front
 	coveredBy?: number;
+	// Its points are a ring. The Stage draws only the longest or the shortest width that this ring has on the paper.
+	ringAxis?: 'major' | 'minor';
 	// a line on the skin of the body: the same one, laid on this form of the body
 	onBody?: (body: string) => Line;
 	// its places on a neck that was built for another turn and lean and is bent to this one
@@ -88,8 +90,8 @@ export type Line =
 			comparedTo?: string;
 	  })
 	| (SpaceLine & { kind: 'curve' | 'plane'; family?: never })
-	// a round form, shaded: its points are its middle, and its rings lie round it from end to end
-	| (SpaceLine & { kind: 'tube'; rings: readonly (readonly Vec3[])[]; family?: never })
+	// a round form, shaded: its points are rings round it from end to end, each of this many places
+	| (SpaceLine & { kind: 'tube'; ring: number; family?: never })
 	| (LineBase & {
 			kind: 'paper';
 			points?: never;

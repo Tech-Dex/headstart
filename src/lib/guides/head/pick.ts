@@ -13,6 +13,7 @@ import {
 	onNearSide,
 	placed,
 	project,
+	ringAxis,
 	rotated,
 	towardEye,
 	underPointer,
@@ -142,8 +143,15 @@ const undrawn = (
 	pose: Pose
 ) => view.nearOnly.includes(id) && !onNearSide(at, pose, outward);
 
-function* piecesOf(line: Exclude<Line, { kind: 'paper' }>, view: View, pose: Pose) {
-	const points = drawnPoints(line, view.chords).map((p) => placed(p, line, pose));
+function* piecesOf(
+	line: Exclude<Line, { kind: 'paper' }>,
+	view: View,
+	...[pose, camera, size]: Seen
+) {
+	const drawn = drawnPoints(line, view.chords);
+	const points = (line.ringAxis ? ringAxis(drawn, line.ringAxis, pose, camera, size) : drawn).map(
+		(p) => placed(p, line, pose)
+	);
 	for (const [i, end] of points.slice(1).entries()) {
 		const start = points[i]!;
 		const span = Math.hypot(end[0] - start[0], end[1] - start[1], end[2] - start[2]);
@@ -168,7 +176,7 @@ export function hiddenLines(view: View, ...[pose, camera, size, zoom, body]: See
 			if (line.kind === 'paper' || line.kind === 'plane' || line.kind === 'tube') return false;
 			if (undrawn(line, line.points[0]!, view, pose)) return false;
 			let [visible, whole] = [0, 0];
-			for (const { from, middle, to } of piecesOf(line, view, pose)) {
+			for (const { from, middle, to } of piecesOf(line, view, ...seen)) {
 				const [a, b] = [project(from, ...seen), project(to, ...seen)];
 				const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
 				whole += length;
@@ -216,7 +224,7 @@ export function pick(
 			continue;
 		}
 		if (away(line, line.points[0]!)) continue;
-		for (const { from, middle, to } of piecesOf(line, view, pose))
+		for (const { from, middle, to } of piecesOf(line, view, ...seen))
 			offer(line.id, nearest(at, project(from, ...seen), project(to, ...seen)), REACH.line, () =>
 				line.facing ? TIER.visible : tierOf(middle, seen, form)
 			);

@@ -3,24 +3,30 @@ import type { Head } from '#lib/guides/head/field.ts';
 import type { NeckShape } from '#lib/guides/head/shape.ts';
 import type { Point } from '#lib/guides/lesson.ts';
 import { onBody } from './body.ts';
-import { crossLines } from '#lib/guides/head/form/skin-lines.ts';
+import { crossLines, roundLines } from '#lib/guides/head/form/skin-lines.ts';
 import { bothSides, earOn, idOn, type Sign } from './marks.ts';
 import { onSkinOf, type NeckRecords } from './on-skin.ts';
 
 const SIDES = [1, -1] as const;
 
-export const APPLE_IDS: readonly string[] = ['adams-apple', 'adams-apple-mark'];
-export const THROAT_STEPS = ['throat-corner', 'throat-under', 'throat-front', ...APPLE_IDS];
+export const APPLE_ROUND = roundLines('apple-ball');
+const APPLE_STEPS = [...APPLE_ROUND, ...crossLines('apple'), 'adams-apple', 'adams-apple-mark'];
+export const APPLE_IDS: readonly string[] = APPLE_STEPS;
+export const THROAT_STEPS = ['throat-corner', 'throat-under', 'throat-front', ...APPLE_STEPS];
+export const VEIN_ROUND_STEPS = [roundLines('vein-tube').slice(1), ['vein-tube']].map((ids) =>
+	ids.flatMap(bothSides)
+);
 export const VEIN_STEPS = [
 	bothSides('vein-start'),
 	bothSides('vein-end'),
 	bothSides('vein'),
+	...VEIN_ROUND_STEPS,
 	...crossLines('vein').map(bothSides)
 ];
 
 // In the middle of the neck: from the chin, which goes with the head, to the pit, which stays with the body.
 export function throatRecords(head: Head, bend: Bend, shape: NeckShape): NeckRecords {
-	const { lineOn, markOnLines } = onSkinOf(head, bend, shape);
+	const { lineOn, roundOn, markOnLines } = onSkinOf(head, bend, shape);
 	const { wayOf } = onBody(bend);
 	const faces = wayOf([0, -0.3, 1]);
 	const apple = shape.adamsApple > 0;
@@ -42,6 +48,21 @@ export function throatRecords(head: Head, bend: Bend, shape: NeckShape): NeckRec
 			}),
 			...(apple
 				? [
+						...roundOn({
+							round: 'apple-ball',
+							form: 'throat',
+							label: 'Adam’s apple as a ball',
+							why: 'Think of a small ball under the skin. The skin goes over it and makes the bump.'
+						}),
+						...crossLines('apple').map((line) =>
+							lineOn({
+								id: line,
+								label: 'Cross contour of the Adam’s apple',
+								line,
+								form: 'throat',
+								why: 'Straight across the bump, on the skin: it rises over the ball and falls again.'
+							})
+						),
 						lineOn({
 							id: 'adams-apple',
 							label: 'Adam’s apple',
@@ -88,7 +109,7 @@ export function throatRecords(head: Head, bend: Bend, shape: NeckShape): NeckRec
 }
 
 export function veinRecords(head: Head, bend: Bend, shape: NeckShape): NeckRecords {
-	const { lineOn, markOnLines } = onSkinOf(head, bend, shape);
+	const { lineOn, roundOn, markOnLines } = onSkinOf(head, bend, shape);
 	const { wayOf } = onBody(bend);
 	const endMark = (
 		side: Sign,
@@ -118,6 +139,13 @@ export function veinRecords(head: Head, bend: Bend, shape: NeckShape): NeckRecor
 				side,
 				form: 'vein',
 				why: 'From below the jaw corner across the side muscle to just above the collarbone. It often shows under strain, and its path differs from person to person.'
+			}),
+			...roundOn({
+				round: 'vein-tube',
+				side,
+				form: 'vein',
+				label: 'Vein as a cylinder',
+				why: 'A thin bent cylinder just under the skin. It thins out at both ends.'
 			}),
 			...crossLines('vein').map((line) =>
 				lineOn({

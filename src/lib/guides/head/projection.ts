@@ -305,6 +305,38 @@ export function carryBars(
 			];
 }
 
+// The two diameters of a ring that are the long and the short axis of its ellipse on the paper. With a lens the ellipse
+// of a small ring is widest so near to them that it does not show.
+export function ringAxis(
+	ring: readonly Vec3[],
+	which: keyof EllipseAxes,
+	pose: Pose,
+	camera: Camera,
+	size: StageSize
+): readonly [Vec3, Vec3] {
+	const quarter = (ring.length - 1) / 4;
+	const [from, side, to] = [ring[0]!, ring[quarter]!, ring[2 * quarter]!];
+	const centre = from.map((x, i) => (x + to[i]!) / 2) as unknown as Vec3;
+	const [a, b] = [from, side].map((at) => at.map((x, i) => x - centre[i]!) as unknown as Vec3) as [
+		Vec3,
+		Vec3
+	];
+	const [x, y, z] = rotated(centre, pose);
+	const toEye: Vec3 =
+		camera.kind === 'orthographic' ? [0, 0, 1] : [-x, -y, eyeDistance(camera.fov, size) - z];
+	const [awayA, awayB] = [a, b].map((way) => {
+		const [p, q, r] = rotated(way, pose);
+		return p * toEye[0] + q * toEye[1] + r * toEye[2];
+	}) as [number, number];
+	const most = Math.hypot(awayA, awayB);
+	// seen square on, the ring is a circle and each width is the longest
+	const [cos, sin] = most < MIN_ACROSS ? [1, 0] : [awayB / most, -awayA / most];
+	const [onA, onB] = which === 'major' ? [cos, sin] : [-sin, cos];
+	const end = (sign: number) =>
+		centre.map((x, i) => x + sign * (onA * a[i]! + onB * b[i]!)) as unknown as Vec3;
+	return [end(-1), end(1)];
+}
+
 export function endDots(
 	axis: Vec3,
 	pose: Pose,

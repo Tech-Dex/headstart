@@ -1,5 +1,5 @@
 import type { Vec3 } from '#lib/guides/lesson.ts';
-import { clamp, plus, size, type Field } from './maths.ts';
+import { clamp, cross, plus, size, unit, type Field } from './maths.ts';
 
 export const between = (a: Vec3, b: Vec3, t: number) => plus(a, plus(b, a, -1), t);
 
@@ -104,4 +104,49 @@ export function strandThrough(places: readonly Vec3[], radii: readonly number[])
 		return valueOf(thick, t);
 	};
 	return { on, last, radiusAt, field, nearest: (p: Vec3) => refined(p, guess(p).along) };
+}
+
+// how many places a ring has; its last one is its first one again
+export const RING = 33;
+export function ringRound(middle: Vec3, right: Vec3, up: Vec3): Vec3[] {
+	return Array.from({ length: RING }, (_, i) => {
+		const turn = (2 * Math.PI * (i % (RING - 1))) / (RING - 1);
+		return plus(plus(middle, up, -Math.cos(turn)), right, Math.sin(turn));
+	});
+}
+const PER_PLACE = 8;
+const CAP = 5;
+const NONE: Vec3 = [0, 0, 0];
+
+const wayOn = ({ on, last }: Strand, along: number) =>
+	unit(plus(on(Math.min(along + 0.02, last)), on(Math.max(along - 0.02, 0)), -1));
+function ringSquare(strand: Strand, along: number, middle: Vec3, radius: number) {
+	// the axis that the whole strand runs along least, so that no ring is twisted against the next one
+	const whole = plus(strand.on(strand.last), strand.on(0), -1).map(Math.abs);
+	const least = whole.indexOf(Math.min(...whole));
+	const way = wayOn(strand, along);
+	const right = unit(cross(way, [Number(least === 0), Number(least === 1), Number(least === 2)]));
+	return ringRound(middle, plus(NONE, right, radius), plus(NONE, cross(right, way), radius));
+}
+// round the strand and square to it, this far off it
+export const ringOn = (strand: Strand, along: number, off = 0) =>
+	ringSquare(strand, along, strand.on(along), strand.radiusAt(along) + off);
+// The strand as rings from here to here, with two round ends, one ring after the other. From one place to the same
+// place it is a ball.
+export function roundOf(strand: Strand, from = 0, to = strand.last): Vec3[] {
+	const steps = Math.max(1, Math.ceil((to - from) * PER_PLACE));
+	const capAt = (along: number, side: 1 | -1) =>
+		Array.from({ length: CAP }, (_, i) => {
+			const round = ((i + 1) / CAP) * (Math.PI / 2);
+			const radius = strand.radiusAt(along);
+			const middle = plus(strand.on(along), wayOn(strand, along), side * radius * Math.sin(round));
+			return ringSquare(strand, along, middle, radius * Math.cos(round));
+		});
+	return [
+		...capAt(from, -1).reverse(),
+		...Array.from({ length: steps + 1 }, (_, i) =>
+			ringOn(strand, from + ((to - from) * i) / steps)
+		),
+		...capAt(to, 1)
+	].flat();
 }
