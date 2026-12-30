@@ -2,11 +2,22 @@ import { expect, describe, it } from 'vitest';
 import { project } from '#lib/guides/head/projection.ts';
 import { LINED_UP } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
+import { FINISHED_NECK } from '#lib/guides/head/form/neck-forms.ts';
+import { bodyFieldOf } from '#lib/guides/head/form/neck.ts';
+import { pick } from '#lib/guides/head/pick.ts';
+import { highlightOf } from '#lib/guides/highlight.ts';
 import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
 import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL, SHAPE_SETTINGS, STARTING_POINTS } from '#lib/guides/head/shape.ts';
-import { plainText, settingCases, type Paragraph, type Vec3 } from '#lib/guides/lesson.ts';
+import {
+	plainText,
+	settingCases,
+	learnerView,
+	type Paragraph,
+	type SpaceLine,
+	type Vec3
+} from '#lib/guides/lesson.ts';
 import {
 	fieldOf,
 	lesson,
@@ -14,8 +25,12 @@ import {
 	line,
 	point,
 	step,
-	close
+	close,
+	bothOf,
+	mix
 } from '#lib/guides/head/spec-helpers.ts';
+
+const VIEWS = [0, 35, 90, -45, 180].map((yaw) => ({ yaw, up: 0, roll: 0 }));
 
 describe('Starting points', () => {
 	it('are among the 73 cases of the Claim test', () => {
@@ -35,6 +50,92 @@ describe('Starting points', () => {
 			expect(shape[id], id).toBeLessThanOrEqual(max);
 			expect(shape[id] / step, id).toBeCloseTo(Math.round(shape[id] / step), 6);
 		}
+	});
+});
+
+describe('the Free view with the neck on', () => {
+	const guide = resolveHead(NEUTRAL);
+	const { figure, free, records } = guide;
+	const ofNeck = figure.records.lines.slice(records.lines.length);
+	const idsOf = (list: readonly { id: string }[]) => list.map(({ id }) => id);
+
+	it('has the head as it is without the neck, and the figure at the end of the Neck Lesson', () => {
+		const end = guide.lessons.find(({ id }) => id === 'neck')!.steps.at(-1)!;
+		expect(figure.free.body).toBe(end.body);
+		expect(figure.free.show).toMatchObject(free.show);
+		const added = Object.keys(figure.free.show).filter((id) => !(id in free.show));
+		expect(added.toSorted()).toEqual(
+			[
+				...['shoulder-line', 'body-plane', 'pit', 'knob', 'throat-front'],
+				...bothOf([
+					...['side-muscle-front', 'side-muscle-back', 'collarbone', 'trapezius-front'],
+					...['side-muscle-end-front', 'side-muscle-end-back']
+				])
+			].toSorted()
+		);
+		for (const id of added) expect(figure.free.show[id], id).toBe(end.show[id]);
+	});
+
+	it('offers the lines and points of the neck after those of the head', () => {
+		expect(figure.records.lines.slice(0, records.lines.length)).toEqual(records.lines);
+		expect(figure.records.points.slice(0, records.points.length)).toEqual(records.points);
+		expect(idsOf(ofNeck)).toEqual(
+			expect.arrayContaining(['shoulder-line', 'trapezius-top-edge', 'vein', 'base-oval'])
+		);
+		expect(idsOf(figure.records.points)).toEqual(expect.arrayContaining(['pit', 'hollow']));
+	});
+
+	it('offers no line that only carries a length', () => {
+		expect(ofNeck.filter(({ helper }) => helper)).toEqual([]);
+		for (const id of ['part-1', 'part-4', 'far-eye-wide', 'bone-gap', 'far-bone-part-3'])
+			expect(idsOf(ofNeck)).not.toContain(id);
+	});
+
+	it('has nothing of the neck while the neck is off', () => {
+		expect(free.body).toBeUndefined();
+		const ids = new Set(idsOf([...records.lines, ...records.points]));
+		for (const id of ['pit', 'knob', 'shoulder-line', 'collarbone', 'vein'])
+			expect(ids).not.toContain(id);
+	});
+
+	it.each([
+		['lined up', LINED_UP],
+		['turned and leaned', { turn: 40, lean: 15 }]
+	])('finds each line of the neck under the pointer and has its card: %s', (_, bend) => {
+		const { figure } = resolveHead(NEUTRAL, bend);
+		const size = { width: 800, height: 800 };
+		const flat = { kind: 'orthographic' } as const;
+		const body = bodyFieldOf(NEUTRAL, bend, FINISHED_NECK);
+		for (const { id, kind, label, why } of figure.records.lines.slice(records.lines.length)) {
+			// a plane cannot be clicked, that of the head neither
+			if (kind === 'plane') continue;
+			const shown = learnerView(figure.free, figure.records, {
+				layers: { [id]: true },
+				chords: 'wrap',
+				box: false
+			});
+			const { points } = shown.lines.find((line) => line.id === id) as SpaceLine;
+			const found = VIEWS.some((pose) =>
+				[0.15, 0.3, 0.5, 0.7, 0.85].some((share) => {
+					const from = share * (points.length - 1);
+					const [a, b] = [points[Math.floor(from)]!, points[Math.ceil(from)]!];
+					const at = project(mix(a, b, from % 1), pose, flat, size, 1);
+					return pick(at, shown, pose, flat, size, 1, body) === id;
+				})
+			);
+			expect(found, id).toBe(true);
+			expect(highlightOf(shown, id), id).toMatchObject({ name: label, why });
+		}
+	});
+
+	it.each(['pit', 'knob'])('finds the point under the pointer: %s', (id) => {
+		const size = { width: 800, height: 800 };
+		const flat = { kind: 'orthographic' } as const;
+		const body = bodyFieldOf(NEUTRAL, LINED_UP, FINISHED_NECK);
+		const pose = { yaw: id === 'pit' ? 0 : 180, up: 0, roll: 0 };
+		const { at } = figure.free.points.find((each) => each.id === id)!;
+		const place = project(at, pose, flat, size, 1);
+		expect(pick(place, figure.free, pose, flat, size, 1, body)).toBe(id);
 	});
 });
 

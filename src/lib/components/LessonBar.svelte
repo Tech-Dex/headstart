@@ -9,7 +9,9 @@
 		caption,
 		onPaper,
 		notes = [],
-		pastel
+		nextLesson,
+		pastel,
+		forced
 	}: {
 		number: number;
 		count: number;
@@ -17,7 +19,10 @@
 		caption: readonly Paragraph[];
 		onPaper: Paragraph;
 		notes?: readonly string[];
+		// the Lesson that goes on from here, on the last Step
+		nextLesson?: { title: string; href: string };
 		pastel: `--tint-${string}`;
+		forced?: 'hover' | 'focus';
 	} = $props();
 </script>
 
@@ -48,6 +53,13 @@
 		<div>
 			<p class="body"><b>On paper:</b> {@render runs(onPaper)}</p>
 			{#if notes.length > 0}<ShapeNote lines={notes} />{/if}
+			{#if nextLesson}
+				<p class="body">
+					Next lesson:
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the page resolves it -->
+					<a class={forced && `is-${forced}`} href={nextLesson.href}>{nextLesson.title}</a>
+				</p>
+			{/if}
 		</div>
 	</div>
 </section>
@@ -83,6 +95,10 @@
 
 	b {
 		text-decoration: underline var(--size-name-underline) var(--line, transparent);
+	}
+
+	a.is-hover {
+		text-decoration-thickness: 2px;
 	}
 
 	.progress {

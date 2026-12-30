@@ -161,6 +161,7 @@ export const SIMPLE: LessonData = {
 		label: 'Start simplified lesson',
 		text: 'The whole head with fewer details.'
 	},
+	nextLesson: 'neck',
 	middle: OPENING_MIDDLE,
 	steps: [
 		...OPENING,

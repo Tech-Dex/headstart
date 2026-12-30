@@ -24,6 +24,7 @@ interface GuideBase {
 export type ReadyGuide = GuideBase & {
 	status: 'ready';
 	drawingSources: readonly Source[];
+	drawingSourcesNote?: string;
 	technicalSources: readonly Source[];
 	model: () => Promise<GuideModel>;
 };
@@ -144,8 +145,34 @@ export const GUIDES: readonly Guide[] = [
 				author: 'Wacom',
 				title: 'How to draw a mouth step by step',
 				url: 'https://wacom.com/en-br/discover/draw/how-to-draw-a-mouth'
+			},
+			{
+				author: 'Paul Richer',
+				title: 'Artistic Anatomy, translated by Robert Beverly Hale',
+				url: 'https://www.penguinrandomhouse.com/books/isbn/9780823002979'
+			},
+			{
+				author: 'George Bridgman',
+				title: 'Constructive Anatomy',
+				url: 'https://archive.org/details/george-bridgman-constructive-anatomy'
+			},
+			{
+				author: 'Proko',
+				title: 'How to Draw Neck Muscles, Anatomy and Motion',
+				url: 'https://www.proko.com/course-lesson/how-to-draw-neck-muscles-anatomy-and-motion'
+			},
+			{
+				author: 'Proko',
+				title: 'How to Draw Neck Muscles, Form',
+				url: 'https://www.proko.com/course-lesson/how-to-draw-neck-muscles-form'
+			},
+			{
+				author: 'Life Drawing Academy',
+				title: 'How to Draw Neck and Shoulders',
+				url: 'https://lifedrawing.academy/drawing-lessons/how-to-draw-neck-and-shoulders'
 			}
 		],
+		drawingSourcesNote: 'The order of the Steps in the Neck Lesson is our own.',
 		technicalSources: [
 			{
 				author: 'MakeHuman',
@@ -161,6 +188,11 @@ export const GUIDES: readonly Guide[] = [
 				author: 'Gray’s Anatomy, 1918',
 				title: 'The back of the ear',
 				url: 'https://commons.wikimedia.org/wiki/File:Gray905.png'
+			},
+			{
+				author: 'Gray’s Anatomy, 1918',
+				title: 'The bones, muscles and veins of the neck',
+				url: 'https://archive.org/details/anatomy-of-the-human-body-by-henry-gray-1918'
 			},
 			{
 				author: 'ANSUR II',

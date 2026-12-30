@@ -76,6 +76,10 @@ Step 15, `outline`: the outline of head, neck and torso as one line, with no lin
 
 Step 16, `turn-body`: draws nothing and turns nothing by itself. Its Turn note has Left, Straight and Right. Left and Right turn the body 45° and keep its lean; Straight sets both to zero. The caption is true for each of them, so it says "With Straight" and "When the body is turned".
 
+### In the Free view
+
+With Neck and shoulders on, the Free view draws its own lines of the head and those of the neck and the body from the last Step (`figureOf` in `model.ts`). So a line that the last Step shows or hides does the same there. Layers offers every other line of the neck too, except those that only carry a length: each `helper`, the four parts of the height, the width of the eyeball, the gap between the collarbones and the thirds of the bone. The thirds also lie on the collarbone, so a click would find the bone. With the switch off, the Free view gets the records of the head alone.
+
 ### Lines on the skin
 
 `tubeOn()` in `form/neck-tube.ts` is the part of the form that needs no torso, so the lines can use it without loading the torso grid.
@@ -166,5 +170,7 @@ The numbers, with a tag for measured, convention or own, come from the neck rese
 - Henry Gray, *Anatomy of the Human Body* (1918).
 - George Bridgman, *Constructive Anatomy*.
 - [ANSUR II](https://www.openlab.psu.edu/ansur2/) (2012), body measurements.
+- Life Drawing Academy, [How to Draw Neck and Shoulders](https://lifedrawing.academy/drawing-lessons/how-to-draw-neck-and-shoulders).
+- Proko, [How to Draw Neck Muscles, Anatomy and Motion](https://www.proko.com/course-lesson/how-to-draw-neck-muscles-anatomy-and-motion). Its video and that of the next one were not watched in full.
 - Proko, [How to Draw Neck Muscles, Form](https://www.proko.com/course-lesson/how-to-draw-neck-muscles-form).
 - The [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh (CC0). The torso is made from it by `scripts/torso-grid.ts`.

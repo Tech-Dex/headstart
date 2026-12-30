@@ -324,12 +324,16 @@ test('the header of the only ready Guide has no Jump or prev/next', async ({ pag
 test('the head Free view lists its sources, Loomis first, then Proko', async ({ page }) => {
 	await page.goto('/head/');
 	const sources = page.getByRole('list', { name: 'Drawing sources' }).getByRole('listitem');
-	await expect(sources).toHaveCount(10);
+	await expect(sources).toHaveCount(15);
+	await expect(sources.filter({ hasText: 'Paul Richer, Artistic Anatomy' })).toHaveCount(1);
+	await expect(
+		page.getByText('The order of the Steps in the Neck Lesson is our own.')
+	).toBeVisible();
 	await expect(sources.nth(0)).toHaveText('Andrew Loomis, Drawing the Head and Hands');
 	await expect(sources.nth(1)).toHaveText('Proko, How to Draw the Head from Any Angle');
 	await expect(
 		page.getByRole('list', { name: 'Technical sources and 3D model' }).getByRole('listitem')
-	).toHaveCount(8);
+	).toHaveCount(9);
 	await expect(sources.nth(0).getByRole('link')).toHaveAttribute(
 		'href',
 		'https://archive.org/details/andrew-loomis-drawing-the-head-hands'
@@ -552,6 +556,24 @@ test('Next and Back walk every Step slug in order', async ({ page }) => {
 		await expect(page).toHaveURL(`/head/construction/${slug}/`);
 	}
 });
+
+for (const [id, steps] of [
+	['simple', SIMPLE_STEPS],
+	['construction', STEPS]
+] as const)
+	test(`the last Step of ${id} links to the Neck Lesson, and no Step before it does`, async ({
+		page
+	}) => {
+		const link = page.getByRole('region', { name: 'Lesson' }).getByRole('link', { name: 'Neck' });
+		await page.goto(`/head/${id}/${steps.at(-2)}/`);
+		await stageInk(page);
+		await expect(link).toHaveCount(0);
+		await page.getByRole('button', { name: 'Next' }).click();
+		if (page.viewportSize()!.width >= 1280) await expect(link).toBeInViewport({ ratio: 1 });
+		await link.click();
+		await expect(page).toHaveURL(`/head/neck/${NECK_STEPS[0]}/`);
+		await expect(link).toHaveCount(0);
+	});
 
 test('Close returns to the head Free view', async ({ page }) => {
 	await page.goto(`/head/construction/${STEPS[2]}/`);
@@ -1932,8 +1954,26 @@ test('the head turns alone against the body, stops at a locked one, and all of i
 	expect(await stored()).toEqual(bothLocked);
 	// neither part moves, so it shows the learner's own choice of Move again
 	await expect(yaw).toHaveValue('-55');
+
+	// the Full Lesson has no neck, and leaves the switch as it was
+	const neckSwitch = controls.getByRole('checkbox', { name: 'Neck and shoulders' });
+	const pit = page.locator('[data-mark="pit"]');
+	await expect(pit).toHaveCount(1);
+	await page.getByRole('button', { name: 'Start lesson' }).click();
+	await expect(page).toHaveURL(`/head/construction/${STEPS[0]}/`);
+	await page.reload();
+	await stageInk(page);
+	await expect(pit).toHaveCount(0);
+	await expect(move).toHaveCount(0);
+	await expect(lockBody).toHaveCount(0);
+	expect(page.workers()).toHaveLength(1);
 	await controls.getByRole('tab', { name: 'Layers' }).click();
-	await controls.getByRole('checkbox', { name: 'Neck and shoulders' }).uncheck();
+	await expect(neckSwitch).toBeDisabled();
+	await expect(neckSwitch).toHaveAccessibleDescription(/builds the head alone/);
+	await page.getByRole('button', { name: 'Close' }).click();
+	await stageInk(page);
+	await expect(pit).toHaveCount(1);
+	await neckSwitch.uncheck();
 	await pose.click();
 	await expect(lockBody).toHaveCount(0);
 	await expect(yaw).toBeDisabled();
@@ -2477,6 +2517,61 @@ test('the Free view lights a point and a curve; Start lesson clears a kept highl
 	await page.getByRole('button', { name: 'Start lesson' }).click();
 	await expect(page).toHaveURL(`/head/construction/${STEPS[0]}/`);
 	await expect(line).toHaveCount(0);
+});
+
+test('the lines of the neck join those of the head in the Free view: a click lights one, Layers hides it', async ({
+	page
+}) => {
+	const controls = rail(page);
+	const layers = controls.getByRole('group', { name: 'Show' }).getByRole('checkbox');
+	const inKey = (name: string) =>
+		controls.getByRole('definition', { includeHidden: true }).filter({ hasText: name });
+	const bone = layers.and(page.getByLabel('Collarbone, on the side of E', { exact: true }));
+	await page.goto('/head/');
+	await stageInk(page);
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	const ofHead = await layers.count();
+	await expect(bone).toHaveCount(0);
+	await expect(inKey('Pit of the neck')).toHaveCount(0);
+
+	const neck = controls.getByRole('checkbox', { name: 'Neck and shoulders' });
+	await neck.check();
+	await stageInk(page);
+	await expect(bone).toBeChecked();
+	await expect(inKey('Pit of the neck')).toHaveCount(1);
+	await expect(layers.nth(ofHead)).toHaveAccessibleName('Shoulder line');
+
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	const { lines } = resolveHead(NEUTRAL).figure.free;
+	const points = lines.find(({ id }) => id === 'collarbone')!.points!;
+	const clickBone = async () => {
+		await canvas.scrollIntoViewIfNeeded();
+		await page.mouse.click(...(await onFigureAt(canvas, points[Math.floor(points.length / 2)]!)));
+	};
+	const card = controls.getByRole('region', { name: 'Highlighted line' });
+	await clickBone();
+	await expect(card.getByRole('heading')).toHaveText('Collarbone, on the side of E');
+	const shoulderLine = lines.find(({ id }) => id === 'shoulder-line')!.points!;
+	await hoverSwitch(page).check();
+	await canvas.scrollIntoViewIfNeeded();
+	const [far, near] = shoulderLine as readonly [Vec3, Vec3];
+	const onLine = far.map((from, i) => from + 0.15 * (near[i]! - from)) as unknown as Vec3;
+	await page.mouse.move(...(await onFigureAt(canvas, onLine)));
+	await expect(card.getByRole('heading')).toHaveText('Shoulder line');
+	// the card changes its height when the pointer leaves the Stage, so the list below would move under a click
+	await page.mouse.move(0, 0);
+	await expect(card.getByRole('heading')).toHaveText('Collarbone, on the side of E');
+	await hoverSwitch(page).uncheck();
+	await bone.uncheck();
+	await expect(card).toHaveCount(0);
+	await clickBone();
+	await expect(
+		card.getByRole('heading', { name: 'Collarbone, on the side of E', exact: true })
+	).toHaveCount(0);
+
+	await neck.uncheck();
+	await expect(layers).toHaveCount(ofHead);
+	await expect(inKey('Pit of the neck')).toHaveCount(0);
 });
 
 test('the box waits for Step 7; its edges light their family', async ({ page }) => {
