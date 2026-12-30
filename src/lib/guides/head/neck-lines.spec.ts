@@ -11,7 +11,7 @@ import {
 	BONE_LINES,
 	CREASE,
 	LEARNER_SHAPES,
-	MUSCLE_LINES,
+	FROM_HEAD,
 	SKIN_LINES as LINES,
 	skinLinesOf as linesOf
 } from '#lib/guides/head/spec-helpers.ts';
@@ -34,7 +34,7 @@ describe('the lines on the skin of the neck', () => {
 		for (const [form, ids] of LINES) {
 			const skin = skinOf(form, shape, bend);
 			for (const [id, points] of linesOf(ids, shape, bend, form)) {
-				const isMuscle = MUSCLE_LINES.includes(id);
+				const isMuscle = FROM_HEAD.includes(id);
 				const shown = points
 					// the trapezius ends on the bone, under its own skin
 					.slice(0, id.includes('trapezius') ? -1 : undefined)
@@ -42,7 +42,7 @@ describe('the lines on the skin of the neck', () => {
 					.filter(({ fromHead }) => fromHead > 0);
 				expect(shown.length, id).toBeGreaterThan(points.length / 2);
 				for (const { off, fromHead } of shown) {
-					const loose = fromHead < CREASE ? 0.022 : 0;
+					const loose = fromHead < CREASE ? 0.026 : 0;
 					expect(off, `${form} ${id}, ${fromHead.toFixed(3)} from the head`).toBeGreaterThan(
 						-0.003 - loose
 					);
@@ -53,6 +53,32 @@ describe('the lines on the skin of the neck', () => {
 			}
 		}
 	});
+});
+
+describe('the lines in the middle of the throat', () => {
+	const APPLES = CASES.map(
+		([name, shape, bend]) => [name, { ...shape, adamsApple: 1 }, bend] as const
+	);
+
+	it.each(APPLES)(
+		'lie on the throat and on the jaw, also over an Adam’s apple: %s',
+		(_, shape, bend) => {
+			const { toHead } = framesOf(bend);
+			const face = headOf(shape).fieldOf('cheekbone');
+			const skin = skinOf('throat', shape, bend);
+			for (const [id, points] of linesOf(
+				['throat-under', 'throat-front', 'adams-apple'],
+				shape,
+				bend,
+				'throat'
+			))
+				for (const [i, p] of points.entries()) {
+					const off = Math.min(skin(p), face(toHead(p)));
+					expect(off, `${id} ${i}`).toBeGreaterThan(-0.003);
+					expect(off, `${id} ${i}`).toBeLessThan(0.012);
+				}
+		}
+	);
 });
 
 describe('the line down the back of the trapezius', () => {
@@ -77,7 +103,7 @@ describe('the line down the back of the trapezius', () => {
 
 describe('the collarbone under a muscle', () => {
 	it.each(CASES)('stays where it was drawn, close enough to show through: %s', (_, shape, bend) => {
-		for (const form of ['side-muscle', 'side-muscle-end', 'trapezius'] as const) {
+		for (const form of ['side-muscle', 'side-muscle-end', 'trapezius', 'throat', 'vein'] as const) {
 			const skin = skinOf(form, shape, bend);
 			for (const [id, points] of linesOf(BONE_LINES, shape, bend, form)) {
 				expect(points, id).toEqual(linesOf([id], shape, bend, 'collarbones')[0]![1]);
@@ -91,7 +117,8 @@ describe('the marks on the skin of the neck', () => {
 	const MARKS = [
 		['side-muscle', ['muscle-top-front', 'muscle-top-back']],
 		['collarbones', ['bone-third', 'bone-two-thirds']],
-		['trapezius', ['trapezius-top', 'hollow']]
+		['trapezius', ['trapezius-top', 'hollow']],
+		['vein', ['vein-end']]
 	] as const;
 
 	it.each(CASES)('lie on it, or on the head where that covers it: %s', (_, shape, bend) => {

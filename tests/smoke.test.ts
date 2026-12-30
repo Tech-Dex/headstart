@@ -82,7 +82,15 @@ const SIMPLE_STEPS = [
 ];
 const NECK_STEPS = [
 	...['pit', 'shoulder-line', 'knob', 'neck-base', 'neck-sides', 'bone-gap', 'collarbones'],
-	...['side-muscle', 'side-muscle-end', 'slope-start', 'trapezius', 'trapezius-edge']
+	...[
+		'side-muscle',
+		'side-muscle-end',
+		'slope-start',
+		'trapezius',
+		'trapezius-edge',
+		'throat',
+		'vein'
+	]
 ];
 const HEAD_SETTINGS = 'headstart:v2:head';
 // CI draws the Stage without a GPU, so a test that walks every Step needs time for each of them
@@ -461,7 +469,7 @@ test('the head Free view offers its three Lessons, the simplified one first and 
 	await expect(starts.nth(0)).toHaveAccessibleDescription(/^19 Steps\. The whole head/);
 	await expect(starts.nth(1)).toHaveAccessibleDescription(/^39 Steps\. The same head/);
 	await expect(starts.nth(2)).toHaveAccessibleDescription(
-		/^12 Steps\. The neck under your finished head/
+		/^14 Steps\. The neck under your finished head/
 	);
 	const howTo = rail(page).getByRole('note', { name: 'How to use these lessons' });
 	await expect(howTo).toBeVisible();
@@ -1404,6 +1412,19 @@ test('the Neck Lesson goes on from the finished head, and its marks turn with th
 	expect(await placeOf('chin-point')).toEqual(chin);
 	expect(page.workers()).toHaveLength(1);
 	expect(await page.locator('[data-mark="pit"]').count()).toBe(1);
+});
+
+test('the Adam’s apple is marked on the throat of Man only', async ({ page }) => {
+	await page.goto('/head/neck/throat/');
+	await stageInk(page);
+	const mark = page.locator('[data-mark="adams-apple-mark"]');
+	await expect(page.locator('[data-mark="throat-corner"]')).toHaveCount(1);
+	await expect(mark).toHaveCount(0);
+	await rail(page).getByRole('tab', { name: 'Shape' }).click();
+	await rail(page).getByRole('radio', { name: 'Man', exact: true }).check();
+	await expect(mark).toHaveCount(1);
+	await rail(page).getByRole('radio', { name: 'Woman', exact: true }).check();
+	await expect(mark).toHaveCount(0);
 });
 
 test('Neck width moves the sides of the base off their standard place on that Step only', async ({

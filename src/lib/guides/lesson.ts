@@ -38,6 +38,8 @@ export interface LineBase {
 	tagBelow?: true;
 	// a construction line that only carries a length or a direction: the Stage draws it one weight down
 	helper?: true;
+	// the learner draws it softer than the others: the Stage draws it one weight down too
+	light?: true;
 	// a short text the Stage writes at its middle, or at the end of a Paper line
 	tag?: string;
 	// where that text sits, as a share of the way from its first point to its last: halfway unless given

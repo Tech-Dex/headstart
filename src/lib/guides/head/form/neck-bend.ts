@@ -1,10 +1,17 @@
 import { framesOf, PIVOT, type Bend } from '#lib/guides/head/bend.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
+import type { NeckShape } from '#lib/guides/head/shape.ts';
 import type { Mesh } from '#lib/guides/head/mesher.ts';
+import { neckWidthBy } from './ball.ts';
 import { clamp, plus } from './maths.ts';
 
 // the width in R
 export type NeckPose = Bend & { width: number; adamsApple?: boolean };
+export const neckPoseOf = ({ neckWidth, adamsApple }: NeckShape, bend: Bend): NeckPose => ({
+	...bend,
+	width: neckWidthBy(neckWidth),
+	adamsApple: adamsApple > 0
+});
 
 // The neck is laid out straight. Then the space round it turns and leans, each height by its own share: not at all at
 // the base, wholly at the skull. A tube along a bent line instead has a fold on the inside of the bend.

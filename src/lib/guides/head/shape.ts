@@ -170,6 +170,9 @@ export const faceOnly = (shape: Shape): Shape => ({
 });
 
 // two shapes that differ in the neck only have the same head
+// what the neck takes from the learner's shape
+export type NeckShape = Pick<Shape, 'neckWidth' | 'adamsApple'>;
+
 export const headOnly = (shape: Shape): Shape => ({ ...shape, neckWidth: 0, adamsApple: 0 });
 
 export const shapeKey = (shape: Shape) => Object.values(shape).join(' ');

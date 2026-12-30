@@ -1489,7 +1489,7 @@ export function createStage(
 			}
 			if (line.markParallel && show !== 'faint') addParallelMarks(line, view);
 			const color = token(line.colour);
-			const weight = line.helper || (line.facing && line.parts) ? HELPER[show] : show;
+			const weight = line.helper || line.light || (line.facing && line.parts) ? HELPER[show] : show;
 			if (line.facing) {
 				near.add(segments(line.id, pairsOf(line.points), color, weight));
 				if (line.parts) near.add(segments(line.id, partTicks(line), color, weight));

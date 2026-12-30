@@ -1,7 +1,7 @@
 import { BEND_LIMITS } from '#lib/guides/head/bend.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import { clamp, normal, plus, shared, size, soft, surfaceDistance, type Field } from './maths.ts';
-import { between, strandThrough } from './strand.ts';
+import { between, strandThrough, type Strand } from './strand.ts';
 
 // What the parts of the neck are laid on, in the frame of the body.
 export type Bed = {
@@ -169,9 +169,14 @@ export function throatOn(bed: Bed): Field {
 	return strandThrough(places, [0.13, 0.14, 0.1]).field;
 }
 
-// A small, soft bump on the throat, steepest at the top: from here to here below the chin, how far under the skin,
+// A small, soft bump on the throat, steepest at the top: from here to here below the chin, where it stands out most, how far under the skin,
 // and how thick on the way. Its middle line is straight, because a bent one leaves a corner on the skin.
-const APPLE = { down: [0.18, 0.56], under: 0.09, radii: [0.04, 0.108, 0.112, 0.09, 0.05] } as const;
+export const APPLE = {
+	down: [0.18, 0.56],
+	most: 0.34,
+	under: 0.09,
+	radii: [0.04, 0.108, 0.112, 0.09, 0.05]
+} as const;
 
 export function adamsAppleOn({ chin, bent }: Bed, skin: Field): Field {
 	const [top, bottom] = APPLE.down.map((down): Vec3 => {
@@ -190,14 +195,14 @@ export function adamsAppleOn({ chin, bent }: Bed, skin: Field): Field {
 const VEIN = { places: 7, under: 0.037, radius: 0.03 };
 
 // The vein lies on the skin made so far: from the jaw corner across the side muscle to behind its second end.
-export function veinOn(bed: Bed, skin: Field): Field {
+export function veinOn(bed: Bed, skin: Field) {
 	const { corner, bent } = bed;
 	const under = (place: Vec3) => {
 		let at = place;
 		for (let step = 0; step < 6; step++) at = plus(at, normal(skin, at), -(skin(at) + VEIN.under));
 		return at;
 	};
-	return pair((side) => {
+	const strandOf = (side: Side) => {
 		const from = bent([side * (corner[0] + 0.05), corner[1] - 0.12, 0]);
 		const to = fromPit(bed, [side * 0.8, 0.14, -0.2]);
 		const places = Array.from({ length: VEIN.places }, (_, i) =>
@@ -205,6 +210,8 @@ export function veinOn(bed: Bed, skin: Field): Field {
 		);
 		// it fades at both ends
 		const radii = places.map((_, i) => (i % (VEIN.places - 1) ? VEIN.radius : 0));
-		return strandThrough(places, radii).field;
-	}, 0.05);
+		return strandThrough(places, radii);
+	};
+	const strands = { 1: strandOf(1), [-1]: strandOf(-1) } as Record<Side, Strand>;
+	return { field: pair((side) => strands[side].field, 0.05), strands };
 }

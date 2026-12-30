@@ -1,12 +1,12 @@
 import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
-import type { Vec3 } from '#lib/guides/lesson.ts';
+import { kept, type Vec3 } from '#lib/guides/lesson.ts';
 import { knobUnder, neckSideUnder } from './ball.ts';
 import { clamp, cross, dot, plus, size, surfaceDistance, type Field } from './maths.ts';
-import { eased, followed } from './neck-bend.ts';
+import { eased, followed, type NeckPose } from './neck-bend.ts';
 import type { NeckForm } from './neck-forms.ts';
 import { grownOn } from './neck-grown.ts';
-import { collarboneAt, type Side } from './neck-parts.ts';
+import { APPLE, collarboneAt, type Side } from './neck-parts.ts';
 import { tubeOn } from './neck-tube.ts';
 import { between, strandThrough, type Strand } from './strand.ts';
 import { torsoNearAt } from './torso-near.ts';
@@ -67,13 +67,25 @@ const FIRST_ON = {
 	'end-back': 'side-muscle-end',
 	nape: 'trapezius',
 	ridge: 'trapezius',
-	spine: 'trapezius'
+	spine: 'trapezius',
+	throat: 'throat',
+	'under-chin': 'throat',
+	apple: 'throat',
+	vein: 'vein'
 } as const satisfies Record<string, NeckForm>;
 // this part of a line that starts at the skull lies on the head
 const ON_HEAD = 0.18;
 
 export type SkinLine = keyof typeof FIRST_ON;
+type MiddleLine = 'throat' | 'under-chin' | 'apple';
+const inMiddle = (line: SkinLine): line is MiddleLine =>
+	line === 'throat' || line === 'under-chin' || line === 'apple';
 export const BONE_COVERED = 0.05;
+
+// from this far in front of the ear-to-ear axis the throat is looked for
+const IN_THROAT = 0.1;
+// the corner under the chin is between these heights over C, also on a turned and leaned head
+const CORNER_ABOVE = [-0.03, 0.23] as const;
 
 function evened(places: Vec3[]) {
 	for (let round = 0; round < ROUNDS; round++)
@@ -84,10 +96,14 @@ function evened(places: Vec3[]) {
 	return places;
 }
 // The lines on the bones and the muscles of a neck, in the frame of the body.
-function skinLinesOn(head: Head, pose: Bend & { width: number }) {
+function skinLinesOn(head: Head, pose: NeckPose) {
 	const tube = tubeOn(head, pose);
 	const { PIT, faceAt, joinedTo } = tube;
-	const { grown, muscle, nape, onShoulders, onTube, outAt } = grownOn(tube, pose, torsoNearAt);
+	const { grown, muscle, nape, veinOf, onShoulders, onTube, outAt } = grownOn(
+		tube,
+		pose,
+		torsoNearAt
+	);
 	const { toBody } = tube;
 	const joined = new Map<NeckForm, Field>();
 	const joinedOf = (form: NeckForm) => {
@@ -164,7 +180,54 @@ function skinLinesOn(head: Head, pose: Bend & { width: number }) {
 	const onBone = (side: Side, along: number) =>
 		plus(plus(PIT, onSide(collarboneAt(along), side), 1), TO_TOP, 0.07);
 
-	const pathOf = (line: SkinLine, side: Side): ((part: number) => Vec3) => {
+	const { chin } = tube;
+	const throatSkin = (p: Vec3) => Math.min(joinedOf('throat')(p), faceAt(p));
+	// The front of the throat at this height of the straight neck. It goes there from inside, or it would miss the
+	// throat and find the chin.
+	const frontOf = (level: number) => {
+		const from = tube.bends.bent([0, level, IN_THROAT]);
+		const out = unit(plus(tube.bends.bent([0, level, 1]), from, -1));
+		let far = 0;
+		for (let step = 0, off = -1; step < 40 && Math.abs(off) > EXACT; step++) {
+			off = throatSkin(plus(from, out, far));
+			far -= off;
+		}
+		return { at: plus(from, out, far), out, far };
+	};
+	const corner = kept({
+		// where the front of the throat and the underside of the jaw are deepest between each other
+		get level() {
+			const deep = (level: number) => frontOf(level).far - level;
+			let [low, high] = [chin + CORNER_ABOVE[0], chin + CORNER_ABOVE[1]];
+			for (let step = 0; step < 10; step++) {
+				const third = (high - low) / 3;
+				if (deep(low + third) < deep(high - third)) high -= third;
+				else low += third;
+			}
+			return (low + high) / 2;
+		}
+	});
+	const middleLine = (line: MiddleLine): SkinPlace[] =>
+		once(line, () => {
+			const parts = Array.from({ length: PIECES + 1 }, (_, i) => i / PIECES);
+			if (line === 'under-chin') {
+				const wayOf = (way: Vec3) => unit(plus(toBody(way), toBody([0, 0, 0]), -1));
+				const down = wayOf([0, -1, 0]);
+				// C is where the chin would end without its rounding, so the line starts on the skin inside it
+				const chinEnd = toBody([0, head.JAW.chinEnd[1], head.JAW.chinEnd[2]]);
+				const from = outTo(throatSkin, chinEnd, wayOf([0, -1, 1]));
+				const to = frontOf(corner.level).at;
+				return parts.map((part) => ({
+					at: part % 1 ? outTo(throatSkin, between(from, to, part), down) : part ? to : from,
+					out: down
+				}));
+			}
+			const [top, foot] =
+				line === 'throat' ? [corner.level, PIT[1]] : APPLE.down.map((down) => chin - down);
+			return parts.map((part) => frontOf(top! + part * (foot! - top!)));
+		});
+
+	const pathOf = (line: Exclude<SkinLine, MiddleLine>, side: Side): ((part: number) => Vec3) => {
 		if (line === 'spine') {
 			const { at } = topOf(side, SPINE);
 			const knob = laid('trapezius', knobUnder(head.LEVELS.chin)).at;
@@ -172,6 +235,10 @@ function skinLinesOn(head: Head, pose: Bend & { width: number }) {
 			const down = (part: number) =>
 				plus(between(at, knob, part), [side, 0, 0], (part - part ** 2) * Math.abs(at[0] - knob[0]));
 			return roundNeck(through([at, down(1 / 3), down(2 / 3), knob]), 0.7);
+		}
+		if (line === 'vein') {
+			const { on, last } = veinOf(side);
+			return (part) => on(part * last);
 		}
 		const [cord, sheet, second] = muscle.strandsOf(side);
 		if (line === 'front') {
@@ -243,7 +310,7 @@ function skinLinesOn(head: Head, pose: Bend & { width: number }) {
 		return places;
 	};
 	const onHead = (line: SkinLine, i: number) => line in BEHIND && i / PIECES <= ON_HEAD;
-	const muscleLine = (line: SkinLine, side: Side): SkinPlace[] =>
+	const muscleLine = (line: Exclude<SkinLine, MiddleLine>, side: Side): SkinPlace[] =>
 		once(`${line} ${side}`, () => {
 			const form = FIRST_ON[line];
 			const path = pathOf(line, side);
@@ -266,8 +333,12 @@ function skinLinesOn(head: Head, pose: Bend & { width: number }) {
 		laid,
 		topOf: (side: Side, back: number, form: NeckForm) => onJoin(topOf(side, back), form),
 		bone: (side: Side) => once(`bone ${side}`, () => boneOn(side)),
+		cornerOfThroat: () => frontOf(corner.level).at,
+		topOfApple: () => frontOf(chin - APPLE.most).at,
 		on: (line: SkinLine, form: NeckForm, side: Side): SkinPlace[] =>
 			once(`${line} ${form} ${side}`, () => {
+				// the vein, the only later part, does not reach the middle
+				if (inMiddle(line)) return middleLine(line);
 				const places = muscleLine(line, side);
 				// On a later form it only comes out with the skin, so that the crease between two muscles does not draw it
 				// aside.
@@ -296,8 +367,8 @@ export function partOf(places: readonly SkinPlace[], part: number) {
 // A drag asks again and again for the neck that is on the Stage and for the one of this moment.
 const KEPT = 3;
 const necks: { head: Head; key: string; lines: ReturnType<typeof skinLinesOn> }[] = [];
-export function skinLinesFor(head: Head, pose: Bend & { width: number }) {
-	const key = `${pose.width} ${pose.turn} ${pose.lean}`;
+export function skinLinesFor(head: Head, pose: NeckPose) {
+	const key = `${pose.width} ${pose.adamsApple} ${pose.turn} ${pose.lean}`;
 	const found = necks.findIndex((neck) => neck.head === head && neck.key === key);
 	const [neck] =
 		found < 0 ? [{ head, key, lines: skinLinesOn(head, pose) }] : necks.splice(found, 1);

@@ -46,6 +46,7 @@
 		data.model.resolve({
 			...shape,
 			neckWidth: settings.shape.neckWidth,
+			adamsApple: settings.shape.adamsApple,
 			...settings.bend
 		})
 	);

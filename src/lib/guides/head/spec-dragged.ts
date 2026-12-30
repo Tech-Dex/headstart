@@ -6,7 +6,7 @@ import { rebent, straightenedNeck } from '#lib/guides/head/form/neck-bend.ts';
 import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 import { neckOf } from '#lib/guides/head/form/neck.ts';
 import type { Shape } from './shape.ts';
-import { CREASE, FURTHEST, MUSCLE_LINES, SKIN_LINES, skinLinesOf } from './spec-helpers.ts';
+import { CREASE, FROM_HEAD, FURTHEST, SKIN_LINES, skinLinesOf } from './spec-helpers.ts';
 
 // a jump over the whole range shows for a moment, until the rough neck of that pose comes
 const MOVES = [
@@ -38,7 +38,7 @@ export function expectOnBentNeck(shape: Shape, forms: readonly NeckForm[]) {
 					points
 						.slice(0, -1)
 						.filter(made.ownSkin.neck)
-						.map((at) => ({ id, at, fromHead: MUSCLE_LINES.includes(id) ? face(toHead(at)) : 1 }))
+						.map((at) => ({ id, at, fromHead: FROM_HEAD.includes(id) ? face(toHead(at)) : 1 }))
 						.filter(({ fromHead }) => fromHead > 0)
 				);
 				expect(places.length).toBeGreaterThan(0);

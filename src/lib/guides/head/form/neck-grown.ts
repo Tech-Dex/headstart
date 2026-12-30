@@ -10,7 +10,8 @@ import {
 	throatOn,
 	trapeziusOn,
 	veinOn,
-	type Bed
+	type Bed,
+	type Side
 } from './neck-parts.ts';
 import { blended, type Tube } from './neck-tube.ts';
 import { between, WIDEST_JOIN } from './strand.ts';
@@ -78,6 +79,11 @@ export function grownOn(
 		const withColumn = add(withTrapezius, bentField(throatOn(straightBed)), near);
 		return adamsApple ? add(withColumn, adamsAppleOn(bed, withColumn), 0.1) : withColumn;
 	};
+	const vein = kept({
+		get made() {
+			return veinOn(bed, grown.throat);
+		}
+	});
 	const grown: Record<NeckForm, Field> = kept({
 		tube: alone,
 		torso: plain,
@@ -89,7 +95,7 @@ export function grownOn(
 			return withThroat();
 		},
 		get vein() {
-			return add(this.throat, veinOn(bed, this.throat), 0.05);
+			return add(this.throat, vein.made.field, 0.05);
 		}
 	});
 
@@ -97,6 +103,7 @@ export function grownOn(
 		grown,
 		muscle,
 		nape,
+		veinOf: (side: Side) => vein.made.strands[side],
 		// from the straight neck to where the trapezius has a place
 		onShoulders: (place: Vec3) => between(bends.bent(place), place, shoulderShare(place, pitLevel)),
 		onTube: bed.onTube,
