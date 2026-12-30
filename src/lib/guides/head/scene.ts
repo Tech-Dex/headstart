@@ -49,7 +49,7 @@ import { DOT as SMALL_DOT, isPupil, isStraight, pupilsAt, STRAIGHT, type Gaze } 
 import { grow, slid } from './grow.ts';
 import { neckPoseOf, rebent, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
 import { keepSolved, type SolvedLines } from '#lib/guides/head/form/skin-lines.ts';
-import { formQueue } from './forms.ts';
+import { formQueue, type Order } from './forms.ts';
 import type { Mesh as Built } from './mesher.ts';
 import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 import type { BuiltNeck, NeckOrder } from './neck.worker.ts';
@@ -295,6 +295,7 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 		lines: SolvedLines;
 		shape: Shape;
 		form: string;
+		rough: boolean;
 		// the pose that it is bent to now
 		bentTo: Bend;
 		pitLevel: number;
@@ -331,6 +332,7 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 	let start = 0;
 	let onStage: Made | undefined;
 	const torsos = new Map<string, Torso>();
+	let wish: Order | undefined;
 	let ordered: NeckOrder;
 	let orderedFor: Torso | undefined;
 	const queue = formQueue<Made>(
@@ -371,6 +373,7 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 					normals: data.neck.normals.slice()
 				}),
 				form: ordered.form,
+				rough,
 				follows: data.follows,
 				lines: data.lines,
 				shape,
@@ -384,8 +387,11 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 			performance.measure(`neck ${rough ? 'rough' : 'full'}`, { start: from });
 			if (data.torso) performance.measure('torso', { start: from });
 			// behind a slider an older shape will do, but not as the first neck on the Stage
-			if (order && (shown || shapeKey(order.shape) === wantedShape)) show(made);
-			else if (!queue.keeps(made)) made.geometry.dispose();
+			if (order && (shown || shapeKey(order.shape) === wantedShape)) {
+				show(made);
+				// the first neck is a rough one
+				if (wish) queue.want(wish);
+			} else if (!queue.keeps(made)) made.geometry.dispose();
 		};
 		return started;
 	}
@@ -436,6 +442,10 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 		get form() {
 			return form;
 		},
+		// a full neck is on its way
+		get unfinished() {
+			return !!onStage?.rough && !wish?.rough;
+		},
 		shade(part: number, strength: number) {
 			shade.opacity = BAND.tone * part * strength;
 			placeShades();
@@ -455,21 +465,16 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 			form = wanted;
 			bend = to;
 			bodyMatrix(group.matrix, bend);
-			const order = {
-				form,
-				shape: faceOnly(shape),
-				bend,
-				rough
-			};
-			wantedShape = shapeKey(order.shape);
-			const made = queue.want(order);
+			wish = { form, shape: faceOnly(shape), bend, rough };
+			wantedShape = shapeKey(wish.shape);
+			const made = queue.want({ ...wish, rough: rough || !shown });
 			if (made) show(made);
 		},
 		// bends the neck on the Stage to the pose of this moment
 		follow,
 		hide() {
 			queue.forget();
-			form = undefined;
+			form = wish = undefined;
 			shown = false;
 		},
 		dispose() {
@@ -539,7 +544,7 @@ export function createStage(
 		neckFrame = 0;
 		if (!news) return false;
 		followNeck();
-		onNeck(true);
+		if (!neck.unfinished) onNeck(true);
 		return true;
 	}
 	head.add(form, neck.group, lines, near, beside);
@@ -1889,7 +1894,9 @@ export function createStage(
 		const seen: Seen = [pose, camera, size, zoom];
 		if (neck.shown) neck.follow();
 		// never without the head that it carries
-		neck.group.visible = neck.shown && form.visible && !!form.geometry.attributes.position;
+		const withNeck = neck.shown && form.visible && !!form.geometry.attributes.position;
+		if (withNeck && !neck.group.visible) performance.mark('neck on the Stage');
+		neck.group.visible = withNeck;
 		placeOutline(...seen);
 		const by = slideOf(shift, camera, size, zoom);
 		const eye = makeCamera(camera, size, zoom, by, neck.group.visible ? REACH.figure : REACH.head);

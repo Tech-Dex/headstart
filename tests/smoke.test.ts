@@ -1363,6 +1363,15 @@ test('Neck and shoulders joins the head in the Free view only, and stays after a
 	expect(Math.abs(withNeck - alone)).toBeGreaterThan(0.005);
 	expect(await headMeshes()).toBe(built);
 	expect(page.workers()).toHaveLength(2);
+	// a rough neck comes first, and the Stage is busy until the full one takes its place
+	const necks = await page.evaluate(() =>
+		performance
+			.getEntries()
+			.filter(({ name }) => /^neck (rough|full|on the Stage)/.test(name))
+			.sort((a, b) => a.startTime + a.duration - b.startTime - b.duration)
+			.map(({ name }) => name)
+	);
+	expect(necks).toEqual(['neck rough', 'neck on the Stage', 'neck full']);
 	await box.uncheck();
 	expect(await stageInk(page)).toBeCloseTo(alone, 4);
 	await box.check();
