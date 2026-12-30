@@ -9,6 +9,7 @@ import {
 	DoubleSide,
 	Group,
 	GreaterDepth,
+	type InterleavedBufferAttribute,
 	type Matrix4,
 	Mesh,
 	MeshBasicMaterial,
@@ -407,7 +408,6 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 		if (onStage && onStage !== made && !queue.keeps(onStage)) onStage.geometry.dispose();
 		onStage = made;
 		neck.geometry = made.geometry;
-		follow();
 		torso.visible = !!made.torso;
 		if (made.torso) {
 			if (torso.geometry !== made.torso.geometry) {
@@ -464,8 +464,9 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 			wantedShape = shapeKey(order.shape);
 			const made = queue.want(order);
 			if (made) show(made);
-			else follow();
 		},
+		// bends the neck on the Stage to the pose of this moment
+		follow,
 		hide() {
 			queue.forget();
 			form = undefined;
@@ -493,7 +494,13 @@ export function createStage(
 	onShape: (shape: Shape) => void,
 	onNeck: (shown: boolean) => void
 ) {
-	const token = (name: string) => getComputedStyle(canvas).getPropertyValue(name).trim();
+	// the colours read while lines are made: a drag makes many lines in the same few colours
+	let colours: Map<string, string> | undefined;
+	const token = (name: string) => {
+		const colour = colours?.get(name) ?? getComputedStyle(canvas).getPropertyValue(name).trim();
+		colours?.set(name, colour);
+		return colour;
+	};
 	const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
 	renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 	const scene = new Scene();
@@ -517,12 +524,24 @@ export function createStage(
 			polygonOffsetUnits: 1
 		})
 	);
+	// a new neck waits for the next frame, and a drag that draws before that takes it along
+	let neckFrame = 0;
 	const neck = createNeck(form.material, token('--line-neck'), () => {
 		if (drawn) neck.keepLines(drawn.values as Shape);
-		followNeck();
-		render();
-		onNeck(true);
+		neckFrame ||= requestAnimationFrame(() => {
+			if (takeNeck()) render();
+		});
 	});
+	// whether a new neck was waiting
+	function takeNeck() {
+		cancelAnimationFrame(neckFrame);
+		const news = neckFrame > 0 && neck.shown;
+		neckFrame = 0;
+		if (!news) return false;
+		followNeck();
+		onNeck(true);
+		return true;
+	}
 	head.add(form, neck.group, lines, near, beside);
 	const homeOf = (line?: Pick<LineBase, 'facing' | 'beside'>) =>
 		line?.facing ? near : line?.beside ? beside : lines;
@@ -778,13 +797,26 @@ export function createStage(
 	// removed lines go only after the new ones are drawn
 	const gone: Object3D[] = [];
 	function disposeGone() {
-		for (const child of gone.splice(0))
+		for (const child of gone.splice(0)) {
+			// it is on the Stage again
+			if (child.parent) continue;
 			child.traverse((part) => {
 				const mesh = part as Mesh;
 				mesh.geometry?.dispose();
 				(mesh.material as MeshBasicMaterial | undefined)?.dispose();
 			});
+		}
 	}
+
+	// While a drag moves a line, its strokes are drawn again with the same material and buffers: to make those is
+	// slower than all the rest of the line.
+	const spare = new Map<string, Mesh[]>();
+	const reused = <Made extends Mesh>(key: string, make: () => Made): Made => {
+		const made = (spare.get(key)?.shift() as Made | undefined) ?? make();
+		made.removeFromParent();
+		made.userData.reuse = key;
+		return made;
+	};
 
 	const homes = [lines, near, beside, paper];
 
@@ -798,6 +830,10 @@ export function createStage(
 			if (!ids.has(child.userData.of as string)) continue;
 			child.removeFromParent();
 			gone.push(child);
+			child.traverse((part) => {
+				const key = part.userData.reuse as string | undefined;
+				if (key) spare.set(key, [...(spare.get(key) ?? []), part as Mesh]);
+			});
 		}
 		for (const id of ids) reveals.delete(id);
 		const keep = <Item>(list: Item[], idOf: (item: Item) => string | undefined) =>
@@ -843,6 +879,21 @@ export function createStage(
 		pupils.length = 0;
 	}
 
+	function setPairs(geometry: LineSegmentsGeometry, positions: number[]) {
+		const buffer = (geometry.attributes.instanceStart as InterleavedBufferAttribute | undefined)
+			?.data;
+		if (buffer?.array.length !== positions.length) {
+			// three.js counts the strokes of a geometry only once, until it is disposed of
+			geometry.dispose();
+			geometry.setPositions(positions);
+			return;
+		}
+		buffer.array.set(positions);
+		buffer.needsUpdate = true;
+		geometry.computeBoundingBox();
+		geometry.computeBoundingSphere();
+	}
+
 	type Pass = 'top' | 'hidden' | 'visible';
 	const RENDER_ORDER: Record<Pass, number> = { hidden: 2, visible: 3, top: 4 };
 	const segments = (
@@ -866,15 +917,21 @@ export function createStage(
 		} = {}
 	) => {
 		const hidden = pass === 'hidden';
-		const material = new LineMaterial({
-			color,
-			side: DoubleSide,
-			transparent: true,
-			...(hidden && { depthFunc: GreaterDepth, depthWrite: false }),
-			...(pass === 'top' && { depthTest: false, depthWrite: false })
+		const key = [id, color, pass, coveredBy, positions.length].join(' ');
+		const made = reused(key, () => {
+			const material = new LineMaterial({
+				color,
+				side: DoubleSide,
+				transparent: true,
+				...(hidden && { depthFunc: GreaterDepth, depthWrite: false }),
+				...(pass === 'top' && { depthTest: false, depthWrite: false })
+			});
+			if (coveredBy) showThrough(material, coveredBy);
+			return new LineSegments2(new LineSegmentsGeometry(), material);
 		});
-		if (coveredBy) showThrough(material, coveredBy);
-		const made = new LineSegments2(new LineSegmentsGeometry().setPositions(positions), material);
+		const { material } = made;
+		setPairs(made.geometry, positions);
+		made.visible = true;
 		made.renderOrder = RENDER_ORDER[pass];
 		addWeigh(id, (weight) => {
 			const as = weight === 'lit' && !keepsWeight ? 'bold' : weight === 'dim' ? 'faint' : show;
@@ -888,7 +945,7 @@ export function createStage(
 			made.visible = t > 0;
 			if (t > 0) {
 				const partly = places ? slid(places, t) : grow(positions, t);
-				made.geometry.setPositions(t < 1 ? partly : positions);
+				setPairs(made.geometry, t < 1 ? partly : positions);
 			}
 		});
 		return made;
@@ -1336,25 +1393,36 @@ export function createStage(
 	) {
 		// the last place of a ring is its first one again
 		const round = ring - 1;
-		const corners = points.filter((_, i) => i % ring < round).flat();
-		const faces = Array.from({ length: points.length / ring - 1 }, (_, i) =>
-			Array.from({ length: round }, (_, k) => {
-				const [a, b] = [i * round + k, i * round + ((k + 1) % round)];
-				return [a, a + round, b, b, a + round, b + round];
-			}).flat()
-		).flat();
-		const geometry = new BufferGeometry();
-		geometry.setAttribute('position', new BufferAttribute(new Float32Array(corners), 3));
-		geometry.setIndex(faces);
-		geometry.computeVertexNormals();
-		// it writes its depth, so the far half of a ring round it shows pale
-		const material = new MeshLambertMaterial({
-			color: new Color(token('--canvas-form')).lerp(new Color(token(colour)), TUBE.tint),
-			side: DoubleSide,
-			transparent: true
+		const corners = points.filter((_, i) => i % ring < round);
+		const tube = reused([id, coveredBy, points.length].join(' '), () => {
+			const faces = Array.from({ length: points.length / ring - 1 }, (_, i) =>
+				Array.from({ length: round }, (_, k) => {
+					const [a, b] = [i * round + k, i * round + ((k + 1) % round)];
+					return [a, a + round, b, b, a + round, b + round];
+				}).flat()
+			).flat();
+			const geometry = new BufferGeometry();
+			geometry.setAttribute(
+				'position',
+				new BufferAttribute(new Float32Array(3 * corners.length), 3)
+			);
+			geometry.setIndex(faces);
+			// it writes its depth, so the far half of a ring round it shows pale
+			const material = new MeshLambertMaterial({
+				color: new Color(token('--canvas-form')).lerp(new Color(token(colour)), TUBE.tint),
+				side: DoubleSide,
+				transparent: true
+			});
+			if (coveredBy) showThrough(material, coveredBy);
+			return new Mesh(geometry, material);
 		});
-		if (coveredBy) showThrough(material, coveredBy);
-		const tube = new Mesh(geometry, material);
+		const { geometry, material } = tube;
+		const { position } = geometry.attributes as Record<string, BufferAttribute>;
+		for (const [i, corner] of corners.entries()) position!.setXYZ(i, ...corner);
+		position!.needsUpdate = true;
+		geometry.computeVertexNormals();
+		geometry.boundingSphere = null;
+		geometry.setDrawRange(0, Infinity);
 		tube.renderOrder = 1;
 		lines.add(tube);
 		// it grows along its middle, ring after ring
@@ -1572,6 +1640,7 @@ export function createStage(
 	}
 
 	function setLines(view: View, only?: ReadonlySet<string>) {
+		colours = new Map();
 		if (only) removeOf(only);
 		else {
 			clearLines();
@@ -1698,16 +1767,17 @@ export function createStage(
 			const nearOnly = view.nearOnly.includes(point.id);
 			const inside = field(at) < -0.01;
 			const radius = show === 'bold' ? 0.035 : SMALL_DOT;
-			const dot = new Mesh(
-				new SphereGeometry(radius, 12, 8),
-				new MeshBasicMaterial({
+			const coveredBy = Math.max(point.coveredBy ?? 0, point.outward ? tubesOut : 0);
+			const key = [point.id, radius, inside, coveredBy].join(' ');
+			const dot = reused(`${key} dot`, () => {
+				const material = new MeshBasicMaterial({
 					color: token('--line-ink'),
 					depthTest: !inside,
 					transparent: inside
-				})
-			);
-			const coveredBy = Math.max(point.coveredBy ?? 0, point.outward ? tubesOut : 0);
-			if (coveredBy) showThrough(dot.material, coveredBy);
+				});
+				if (coveredBy) showThrough(material, coveredBy);
+				return new Mesh(new SphereGeometry(radius, 12, 8), material);
+			});
 			dot.position.set(...at);
 			dot.renderOrder = inside ? 6 : 3;
 			addReveal(point.id, (t) => dot.scale.setScalar(t));
@@ -1716,29 +1786,33 @@ export function createStage(
 			);
 			home.add(dot);
 			if (inside) {
-				const halo = new Mesh(
-					new SphereGeometry(radius * 1.8, 12, 8),
-					new MeshBasicMaterial({
-						color: token('--canvas-paper'),
-						depthTest: false,
-						transparent: true
-					})
+				const halo = reused(
+					`${key} halo`,
+					() =>
+						new Mesh(
+							new SphereGeometry(radius * 1.8, 12, 8),
+							new MeshBasicMaterial({
+								color: token('--canvas-paper'),
+								depthTest: false,
+								transparent: true
+							})
+						)
 				);
 				halo.renderOrder = 5;
 				dot.add(halo);
 				addWeigh(point.id, (weight) => (halo.visible = weight !== 'dim'));
 			} else {
-				const behind = new Mesh(
-					dot.geometry,
-					new MeshBasicMaterial({
+				const behind = reused(`${key} behind`, () => {
+					const material = new MeshBasicMaterial({
 						color: token('--line-ink'),
 						transparent: true,
 						opacity: HIDDEN.opacity,
 						depthFunc: GreaterDepth,
 						depthWrite: false
-					})
-				);
-				if (point.coveredBy) showThrough(behind.material, point.coveredBy);
+					});
+					if (point.coveredBy) showThrough(material, point.coveredBy);
+					return new Mesh(dot.geometry, material);
+				});
 				behind.renderOrder = 2;
 				dot.add(behind);
 				addWeigh(
@@ -1768,6 +1842,8 @@ export function createStage(
 			addPoint(point);
 			own(point.id);
 		}
+		spare.clear();
+		colours = undefined;
 	}
 
 	function placeExtensions(seen: Seen, readout: Readout | undefined) {
@@ -1811,6 +1887,7 @@ export function createStage(
 		for (const { turn } of turning) turn(pose, camera);
 		head.updateMatrixWorld();
 		const seen: Seen = [pose, camera, size, zoom];
+		if (neck.shown) neck.follow();
 		// never without the head that it carries
 		neck.group.visible = neck.shown && form.visible && !!form.geometry.attributes.position;
 		placeOutline(...seen);
@@ -1912,6 +1989,7 @@ export function createStage(
 			if (again) play();
 			askForm();
 		}
+		takeNeck();
 		render();
 		disposeGone();
 		if (reshaping && inStep()) {
@@ -1938,13 +2016,19 @@ export function createStage(
 
 	function showNeck(form: NeckForm | undefined) {
 		neckWanted = form;
-		if (form) return askNeck();
+		if (form) {
+			askNeck();
+			// one that is kept shows at once
+			if (takeNeck()) render();
+			return;
+		}
 		neck.hide();
 		onNeck(false);
 		render();
 	}
 
 	function png() {
+		takeNeck();
 		render();
 		const sheet = document.createElement('canvas');
 		sheet.width = canvas.width;
@@ -1984,6 +2068,7 @@ export function createStage(
 		},
 		dispose() {
 			cancelAnimationFrame(frame);
+			cancelAnimationFrame(neckFrame);
 			worker.terminate();
 			neck.dispose();
 			clearLines();

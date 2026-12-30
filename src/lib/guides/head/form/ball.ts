@@ -8,6 +8,8 @@ export const SLICE_RADIUS = Math.sqrt(BALL_RADIUS ** 2 - SLICE_OUT ** 2);
 export const LEVEL_RADIUS = Math.sqrt(BALL_RADIUS ** 2 - SLICE_RADIUS ** 2);
 // halfway from the top of the ball to the chin of Neutral
 export const EYE_LEVEL = (BALL_RADIUS - 2 * SLICE_RADIUS) / 2;
+// keeps a line clear of the meshed form under it
+export const LIFT = 0.004;
 
 // the pit of the neck: a third of the head's height below the chin
 export const pitLevelUnder = (chin: number) => chin - (BALL_RADIUS - chin) / 3;

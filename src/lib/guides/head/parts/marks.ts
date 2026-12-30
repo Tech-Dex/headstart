@@ -1,5 +1,5 @@
 import type { Head } from '#lib/guides/head/field.ts';
-import { BALL_RADIUS } from '#lib/guides/head/form/ball.ts';
+import { BALL_RADIUS, LIFT } from '#lib/guides/head/form/ball.ts';
 import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import {
 	formatNumber,
@@ -22,8 +22,7 @@ export const CENTRE: Vec3 = [0, 0, 0];
 
 export const inR = (value: number) => formatNumber({ value, unit: 'R' });
 
-// keeps a rule clear of the meshed form under it
-export const LIFT = 0.004;
+export { LIFT };
 
 // shortcut: the mesher rounds the crease where the nose meets the face and the lids meet the eyeball and would bury a line in it, so the line is lifted; drop the lift when the mesher keeps sharp edges.
 export const CREASE_LIFT = 0.015;

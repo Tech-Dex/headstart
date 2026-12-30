@@ -1,10 +1,10 @@
-import type { Bend } from '#lib/guides/head/bend.ts';
+import { isLinedUp, type Bend } from '#lib/guides/head/bend.ts';
 import { headOf, type Head } from '#lib/guides/head/field.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
-import { knobUnder, NECK_WIDTH, neckSideUnder } from './ball.ts';
+import { knobUnder, LIFT, NECK_WIDTH, neckSideUnder } from './ball.ts';
 import { clamp, cross, dot, plus, size, surfaceDistance, type Field, unit } from './maths.ts';
-import { eased, following, neckPoseOf, type NeckPose } from './neck-bend.ts';
+import { eased, following, laidStraight, neckPoseOf, type NeckPose } from './neck-bend.ts';
 import { NECK_FORMS, type NeckForm } from './neck-forms.ts';
 import { grownOn } from './neck-grown.ts';
 import { APPLE, collarboneAt, type Side } from './neck-parts.ts';
@@ -26,9 +26,14 @@ const JOINED_OUT = 0.05;
 
 // a place on the skin and the way out of it
 export type SkinPlace = { at: Vec3; out: Vec3 };
-// what is worked out for one neck: its lines by name, and the height of the corner of the throat
-export type SolvedLines = { places: Map<string, SkinPlace[]>; cornerLevel?: number };
-const unsolved = (): SolvedLines => ({ places: new Map() });
+// what is worked out for one neck: its lines by name, the same laid out to follow a bend, and the height of the corner
+// of the throat
+export type SolvedLines = {
+	places: Map<string, SkinPlace[]>;
+	laid: Map<string, Float64Array>;
+	cornerLevel?: number;
+};
+const unsolved = (): SolvedLines => ({ places: new Map(), laid: new Map() });
 
 const E = 0.004;
 // four corners of a tetrahedron, because the skin of a whole neck is slow to ask
@@ -473,7 +478,11 @@ function skinLinesOn(head: Head, pose: NeckPose, solved = unsolved()) {
 		return through([topOf(side, NAPE).at, ...places, foot.at]);
 	};
 
-	const follows = new Map<string, ReturnType<typeof following>>();
+	const laidOnce = (key: string, places: () => Vec3[]) => {
+		const numbers = solved.laid.get(key) ?? laidStraight(places(), PIT[1], pose, faceAt);
+		solved.laid.set(key, numbers);
+		return numbers;
+	};
 	const once = (key: string, make: () => SkinPlace[]) => {
 		const places = solved.places.get(key) ?? make();
 		solved.places.set(key, places);
@@ -497,34 +506,46 @@ function skinLinesOn(head: Head, pose: NeckPose, solved = unsolved()) {
 				? [...laidOut.slice(0, -1), { ...laidOut.at(-1)!, at: path(1) }]
 				: laidOut;
 		});
+	const on = (line: SkinLine, form: NeckForm, side: Side): SkinPlace[] =>
+		once(`${line} ${form} ${side}`, () => {
+			// the vein, the only later part, does not reach the middle
+			if (inMiddle(line)) return middleLine(line);
+			if (isRound(line)) return roundLine(line, side);
+			const places = isCross(line) ? crossLine(line, side) : sideLine(line, side);
+			// On a later form it only comes out with the skin, so that the crease between two muscles does not draw it
+			// aside.
+			return form === (isCross(line) ? CROSSED_ON[CROSSES[line].over] : FIRST_ON[line])
+				? places
+				: places.map((place, i) =>
+						onHead(line, i) ? onJoin(place, form) : outOn(form, place.at, place.out)
+					);
+		});
+	// clear of the skin; the line of the Adam's apple lies over that of the throat
+	const drawn = (line: SkinLine, form: NeckForm, side: Side): Vec3[] =>
+		on(line, form, side).map(({ at, out }) => plus(at, out, line === 'apple' ? 2.5 * LIFT : LIFT));
+	const layOut = (line: SkinLine, form: NeckForm, side: Side) =>
+		laidOnce(`${line} ${form} ${side}`, () => drawn(line, form, side));
 	return {
 		PIT,
+		on,
 		SIDE: neckSideUnder(head.LEVELS.chin, pose.width),
 		laid,
 		topOf: (side: Side, back: number, form: NeckForm) => onJoin(topOf(side, back), form),
 		bone: (side: Side) => once(`bone ${side}`, () => boneOn(side)),
 		cornerOfThroat: () => cornerOfThroat().at,
 		topOfApple: () => once('apple top', () => [frontOf(chin - APPLE.most)])[0]!.at,
-		on: (line: SkinLine, form: NeckForm, side: Side): SkinPlace[] =>
-			once(`${line} ${form} ${side}`, () => {
-				// the vein, the only later part, does not reach the middle
-				if (inMiddle(line)) return middleLine(line);
-				if (isRound(line)) return roundLine(line, side);
-				const places = isCross(line) ? crossLine(line, side) : sideLine(line, side);
-				// On a later form it only comes out with the skin, so that the crease between two muscles does not draw it
-				// aside.
-				return form === (isCross(line) ? CROSSED_ON[CROSSES[line].over] : FIRST_ON[line])
-					? places
-					: places.map((place, i) =>
-							onHead(line, i) ? onJoin(place, form) : outOn(form, place.at, place.out)
-						);
-			}),
-		// where these places on this neck go when the Stage bends it to another pose, kept under this name
-		followed: (key: string, places: () => Vec3[], to: Bend) => {
-			const follow = follows.get(key) ?? following(places(), PIT[1], pose, faceAt);
-			follows.set(key, follow);
-			return follow(to);
-		}
+		drawn,
+		layOut,
+		// where this line of this neck goes when the Stage bends it to another pose
+		followed: (line: SkinLine, form: NeckForm, side: Side, to: Bend) =>
+			following(layOut(line, form, side), PIT[1], to),
+		// the same for one place, kept under this name
+		placeFollowed: (name: string, place: () => Vec3, to: Bend) =>
+			following(
+				laidOnce(name, () => [place()]),
+				PIT[1],
+				to
+			)[0]!
 	};
 }
 
@@ -575,17 +596,19 @@ export function solvedLines(shape: Shape, bend: Bend, form: NeckForm): SolvedLin
 	for (const [line, first] of Object.entries(FIRST_ON) as [StrandLine, NeckForm][])
 		if (drawn.includes(first))
 			for (const side of inMiddle(line) ? ([1] as const) : ([1, -1] as const))
-				lines.on(line, form, side);
+				lines.layOut(line, form, side);
 	for (const line of CROSS_LINES)
 		if (CROSSED_ON[CROSSES[line].over] === form)
-			for (const side of sidesOf(line)) lines.on(line, form, side);
+			for (const side of sidesOf(line)) lines.layOut(line, form, side);
 	for (const round of Object.keys(CROSSED_BY) as Round[])
 		if (roundForm(round) === form)
 			for (const line of [
 				...roundLines(round),
 				...(round === 'cord' ? (['cord-middle'] as const) : [])
 			])
-				for (const side of sidesOf(line)) lines.on(line, form, side);
+				for (const side of sidesOf(line)) lines.layOut(line, form, side);
 	if (drawn.includes('throat')) lines.topOfApple();
+	// the page takes the bone of the straight neck for every pose
+	if (isLinedUp(bend)) for (const side of [1, -1] as const) lines.bone(side);
 	return solved;
 }
