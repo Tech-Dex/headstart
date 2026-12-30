@@ -40,7 +40,7 @@ type OnBone = Pick<Line, 'id' | 'label' | 'why'> & {
 export function onSkinOf(head: Head, bend: Bend, shape: NeckShape) {
 	const skinLines = (at = bend) => skinLinesFor(head, neckPoseOf(shape, at));
 	const { toHead, wayOf } = onBody(bend);
-	// the bone stays with the torso, so a turn or a lean does not change it
+	// shortcut: the bone of the straight neck in every pose, it moves by less than 0.001; use the pose when that shows
 	const boneOn = (side: Sign) => skinLines(LINED_UP).bone(side);
 
 	const lifted = ({ at, out }: SkinPlace, by = LIFT) => plus(at, out, by);

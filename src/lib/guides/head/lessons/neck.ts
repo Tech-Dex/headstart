@@ -38,7 +38,7 @@ const finishedHead = {
 
 const SIDE_MUSCLE_EDGES = ['side-muscle-front', 'side-muscle-back'].flatMap(bothSides);
 
-// what stays on the paper of the finished figure, inside the outline
+// the muscles and the collarbones, inside the outline
 const FIGURE_LINES = [
 	...SIDE_MUSCLE_EDGES,
 	...['side-muscle-end-back', 'side-muscle-end-front', 'collarbone', 'trapezius-front'].flatMap(
@@ -367,7 +367,7 @@ const NECK: LessonData = {
 			slug: 'turn-body',
 			title: 'Turn the body',
 			caption:
-				'Nothing new to draw. Press Left, Right and Straight in the note on the Stage: the body turns, and the head keeps its place.\n\nLook at the middle plane and the body plane, and at the two lines from side to side. With Straight both planes are one plane, and the shoulder line is parallel to the ear-to-ear axis. Once the body is turned or leaned, neither is true.\n\nThe pit, the knob, the collarbones and the shoulders go with the body. The tops of the muscles stay behind the ears. The neck between them turns only part of the way.\n\nThen compare the two side muscles. When the body is turned, the one on the side away from the face is shorter, runs more upright and stands out. The other one sinks in. With Straight both are equally long.\n\nThe outline changes with every turn.',
+				'Nothing new to draw. Press Left, Right and Straight in the note: the body turns, and the head stays.\n\nLook at the middle plane and the body plane, and at the two lines from side to side. With Straight both planes are one plane, and the shoulder line is parallel to the ear-to-ear axis. Once the body is turned or leaned, neither is true.\n\nThe pit, the knob, the collarbones and the shoulders go with the body. The tops of the muscles stay behind the ears. The neck between them turns only part of the way.\n\nThen compare the two side muscles. On a body that is turned and not leaned, the one on the side away from the face is shorter, runs more upright and stands out. The other one sinks in. With Straight both are equally long.\n\nThe outline changes with every turn.',
 			onPaper:
 				'Draw the same head three times: with the body to the left, straight and to the right. Start each neck from the pit and the shoulder line, and compare the two side muscles.',
 			show: {

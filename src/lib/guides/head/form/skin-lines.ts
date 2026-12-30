@@ -100,7 +100,7 @@ function evened(places: Vec3[]) {
 	return places;
 }
 // The lines on the bones and the muscles of a neck, in the frame of the body.
-function skinLinesOn(head: Head, pose: NeckPose, made = unsolved()) {
+function skinLinesOn(head: Head, pose: NeckPose, solved = unsolved()) {
 	const tube = tubeOn(head, pose);
 	const { PIT, faceAt, joinedTo } = tube;
 	const { grown, muscle, nape, veinOf, onShoulders, onTube, outAt } = grownOn(
@@ -200,7 +200,7 @@ function skinLinesOn(head: Head, pose: NeckPose, made = unsolved()) {
 	};
 	// where the front of the throat and the underside of the jaw are deepest between each other
 	const cornerLevel = () => {
-		if (made.cornerLevel === undefined) {
+		if (solved.cornerLevel === undefined) {
 			const deep = (level: number) => frontOf(level).far - level;
 			let [low, high] = [chin + CORNER_ABOVE[0], chin + CORNER_ABOVE[1]];
 			for (let step = 0; step < 10; step++) {
@@ -208,9 +208,9 @@ function skinLinesOn(head: Head, pose: NeckPose, made = unsolved()) {
 				if (deep(low + third) < deep(high - third)) high -= third;
 				else low += third;
 			}
-			made.cornerLevel = (low + high) / 2;
+			solved.cornerLevel = (low + high) / 2;
 		}
-		return made.cornerLevel;
+		return solved.cornerLevel;
 	};
 	const cornerOfThroat = () => once('corner', () => [frontOf(cornerLevel())])[0]!;
 	const middleLine = (line: MiddleLine): SkinPlace[] =>
@@ -311,8 +311,8 @@ function skinLinesOn(head: Head, pose: NeckPose, made = unsolved()) {
 
 	const follows = new Map<string, ReturnType<typeof following>>();
 	const once = (key: string, make: () => SkinPlace[]) => {
-		const places = made.places.get(key) ?? make();
-		made.places.set(key, places);
+		const places = solved.places.get(key) ?? make();
+		solved.places.set(key, places);
 		return places;
 	};
 	const onHead = (line: SkinLine, i: number) => line in BEHIND && i / PIECES <= ON_HEAD;
@@ -379,32 +379,36 @@ const KEPT = 4;
 const necks: { head: Head; key: string; lines: ReturnType<typeof skinLinesOn> }[] = [];
 const keyOf = ({ width, adamsApple, turn, lean }: NeckPose) =>
 	`${width} ${adamsApple} ${turn} ${lean}`;
-export function skinLinesFor(head: Head, pose: NeckPose) {
-	const key = keyOf(pose);
-	const found = necks.findIndex((neck) => neck.head === head && neck.key === key);
-	const [neck] =
-		found < 0 ? [{ head, key, lines: skinLinesOn(head, pose) }] : necks.splice(found, 1);
-	return keep(neck!).lines;
-}
+const isFor = (head: Head, pose: NeckPose) => (neck: (typeof necks)[number]) =>
+	neck.head === head && neck.key === keyOf(pose);
 function keep(neck: (typeof necks)[number]) {
 	necks.unshift(neck);
 	necks.length = Math.min(necks.length, KEPT);
-	return neck;
+	return neck.lines;
+}
+export function skinLinesFor(head: Head, pose: NeckPose) {
+	const found = necks.findIndex(isFor(head, pose));
+	return keep(
+		found < 0
+			? { head, key: keyOf(pose), lines: skinLinesOn(head, pose) }
+			: necks.splice(found, 1)[0]!
+	);
+}
+export function keepSolved(head: Head, pose: NeckPose, solved: SolvedLines) {
+	const found = necks.findIndex(isFor(head, pose));
+	if (found >= 0) necks.splice(found, 1);
+	keep({ head, key: keyOf(pose), lines: skinLinesOn(head, pose, solved) });
 }
 
 // All that a drag asks of a built neck of this form. The worker works it out, so that the page does not have to.
 export function solvedLines(shape: Shape, bend: Bend, form: NeckForm): SolvedLines {
-	const made = unsolved();
-	const lines = skinLinesOn(headOf(shape), neckPoseOf(shape, bend), made);
+	const solved = unsolved();
+	const lines = skinLinesOn(headOf(shape), neckPoseOf(shape, bend), solved);
 	const drawn = NECK_FORMS.slice(0, NECK_FORMS.indexOf(form) + 1);
 	for (const [line, first] of Object.entries(FIRST_ON) as [SkinLine, NeckForm][])
 		if (drawn.includes(first))
 			for (const side of inMiddle(line) ? ([1] as const) : ([1, -1] as const))
 				lines.on(line, form, side);
 	if (drawn.includes('throat')) lines.topOfApple();
-	return made;
-}
-
-export function keepSolved(head: Head, pose: NeckPose, made: SolvedLines) {
-	keep({ head, key: keyOf(pose), lines: skinLinesOn(head, pose, made) });
+	return solved;
 }

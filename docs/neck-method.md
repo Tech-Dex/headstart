@@ -72,7 +72,7 @@ Step 13, `throat` (`parts/throat.ts`): the corner of the throat, the underside o
 
 Step 14, `vein`: one light line along the ridge of the form, on each side. It starts a little below the jaw corner, just behind the front edge of the side muscle, crosses the back edge and ends above the collarbone, outside the first third mark. Richer (pp. 76-77) and Gray give this path and the strain; the review of its variations is why the caption calls it only a common one. `light` of a line draws it one weight down, and unlike `helper` it stays a line of the drawing.
 
-Step 15, `outline`: the outline of head, neck and torso as one line, with no line where one runs into the next (`outlinedFirst`). The Stage also draws the cut edge at the bottom of the torso, so the caption tells the learner to fade the lines out there. The muscles and the collarbones stay at normal weight and the lines of the construction are gone.
+Step 15, `outline`: the outline of head, neck and torso as one line, with no line where one runs into the next (`outlinedFirst`). The Stage also draws the cut edge at the bottom of the torso, so the caption tells the learner to fade the lines out there. The muscles and the collarbones stay at normal weight the axes stay faint and the lines of the construction are gone.
 
 Step 16, `turn-body`: draws nothing and turns nothing by itself. Its Turn note has Left, Straight and Right. Left and Right turn the body 45° and keep its lean; Straight sets both to zero. The caption is true for each of them, so it says "With Straight" and "When the body is turned".
 

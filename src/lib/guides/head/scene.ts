@@ -435,10 +435,12 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 			shade.opacity = BAND.tone * part * strength;
 			placeShades();
 		},
-		// the lines on the neck on the Stage, for a view with the same neck
+		// the lines on the neck on the Stage, for a view of the same head; the shape of a view has no neck width
 		keepLines(shape: Shape) {
-			if (!onStage || shapeKey(faceOnly(shape)) !== shapeKey(onStage.shape)) return;
-			keepSolved(headOf(shape), neckPoseOf(shape, onStage.follows.from), onStage.lines);
+			if (!onStage) return;
+			const { shape: built, follows, lines } = onStage;
+			if (shapeKey(headOnly(faceOnly(shape))) !== shapeKey(headOnly(built))) return;
+			keepSolved(headOf(shape), neckPoseOf(built, follows.from), lines);
 		},
 		// the turn and the lean that the neck on the Stage was built for
 		get builtFor() {
