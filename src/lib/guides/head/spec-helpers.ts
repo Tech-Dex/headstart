@@ -2,6 +2,7 @@ import { framesOf, type Bend } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import { dot, plus, size, type Field } from '#lib/guides/head/form/maths.ts';
 import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
+import { crossLines } from '#lib/guides/head/form/skin-lines.ts';
 import { mesh, type Mesh } from '#lib/guides/head/mesher.ts';
 import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { ballsOf, ellipsesOf } from '#lib/guides/head/projection.ts';
@@ -223,9 +224,9 @@ export const MUSCLE_LINES = [
 ];
 
 const VEIN_LINES = bothOf(['vein']);
-export const BONE_CONTOURS = bothOf([1, 2, 3, 4].map((n) => `bone-cross-${n}`));
-export const END_CONTOURS = bothOf(['ends-cross-1', 'ends-cross-2']);
-export const VEIN_CONTOURS = bothOf(['vein-cross-1', 'vein-cross-2']);
+export const BONE_CONTOURS = bothOf(crossLines('bone'));
+export const END_CONTOURS = bothOf(crossLines('ends'));
+export const VEIN_CONTOURS = bothOf(crossLines('vein'));
 // the jaw can cover their upper ends
 export const FROM_HEAD = [...MUSCLE_LINES, 'throat-front', ...VEIN_LINES];
 

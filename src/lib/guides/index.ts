@@ -187,7 +187,8 @@ export const GUIDES: readonly Guide[] = [
 				url: 'https://thevirtualinstructor.com/members/25-days-to-better-drawings-day-six-cross-contour-lines'
 			}
 		],
-		drawingSourcesNote: 'The order of the Steps in the Neck Lesson is our own.',
+		drawingSourcesNote:
+			'The order of the Steps in the Neck Lesson is our own. We could read the last three sources, on cross contours, only in part.',
 		technicalSources: [
 			{
 				author: 'MakeHuman',

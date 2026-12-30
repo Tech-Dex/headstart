@@ -104,7 +104,7 @@ The big muscle on each side of the neck, from the skull behind the ear down to t
 _Avoid_: sternomastoid, sternocleidomastoid, SCM, stretched muscle
 
 **Cross contour**:
-A short curve straight across a form that lies on its skin, so that it shows where the skin rises, turns over and falls again. It is never called parallel. The Centre line and the Brow line also lie on the form, but they show where the face looks, not how round one part is.
+A curve straight across a form that lies on its skin, so that it shows where the skin rises, turns over and falls again. It is never called parallel. The Centre line and the Brow line also lie on the form, but they show where the face looks, not how round one part is.
 _Avoid_: contour line, section line, ring; the outline is not a contour either
 
 **Corner of the throat**:

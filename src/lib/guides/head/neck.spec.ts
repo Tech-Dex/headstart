@@ -6,6 +6,7 @@ import { plus, size, surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import { neckOf, neckOn, PLAIN_NECK, type Neck } from '#lib/guides/head/form/neck.ts';
 import { collarboneAt } from '#lib/guides/head/form/neck-parts.ts';
 import { FINISHED_NECK, NECK_FORMS, type NeckForm } from '#lib/guides/head/form/neck-forms.ts';
+import { TO_TOP } from '#lib/guides/head/form/skin-lines.ts';
 import { rotated } from '#lib/guides/head/projection.ts';
 import { faceOnly, NEUTRAL, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
 import { close, head, HIGH, LOW, neutral, sub } from '#lib/guides/head/spec-helpers.ts';
@@ -269,10 +270,8 @@ describe('the round and the flat parts of the skin', () => {
 		const { PIT } = plain.places;
 		const [before, after] = (['torso', 'collarbones'] as const).map((form) => skinOf(plain, form));
 		const rise = (along: number) => {
-			const from = plus(plus(PIT, collarboneAt(along), 1), [0, 0.625, 0.781], -0.2);
-			const [low, high] = [before!, after!].map((skin) =>
-				surfaceDistance(skin, from, [0, 0.625, 0.781], 0.8)
-			);
+			const from = plus(plus(PIT, collarboneAt(along), 1), TO_TOP, -0.2);
+			const [low, high] = [before!, after!].map((skin) => surfaceDistance(skin, from, TO_TOP, 0.8));
 			return high! - low!;
 		};
 		const middle = rise(1.9);

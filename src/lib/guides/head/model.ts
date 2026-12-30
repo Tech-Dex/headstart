@@ -17,6 +17,7 @@ import {
 	mouthHeightPoints
 } from '#lib/guides/head/parts/face-rules.ts';
 import { jawPoints, jawNumbers, jawLines, jawStandards } from '#lib/guides/head/parts/jaw.ts';
+import { isCross } from '#lib/guides/head/form/skin-lines.ts';
 import { shownAs } from '#lib/guides/head/parts/marks.ts';
 import {
 	mouthPoints,
@@ -149,7 +150,6 @@ function records(shape: Shape): Records {
 	};
 }
 
-const isCrossContour = (id: string) => /-cross-\d$/.test(id);
 // they are no helpers, because the Stage draws them at full weight
 const isLengthBar = (id: string) => /^(part-\d|(far-)?(eye-wide|bone-part-\d)|bone-gap)$/.test(id);
 const isEllipseHelper = (id: string) => /-(ends|major|minor)$|^square-line$/.test(id);
@@ -199,7 +199,9 @@ function figureOf(
 		...records,
 		lines: [
 			...records.lines,
-			...bodyLines.filter(({ id, helper }) => !helper && !isLengthBar(id) && !isCrossContour(id))
+			...bodyLines.filter(
+				({ id, helper }) => !helper && !isLengthBar(id) && !isCross(id.replace(/^far-/, ''))
+			)
 		],
 		points: neck.points,
 		families: neck.families

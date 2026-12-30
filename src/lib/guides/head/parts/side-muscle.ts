@@ -83,7 +83,7 @@ export function muscleRecords(head: Head, bend: Bend, shape: NeckShape): NeckRec
 				line,
 				side,
 				form: 'side-muscle-end',
-				why: 'Round the neck at one height, on the skin: a round bow over the first end, a dip in the gap and a flat bow over the second end.'
+				why: 'Round the side of the neck at one height, on the skin: a round bow over the first end and a flatter one over the second end.'
 			})
 		)
 	];

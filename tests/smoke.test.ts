@@ -4,6 +4,7 @@ import { COVERED_LABELS, exceptedAt } from '#lib/guides/head/exceptions.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
 import { LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
+import { pitUnder } from '#lib/guides/head/form/ball.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import { framed } from '#lib/guides/head/framing.ts';
 import { paperLines, placed, project, slideOf, type Shift } from '#lib/guides/head/projection.ts';
@@ -326,7 +327,7 @@ test('the header of the only ready Guide has no Jump or prev/next', async ({ pag
 test('the head Free view lists its sources, Loomis first, then Proko', async ({ page }) => {
 	await page.goto('/head/');
 	const sources = page.getByRole('list', { name: 'Drawing sources' }).getByRole('listitem');
-	await expect(sources).toHaveCount(15);
+	await expect(sources).toHaveCount(18);
 	await expect(sources.filter({ hasText: 'Paul Richer, Artistic Anatomy' })).toHaveCount(1);
 	await expect(
 		page.getByText('The order of the Steps in the Neck Lesson is our own.')
@@ -477,7 +478,7 @@ test('the head Free view offers its three Lessons, the simplified one first and 
 	await expect(starts.nth(0)).toHaveAccessibleDescription(/^19 Steps\. The whole head/);
 	await expect(starts.nth(1)).toHaveAccessibleDescription(/^39 Steps\. The same head/);
 	await expect(starts.nth(2)).toHaveAccessibleDescription(
-		/^16 Steps\. The neck under your finished head/
+		/^18 Steps\. The neck under your finished head/
 	);
 	const howTo = rail(page).getByRole('note', { name: 'How to use these lessons' });
 	await expect(howTo).toBeVisible();
@@ -1742,15 +1743,16 @@ test('the card of a point has no row for the lines that make it when none is dra
 }) => {
 	const card = rail(page).getByRole('region', { name: 'Highlighted point' });
 	const row = card.getByText('Lines that make it');
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	const pit = pitUnder(headOf(NEUTRAL).LEVELS.chin);
 	for (const [step, shown] of [
 		['pit', 1],
 		['turn-body', 0]
 	] as const) {
 		await page.goto(`/head/neck/${step}/`);
 		await stageInk(page);
-		const { x, y, width, height } = (await page.locator('[data-mark="pit"]').boundingBox())!;
-		await page.mouse.click(x + width / 2, y + height / 2);
-		await expect(card.getByRole('heading')).toHaveText('Pit of the neck');
+		await page.mouse.click(...(await onFigureAt(canvas, pit)));
+		await expect(card.getByRole('heading')).toHaveText('Pit, pit of the neck');
 		await expect(row).toHaveCount(shown);
 	}
 });

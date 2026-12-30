@@ -195,9 +195,9 @@ const NECK: LessonData = {
 			slug: 'bone-contours',
 			title: 'The collarbone is round',
 			caption:
-				'The collarbone is a round rod, about half sunk in the skin. A cross contour shows that: a short line straight across a form that follows its skin.\n\nDraw four over each bone: [near the pit](bone-cross-1), two over [the](bone-cross-2) [middle](bone-cross-3) and [near the shoulder](bone-cross-4).\n\nStart on the skin above the bone. Go up onto the bone, over its top and down again, and end on the skin of the chest. The upper side of the bone faces more upwards, the lower side more to the front.\n\nThe bow is highest over the middle of the bone and gets flatter towards the shoulder.\n\nOn a bone that you see square on, the lines look nearly straight. Turn the view until the bone points more towards you or away from you: then the bows show.\n\nBones and cross contours stay with the body when the head turns or leans.',
+				'The collarbone is round, like a stick that lies partly sunk in the skin. A cross contour shows that: a short line straight across a form that follows its skin.\n\nBy eye, draw four over each bone: [near the pit](bone-cross-1), two over [the](bone-cross-2) [middle](bone-cross-3) and [near the shoulder](bone-cross-4).\n\nStart on the skin above the bone. Go onto the bone, over its top and down again, and end on the skin of the chest. The upper side of the bone faces more upwards, the lower side more to the front.\n\nThe bow is roundest over the middle of the bone and flatter near the shoulder.\n\nOn a bone that you see square on, the lines look nearly straight. Turn the view until the bone points more towards you or away from you: then the bows show.\n\nBones and cross contours stay with the body when the head turns or leans.',
 			onPaper:
-				'Draw four short lines across each collarbone: [along the skin, up, over the top, down, along the skin](bone-cross-2). Make the bow highest over the middle and flatter towards the shoulder.',
+				'Draw four short lines across each collarbone: [along the skin, up, over the top, down, along the skin](bone-cross-2). Make the bow roundest over the middle and flatter near the shoulder.',
 			show: {
 				...finishedHead,
 				...shownAs('normal', ['pit', ...bothSides('collarbone')]),
@@ -247,9 +247,9 @@ const NECK: LessonData = {
 			slug: 'muscle-contours',
 			title: 'Round end, flat end',
 			caption:
-				'Cross contours also show how the two ends of the side muscle differ.\n\nDraw the [first](ends-cross-1) a little above the collarbone and the [second](ends-cross-2) higher up. Each starts beside the middle of the throat and goes round the side of the neck at one height, over both ends.\n\nOver the first end the line makes a round bow: the front of the cord faces forward, its back turns to the side. In the gap the line dips a little. Over the second end it makes a flatter bow, because that end is a thin sheet.\n\nAt eye level the lines look straight. Look from above or below to see the bows.\n\nWhen the head turns, the cord on the side away from the face stands out and its bow gets rounder. The second end stays flat.',
+				'Cross contours show how the two ends of the side muscle differ.\n\nBy eye, draw the [first](ends-cross-1) a little above the collarbone and the [second](ends-cross-2) a little higher. Each starts beside the middle of the throat, goes round the side of the neck at one height, and stops near the outer edge of the second end.\n\nOver the first end the line makes a round bow: the front of the cord faces forward, its back turns to the side. Over the second end it makes a flatter bow, because that end is a thin sheet.\n\nLook from above or below: at eye level, in the flat view, they are straight.\n\nOn a straight neck the difference is small. In the Pose tab set Move to Body and turn it. The cord on the side away from the face stands out, and its bow gets rounder. The second end stays flat.',
 			onPaper:
-				'Draw two lines round the side of the neck, one [low](ends-cross-1) and one [higher](ends-cross-2): a round bow over the cord, a dip in the gap, a flat bow over the second end.',
+				'Draw two lines round the side of the neck, one [low](ends-cross-1) and one [higher](ends-cross-2): a round bow over the cord, a flatter bow over the second end.',
 			show: {
 				...finishedHead,
 				...shownAs('normal', [
@@ -369,7 +369,7 @@ const NECK: LessonData = {
 			slug: 'vein',
 			title: 'Vein',
 			caption:
-				'One vein is worth drawing on the side of the neck. It often shows under strain, as in a shout. On a calm neck leave it out. It differs from person to person, so this path is only a common one.\n\nMark its start a little below the jaw corner. Mark its end just above the collarbone, a little outside the first third mark.\n\nDraw [one light line](vein) between them. On your paper keep it softer than the edges of the muscles. [Two](vein-cross-1) [tiny cross contours](vein-cross-2) rise only a little over it: it is a low ridge, not a cable.\n\nWith the head straight above the body it starts just behind the front edge of the side muscle and ends behind the second end. When the head turns or leans, the start goes with it, but the end stays with the body. Then use the two marks, not the muscle.',
+				'One vein is worth drawing on the side of the neck. It often shows under strain, as in a shout. On a calm neck leave it out. It differs from person to person, so this path is only a common one.\n\nMark its start a little below the jaw corner. Mark its end just above the collarbone, a little outside the first third mark.\n\nDraw [one light line](vein) between them. On your paper keep it softer than the edges of the muscles. [Two](vein-cross-1) [tiny cross contours](vein-cross-2), by eye halfway down and near the end, hardly rise: the ridge is low.\n\nWith the head straight above the body it starts just behind the front edge of the side muscle and ends behind the second end. When the head turns or leans, the start goes with it, but the end stays with the body. Then use the two marks, not the muscle.',
 			onPaper:
 				'Only for a neck under strain: draw [one light line](vein) from a little below the jaw corner, across the side muscle, to just above the collarbone, outside the first third mark.',
 			show: {
