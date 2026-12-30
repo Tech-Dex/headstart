@@ -197,9 +197,9 @@ const NECK: LessonData = {
 			slug: 'bone-cylinder',
 			title: 'The collarbone as a cylinder',
 			caption:
-				'Under the skin the collarbone is like a bent cylinder. Build it from your S.\n\nThe S lies on top of the bone. Draw it again a little lower: the [middle line](bone-middle) of the cylinder.\n\nMark four places on it by eye: near the pit, two over the middle, near the shoulder. At each one draw an ellipse. In the flat view its [minor axis](bone-minor-2), the short one, lies along the middle line there.\n\nIts [major axis](bone-major-2), the long one, crosses that line at a right angle. It is as long as the bone is thick: near the pit about two fifths of the gap between the bones, then less.\n\nThe more the bone points towards or away from you, the rounder the [ellipse](bone-ring-2). On a bone seen square on it is only a line.\n\nJoin the major axes with two smooth edges and round off both ends: the [cylinder](bone-tube).',
+				'Under the skin the collarbone is like a bent cylinder. Build it from your S.\n\nThe S lies on top of the bone. Draw it again a little lower: the [middle line](bone-middle) of the cylinder.\n\nMark four places on it by eye: near the pit, two over the middle, near the shoulder. At each one draw an ellipse. In the flat view its [minor axis](bone-minor-3), the short one, lies along the middle line there.\n\nIts [major axis](bone-major-3), the long one, crosses that line at a right angle. It is as long as the bone is thick: near the pit about two fifths of the gap between the bones, then less.\n\nThe more the bone points towards or away from you, the rounder the [ellipse](bone-ring-3). On a bone seen square on it is only a line.\n\nJoin the major axes with two smooth edges and round off both ends: the [cylinder](bone-tube).',
 			onPaper:
-				'Draw the [middle line](bone-middle) under the S. Across it draw four [major axes](bone-major-2) at a right angle, then an [ellipse](bone-ring-2) on each. Join their ends with two edges.',
+				'Draw the [middle line](bone-middle) under the S. Across it draw four [major axes](bone-major-3) at a right angle, then an [ellipse](bone-ring-3) on each. Join their ends with two edges.',
 			show: {
 				...finishedHead,
 				...shownAs('normal', ['pit', 'bone-gap', ...bothSides('collarbone')]),

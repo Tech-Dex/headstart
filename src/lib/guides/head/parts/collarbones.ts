@@ -209,7 +209,7 @@ export function collarboneRecords(head: Head, pose: Bend, shape: NeckShape): Nec
 		return [
 			...bone,
 			...rings.flatMap((ring, i) =>
-				ringAxes('bone', i + 1, sign, 'Collarbone', ring, wayOf(FORWARD), sign === 1 && i === 1)
+				ringAxes('bone', i + 1, sign, 'Collarbone', ring, wayOf(FORWARD), sign === 1 && i === 2)
 			),
 			{
 				id: idOn('eye-wide', sign),

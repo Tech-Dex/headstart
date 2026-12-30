@@ -135,6 +135,7 @@ const MIRRORED: Readonly<Record<string, string>> = { '': LEFT_ABOVE, [LEFT_ABOVE
 const CENTRED_BELOW = '-50% var(--space-1)';
 const CENTRED_ABOVE = '-50% calc(-100% - var(--space-1))';
 const RIGHT_ABOVE = 'var(--space-2) -100%';
+const RIGHT_BELOW = 'var(--space-2) var(--space-2)';
 function labelPlace({ labelAt, at }: Point) {
 	if (labelAt === 'below') return CENTRED_BELOW;
 	if (labelAt === 'above') return CENTRED_ABOVE;
@@ -1396,7 +1397,7 @@ export function createStage(
 				at: tagAt,
 				// from behind, the body covers the ring
 				normal: new Vector3(...line.outward!),
-				translate: line.ringAxis === 'major' ? CENTRED_ABOVE : CENTRED_BELOW
+				translate: line.ringAxis === 'major' ? LEFT_ABOVE : RIGHT_BELOW
 			});
 		turning.push({
 			object: holder,
