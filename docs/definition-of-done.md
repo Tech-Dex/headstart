@@ -23,7 +23,7 @@ Post it under `## Comments` in the ticket file. It holds:
 - the commit SHA;
 - each command run and its result;
 - every step that failed or was skipped, stated plainly with its output;
-- screenshot paths (Playwright's output folder, gitignored, never committed; CI uploads them as an artifact when the branch is pushed);
+- screenshot paths (Playwright's output folder, gitignored, never committed; CI uploads them as one artifact per Playwright job);
 - for B, the local `pnpm preview` URL of each changed step, so the user can open the live Stage and rotate it;
 - for C, the caption table;
 - each open question, numbered, with a proposed answer, so the user can reply "all as proposed";
