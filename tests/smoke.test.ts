@@ -83,8 +83,10 @@ const SIMPLE_STEPS = [
 const NECK_STEPS = [
 	...['pit', 'shoulder-line', 'knob', 'neck-base', 'neck-sides', 'bone-gap', 'collarbones'],
 	...[
+		'bone-contours',
 		'side-muscle',
 		'side-muscle-end',
+		'muscle-contours',
 		'slope-start',
 		'trapezius',
 		'trapezius-edge',
@@ -1733,6 +1735,24 @@ test('the lines of a muscle are those of the neck on the Stage when a draw-in en
 	await expect.poll(async () => (await canvas.screenshot()).equals(ended)).toBe(false);
 	await page.setViewportSize({ width, height });
 	await expect.poll(() => changedPixels(page, ended)).toBe(0);
+});
+
+test('the card of a point has no row for the lines that make it when none is drawn', async ({
+	page
+}) => {
+	const card = rail(page).getByRole('region', { name: 'Highlighted point' });
+	const row = card.getByText('Lines that make it');
+	for (const [step, shown] of [
+		['pit', 1],
+		['turn-body', 0]
+	] as const) {
+		await page.goto(`/head/neck/${step}/`);
+		await stageInk(page);
+		const { x, y, width, height } = (await page.locator('[data-mark="pit"]').boundingBox())!;
+		await page.mouse.click(x + width / 2, y + height / 2);
+		await expect(card.getByRole('heading')).toHaveText('Pit of the neck');
+		await expect(row).toHaveCount(shown);
+	}
 });
 
 test('the shade of the trapezius stays when its top edge is switched off', async ({ page }) => {

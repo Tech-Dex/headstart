@@ -15,7 +15,7 @@
 	{#if kind === 'curve'}
 		<p class="ui">A curve: follow it round the form.</p>
 	{/if}
-	{#if parallelTo || angleTo || madeBy}
+	{#if parallelTo || angleTo || madeBy?.length}
 		<dl class="ui">
 			{#if parallelTo}
 				<dt>
@@ -51,7 +51,7 @@
 				<dt>Not parallel now. Its angle</dt>
 				<dd><span class="readout">{degrees(angleTo.angle)}</span> to {angleTo.label}</dd>
 			{/if}
-			{#if madeBy}
+			{#if madeBy?.length}
 				<dt>Lines that make it</dt>
 				<dd>{list(madeBy)}</dd>
 			{/if}

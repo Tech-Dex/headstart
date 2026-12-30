@@ -149,6 +149,7 @@ function records(shape: Shape): Records {
 	};
 }
 
+const isCrossContour = (id: string) => /-cross-\d$/.test(id);
 // they are no helpers, because the Stage draws them at full weight
 const isLengthBar = (id: string) => /^(part-\d|(far-)?(eye-wide|bone-part-\d)|bone-gap)$/.test(id);
 const isEllipseHelper = (id: string) => /-(ends|major|minor)$|^square-line$/.test(id);
@@ -196,7 +197,10 @@ function figureOf(
 ): ResolvedGuide['figure'] {
 	const offered: Records = {
 		...records,
-		lines: [...records.lines, ...bodyLines.filter(({ id, helper }) => !helper && !isLengthBar(id))],
+		lines: [
+			...records.lines,
+			...bodyLines.filter(({ id, helper }) => !helper && !isLengthBar(id) && !isCrossContour(id))
+		],
 		points: neck.points,
 		families: neck.families
 	};

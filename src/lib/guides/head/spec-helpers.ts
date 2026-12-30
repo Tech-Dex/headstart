@@ -223,18 +223,21 @@ export const MUSCLE_LINES = [
 ];
 
 const VEIN_LINES = bothOf(['vein']);
+export const BONE_CONTOURS = bothOf([1, 2, 3, 4].map((n) => `bone-cross-${n}`));
+export const END_CONTOURS = bothOf(['ends-cross-1', 'ends-cross-2']);
+export const VEIN_CONTOURS = bothOf(['vein-cross-1', 'vein-cross-2']);
 // the jaw can cover their upper ends
 export const FROM_HEAD = [...MUSCLE_LINES, 'throat-front', ...VEIN_LINES];
 
 // the lines on the skin of the neck, by the form that they lie on
 export const SKIN_LINES = [
 	['tube', ['neck-side-line', 'far-neck-side-line', 'neck-front-line']],
-	['collarbones', BONE_LINES],
+	['collarbones', [...BONE_LINES, ...BONE_CONTOURS]],
 	['side-muscle', MUSCLE],
-	['side-muscle-end', [...MUSCLE, ...SECOND_END]],
+	['side-muscle-end', [...MUSCLE, ...SECOND_END, ...END_CONTOURS]],
 	['trapezius', MUSCLE_LINES],
 	['throat', [...MUSCLE_LINES, 'throat-front']],
-	['vein', [...MUSCLE_LINES, 'throat-front', ...VEIN_LINES]]
+	['vein', [...MUSCLE_LINES, 'throat-front', ...VEIN_LINES, ...VEIN_CONTOURS]]
 ] as const satisfies readonly (readonly [NeckForm, readonly string[]])[];
 // The skin turns sharply from the neck to the jaw. A line of a muscle cuts that crease this far from the head.
 export const CREASE = 0.12;

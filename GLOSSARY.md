@@ -100,8 +100,12 @@ The tilted oval on which the neck stands, through the pit of the neck, the knob 
 _Avoid_: neck ring, base ellipse
 
 **Side muscle**:
-The big muscle on each side of the neck, from the skull behind the ear down to the front of the body. It has two ends there: a round cord at the pit of the neck, and a flat second end on the inner third of the collarbone. Its top goes with the head and its ends belong to the body. When the head turns, the one on the side away from the face is shortened, works and stands out.
+The big muscle on each side of the neck, from the skull behind the ear down to the front of the body. It has two ends there: a round cord at the pit of the neck, and a flat, thin second end on the inner third of the collarbone. Its top goes with the head and its ends belong to the body. When the head turns, the one on the side away from the face is shortened, works and stands out.
 _Avoid_: sternomastoid, sternocleidomastoid, SCM, stretched muscle
+
+**Cross contour**:
+A short curve straight across a form that lies on its skin, so that it shows where the skin rises, turns over and falls again. It is never called parallel. The Centre line and the Brow line also lie on the form, but they show where the face looks, not how round one part is.
+_Avoid_: contour line, section line, ring; the outline is not a contour either
 
 **Corner of the throat**:
 The place in the middle under the chin where the underside of the jaw turns into the front of the neck. It follows only part of a turn of the head.

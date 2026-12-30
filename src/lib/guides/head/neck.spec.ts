@@ -277,7 +277,7 @@ describe('the round and the flat parts of the skin', () => {
 		};
 		const middle = rise(1.9);
 		// the bone is 0.12 to 0.13 thick there
-		expect(middle).toBeGreaterThan(0.045);
+		expect(middle).toBeGreaterThan(0.055);
 		expect(middle).toBeLessThan(0.075);
 		expect(rise(3.3)).toBeLessThan(0.75 * middle);
 	});

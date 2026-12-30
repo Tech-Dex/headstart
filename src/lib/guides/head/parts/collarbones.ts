@@ -2,6 +2,7 @@ import { direction } from '#lib/guides/claims.ts';
 import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import { pitUnder, SHOULDER_OUT } from '#lib/guides/head/form/ball.ts';
+import { crossLines } from '#lib/guides/head/form/skin-lines.ts';
 import { plus } from '#lib/guides/head/form/maths.ts';
 import type { NeckShape } from '#lib/guides/head/shape.ts';
 import type { Line, Point, Vec3 } from '#lib/guides/lesson.ts';
@@ -31,6 +32,8 @@ export const COLLARBONE_STEPS = [
 	bothSides('collarbone')
 ];
 
+export const BONE_CONTOUR_STEPS = crossLines('bone').map(bothSides);
+
 // From the pit: over the first mark of the shoulder line, and behind the shoulder point.
 const BEND = { out: R, up: 0.125, back: R / 3 } as const;
 const END = { in: 0.25, back: R / 2 } as const;
@@ -38,7 +41,7 @@ const END = { in: 0.25, back: R / 2 } as const;
 // They belong to the body, so a turn or a lean leaves them. A wider neck moves only their inner ends a little.
 export function collarboneRecords(head: Head, pose: Bend, shape: NeckShape): NeckRecords {
 	const { toHead, wayOf, familyOf } = onBody(pose);
-	const { boneLineOn } = onSkinOf(head, pose, shape);
+	const { boneLineOn, lineOn } = onSkinOf(head, pose, shape);
 	const PIT = pitUnder(head.LEVELS.chin);
 	const half = head.EYE.radius;
 	const { pupil, inner, outer } = eyeMarks(head);
@@ -162,7 +165,17 @@ export function collarboneRecords(head: Head, pose: Bend, shape: NeckShape): Nec
 			label: 'Collarbone',
 			side: sign,
 			why: 'A shallow S along the top of the bone, from beside the pit to the top of the shoulder. It belongs to the body, so a turn or a lean of the head alone leaves it where it is.'
-		})
+		}),
+		...crossLines('bone').map((line) =>
+			lineOn({
+				id: line,
+				label: 'Cross contour of the collarbone',
+				line,
+				side: sign,
+				form: 'collarbones',
+				why: 'Straight across the bone, on the skin: up its upper side, over the top and down its lower side. It shows that the bone is round.'
+			})
+		)
 	];
 	const gap = {
 		id: 'bone-gap',

@@ -1,6 +1,6 @@
 import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
-import { BEHIND, BONE_COVERED, partOf } from '#lib/guides/head/form/skin-lines.ts';
+import { BEHIND, BONE_COVERED, crossLines, partOf } from '#lib/guides/head/form/skin-lines.ts';
 import type { NeckShape } from '#lib/guides/head/shape.ts';
 import type { Line, Point } from '#lib/guides/lesson.ts';
 import { bothSides, type Sign } from './marks.ts';
@@ -22,6 +22,8 @@ export const SIDE_MUSCLE_END_STEPS = [
 	bothSides('side-muscle-end-front'),
 	bothSides('side-muscle-end-back')
 ];
+
+export const MUSCLE_CONTOUR_STEPS = crossLines('ends').map(bothSides);
 
 // They start at the head and end on the body, so they bend with the neck between.
 export function muscleRecords(head: Head, bend: Bend, shape: NeckShape): NeckRecords {
@@ -73,7 +75,17 @@ export function muscleRecords(head: Head, bend: Bend, shape: NeckShape): NeckRec
 			side,
 			form: 'side-muscle-end',
 			why: 'It leaves the back edge of the side muscle halfway down and ends on the collarbone, a little inside the first third mark.'
-		})
+		}),
+		...crossLines('ends').map((line) =>
+			lineOn({
+				id: line,
+				label: 'Cross contour of the side muscle',
+				line,
+				side,
+				form: 'side-muscle-end',
+				why: 'Round the neck at one height, on the skin: a round bow over the first end, a dip in the gap and a flat bow over the second end.'
+			})
+		)
 	];
 
 	const pointsOf = (side: Sign): Point[] => [

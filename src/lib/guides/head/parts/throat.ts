@@ -3,6 +3,7 @@ import type { Head } from '#lib/guides/head/field.ts';
 import type { NeckShape } from '#lib/guides/head/shape.ts';
 import type { Point } from '#lib/guides/lesson.ts';
 import { onBody } from './body.ts';
+import { crossLines } from '#lib/guides/head/form/skin-lines.ts';
 import { bothSides, earOn, idOn, type Sign } from './marks.ts';
 import { onSkinOf, type NeckRecords } from './on-skin.ts';
 
@@ -10,7 +11,12 @@ const SIDES = [1, -1] as const;
 
 export const APPLE_IDS: readonly string[] = ['adams-apple', 'adams-apple-mark'];
 export const THROAT_STEPS = ['throat-corner', 'throat-under', 'throat-front', ...APPLE_IDS];
-export const VEIN_STEPS = [bothSides('vein-start'), bothSides('vein-end'), bothSides('vein')];
+export const VEIN_STEPS = [
+	bothSides('vein-start'),
+	bothSides('vein-end'),
+	bothSides('vein'),
+	...crossLines('vein').map(bothSides)
+];
 
 // In the middle of the neck: from the chin, which goes with the head, to the pit, which stays with the body.
 export function throatRecords(head: Head, bend: Bend, shape: NeckShape): NeckRecords {
@@ -103,7 +109,7 @@ export function veinRecords(head: Head, bend: Bend, shape: NeckShape): NeckRecor
 			(lines) => lines.on('vein', 'vein', side).at(end)!.at
 		);
 	return {
-		lines: SIDES.map((side) =>
+		lines: SIDES.flatMap((side) => [
 			lineOn({
 				id: 'vein',
 				label: 'Vein',
@@ -112,8 +118,19 @@ export function veinRecords(head: Head, bend: Bend, shape: NeckShape): NeckRecor
 				side,
 				form: 'vein',
 				why: 'From below the jaw corner across the side muscle to just above the collarbone. It often shows under strain, and its path differs from person to person.'
-			})
-		),
+			}),
+			...crossLines('vein').map((line) =>
+				lineOn({
+					id: line,
+					label: 'Cross contour of the vein',
+					line,
+					light: true,
+					side,
+					form: 'vein',
+					why: 'A very short line across the vein, on the skin. It rises only a little, because the vein is a low ridge.'
+				})
+			)
+		]),
 		points: SIDES.flatMap((side) => [
 			endMark(side, 0, 'vein-start', {
 				label: 'Start',

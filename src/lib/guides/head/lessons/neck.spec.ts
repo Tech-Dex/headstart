@@ -10,13 +10,16 @@ import { onNearSide, rotated } from '#lib/guides/head/projection.ts';
 import { NEUTRAL, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
 import {
 	bothOf,
+	BONE_CONTOURS,
 	BONE_LINES,
 	close,
 	distanceToPolyline,
+	END_CONTOURS,
 	FURTHEST,
 	LEARNER_SHAPES,
 	mix,
-	MUSCLE_LINES
+	MUSCLE_LINES,
+	VEIN_CONTOURS
 } from '#lib/guides/head/spec-helpers.ts';
 import { highlightOf } from '#lib/guides/highlight.ts';
 import {
@@ -56,6 +59,7 @@ const BASE_LINES = [
 ];
 const SKIN_LINES = [
 	...bothOf(['vein']),
+	...[...BONE_CONTOURS, ...END_CONTOURS, ...VEIN_CONTOURS],
 	...['neck-side-line', 'far-neck-side-line', 'neck-front-line'],
 	...BONE_LINES,
 	...MUSCLE_LINES
@@ -206,8 +210,10 @@ describe('the shoulder line', () => {
 			'neck-sides',
 			'bone-gap',
 			'collarbones',
+			'bone-contours',
 			'side-muscle',
 			'side-muscle-end',
+			'muscle-contours',
 			'slope-start',
 			'trapezius',
 			'trapezius-edge',
@@ -367,7 +373,9 @@ describe('the knob and the base of the neck', () => {
 			'tube',
 			'collarbones',
 			'collarbones',
+			'collarbones',
 			'side-muscle',
+			'side-muscle-end',
 			'side-muscle-end',
 			'side-muscle-end',
 			'trapezius',
@@ -857,9 +865,10 @@ describe('the side muscle and the trapezius', () => {
 	});
 
 	it('are never called stretched or parallel', () => {
-		const steps = neckAt().steps.slice(-9);
+		const steps = neckAt().steps.slice(-10);
 		expect(steps.map(({ slug }) => slug)).toEqual([
-			...['side-muscle', 'side-muscle-end', 'slope-start', 'trapezius', 'trapezius-edge'],
+			...['side-muscle', 'side-muscle-end', 'muscle-contours', 'slope-start'],
+			...['trapezius', 'trapezius-edge'],
 			...['throat', 'vein', 'outline', 'turn-body']
 		]);
 		const texts = steps.flatMap(({ caption, onPaper }) => plainText([...caption, onPaper]));
@@ -1013,7 +1022,7 @@ describe('the vein', () => {
 	it('is one light curve on each side, and its caption says when it shows', () => {
 		const lesson = neckAt();
 		const { drawIn, caption } = vein(lesson);
-		expect(drawIn.at(-1)).toEqual(['vein', 'far-vein']);
+		expect(drawIn[2]).toEqual(['vein', 'far-vein']);
 		for (const id of ['vein', 'far-vein'])
 			expect(lineOf(lesson, id)).toMatchObject({ kind: 'curve', light: true });
 		expect(plainText(caption)).toMatch(/often shows under strain/);
