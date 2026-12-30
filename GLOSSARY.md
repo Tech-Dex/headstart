@@ -14,6 +14,9 @@ The note on the Stage that says what the lens does to the Claim of the current S
 **Proportion note**:
 The note on the Stage, always open on Steps that set a proportion of the head, that says real heads differ.
 
+**Turn note**:
+The note on the Stage on the last Step of the Neck Lesson, with buttons that turn the body to the left or the right against the head, or line it up.
+
 **Long lesson note**:
 The note on the Stage at Step 1 of a Full Lesson that says what the Lesson shows and links to the Simplified Lesson.
 

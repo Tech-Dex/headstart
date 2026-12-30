@@ -2,10 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { framesOf, LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
-import { BONE_COVERED } from '#lib/guides/head/form/skin-lines.ts';
+import { neckPoseOf } from '#lib/guides/head/form/neck-bend.ts';
+import {
+	BONE_COVERED,
+	keepSolved,
+	skinLinesFor,
+	solvedLines
+} from '#lib/guides/head/form/skin-lines.ts';
 import { neckOf } from '#lib/guides/head/form/neck.ts';
 import { HEAD_MODEL } from '#lib/guides/head/model.ts';
-import { NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
+import { faceOnly, NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
 import {
 	BENT_NECKS,
 	BONE_LINES,
@@ -52,6 +58,30 @@ describe('the lines on the skin of the neck', () => {
 				}
 			}
 		}
+	});
+});
+
+describe('the lines that come from the worker', () => {
+	const far = (a: Vec3, b: Vec3) => Math.hypot(...a.map((v, i) => v - b[i]!));
+
+	it.each(CASES)('are those that the page works out itself: %s', (_, shape, bend) => {
+		const [head, pose] = [headOf(shape), neckPoseOf(shape, bend)];
+		const own = skinLinesFor(head, pose);
+		keepSolved(head, pose, solvedLines(faceOnly(shape), bend, 'vein'));
+		const sent = skinLinesFor(head, pose);
+		expect(sent).not.toBe(own);
+		for (const line of ['front', 'back', 'nape', 'ridge', 'spine', 'throat', 'vein'] as const) {
+			const places = sent.on(line, 'vein', 1);
+			own.on(line, 'vein', 1).forEach(({ at }, i) => {
+				expect(far(at, places[i]!.at), `${line} ${i}`).toBeLessThan(1e-9);
+			});
+		}
+	});
+
+	it.each(CASES)('leave the bone where it is on a straight neck: %s', (_, shape, bend) => {
+		const boneAt = (at: Bend) => skinLinesFor(headOf(shape), neckPoseOf(shape, at)).bone(1);
+		const straight = boneAt(LINED_UP);
+		boneAt(bend).forEach(({ at }, i) => expect(far(at, straight[i]!.at)).toBeLessThan(0.001));
 	});
 });
 

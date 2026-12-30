@@ -25,6 +25,7 @@
 	import RangeField from '#lib/components/RangeField.svelte';
 	import Stage from '#lib/components/Stage.svelte';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
+	import TurnNote from '#lib/components/TurnNote.svelte';
 	import { headOf } from '#lib/guides/head/field.ts';
 	import { atViewer } from '#lib/guides/head/gaze.ts';
 	import { resolveHead } from '#lib/guides/head/model.ts';
@@ -32,7 +33,13 @@
 	import { FINISHED_NECK } from '#lib/guides/head/form/neck-forms.ts';
 	import { highlightOf } from '#lib/guides/highlight.ts';
 	import { learnerView, shapeNotes } from '#lib/guides/lesson.ts';
-	import { HeadSettings, setHeadSettings, VIEW_RANGES, type Tab } from '#lib/state/head.svelte.ts';
+	import {
+		HeadSettings,
+		setHeadSettings,
+		VIEW_RANGES,
+		type BodyWay,
+		type Tab
+	} from '#lib/state/head.svelte.ts';
 	import { GUIDES, readyGuides } from '#lib/guides/index.ts';
 	import css from '#lib/styles/tokens.css?raw';
 	import { groupTokens } from './tokens.ts';
@@ -122,6 +129,14 @@
 	const lockedHead = demoSettings((settings) => void (settings.headLocked = true));
 	const neckOn = (settings: HeadSettings) => void (settings.neck = true);
 	const onFigure = (settings: HeadSettings) => void (settings.bodyShown = true);
+	const straightBody = demoSettings(onFigure);
+	const face = (way: BodyWay) => (settings: HeadSettings) => settings.faceBody(way);
+	const leftBody = demoSettings(onFigure, face('left'));
+	const rightBody = demoSettings(turned, face('right'));
+	const turnedAway = demoSettings(turned, (settings) => settings.adjust({ yaw: 20 }));
+	const lockedLeft = demoSettings(onFigure, face('left'), (settings) => {
+		settings.bodyLocked = true;
+	});
 	const boxOn = (settings: HeadSettings) => void (settings.box = true);
 	const longerEar = (settings: HeadSettings) => {
 		settings.part = 'ears';
@@ -431,6 +446,17 @@
 
 {#snippet proportionNoteStates()}
 	<div class="cards"><ProportionNote /></div>
+{/snippet}
+
+{#snippet turnNoteStates()}
+	<div class="cards">
+		{#each [{ label: 'Straight', settings: straightBody }, { label: 'Left', settings: leftBody }, { label: 'Right, with a lean', settings: rightBody }, { label: 'Turned another way, none pressed', settings: turnedAway }, { label: 'Buttons hover', settings: leftBody, forced: 'hover' }, { label: 'Buttons focus', settings: leftBody, forced: 'focus' }, { label: 'The body locked', settings: lockedLeft }] as const as { label, ...rest } (label)}
+			<div class="states">
+				<p class="small muted">{label}</p>
+				<TurnNote {...rest} />
+			</div>
+		{/each}
+	</div>
 {/snippet}
 
 {#snippet longLessonNoteStates()}
@@ -870,6 +896,18 @@
 			</span>
 		</p>
 		{@render themes(proportionNoteStates)}
+		<h3 class="heading">TurnNote</h3>
+		<p class="body muted">
+			On the Stage, in the place of the LensNote, on the last Step of the Neck Lesson. Left and
+			Right turn the body 45° against the head and keep its lean; Straight lines it up. The pressed
+			button shows where the body is. While the body is locked the buttons are disabled, with the
+			reason under them.
+			<span class="readout">
+				raised rule ink ink-muted on-ink shadow-float radius-md space-2 space-3 size-card-min
+				type-heading type-small type-ui
+			</span>
+		</p>
+		{@render themes(turnNoteStates)}
 		<h3 class="heading" id="long-lesson-note">LongLessonNote</h3>
 		<p class="body muted">
 			On the Stage, in the place of the LensNote, on Step 1 of a Full Lesson: what it adds, and a

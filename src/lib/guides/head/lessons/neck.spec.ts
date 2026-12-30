@@ -3,6 +3,7 @@ import { angleBetween, claimErrors, direction } from '#lib/guides/claims.ts';
 import { framesOf, LINED_UP, PIVOT, type Bend } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
+import { FINISHED_NECK } from '#lib/guides/head/form/neck-forms.ts';
 import { neckOf } from '#lib/guides/head/form/neck.ts';
 import { HEAD_MODEL } from '#lib/guides/head/model.ts';
 import { onNearSide, rotated } from '#lib/guides/head/projection.ts';
@@ -211,7 +212,9 @@ describe('the shoulder line', () => {
 			'trapezius',
 			'trapezius-edge',
 			'throat',
-			'vein'
+			'vein',
+			'outline',
+			'turn-body'
 		]);
 		expect(step(lesson).proportionNote).toBe(true);
 	});
@@ -370,7 +373,7 @@ describe('the knob and the base of the neck', () => {
 			'trapezius',
 			'trapezius',
 			'throat',
-			'vein'
+			...Array.from({ length: 3 }, () => 'vein')
 		]);
 		for (const { slug, show } of steps.slice(0, first))
 			expect(show, slug).not.toHaveProperty('body-plane');
@@ -387,7 +390,8 @@ describe('the knob and the base of the neck', () => {
 			'neck-base',
 			'bone-gap',
 			'collarbones',
-			'slope-start'
+			'slope-start',
+			'outline'
 		]);
 	});
 
@@ -853,16 +857,19 @@ describe('the side muscle and the trapezius', () => {
 	});
 
 	it('are never called stretched or parallel', () => {
-		const steps = neckAt().steps.slice(-7);
+		const steps = neckAt().steps.slice(-9);
 		expect(steps.map(({ slug }) => slug)).toEqual([
 			...['side-muscle', 'side-muscle-end', 'slope-start', 'trapezius', 'trapezius-edge'],
-			...['throat', 'vein']
+			...['throat', 'vein', 'outline', 'turn-body']
 		]);
 		const texts = steps.flatMap(({ caption, onPaper }) => plainText([...caption, onPaper]));
 		const whys = [...neckAt().lines, ...neckAt().points].map(({ why }) => why);
 		expect([...texts, ...whys].join(' ')).not.toMatch(/stretch/i);
 		expect(
-			texts.join(' ').replace(/parallel to the (shoulder line|line back to the pit)/g, '')
+			texts
+				.join(' ')
+				.replace(/parallel to the (shoulder line|line back to the pit)/g, '')
+				.replace('the shoulder line is parallel to the ear-to-ear axis', '')
 		).not.toMatch(/parallel/i);
 	});
 });
@@ -1050,6 +1057,41 @@ describe('the vein', () => {
 			expect(round('vein', foot), name).toBeGreaterThan(round('side-muscle-back', foot));
 			expect(round('vein', foot), name).toBeGreaterThan(round('side-muscle-end-back', foot));
 		}
+	});
+});
+
+describe('the end of the Lesson', () => {
+	const last = (lesson = neckAt()) =>
+		lesson.steps.slice(-2) as [Lesson['steps'][0], Lesson['steps'][0]];
+
+	it('draws one outline on the finished figure', () => {
+		const [outline] = last();
+		expect(outline.drawIn).toEqual(['outline']);
+		expect(Object.entries(outline.show).filter(([, show]) => show === 'bold')).toEqual([
+			['outline', 'bold']
+		]);
+		expect(outline).toMatchObject({ form: 'ears-inside', body: FINISHED_NECK });
+	});
+
+	it('then adds nothing: the learner turns the body with the note', () => {
+		const [outline, turn] = last();
+		expect(turn.drawIn).toEqual([]);
+		expect(turn).toMatchObject({ turnNote: true, form: outline.form, body: outline.body });
+		expect(turn).not.toHaveProperty('proportionNote');
+		const drawnBefore = new Set(
+			neckAt()
+				.steps.slice(0, -1)
+				.flatMap(({ show }) => Object.keys(show))
+		);
+		for (const id of Object.keys(turn.show)) expect(drawnBefore, id).toContain(id);
+	});
+
+	it.each(POSES)('shows both lines and both planes that the turn is read from: %s', (_, bend) => {
+		const lesson = neckAt(bend);
+		const { show } = last(lesson)[1];
+		for (const id of ['shoulder-line', 'ear-to-ear-axis', 'body-plane', 'middle-plane'])
+			expect(show, id).toHaveProperty(id);
+		expect(claimErrors(lesson)).toEqual([]);
 	});
 });
 
