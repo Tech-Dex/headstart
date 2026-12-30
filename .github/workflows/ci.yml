@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [revamp, revamp-tooling-3-15-ci-in-parallel-jobs]
+    branches: [revamp]
   pull_request:
     branches: [revamp]
 
