@@ -299,9 +299,9 @@ const NECK: LessonData = {
 			slug: 'throat',
 			title: 'Throat',
 			caption:
-				'Under the chin the jaw turns into the neck: the corner of the throat.\n\nStart in the side view, head straight above the body. The line back from C ends at the front of the neck. By eye, mark the corner a little above and in front of that end.\n\nDraw the [underside of the jaw](throat-under) from the chin to the corner, then the [front of the throat](throat-front) down to the pit. The shaded skin is all this adds: a low ridge, about as wide as the gap between the collarbones.\n\nThe Adam’s apple is a small bump. It starts a little below the corner and stands out most about halfway to the pit. It is larger in many men; this head shows it with Man.\n\nWhen the head turns or leans on the body, the corner goes only part of the way and leaves the line back from C.',
+				'Under the chin the jaw turns into the neck: the corner of the throat.\n\nStart in the side view, head straight above the body. The line back from C ends at the front of the neck. By eye, mark the corner a little above and in front of that end.\n\nDraw the [underside of the jaw](throat-under) from the chin to the corner, then the [front of the throat](throat-front) to the pit. The shaded skin is all this adds: a low ridge, about as wide as the gap between the collarbones.\n\nThe Adam’s apple is a small bump. It starts a little below the corner and stands out most about halfway to the pit. It is larger in many men; this head shows it with Man.\n\nWhen the head turns or leans on the body, the corner goes only part of the way with it and leaves the line from C.',
 			onPaper:
-				'Side view, head straight: mark the corner just above and in front of the end of the line from C. Draw the [underside of the jaw](throat-under) to it, then the [throat](throat-front) down to the pit.',
+				'Side view, head straight above the body: the corner is just above and in front of where the line from C meets the neck. Draw the [jaw’s underside](throat-under), then the [throat](throat-front) to the pit.',
 			show: {
 				...finishedHead,
 				...shownAs('normal', [

@@ -59,7 +59,7 @@ export function onSkinOf(head: Head, bend: Bend, shape: NeckShape) {
 		const placesOn = (at: Bend, form: NeckForm) => {
 			return skinLines(at)
 				.on(line, form, side ?? 1)
-				.map((place) => lifted(place, onTop && 2 * LIFT));
+				.map((place) => lifted(place, onTop && 2.5 * LIFT));
 		};
 		const laid = new Map<NeckForm, Line>();
 		const lineOnForm = (body: string): Line => {

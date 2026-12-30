@@ -954,9 +954,9 @@ describe('the throat', () => {
 			const line = onThroat(lesson, 'adams-apple');
 			const [top, foot] = [line[0]!, line.at(-1)!];
 			const over = (at: Vec3) => at[2] - mix(top, foot, (top[1] - at[1]) / (top[1] - foot[1]))[2];
-			// the line lies 0.008 over the skin and the mark on it
+			// the line lies 0.01 over the skin and the mark on it
 			expect(over(mark!)).toBeGreaterThan(0.01);
-			for (const at of line) expect(over(at)).toBeLessThan(over(mark!) + 0.009);
+			for (const at of line) expect(over(at)).toBeLessThan(over(mark!) + 0.011);
 		}
 	});
 	it.each(POSES)('keeps the Adam’s apple about halfway down the throat: %s', (_, bend) => {
