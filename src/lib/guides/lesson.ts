@@ -88,6 +88,8 @@ export type Line =
 			comparedTo?: string;
 	  })
 	| (SpaceLine & { kind: 'curve' | 'plane'; family?: never })
+	// a round form, shaded: its points are its middle, and its rings lie round it from end to end
+	| (SpaceLine & { kind: 'tube'; rings: readonly (readonly Vec3[])[]; family?: never })
 	| (LineBase & {
 			kind: 'paper';
 			points?: never;

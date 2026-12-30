@@ -6,6 +6,7 @@ import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import { FINISHED_NECK } from '#lib/guides/head/form/neck-forms.ts';
 import { neckOf } from '#lib/guides/head/form/neck.ts';
 import { HEAD_MODEL } from '#lib/guides/head/model.ts';
+import { BONE_CYLINDER } from '#lib/guides/head/parts/collarbones.ts';
 import { onNearSide, rotated } from '#lib/guides/head/projection.ts';
 import { NEUTRAL, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
 import {
@@ -59,7 +60,7 @@ const BASE_LINES = [
 ];
 const SKIN_LINES = [
 	...bothOf(['vein']),
-	...[...BONE_CONTOURS, ...END_CONTOURS, ...VEIN_CONTOURS],
+	...[...BONE_CONTOURS, ...END_CONTOURS, ...VEIN_CONTOURS, ...BONE_CYLINDER],
 	...['neck-side-line', 'far-neck-side-line', 'neck-front-line'],
 	...BONE_LINES,
 	...MUSCLE_LINES
@@ -583,7 +584,7 @@ describe('the sides of the neck and the collarbones', () => {
 	it('are never claimed as parallel', () => {
 		for (const id of SKIN_LINES) {
 			const line = lineOf(neckAt(), id);
-			expect(line.kind, id).toBe('curve');
+			expect(line.kind, id).toBe(id.endsWith('bone-tube') ? 'tube' : 'curve');
 			expect(line.family, id).toBeUndefined();
 		}
 	});
@@ -633,6 +634,21 @@ describe('the sides of the neck and the collarbones', () => {
 	it.each(POSES)('make only true Claims: %s', (_, bend) => {
 		for (const neckWidth of [-0.15, 0, 0.15])
 			expect(claimErrors(neckAt(bend, { neckWidth }))).toEqual([]);
+	});
+});
+
+describe('the collarbone as a cylinder', () => {
+	it.each(LEARNER_SHAPES)('carries the cross contours on its rings: %s', (_, shape) => {
+		const lesson = neckAt(LINED_UP, shape);
+		for (const number of [1, 2, 3, 4])
+			for (const side of ['', 'far-']) {
+				const ring = lineOf(lesson, `${side}bone-ring-${number}`).points!;
+				const contour = lineOf(lesson, `${side}bone-cross-${number}`).points!;
+				const off = contour.map((at) => distanceToPolyline(at, ring));
+				expect(Math.min(...off)).toBeLessThan(0.02);
+				// at both ends it is on the skin beside the bone
+				expect(Math.min(off[0]!, off.at(-1)!)).toBeGreaterThan(0.1);
+			}
 	});
 });
 

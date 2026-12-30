@@ -195,12 +195,12 @@ const NECK: LessonData = {
 			slug: 'bone-contours',
 			title: 'The collarbone is round',
 			caption:
-				'The collarbone is round, like a stick that lies partly sunk in the skin. A cross contour shows that: a short line straight across a form that follows its skin.\n\nBy eye, draw four over each bone: [near the pit](bone-cross-1), two over [the](bone-cross-2) [middle](bone-cross-3) and [near the shoulder](bone-cross-4).\n\nStart on the skin above the bone. Go onto the bone, over its top and down again, and end on the skin of the chest. The upper side of the bone faces more upwards, the lower side more to the front.\n\nThe bow is roundest over the middle of the bone and flatter near the shoulder.\n\nOn a bone that you see square on, the lines look nearly straight. Turn the view until the bone points more towards you or away from you: then the bows show.\n\nBones and cross contours stay with the body when the head turns or leans.',
+				'The collarbone is round. Under the skin it is like a bent [cylinder](bone-tube), thinner towards the shoulder, with [rings](bone-ring-2) round it.\n\nA cross contour is a short line straight across a form that follows its skin. Over the bone it runs along a ring. Beside the bone it leaves the ring and lies on the skin. That is why it bows.\n\nBy eye, draw four over each bone: [near the pit](bone-cross-1), two over [the](bone-cross-2) [middle](bone-cross-3) and [near the shoulder](bone-cross-4). Go from the skin above the bone, over its top, to the chest. The upper side faces more upwards, the lower side more to the front.\n\nOn a bone that you see square on, the lines look nearly straight. Turn the view until it points more towards you or away from you: then the bows show.\n\nBones and contours stay with the body when the head turns or leans.',
 			onPaper:
-				'Draw four short lines across each collarbone: [along the skin, up, over the top, down, along the skin](bone-cross-2). Make the bow roundest over the middle and flatter near the shoulder.',
+				'Draw each collarbone lightly as a bent [cylinder](bone-tube) with four [rings](bone-ring-2). Over each ring draw a cross contour: [along the skin, up, over the top, down, along the skin](bone-cross-2).',
 			show: {
 				...finishedHead,
-				...shownAs('normal', ['pit', ...bothSides('collarbone')]),
+				pit: 'normal',
 				...shownAs('bold', BONE_CONTOUR_STEPS.flat())
 			},
 			drawIn: BONE_CONTOUR_STEPS,

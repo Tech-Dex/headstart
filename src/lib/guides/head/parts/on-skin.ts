@@ -20,6 +20,7 @@ export type NeckRecords = { lines: Line[]; points: Point[]; numbers: NumberRecor
 type OnSkin = Pick<Line, 'id' | 'label' | 'why'> & {
 	colour?: Line['colour'];
 	light?: true;
+	coveredBy?: number;
 	// over a line that is drawn in the same place
 	onTop?: true;
 	line: SkinLine;

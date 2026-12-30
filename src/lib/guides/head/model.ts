@@ -41,7 +41,7 @@ import {
 	FAMILIES,
 	radiusNumber
 } from '#lib/guides/head/parts/opening.ts';
-import { collarboneRecords } from '#lib/guides/head/parts/collarbones.ts';
+import { BONE_CYLINDER, collarboneRecords } from '#lib/guides/head/parts/collarbones.ts';
 import { neckBaseRecords } from '#lib/guides/head/parts/neck-base.ts';
 import { neckSideRecords } from '#lib/guides/head/parts/neck-sides.ts';
 import { pitRecords } from '#lib/guides/head/parts/pit.ts';
@@ -189,6 +189,9 @@ function headAlone(shape: Shape): HeadAlone {
 	return made;
 }
 
+// they explain one form in the Step that draws them
+const inOneStep = (id: string) => isCross(id.replace(/^far-/, '')) || BONE_CYLINDER.includes(id);
+
 // the head of the Free view on the neck at the end of its Lesson
 function figureOf(
 	{ free, records }: HeadAlone,
@@ -199,9 +202,7 @@ function figureOf(
 		...records,
 		lines: [
 			...records.lines,
-			...bodyLines.filter(
-				({ id, helper }) => !helper && !isLengthBar(id) && !isCross(id.replace(/^far-/, ''))
-			)
+			...bodyLines.filter(({ id, helper }) => !helper && !isLengthBar(id) && !inOneStep(id))
 		],
 		points: neck.points,
 		families: neck.families

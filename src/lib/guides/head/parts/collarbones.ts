@@ -2,8 +2,9 @@ import { direction } from '#lib/guides/claims.ts';
 import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import { pitUnder, SHOULDER_OUT } from '#lib/guides/head/form/ball.ts';
-import { crossLines } from '#lib/guides/head/form/skin-lines.ts';
+import { crossAt, crossLines } from '#lib/guides/head/form/skin-lines.ts';
 import { plus } from '#lib/guides/head/form/maths.ts';
+import { collarboneAt, collarboneRing, collarboneRings } from '#lib/guides/head/form/neck-parts.ts';
 import type { NeckShape } from '#lib/guides/head/shape.ts';
 import type { Line, Point, Vec3 } from '#lib/guides/lesson.ts';
 import { onBody, OUT, UP } from './body.ts';
@@ -32,7 +33,19 @@ export const COLLARBONE_STEPS = [
 	bothSides('collarbone')
 ];
 
-export const BONE_CONTOUR_STEPS = crossLines('bone').map(bothSides);
+const RINGS = crossLines('bone').map((line, i) => ({
+	id: `bone-ring-${i + 1}`,
+	at: crossAt(line)
+}));
+const BONE_RINGS = RINGS.flatMap(({ id }) => bothSides(id));
+export const BONE_CYLINDER = [...bothSides('bone-tube'), ...BONE_RINGS];
+export const BONE_CONTOUR_STEPS = [
+	bothSides('bone-tube'),
+	BONE_RINGS,
+	...crossLines('bone').map(bothSides)
+];
+// the bone shows through the skin on it, but not through the neck or the shoulder
+const UNDER_SKIN = 0.35;
 
 // From the pit: over the first mark of the shoulder line, and behind the shoulder point.
 const BEND = { out: R, up: 0.125, back: R / 3 } as const;
@@ -136,7 +149,32 @@ export function collarboneRecords(head: Head, pose: Bend, shape: NeckShape): Nec
 			'The outer end of the collarbone, on top of the shoulder: behind the shoulder point and a little inside it.'
 		)
 	];
+	const onBone = (sign: Sign, places: readonly Vec3[]) =>
+		places.map((place) => toHead(plus(PIT, mirrored(place, sign), 1)));
+	const roundBone = (sign: Sign): Line[] => [
+		{
+			id: idOn('bone-tube', sign),
+			label: `Collarbone as a cylinder, on the side of ${earOn(sign)}`,
+			colour: '--line-neck',
+			kind: 'tube',
+			coveredBy: UNDER_SKIN,
+			points: onBone(sign, [0, 1, 2, 3, 4].map(collarboneAt)),
+			rings: collarboneRings().map((ring) => onBone(sign, ring)),
+			why: 'The bone without the skin: a bent cylinder, thinner towards the shoulder.'
+		},
+		...RINGS.map(({ id, at }): Line => ({
+			id: idOn(id, sign),
+			label: `Ring round the collarbone, on the side of ${earOn(sign)}`,
+			colour: '--line-ink',
+			kind: 'curve',
+			light: true,
+			coveredBy: UNDER_SKIN,
+			points: onBone(sign, collarboneRing(at, LIFT)),
+			why: 'All the way round the bone. The cross contour on the skin follows its upper part.'
+		}))
+	];
 	const ofSide = (sign: Sign): Line[] => [
+		...roundBone(sign),
 		{
 			id: idOn('eye-wide', sign),
 			label: `Width of the eyeball, on the side of ${earOn(sign)}`,
@@ -173,6 +211,7 @@ export function collarboneRecords(head: Head, pose: Bend, shape: NeckShape): Nec
 				line,
 				side: sign,
 				form: 'collarbones',
+				coveredBy: UNDER_SKIN,
 				why: 'Straight across the bone, on the skin: up its upper side, over the top and down its lower side. It shows that the bone is round.'
 			})
 		)

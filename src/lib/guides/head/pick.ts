@@ -165,7 +165,7 @@ export function hiddenLines(view: View, ...[pose, camera, size, zoom, body]: See
 	return view.lines
 		.filter((line) => {
 			if (view.show[line.id] !== 'bold' || line.facing) return false;
-			if (line.kind === 'paper' || line.kind === 'plane') return false;
+			if (line.kind === 'paper' || line.kind === 'plane' || line.kind === 'tube') return false;
 			if (undrawn(line, line.points[0]!, view, pose)) return false;
 			let [visible, whole] = [0, 0];
 			for (const { from, middle, to } of piecesOf(line, view, pose)) {
@@ -206,7 +206,7 @@ export function pick(
 	}
 
 	for (const line of view.lines) {
-		if (line.kind === 'plane') continue;
+		if (line.kind === 'plane' || line.kind === 'tube') continue;
 		if (line.kind === 'paper') {
 			const dots = END_DOTS[line.id];
 			if (dots)

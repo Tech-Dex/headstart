@@ -4,6 +4,7 @@ import {
 	BufferAttribute,
 	BufferGeometry,
 	CircleGeometry,
+	Color,
 	DirectionalLight,
 	DoubleSide,
 	Group,
@@ -101,6 +102,7 @@ const PAPER_TICK = 0.08;
 const DRAW_MS = 400;
 // a carried length is shown on its source, then travels, then is laid down
 const CARRY = { slots: 4, leave: 0.3, land: 0.7, cap: 5, arrow: 8, tag: 20 };
+const TUBE = { opacity: 0.9, tint: 0.3 };
 const BAND = { opacity: 0.55, tone: 0.35, offset: -3 };
 const TAGGED_BARS: Record<string, number> = { 'carry-h': 4, 'carry-ball': 1 };
 const SLIDE_SLOTS = 4;
@@ -1321,6 +1323,45 @@ export function createStage(
 		paint();
 	}
 
+	function addTube({ id, colour, rings, coveredBy }: Extract<Line, { kind: 'tube' }>) {
+		const round = rings[0]!.length - 1;
+		const corners = rings.flatMap((ring) => ring.slice(0, round).flat());
+		const faces = rings.slice(1).flatMap((_, i) =>
+			Array.from({ length: round }, (_, k) => {
+				const [a, b] = [i * round + k, i * round + ((k + 1) % round)];
+				return [a, a + round, b, b, a + round, b + round];
+			}).flat()
+		);
+		const geometry = new BufferGeometry();
+		geometry.setAttribute('position', new BufferAttribute(new Float32Array(corners), 3));
+		geometry.setIndex(faces);
+		geometry.computeVertexNormals();
+		// it hides the far half of the rings round it, so it writes its depth
+		const material = new MeshLambertMaterial({
+			color: new Color(token('--canvas-form')).lerp(new Color(token(colour)), TUBE.tint),
+			side: DoubleSide,
+			transparent: true
+		});
+		if (coveredBy) showThrough(material, coveredBy);
+		const tube = new Mesh(geometry, material);
+		tube.renderOrder = 1;
+		lines.add(tube);
+		let [part, strength] = [1, 1];
+		const paint = () => {
+			material.opacity = TUBE.opacity * part * strength;
+			tube.visible = part > 0;
+		};
+		addReveal(id, (t) => {
+			part = t;
+			paint();
+		});
+		addWeigh(id, (weight) => {
+			strength = weight === 'dim' ? DIM : 1;
+			paint();
+		});
+		paint();
+	}
+
 	function addSpaceLine(points: readonly Vec3[], line: Line, show: Show) {
 		const { id, colour } = line;
 		const holder = new Group();
@@ -1551,6 +1592,10 @@ export function createStage(
 					strength = weight === 'dim' ? DIM : 1;
 					paint();
 				});
+				return;
+			}
+			if (line.kind === 'tube') {
+				addTube(line);
 				return;
 			}
 			const holder = addSpaceLine(placesOf(line, view), line, weight);

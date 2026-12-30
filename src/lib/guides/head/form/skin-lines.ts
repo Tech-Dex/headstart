@@ -3,7 +3,7 @@ import { headOf, type Head } from '#lib/guides/head/field.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import { knobUnder, neckSideUnder } from './ball.ts';
-import { clamp, cross, dot, plus, size, surfaceDistance, type Field } from './maths.ts';
+import { clamp, cross, dot, plus, size, surfaceDistance, type Field, unit } from './maths.ts';
 import { eased, following, neckPoseOf, type NeckPose } from './neck-bend.ts';
 import { NECK_FORMS, type NeckForm } from './neck-forms.ts';
 import { grownOn } from './neck-grown.ts';
@@ -12,10 +12,6 @@ import { tubeOn } from './neck-tube.ts';
 import { between, strandThrough, type Strand } from './strand.ts';
 import { torsoNearAt } from './torso-near.ts';
 
-const unit = (way: Vec3): Vec3 => {
-	const long = size(...way) || 1;
-	return [way[0] / long, way[1] / long, way[2] / long];
-};
 const onSide = ([x, y, z]: Vec3, side: Side): Vec3 => [side * x, y, z];
 
 // how far out to its side an edge runs along a strand, as a share of its thickness
@@ -86,6 +82,7 @@ const CROSSED_ON = {
 const CROSS_LINES = Object.keys(CROSSES) as CrossLine[];
 export const isCross = (id: string): id is CrossLine => id in CROSSES;
 export const crossLines = (over: Crossed) => CROSS_LINES.filter((id) => CROSSES[id].over === over);
+export const crossAt = (line: CrossLine) => CROSSES[line].at;
 // how far they reach to each side of the bone and of the vein
 const OVER_BONE = 0.2;
 const OVER_VEIN = 0.06;
