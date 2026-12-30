@@ -14,8 +14,6 @@ export type Pose = { yaw: number; up: number; roll: number };
 export type Camera = { kind: 'orthographic' } | { kind: 'perspective'; fov: number };
 // how far the picture is moved over the Stage, in R at the middle of the ball
 export type Shift = { right: number; up: number };
-// at every zoom, lens and pose a part of the head stays on the Stage
-export const MAX_SHIFT = 1.25;
 export type StageSize = { width: number; height: number };
 export type Seen = readonly [pose: Pose, camera: Camera, size: StageSize, zoom: number];
 export type Readout =
@@ -98,7 +96,7 @@ const END_ON = 0.03;
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
-function turn([x, y, z]: Vec3, { yaw, up, roll }: Pose): Vec3 {
+export function rotated([x, y, z]: Vec3, { yaw, up, roll }: Pose): Vec3 {
 	const [a, b, c] = [rad(yaw), rad(up), rad(roll)];
 	[x, z] = [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
 	[y, z] = [y * Math.cos(b) + z * Math.sin(b), -y * Math.sin(b) + z * Math.cos(b)];
@@ -151,11 +149,11 @@ function screen([x, y, z]: Vec3, camera: Camera, size: StageSize, zoom: number):
 }
 
 export const project = (point: Vec3, pose: Pose, camera: Camera, size: StageSize, zoom: number) =>
-	screen(turn(point, pose), camera, size, zoom);
+	screen(rotated(point, pose), camera, size, zoom);
 
 // the eye sees a point of the ball only when it lies in front of the plane where the sight lines touch
 export const facesEye = (point: Vec3, pose: Pose, camera: Camera, size: StageSize) =>
-	turn(point, pose)[2] >=
+	rotated(point, pose)[2] >=
 	(camera.kind === 'orthographic' ? 0 : R ** 2 / eyeDistance(camera.fov, size));
 
 const ARC_PIECES = 16;
@@ -205,7 +203,7 @@ function ballRulers(
 	...seen: Seen
 ): PaperLines['ball'] {
 	const [pose] = seen;
-	const back = turn([0, 0, 1], pose)[0] >= 0 ? 1 : -1;
+	const back = rotated([0, 0, 1], pose)[0] >= 0 ? 1 : -1;
 	const [ux, uy] = [back * RULER_WAY[0], -RULER_WAY[1]];
 	const from = (start: ScreenPoint, length: number) =>
 		[start, [start[0] + length * radius * ux, start[1] + length * radius * uy]] as const;
@@ -239,7 +237,7 @@ export function paperLines(
 			: (focal(camera.fov, size, zoom) * R) /
 				Math.sqrt(eyeDistance(camera.fov, size) ** 2 - R ** 2);
 	const [c, s] = [Math.cos(rad(pose.roll)), Math.sin(rad(pose.roll))];
-	const [ex, ey] = turn([1, 0, 0], pose);
+	const [ex, ey] = rotated([1, 0, 0], pose);
 	const across = Math.hypot(ex, ey);
 	const at = (dx: number, dy: number) =>
 		[centre[0] + radius * dx, centre[1] - radius * dy] as const;
@@ -307,6 +305,38 @@ export function carryBars(
 			];
 }
 
+// The two diameters of a ring that are the long and the short axis of its ellipse on the paper. Exact in the
+// flat view; with a lens within 4% of the widest and the narrowest width of a small ring.
+export function ringAxis(
+	ring: readonly Vec3[],
+	which: keyof EllipseAxes,
+	pose: Pose,
+	camera: Camera,
+	size: StageSize
+): readonly [Vec3, Vec3] {
+	const quarter = (ring.length - 1) / 4;
+	const [from, side, to] = [ring[0]!, ring[quarter]!, ring[2 * quarter]!];
+	const centre = from.map((x, i) => (x + to[i]!) / 2) as unknown as Vec3;
+	const [a, b] = [from, side].map((at) => at.map((x, i) => x - centre[i]!) as unknown as Vec3) as [
+		Vec3,
+		Vec3
+	];
+	const [x, y, z] = rotated(centre, pose);
+	const toEye: Vec3 =
+		camera.kind === 'orthographic' ? [0, 0, 1] : [-x, -y, eyeDistance(camera.fov, size) - z];
+	const [awayA, awayB] = [a, b].map((way) => {
+		const [p, q, r] = rotated(way, pose);
+		return p * toEye[0] + q * toEye[1] + r * toEye[2];
+	}) as [number, number];
+	const most = Math.hypot(awayA, awayB);
+	// seen square on, the ring is a circle and each width is the longest
+	const [cos, sin] = most < MIN_ACROSS ? [1, 0] : [awayB / most, -awayA / most];
+	const [onA, onB] = which === 'major' ? [cos, sin] : [-sin, cos];
+	const end = (sign: number) =>
+		centre.map((x, i) => x + sign * (onA * a[i]! + onB * b[i]!)) as unknown as Vec3;
+	return [end(-1), end(1)];
+}
+
 export function endDots(
 	axis: Vec3,
 	pose: Pose,
@@ -314,7 +344,7 @@ export function endDots(
 	size: StageSize,
 	zoom: number
 ): readonly [ScreenPoint, ScreenPoint] | undefined {
-	const [nx, ny, nz] = turn(axis, pose);
+	const [nx, ny, nz] = rotated(axis, pose);
 	const depth = camera.kind === 'orthographic' ? 0 : R ** 2 / eyeDistance(camera.fov, size);
 	const across = Math.hypot(nx, ny);
 	if (across < MIN_ACROSS) return undefined;
@@ -340,7 +370,7 @@ export function ellipseAxes(
 	zoom: number,
 	{ out, radius, nearer }: Cut = WHOLE
 ): EllipseAxes | undefined {
-	const [nx, ny, nz] = turn(axis, pose);
+	const [nx, ny, nz] = rotated(axis, pose);
 	const across = Math.hypot(nx, ny);
 	if (across < MIN_ACROSS) return undefined;
 	const [ux, uy] = [nx / across, ny / across];
@@ -371,7 +401,7 @@ export function ballOutline(
 	...[pose, camera, size, zoom]: Seen
 ) {
 	const [bx, by, bz] = centre;
-	const [x, y, z] = turn([facing ? facingSide(pose) * bx : bx, by, bz], pose);
+	const [x, y, z] = rotated([facing ? facingSide(pose) * bx : bx, by, bz], pose);
 	const angle = Math.atan2(-y, x);
 	const at = (out: number): ScreenPoint => [
 		size.width / 2 + out * Math.cos(angle),
@@ -403,7 +433,7 @@ export function readout(
 	size: StageSize,
 	zoom: number
 ): Readout {
-	const [dx, dy, dz] = turn(direction, pose);
+	const [dx, dy, dz] = rotated(direction, pose);
 	if (camera.kind === 'orthographic')
 		return Math.hypot(dx, dy) < END_ON * Math.hypot(dx, dy, dz)
 			? { kind: 'end-on' }
@@ -416,9 +446,15 @@ export function readout(
 	return { kind: 'vanishing', at: [size.width / 2 + ox, size.height / 2 + oy] };
 }
 
-export const facingSide = (pose: Pose): 1 | -1 => (turn([1, 0, 0], pose)[2] >= 0 ? 1 : -1);
+export const facingSide = (pose: Pose): 1 | -1 => (rotated([1, 0, 0], pose)[2] >= 0 ? 1 : -1);
 
-export const onNearSide = ([x]: Vec3, pose: Pose) => x * facingSide(pose) > 0;
+// `outward` is given for what belongs to the body, whose sides turn away from those of the head
+export function onNearSide([x]: Vec3, pose: Pose, outward?: Vec3) {
+	if (!outward) return x * facingSide(pose) > 0;
+	const nearer = rotated(outward, pose)[2];
+	// seen squarely no side is nearer, and the one of E is taken, as on the head
+	return Math.abs(nearer) < 1e-9 ? outward[0] > 0 : nearer > 0;
+}
 
 // from this yaw on the face points at the right of the Stage, where the lines beside the head stand
 const FACE_RIGHT = 50;
@@ -452,26 +488,39 @@ export function extension(
 }
 
 const sightOf = (pose: Pose): Vec3 => [
-	turn([1, 0, 0], pose)[2],
-	turn([0, 1, 0], pose)[2],
-	turn([0, 0, 1], pose)[2]
+	rotated([1, 0, 0], pose)[2],
+	rotated([0, 1, 0], pose)[2],
+	rotated([0, 0, 1], pose)[2]
 ];
 
-// where the surface turns away from the eye: pairs of points in head space, one pair for each triangle it crosses
+// Where the surface turns away from the eye: pairs of points, one pair for each triangle it crosses. They are in the
+// frame of the mesh; when that is not the frame of the head, `toMesh` leads from the head to it.
 export function contour(
 	{ positions, normals, index }: Mesh,
 	pose: Pose,
 	camera: Camera,
-	size: StageSize
+	size: StageSize,
+	toMesh: (p: Vec3) => Vec3 = (p) => p
 ): Float32Array {
-	const [sx, sy, sz] = sightOf(pose);
+	const middle = toMesh([0, 0, 0]);
+	const towards = toMesh(sightOf(pose));
+	const [sx, sy, sz] = [towards[0] - middle[0], towards[1] - middle[1], towards[2] - middle[2]];
 	const flat = camera.kind === 'orthographic';
 	const far = flat ? 1 : eyeDistance(camera.fov, size);
 	const facing = new Float32Array(positions.length / 3);
+	const away = new Uint8Array(facing.length);
 	for (let i = 0, n = 0; i < facing.length; i++, n += 3) {
-		const [x, y, z] = [normals[n]!, normals[n + 1]!, normals[n + 2]!];
-		facing[i] = far * (x * sx + y * sy + z * sz);
-		if (!flat) facing[i]! -= x * positions[n]! + y * positions[n + 1]! + z * positions[n + 2]!;
+		const x = normals[n]!;
+		const y = normals[n + 1]!;
+		const z = normals[n + 2]!;
+		let toEye = far * (x * sx + y * sy + z * sz);
+		if (!flat)
+			toEye -=
+				x * (positions[n]! - middle[0]) +
+				y * (positions[n + 1]! - middle[1]) +
+				z * (positions[n + 2]! - middle[2]);
+		facing[i] = toEye;
+		away[i] = facing[i]! < 0 ? 1 : 0;
 	}
 	const pairs: number[] = [];
 	const cross = (a: number, b: number) => {
@@ -482,11 +531,15 @@ export function contour(
 		}
 	};
 	for (let i = 0; i < index.length; i += 3) {
-		const [a, b, c] = [index[i]!, index[i + 1]!, index[i + 2]!];
-		const [fa, fb, fc] = [facing[a]! < 0, facing[b]! < 0, facing[c]! < 0];
-		if (fa !== fb) cross(a, b);
-		if (fb !== fc) cross(b, c);
-		if (fc !== fa) cross(c, a);
+		const a = index[i]!;
+		const b = index[i + 1]!;
+		const c = index[i + 2]!;
+		// nearly every triangle has its three corners on one side
+		const turned = away[a]! + away[b]! + away[c]!;
+		if (turned === 0 || turned === 3) continue;
+		if (away[a] !== away[b]) cross(a, b);
+		if (away[b] !== away[c]) cross(b, c);
+		if (away[c] !== away[a]) cross(c, a);
 	}
 	return new Float32Array(pairs);
 }
@@ -496,7 +549,7 @@ export function underPointer([x, y]: ScreenPoint, ...[pose, camera, size, zoom]:
 	const scale = pixelsPerR(camera, size, zoom);
 	const [dx, dy] = [(x - size.width / 2) / scale, (size.height / 2 - y) / scale];
 	const along = (axis: Vec3) => {
-		const [right, up] = turn(axis, pose);
+		const [right, up] = rotated(axis, pose);
 		return dx * right + dy * up;
 	};
 	return [along([1, 0, 0]), along([0, 1, 0]), along([0, 0, 1])];

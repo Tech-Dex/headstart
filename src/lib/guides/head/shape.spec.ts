@@ -228,8 +228,12 @@ describe('the lines of a changed shape', () => {
 		);
 	};
 	// the line down from F ends at the standard place of C, off the form when the chin has moved, and the bars of
-	// the mouth run through the head, near the skin on some shapes only
-	const expected = linesOn(neutral).filter((line) => !/ (face-drop|(far-)?mouth-bar)$/.test(line));
+	// the mouth run through the head, near the skin on some shapes only; the tops of the side muscle lie on the neck
+	// where that covers the head (neck-lines.spec.ts)
+	const expected = linesOn(neutral).filter(
+		(line) =>
+			!/ (face-drop|(far-)?(mouth-bar|muscle-top-(front|back)|trapezius-(spine-)?top))$/.test(line)
+	);
 
 	it.each([
 		...Object.entries(HIGH).flatMap(([name, most]) =>
@@ -406,7 +410,7 @@ describe('a slider', () => {
 		form: MOUTH_FORM,
 		onSkin: [[/^(mouth-line|upper-lip-edge)$/, 0.0012]]
 	};
-	const OWN: Record<keyof Shape, Own> = {
+	const OWN: Record<Exclude<keyof Shape, 'neckWidth' | 'adamsApple'>, Own> = {
 		mouthWidth: MOUTH_WIDTH,
 		upperLip: UPPER_LIP,
 		lowerLip: LOWER_LIP,
@@ -442,27 +446,39 @@ describe('a slider', () => {
 	const steps = Array.from({ length: 21 }, (_, i) => (i - 10) * 0.14);
 	const grid = steps.flatMap((x) => steps.flatMap((y) => steps.map((z): Vec3 => [x, y, z])));
 
-	it.each(SHAPE_SETTINGS.flatMap(({ id, min, max }) => [[id, min] as const, [id, max] as const]))(
-		'moves only its own feature: %s %d',
-		(id, value) => {
-			const own = OWN[id];
-			const shape = { ...NEUTRAL, [id]: value };
-			const changed = [...placesOf(resolveHead(shape).records)]
-				.filter(([name, at]) => {
-					const [a, b] = [numbers(at ?? []), numbers(before.get(name) ?? [])];
-					const most = own.onSkin.find(([ids]) => ids.test(name))?.[1] ?? 1e-6;
-					return a.length !== b.length || a.some((n, i) => Math.abs(n - b[i]!) > most);
-				})
-				.map(([name]) => name);
-			expect(changed.length).toBeGreaterThan(0);
-			expect(changed.filter((name) => !own.records.test(name))).toEqual([]);
+	it('leaves the head alone for the neck width and the Adam’s apple', () => {
+		const other = resolveHead({ ...NEUTRAL, neckWidth: 0.1, adamsApple: 1 });
+		expect(placesOf(other.records)).toEqual(before);
+		expect(headOf({ ...NEUTRAL, neckWidth: 0.1, adamsApple: 1 })).toBe(headOf(NEUTRAL));
+	});
 
-			const [is, was] = [shape, NEUTRAL].map((each) => headOf(each).fieldOf('ears-inside'));
-			const inside = (p: Vec3) => [is!(p) < 0, was!(p) < 0];
-			const moved = grid.filter((p) => inside(p)[0] !== inside(p)[1]);
-			expect(moved.filter((p) => !own.form(p))).toEqual([]);
-		}
-	);
+	it.each(
+		SHAPE_SETTINGS.flatMap(({ id, min, max }) =>
+			id === 'neckWidth'
+				? []
+				: ([
+						[id as keyof typeof OWN, min],
+						[id as keyof typeof OWN, max]
+					] as const)
+		)
+	)('moves only its own feature: %s %d', (id, value) => {
+		const own = OWN[id];
+		const shape = { ...NEUTRAL, [id]: value };
+		const changed = [...placesOf(resolveHead(shape).records)]
+			.filter(([name, at]) => {
+				const [a, b] = [numbers(at ?? []), numbers(before.get(name) ?? [])];
+				const most = own.onSkin.find(([ids]) => ids.test(name))?.[1] ?? 1e-6;
+				return a.length !== b.length || a.some((n, i) => Math.abs(n - b[i]!) > most);
+			})
+			.map(([name]) => name);
+		expect(changed.length).toBeGreaterThan(0);
+		expect(changed.filter((name) => !own.records.test(name))).toEqual([]);
+
+		const [is, was] = [shape, NEUTRAL].map((each) => headOf(each).fieldOf('ears-inside'));
+		const inside = (p: Vec3) => [is!(p) < 0, was!(p) < 0];
+		const moved = grid.filter((p) => inside(p)[0] !== inside(p)[1]);
+		expect(moved.filter((p) => !own.form(p))).toEqual([]);
+	});
 });
 
 describe('what the jaw Steps say', () => {
@@ -711,7 +727,7 @@ describe('the Stage on a changed shape', () => {
 	const seen: Seen = [...side, { width: 800, height: 800 }, 1];
 	const shape = { ...NEUTRAL, chinLength: 0.1 };
 	const [longer, neutral] = [resolveHead(shape), resolveHead(NEUTRAL)].map(({ lessons }) =>
-		lessons.at(-1)!.steps.at(-1)!
+		lessons.find(({ id }) => id === 'construction')!.steps.at(-1)!
 	) as [ResolvedStep, ResolvedStep];
 
 	it('finds the outline where the form of that shape is', () => {

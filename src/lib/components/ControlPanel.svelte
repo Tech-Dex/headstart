@@ -5,18 +5,14 @@
 	import { describeGaze, GAZE_REACH, type Gaze } from '#lib/guides/head/gaze.ts';
 	import { LENSES } from '#lib/guides/head/lens.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
-	import {
-		fromNeutral,
-		SHAPE_PARTS,
-		SHAPE_SETTINGS,
-		STARTING_POINTS
-	} from '#lib/guides/head/shape.ts';
-	import { boxReady, type Records, type View } from '#lib/guides/lesson.ts';
+	import { fromNeutral, SHAPE_PARTS, STARTING_POINTS } from '#lib/guides/head/shape.ts';
+	import { boxReady, type LessonData, type Records, type View } from '#lib/guides/lesson.ts';
 	import {
 		getHeadSettings,
-		VIEW_RANGES,
+		isAngle,
 		type HeadSettings,
 		type HeadView,
+		type Moves,
 		type Tab
 	} from '#lib/state/head.svelte.ts';
 	import Button from './Button.svelte';
@@ -30,7 +26,7 @@
 		records,
 		base,
 		view,
-		inLesson,
+		lesson,
 		gaze,
 		highlight,
 		top,
@@ -41,7 +37,8 @@
 		records: Records;
 		base: View;
 		view: View;
-		inLesson: boolean;
+		// none in the Free view
+		lesson?: Pick<LessonData, 'withBody'>;
 		// where the eyes look now, by the dial or at the viewer
 		gaze: Gaze;
 		highlight?: Highlight;
@@ -59,20 +56,59 @@
 		{ name: 'lens', label: 'Lens', readout: (value) => (value === 0 ? 'Flat' : degrees(value)) },
 		{ name: 'zoom', label: 'Zoom', readout: (value) => `${Math.round(value * 100)}%` }
 	];
+	const MOVES = [
+		{ id: 'both', label: 'Both' },
+		{ id: 'head', label: 'Head' },
+		{ id: 'body', label: 'Body' }
+	] as const;
+	const MOVE_HINTS: Record<Moves, string | undefined> = {
+		both: undefined,
+		head: 'Yaw and Roll turn and lean the head against the body. Up tips both.',
+		body: 'Yaw and Roll turn and lean the body against the head. Up tips both.'
+	};
+	const moveHint = $derived(
+		settings.oneMoves
+			? settings.headLocked
+				? 'Only the body can move. Untick Lock head to change this.'
+				: 'Only the head can move. Untick Lock body to change this.'
+			: MOVE_HINTS[settings.moves]
+	);
+	// a tip needs both parts, a turn only one of them
+	const lockedHint = (name: keyof HeadView) => {
+		const locks = [settings.headLocked && 'Lock head', settings.bodyHeld && 'Lock body'];
+		const words = locks.filter(Boolean).join(name === 'up' ? ' and ' : ' or ');
+		return `Locked. Untick ${words} to change it.`;
+	};
 	const CHORDS = [
 		{ id: 'wrap', label: 'Wrap' },
 		{ id: 'straight', label: 'Straight' }
 	] as const;
 
-	const letGo = () => (settings.shaping = false);
+	const uid = $props.id();
+	const inLesson = $derived(!!lesson);
+	const withBody = $derived(!!lesson?.withBody);
+	const bodyHint = $derived.by(() => {
+		if (settings.bodyHeld)
+			return settings.storedBody
+				? 'Locked. Untick Lock body to use Straight and Back to body position.'
+				: 'Locked. Untick Lock body to use Straight. No stored body position yet.';
+		return settings.storedBody ? undefined : 'No stored body position yet.';
+	});
+
+	const hold = ({ button }: PointerEvent) => (settings.held = button === 0);
+	const letGo = () => (settings.held = false);
 
 	const tabs = $derived<{ value: Tab; label: string; changed: boolean }[]>([
-		{ value: 'pose', label: 'Pose', changed: settings.viewChanged },
+		{ value: 'pose', label: 'Pose', changed: settings.poseChanged },
 		{ value: 'shape', label: 'Shape', changed: settings.shapeChanged || settings.gazeChanged },
 		{
 			value: 'layers',
 			label: 'Layers',
-			changed: settings.layersChanged || settings.chords !== 'wrap' || settings.box
+			changed:
+				settings.layersChanged ||
+				settings.chords !== 'wrap' ||
+				settings.box ||
+				(settings.neck && !withBody)
 		}
 	]);
 	const canBox = $derived(boxReady(base, records));
@@ -88,7 +124,7 @@
 	chosen,
 	onchoose,
 	changed,
-	disabled = false
+	disabled = () => false
 }: {
 	id: string;
 	describedby?: string;
@@ -96,7 +132,7 @@
 	chosen: Id;
 	onchoose: (id: Id) => void;
 	changed?: (id: Id) => boolean;
-	disabled?: boolean;
+	disabled?: (id: Id) => boolean;
 })}
 	<div class="segments">
 		{#each options as option (option.id)}
@@ -106,7 +142,7 @@
 					name={id}
 					value={option.id}
 					checked={chosen === option.id}
-					{disabled}
+					disabled={disabled(option.id)}
 					aria-describedby={describedby}
 					onchange={() => onchoose(option.id)}
 				/>
@@ -164,15 +200,65 @@
 				<Tabs.Content value="pose">
 					{#snippet child({ props })}
 						<div class="body" {...props}>
+							{#if settings.bodyShown}
+								<Field
+									label="Move"
+									role="radiogroup"
+									changed={settings.moves !== 'both'}
+									onreset={settings.oneMoves ? undefined : () => (settings.moves = 'both')}
+									hint={moveHint}
+								>
+									{#snippet children({ id, describedby }: { id: string; describedby?: string })}
+										{@render segments({
+											id,
+											describedby,
+											options: MOVES,
+											chosen: settings.moves,
+											onchoose: (moves) => (settings.moves = moves),
+											disabled: (moves) => settings.oneMoves && moves !== settings.moves
+										})}
+									{/snippet}
+								</Field>
+							{/if}
+							<Field
+								label="Lock"
+								role="group"
+								changed={settings.headLocked || settings.bodyHeld}
+								onreset={() => settings.releaseLocks()}
+							>
+								<label class="check ui">
+									<input
+										type="checkbox"
+										checked={settings.headLocked}
+										onchange={(event) => (settings.headLocked = event.currentTarget.checked)}
+									/>
+									Lock head
+								</label>
+								{#if settings.bodyShown}
+									<label class="check ui">
+										<input
+											type="checkbox"
+											checked={settings.bodyLocked}
+											onchange={(event) => (settings.bodyLocked = event.currentTarget.checked)}
+										/>
+										Lock body
+									</label>
+								{/if}
+							</Field>
 							{#each FIELDS as { name, label, readout } (name)}
+								{@const locked = settings.stopped(name)}
+								{@const value = isAngle(name) ? settings.angles[name] : settings.view[name]}
 								<RangeField
 									{label}
-									readout={readout(settings.view[name])}
-									range={VIEW_RANGES[name]}
-									value={settings.view[name]}
+									readout={readout(value)}
+									range={settings.rangeOf(name)}
+									{value}
 									changed={settings.changed(name)}
+									disabled={locked}
+									hint={locked ? lockedHint(name) : undefined}
 									onvalue={(value: number) => settings.adjust({ [name]: value })}
-									onreset={() => settings.reset(name)}
+									onpointerdown={hold}
+									onreset={locked ? undefined : () => settings.reset(name)}
 								/>
 								{#if name === 'lens'}
 									<div class="row">
@@ -187,13 +273,35 @@
 									</div>
 								{/if}
 							{/each}
-							<div class="row">
-								<Button onclick={() => settings.storeView()}>Store view</Button>
-								<Button disabled={!settings.stored} onclick={() => settings.restoreView()}>
-									Back to stored view
-								</Button>
-							</div>
-							{#if !settings.stored}<p class="small muted">No stored view yet.</p>{/if}
+							{#if settings.moves === 'body'}
+								{@const describedby = bodyHint && `${uid}-body-hint`}
+								<div class="row wraps">
+									<Button
+										disabled={settings.bodyHeld}
+										aria-describedby={settings.bodyHeld ? describedby : undefined}
+										onclick={() => settings.straighten()}
+									>
+										Straight
+									</Button>
+									<Button onclick={() => settings.storeBody()}>Store body position</Button>
+									<Button
+										disabled={settings.bodyHeld || !settings.storedBody}
+										aria-describedby={describedby}
+										onclick={() => settings.restoreBody()}
+									>
+										Back to body position
+									</Button>
+								</div>
+								{#if bodyHint}<p class="small muted" id={describedby}>{bodyHint}</p>{/if}
+							{:else}
+								<div class="row">
+									<Button onclick={() => settings.storeView()}>Store view</Button>
+									<Button disabled={!settings.stored} onclick={() => settings.restoreView()}>
+										Back to stored view
+									</Button>
+								</div>
+								{#if !settings.stored}<p class="small muted">No stored view yet.</p>{/if}
+							{/if}
 						</div>
 					{/snippet}
 				</Tabs.Content>
@@ -234,7 +342,7 @@
 									})}
 								{/snippet}
 							</Field>
-							{#each SHAPE_SETTINGS.filter(({ part }) => part === settings.part) as setting (setting.id)}
+							{#each settings.sliders.filter(({ part }) => part === settings.part) as setting (setting.id)}
 								<RangeField
 									label={setting.label}
 									readout={fromNeutral(settings.shape[setting.id], setting.unit)}
@@ -244,7 +352,7 @@
 									changed={settings.sliderChanged(setting.id)}
 									onvalue={(value: number) => settings.reshape({ [setting.id]: value })}
 									onreset={() => settings.resetShape(setting.id)}
-									onpointerdown={({ button }: PointerEvent) => (settings.shaping = button === 0)}
+									onpointerdown={hold}
 								/>
 							{/each}
 							{#if settings.part === 'eyes'}
@@ -254,7 +362,7 @@
 									readout={describeGaze(gaze)}
 									changed={settings.gazeChanged}
 									onreset={() => settings.resetGaze()}
-									hint="The pupils move in the Free view and on the last Step; a lid can cover them. They turn up to 30°. All other marks are measured from eyes that look straight ahead."
+									hint="The pupils move in the Free view, in the Neck Lesson and on the last Step of the other Lessons; a lid can cover them. They turn up to 30°. All other marks are measured from eyes that look straight ahead."
 								>
 									{#snippet children({ describedby })}
 										<Dial
@@ -284,6 +392,30 @@
 				<Tabs.Content value="layers">
 					{#snippet child({ props })}
 						<div class="body" {...props}>
+							{#if !withBody}
+								<Field
+									label="Neck"
+									role="group"
+									changed={settings.neck}
+									onreset={inLesson ? undefined : () => (settings.neck = false)}
+									hint={inLesson
+										? 'This Lesson builds the head alone. Close it to use this in the Free view.'
+										: undefined}
+								>
+									{#snippet children({ describedby })}
+										<label class="check ui">
+											<input
+												type="checkbox"
+												disabled={inLesson}
+												checked={settings.neck}
+												aria-describedby={describedby}
+												onchange={(event) => (settings.neck = event.currentTarget.checked)}
+											/>
+											Neck and shoulders
+										</label>
+									{/snippet}
+								</Field>
+							{/if}
 							<Field
 								label="Box"
 								role="group"
@@ -320,7 +452,7 @@
 										options: CHORDS,
 										chosen: settings.chords,
 										onchoose: (chords) => (settings.chords = chords),
-										disabled: !hasFaceChords
+										disabled: () => !hasFaceChords
 									})}
 								{/snippet}
 							</Field>
@@ -355,7 +487,7 @@
 	</Tabs.Root>
 	{#if highlight}<RailCard {highlight} />{/if}
 	<div class="foot">
-		<Button disabled={!settings.viewChanged} onclick={() => settings.resetView()}>
+		<Button disabled={!settings.canResetView} onclick={() => settings.resetView()}>
 			Reset view
 		</Button>
 		<Button disabled={!onsave} onclick={onsave}>Save PNG</Button>
@@ -442,6 +574,8 @@
 		min-height: 0;
 		padding: var(--space-3) var(--space-4);
 		overflow: auto;
+		/* a tab that needs to scroll must not make its sliders shorter */
+		scrollbar-gutter: stable;
 	}
 
 	.body[hidden] {
@@ -452,6 +586,10 @@
 	.foot {
 		display: flex;
 		gap: var(--space-2);
+	}
+
+	.wraps {
+		flex-wrap: wrap;
 	}
 
 	.foot {
@@ -489,7 +627,8 @@
 	}
 
 	.check:has(:disabled),
-	.segments:has(:disabled) {
+	.segments:not(:has(:enabled)),
+	.segments:has(:enabled) label:has(:disabled) {
 		opacity: 0.45;
 	}
 

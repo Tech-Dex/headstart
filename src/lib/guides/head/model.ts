@@ -1,6 +1,9 @@
-import { headOf } from '#lib/guides/head/field.ts';
+import { BEND_SETTINGS, LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
+import { headIn, headOf } from '#lib/guides/head/field.ts';
 import { ruledShown, CONSTRUCTION } from '#lib/guides/head/lessons/construction.ts';
+import { neckLessonOf } from '#lib/guides/head/lessons/neck.ts';
 import { SIMPLE } from '#lib/guides/head/lessons/simple.ts';
+import { BODY_FAMILIES } from '#lib/guides/head/parts/body.ts';
 import { boxEdges } from '#lib/guides/head/parts/box.ts';
 import { browPoints, browLines, browStandards } from '#lib/guides/head/parts/brows.ts';
 import { earLines, earPoints, earStandards } from '#lib/guides/head/parts/ears.ts';
@@ -14,6 +17,7 @@ import {
 	mouthHeightPoints
 } from '#lib/guides/head/parts/face-rules.ts';
 import { jawPoints, jawNumbers, jawLines, jawStandards } from '#lib/guides/head/parts/jaw.ts';
+import { isCross } from '#lib/guides/head/form/skin-lines.ts';
 import { shownAs } from '#lib/guides/head/parts/marks.ts';
 import {
 	mouthPoints,
@@ -37,6 +41,19 @@ import {
 	FAMILIES,
 	radiusNumber
 } from '#lib/guides/head/parts/opening.ts';
+import { BONE_CYLINDER, collarboneRecords } from '#lib/guides/head/parts/collarbones.ts';
+import { neckBaseRecords } from '#lib/guides/head/parts/neck-base.ts';
+import { neckSideRecords } from '#lib/guides/head/parts/neck-sides.ts';
+import { pitRecords } from '#lib/guides/head/parts/pit.ts';
+import { MUSCLE_ROUND_STEPS, muscleRecords } from '#lib/guides/head/parts/side-muscle.ts';
+import { shoulderRecords } from '#lib/guides/head/parts/shoulders.ts';
+import {
+	APPLE_ROUND,
+	throatRecords,
+	VEIN_ROUND_STEPS,
+	veinRecords
+} from '#lib/guides/head/parts/throat.ts';
+import { trapeziusRecords } from '#lib/guides/head/parts/trapezius.ts';
 import {
 	chinStandard,
 	sliceLines,
@@ -46,14 +63,23 @@ import {
 	sliceNumbers
 } from '#lib/guides/head/parts/slices.ts';
 import { SOFT_AXES, softSideLines, softSidePoints } from '#lib/guides/head/parts/soft-side.ts';
-import { NEUTRAL, SHAPE_SETTINGS, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
+import {
+	headOnly,
+	NEUTRAL,
+	SHAPE_SETTINGS,
+	shapeKey,
+	STARTING_POINTS,
+	type Shape
+} from '#lib/guides/head/shape.ts';
 import {
 	resolveLesson,
 	view,
 	type GuideModel,
 	type Line,
 	type Records,
-	type ResolvedGuide
+	type ResolvedGuide,
+	type ResolvedLesson,
+	type SettingValues
 } from '#lib/guides/lesson.ts';
 
 const OUTLINE: Line = {
@@ -129,9 +155,13 @@ function records(shape: Shape): Records {
 	};
 }
 
+// they are no helpers, because the Stage draws them at full weight
+const isLengthBar = (id: string) => /^(part-\d|(far-)?(eye-wide|bone-part-\d)|bone-gap)$/.test(id);
 const isEllipseHelper = (id: string) => /-(ends|major|minor)$|^square-line$/.test(id);
 
-export function resolveHead(shape: Shape): ResolvedGuide {
+type HeadAlone = Omit<ResolvedGuide, 'figure'>;
+
+function resolveAlone(shape: Shape): HeadAlone {
 	const all = records(shape);
 	const full = resolveLesson(CONSTRUCTION, all);
 	const last = full.steps.at(-1)!;
@@ -150,8 +180,91 @@ export function resolveHead(shape: Shape): ResolvedGuide {
 	};
 }
 
+// a turn or a lean asks for the same head again, so the last ones are kept: that of the learner, and Neutral,
+// which every change of page asks for
+const KEPT = 2;
+const alone = new Map<string, HeadAlone>();
+function headAlone(shape: Shape): HeadAlone {
+	const key = shapeKey(shape);
+	const made = alone.get(key) ?? resolveAlone(shape);
+	// the one used last goes last
+	alone.delete(key);
+	alone.set(key, made);
+	if (alone.size > KEPT) alone.delete(alone.keys().next().value!);
+	return made;
+}
+
+const ROUND_FORMS = new Set<string>([
+	...BONE_CYLINDER,
+	...MUSCLE_ROUND_STEPS.flat(),
+	...APPLE_ROUND,
+	...VEIN_ROUND_STEPS.flat()
+]);
+// they explain one form in the Step that draws them
+const inOneStep = (id: string) => isCross(id.replace(/^far-/, '')) || ROUND_FORMS.has(id);
+
+// the head of the Free view on the neck at the end of its Lesson
+function figureOf(
+	{ free, records }: HeadAlone,
+	neck: ResolvedLesson,
+	bodyLines: readonly Line[]
+): ResolvedGuide['figure'] {
+	const offered: Records = {
+		...records,
+		lines: [
+			...records.lines,
+			...bodyLines.filter(({ id, helper }) => !helper && !isLengthBar(id) && !inOneStep(id))
+		],
+		points: neck.points,
+		families: neck.families
+	};
+	const { show, body } = neck.steps.at(-1)!;
+	const ofHead = new Set([...records.lines, ...records.points].map(({ id }) => id));
+	const ofNeck = Object.entries(show).filter(([id]) => !ofHead.has(id));
+	return {
+		free: view({ ...free.show, ...Object.fromEntries(ofNeck) }, free.form, offered, body),
+		records: offered
+	};
+}
+
+export function resolveHead(shape: Shape, bend: Bend = LINED_UP): ResolvedGuide {
+	// the lines of the head stay the same when only the neck changes
+	const guide = headAlone(headOnly(shape));
+	const { records } = guide;
+	const head = headIn(records);
+	const base = neckBaseRecords(head, bend, shape.neckWidth);
+	const ofBody = [
+		pitRecords(head, bend),
+		shoulderRecords(head, bend),
+		base,
+		neckSideRecords(head, bend, shape.neckWidth),
+		collarboneRecords(head, bend, shape),
+		muscleRecords(head, bend, shape),
+		trapeziusRecords(head, bend, shape),
+		throatRecords(head, bend, shape),
+		veinRecords(head, bend, shape)
+	];
+	const bodyLines = ofBody.flatMap(({ lines }) => lines);
+	const withBody: Records = {
+		...records,
+		lines: [...records.lines, ...bodyLines],
+		points: [...records.points, ...ofBody.flatMap(({ points }) => points)],
+		families: [...records.families, ...BODY_FAMILIES],
+		numbers: [...records.numbers, ...ofBody.flatMap(({ numbers }) => numbers)],
+		standards: [...(records.standards ?? []), ...base.standards]
+	};
+	const neck = resolveLesson(neckLessonOf(shape), withBody);
+	return { ...guide, lessons: [...guide.lessons, neck], figure: figureOf(guide, neck, bodyLines) };
+}
+
+const shapeIn = (values: SettingValues) =>
+	Object.fromEntries(
+		Object.entries(NEUTRAL).map(([id, neutral]) => [id, values[id] ?? neutral])
+	) as Shape;
+
 export const HEAD_MODEL: GuideModel = {
-	settings: SHAPE_SETTINGS,
+	settings: [...SHAPE_SETTINGS, ...BEND_SETTINGS],
 	startingPoints: STARTING_POINTS.filter(({ id }) => id !== 'neutral').map(({ shape }) => shape),
-	resolve: (values) => resolveHead({ ...NEUTRAL, ...values })
+	resolve: (values) =>
+		resolveHead(shapeIn(values), { turn: values.turn ?? 0, lean: values.lean ?? 0 })
 };

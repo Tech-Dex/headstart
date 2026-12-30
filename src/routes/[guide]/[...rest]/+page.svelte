@@ -13,9 +13,11 @@
 	import LongLessonNote from '#lib/components/LongLessonNote.svelte';
 	import ProportionNote from '#lib/components/ProportionNote.svelte';
 	import Stage from '#lib/components/Stage.svelte';
+	import TurnNote from '#lib/components/TurnNote.svelte';
 	import { headOf } from '#lib/guides/head/field.ts';
+	import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 	import { atViewer, showsGaze, STRAIGHT } from '#lib/guides/head/gaze.ts';
-	import type { Shape } from '#lib/guides/head/shape.ts';
+	import { headOnly, type Shape } from '#lib/guides/head/shape.ts';
 	import { highlightOf } from '#lib/guides/highlight.ts';
 	import { groupOf, type Source } from '#lib/guides/index.ts';
 	import { learnerView, shapeNotes, type ResolvedLesson } from '#lib/guides/lesson.ts';
@@ -29,17 +31,31 @@
 	let stage = $state<{ savePng: (name: string) => Promise<void> }>();
 	let ready = $state(false);
 	let drawing = $state(false);
+	let neckReady = $state(false);
 	let highlighted = $state<string>();
 	let comparing = $state(false);
 	let [width, height] = $state([1, 1]);
 
 	// the shape of the form on the Stage: it follows the sliders as fast as the forms are built
-	let shape = $state.raw(settings.shape);
+	let shape = $state.raw(headOnly(settings.shape));
 	const drawShape = (ready: Shape) => (shape = ready);
-	const { lessons, free, records } = $derived(data.model.resolve(shape));
-	const step = $derived(stepAt(lessons, data.rest)?.step);
-	const base = $derived(step ?? free);
+	const { lessons, figure, ...alone } = $derived(
+		data.model.resolve({
+			...shape,
+			neckWidth: settings.shape.neckWidth,
+			adamsApple: settings.shape.adamsApple,
+			...settings.bend
+		})
+	);
+	const at = $derived(stepAt(lessons, data.rest));
+	const step = $derived(at?.step);
+	const lesson = $derived(at?.lesson);
+	const shown = $derived(settings.neck ? figure : alone);
+	const records = $derived(lesson ?? shown.records);
+	const base = $derived(step ?? shown.free);
 	const view = $derived(learnerView(base, records, settings));
+	const neck = $derived(base.body as NeckForm | undefined);
+	const withBody = $derived(!!neck || !!lesson?.withBody);
 
 	const gaze = $derived(
 		settings.lookAtViewer
@@ -58,7 +74,7 @@
 
 	const urlOf = (rest: string) => resolve('/[guide]/[...rest]', { guide: data.guide.id, rest });
 	const go = (rest: string | undefined) => () => rest !== undefined && goto(urlOf(rest));
-	const start = (lesson: ResolvedLesson) => go(firstStep(lesson))();
+	const start = (chosen: ResolvedLesson) => go(firstStep(chosen))();
 </script>
 
 {#snippet top()}
@@ -76,7 +92,7 @@
 	{/if}
 {/snippet}
 
-{#snippet sources(title: string, list: readonly Source[])}
+{#snippet sources(title: string, list: readonly Source[], note?: string)}
 	<div>
 		<h2 class="heading">{title}</h2>
 		<ul class="ui" aria-label={title}>
@@ -84,6 +100,7 @@
 				<li>{author}, <a href={url} rel="external"><cite>{title}</cite></a></li>
 			{/each}
 		</ul>
+		{#if note}<p class="ui">{note}</p>{/if}
 	</div>
 {/snippet}
 
@@ -93,7 +110,7 @@
 			{records}
 			{base}
 			{view}
-			inLesson={!!step}
+			{lesson}
 			{gaze}
 			{highlight}
 			{top}
@@ -106,7 +123,7 @@
 			<section
 				class="stage"
 				aria-label="Stage"
-				aria-busy={!ready || drawing}
+				aria-busy={!ready || drawing || (!!neck && !neckReady)}
 				bind:clientWidth={width}
 				bind:clientHeight={height}
 			>
@@ -114,11 +131,14 @@
 					bind:this={stage}
 					{view}
 					at={data.number}
-					gaze={showsGaze(step) ? gaze : STRAIGHT}
+					gaze={showsGaze(step, lesson) ? gaze : STRAIGHT}
+					{withBody}
+					{neck}
 					{highlight}
 					bind:highlighted
 					bind:ready
 					bind:drawing
+					bind:neckReady
 					onshape={drawShape}
 				/>
 			</section>
@@ -126,6 +146,8 @@
 				<div class="note"><LensNote note={step.lensNote} /></div>
 			{:else if step?.proportionNote}
 				<div class="note"><ProportionNote /></div>
+			{:else if step?.turnNote}
+				<div class="note"><TurnNote /></div>
 			{:else if data.longNote}
 				<div class="note">
 					<LongLessonNote shows={data.longNote.shows} href={urlOf(data.longNote.start)} />
@@ -152,6 +174,10 @@
 					caption={step.caption}
 					onPaper={step.onPaper}
 					notes={shapeNotes(step.moved)}
+					nextLesson={data.nextLesson && {
+						...data.nextLesson,
+						href: urlOf(data.nextLesson.start)
+					}}
 					pastel={groupOf(data.guide).pastel}
 				/>
 			{:else}
@@ -163,7 +189,11 @@
 							the head step by step.
 						</p>
 					</div>
-					{@render sources('Drawing sources', data.guide.drawingSources)}
+					{@render sources(
+						'Drawing sources',
+						data.guide.drawingSources,
+						data.guide.drawingSourcesNote
+					)}
 					{@render sources('Technical sources and 3D model', data.guide.technicalSources)}
 				</section>
 			{/if}

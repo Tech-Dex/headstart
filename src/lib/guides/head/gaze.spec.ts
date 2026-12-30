@@ -166,9 +166,11 @@ describe('the view with aimed eyes', () => {
 		expect(places({ right: 0, up: 15 }, wideOpen)).toHaveProperty('pupil');
 	});
 
-	it('shows in the Free view and on the last Step of each Lesson only', () => {
-		expect(showsGaze(undefined)).toBe(true);
-		for (const { steps } of lessons)
-			expect(steps.map(showsGaze)).toEqual(steps.map((_, i) => i === steps.length - 1));
+	it('shows in the Free view, on every Step of the Neck Lesson and on the last one of the others only', () => {
+		expect(showsGaze(undefined, undefined)).toBe(true);
+		for (const lesson of lessons)
+			expect(lesson.steps.map((step) => showsGaze(step, lesson))).toEqual(
+				lesson.steps.map((_, i) => lesson.id === 'neck' || i === lesson.steps.length - 1)
+			);
 	});
 });

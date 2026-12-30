@@ -1,6 +1,7 @@
 import type { Setting } from '#lib/guides/lesson.ts';
 
-// change from Neutral, as a share; noseTip in degrees, noseBridge and chinForward in R
+// change from Neutral, as a share; noseTip in degrees, noseBridge and chinForward in R; adamsApple is 1 or 0 and
+// has no slider
 export const NEUTRAL = {
 	chinLength: 0,
 	chinWidth: 0,
@@ -22,7 +23,9 @@ export const NEUTRAL = {
 	lowerLip: 0,
 	mouthForward: 0,
 	earLength: 0,
-	earsOut: 0
+	earsOut: 0,
+	neckWidth: 0,
+	adamsApple: 0
 };
 export type Shape = Readonly<typeof NEUTRAL>;
 
@@ -41,7 +44,9 @@ const MAN: Shape = {
 	upperLip: -0.06,
 	lowerLip: -0.06,
 	earLength: 0.03,
-	earsOut: 0.12
+	earsOut: 0.12,
+	neckWidth: 0.06,
+	adamsApple: 1
 };
 const WOMAN: Shape = {
 	...NEUTRAL,
@@ -58,7 +63,8 @@ const WOMAN: Shape = {
 	upperLip: 0.06,
 	lowerLip: 0.06,
 	earLength: -0.03,
-	earsOut: -0.12
+	earsOut: -0.12,
+	neckWidth: -0.07
 };
 
 export const STARTING_POINTS = [
@@ -143,7 +149,8 @@ export const SHAPE_SETTINGS: readonly ShapeSetting[] = [
 		...share
 	},
 	{ id: 'earLength', part: 'ears', label: 'Ear length', min: -0.15, max: 0.15, ...share },
-	{ id: 'earsOut', part: 'ears', label: 'Ears stand out', min: -0.5, max: 0.5, ...share }
+	{ id: 'earsOut', part: 'ears', label: 'Ears stand out', min: -0.5, max: 0.5, ...share },
+	{ id: 'neckWidth', part: 'face', label: 'Neck width', min: -0.15, max: 0.15, ...share }
 ];
 
 export function fromNeutral(value: number, unit: ShapeSetting['unit']) {
@@ -153,4 +160,19 @@ export function fromNeutral(value: number, unit: ShapeSetting['unit']) {
 	return `${sign}${Math.round(value * 100)}%`;
 }
 
+// the settings that the neck follows: two shapes that differ elsewhere only have the same neck
+export const faceOnly = (shape: Shape): Shape => ({
+	...NEUTRAL,
+	...Object.fromEntries(
+		SHAPE_SETTINGS.filter(({ part }) => part === 'face').map(({ id }) => [id, shape[id]])
+	),
+	adamsApple: shape.adamsApple
+});
+
+// two shapes that differ in the neck only have the same head
+export const headOnly = (shape: Shape): Shape => ({ ...shape, neckWidth: 0, adamsApple: 0 });
+
 export const shapeKey = (shape: Shape) => Object.values(shape).join(' ');
+
+// what the neck takes from the learner's shape
+export type NeckShape = Pick<Shape, 'neckWidth' | 'adamsApple'>;

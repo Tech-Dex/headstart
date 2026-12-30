@@ -9,6 +9,7 @@ import {
 	type Point,
 	type Show,
 	type ShowMap,
+	type SpaceLine,
 	type StandardMark,
 	type Vec3
 } from '#lib/guides/lesson.ts';
@@ -119,6 +120,17 @@ export const drawnBold = (steps: DrawIn, onlyMoved: readonly string[]) =>
 	);
 
 export const bothSides = (id: string) => [id, `far-${id}`];
+// how a round form is drawn: its middle, at each place both axes and then the ring, and last the form over them
+export const roundSteps = (name: string, form: string, rings: number) => [
+	bothSides(`${name}-middle`),
+	...Array.from({ length: rings }, (_, i) => [
+		[...bothSides(`${name}-major-${i + 1}`), ...bothSides(`${name}-minor-${i + 1}`)],
+		bothSides(`${name}-ring-${i + 1}`)
+	]).flat(),
+	bothSides(form)
+];
+export const idOn = (id: string, side: Sign) => bothSides(id)[side === 1 ? 0 : 1]!;
+export const earOn = (side: Sign) => (side === 1 ? 'E' : 'E′');
 
 // a mark on both sides of the face, with level ticks
 export const standardMark = (id: string, name: string, at: Vec3): StandardMark => ({
@@ -134,3 +146,37 @@ export const middleMark = (id: string, name: string, at: Vec3): StandardMark => 
 	...standardMark(id, name, at),
 	points: [id]
 });
+
+// both axes of the ellipse that this ring is on the paper
+export const ringAxes = (
+	name: string,
+	number: number,
+	side: Sign,
+	of: string,
+	ring: Line,
+	front: Vec3,
+	tagged = false
+): Line[] => {
+	const { coveredBy, followed } = ring as SpaceLine;
+	return (['major', 'minor'] as const).map((ringAxis) =>
+		kept({
+			id: idOn(`${name}-${ringAxis}-${number}`, side),
+			label: `${of}: ${ringAxis} axis of a ring, on the side of ${earOn(side)}`,
+			colour: '--line-neck',
+			kind: 'curve',
+			light: true,
+			ringAxis,
+			outward: front,
+			get points() {
+				return ring.points!;
+			},
+			...(coveredBy && { coveredBy }),
+			...(followed && { followed }),
+			...(tagged && { tag: ringAxis === 'major' ? 'major (long)' : 'minor (short)' }),
+			why:
+				ringAxis === 'major'
+					? 'The long axis of the ellipse. On the paper it crosses the middle line at a right angle, and it is as long as the form is thick there.'
+					: 'The short axis of the ellipse. It lies along the middle line.'
+		} as const)
+	);
+};

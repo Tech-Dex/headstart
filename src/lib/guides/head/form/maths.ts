@@ -1,6 +1,7 @@
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
-export type Field = (p: Vec3) => number;
+// A form that joins others may answer with any number from `enough` on when it is at least that far away.
+export type Field = (p: Vec3, enough?: number) => number;
 
 // Math.hypot is several times slower, and the mesher calls this for every sample
 export const size = (x: number, y: number, z: number) => Math.sqrt(x * x + y * y + z * z);
@@ -10,6 +11,10 @@ export const plus = (a: Vec3, b: Vec3, k: number): Vec3 => [
 	a[1] + k * b[1],
 	a[2] + k * b[2]
 ];
+export const unit = (way: Vec3): Vec3 => {
+	const long = size(...way) || 1;
+	return [way[0] / long, way[1] / long, way[2] / long];
+};
 export const clamp = (t: number, low: number, high: number) => Math.min(high, Math.max(low, t));
 
 // joins two parts with a soft crease, this wide; `|| 1` because a join can end in a point, 0 wide
@@ -70,3 +75,9 @@ export function normal(field: Field, [x, y, z]: Vec3, e = 0.005): Vec3 {
 	const length = Math.hypot(...g) || 1;
 	return [g[0] / length, g[1] / length, g[2] / length];
 }
+
+export const cross = (a: Vec3, b: Vec3): Vec3 => [
+	a[1] * b[2] - a[2] * b[1],
+	a[2] * b[0] - a[0] * b[2],
+	a[0] * b[1] - a[1] * b[0]
+];

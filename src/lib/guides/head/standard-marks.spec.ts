@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { settingCases, shapeNotes } from '#lib/guides/lesson.ts';
-import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
+import { shapeNotes } from '#lib/guides/lesson.ts';
+import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
-import { close, mix } from '#lib/guides/head/spec-helpers.ts';
+import { close, LEARNER_SHAPES, mix } from '#lib/guides/head/spec-helpers.ts';
 
 const resolved = (change: Partial<Shape>) => resolveHead({ ...NEUTRAL, ...change });
 const stepOf = (address: string, change: Partial<Shape>) => {
@@ -54,7 +54,8 @@ const ROWS: readonly [address: string, name: string, movedBy: readonly (keyof Sh
 	['construction/ears', 'Back corner', ['earsOut']],
 	['construction/ears', 'Lobe', ['earLength']],
 	['simple/ears', 'Back corner', ['earsOut']],
-	['simple/ears', 'Lobe', ['earLength']]
+	['simple/ears', 'Lobe', ['earLength']],
+	['neck/neck-base', 'Side of the neck', ['neckWidth']]
 ];
 
 describe('the Shape note', () => {
@@ -290,7 +291,7 @@ describe('the Shape note', () => {
 
 describe('the Standard mark of the ear', () => {
 	it('is where the drawn lines of its rule put it, on every shape', () => {
-		for (const values of settingCases(HEAD_MODEL)) {
+		for (const [, values] of LEARNER_SHAPES) {
 			const { records } = resolved(values);
 			const middle = (id: string) => {
 				const [a, b] = records.lines.find((line) => line.id === id)!.points!;
@@ -393,7 +394,7 @@ describe('the Standard marks of a longer or shorter chin', () => {
 
 describe('the Standard marks of the jaw', () => {
 	it('are where the drawn lines of their rules put them, on every shape', () => {
-		for (const values of settingCases(HEAD_MODEL)) {
+		for (const [, values] of LEARNER_SHAPES) {
 			const { records } = resolved(values);
 			const ends = (id: string) => records.lines.find((line) => line.id === id)!.points!;
 			const standard = (id: string) => records.standards!.find((each) => each.id === id)!.at;
@@ -463,7 +464,7 @@ describe('the Standard marks of the jaw', () => {
 
 describe('the Standard marks of the eyes', () => {
 	it('are where the drawn lines of their rules put them, on every shape', () => {
-		for (const values of settingCases(HEAD_MODEL)) {
+		for (const [, values] of LEARNER_SHAPES) {
 			const { records } = resolved(values);
 			const ends = (id: string) => records.lines.find((line) => line.id === id)!.points!;
 			const middle = (id: string) => mix(ends(id)[0]!, ends(id)[1]!, 0.5);
@@ -567,7 +568,7 @@ describe('the Standard marks of the eyes', () => {
 
 describe('the Standard marks of the nose', () => {
 	it('are where the drawn lines of their rules put them, on every shape', () => {
-		for (const values of settingCases(HEAD_MODEL)) {
+		for (const [, values] of LEARNER_SHAPES) {
 			const { records } = resolved(values);
 			const ends = (id: string) => records.lines.find((line) => line.id === id)!.points!;
 			const standard = (id: string) => records.standards!.find((each) => each.id === id)!.at;
@@ -608,7 +609,7 @@ describe('the Standard marks of the nose', () => {
 
 describe('the Standard marks of the lips', () => {
 	it('are the first and the third of the six parts, on every shape', () => {
-		for (const values of settingCases(HEAD_MODEL)) {
+		for (const [, values] of LEARNER_SHAPES) {
 			const { records } = resolved(values);
 			const [top, foot] = records.lines.find(({ id }) => id === 'lip-heights')!.points!;
 			const standard = (id: string) => records.standards!.find((each) => each.id === id)!.at;
@@ -651,7 +652,7 @@ describe('the Standard marks of the lips', () => {
 	});
 
 	it('leave each lip on its curve round the mouth, at the height of its real mark', () => {
-		for (const values of settingCases(HEAD_MODEL)) {
+		for (const [, values] of LEARNER_SHAPES) {
 			const { records } = resolved(values);
 			const heights = (id: string) =>
 				records.lines.find((line) => line.id === id)!.points!.map(([, y]) => y);

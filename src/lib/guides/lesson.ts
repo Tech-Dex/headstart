@@ -24,20 +24,34 @@ export interface LineBase {
 	beside?: true;
 	// the Stage marks this many equal parts on it
 	parts?: number;
+	// which way those marks run, when the line does not stay with the head
+	across?: Vec3[];
+	// marks at its two ends too
+	ends?: true;
 	// how long those marks are, 1 unless given
 	markSize?: number;
 	// the Stage marks its two halves as equal
 	halves?: true;
 	// its text sits on the left of it
 	tagLeft?: true;
+	// its text sits under it
+	tagBelow?: true;
 	// a construction line that only carries a length or a direction: the Stage draws it one weight down
 	helper?: true;
+	// the learner draws it softer than the others: the Stage draws it one weight down too
+	light?: true;
 	// a short text the Stage writes at its middle, or at the end of a Paper line
 	tag?: string;
 	// where that text sits, as a share of the way from its first point to its last: halfway unless given
 	tagAt?: number;
 	// the Stage marks it and the Reference line of its family as parallel
 	markParallel?: true;
+	// where that mark sits on it, as a share of its way: near the end unless given
+	parallelAt?: number;
+	// its text sits on the side the back of the head points to, clear of a label in front
+	parallelBehind?: true;
+	// which way its side of the body faces, when it belongs to the body: the sides of the head can face another way
+	outward?: Vec3;
 	// an edge of the box round this form; the learner switches the box on as a whole
 	box?: string;
 }
@@ -56,11 +70,28 @@ export function kept<T extends object>(object: T): T {
 	return object;
 }
 
-type SpaceLine = LineBase & { points: readonly Vec3[] };
+export type SpaceLine = LineBase & {
+	points: readonly Vec3[];
+	// a later form may cover it this deep, and it still shows in front
+	coveredBy?: number;
+	// Its points are a ring. The Stage draws only the longest or the shortest width that this ring has on the paper.
+	ringAxis?: 'major' | 'minor';
+	// a line on the skin of the body: the same one, laid on this form of the body
+	onBody?: (body: string) => Line;
+	// its places on a neck that was built for another turn and lean and is bent to this one
+	followed?: (built: { turn: number; lean: number }) => readonly Vec3[];
+};
 
 export type Line =
-	| (SpaceLine & { kind: 'straight'; family?: string })
+	| (SpaceLine & {
+			kind: 'straight';
+			family?: string;
+			// while it is in no family, its card gives its angle to this line
+			comparedTo?: string;
+	  })
 	| (SpaceLine & { kind: 'curve' | 'plane'; family?: never })
+	// a round form, shaded: its points are rings round it from end to end, each of this many places
+	| (SpaceLine & { kind: 'tube'; ring: number; family?: never })
 	| (LineBase & {
 			kind: 'paper';
 			points?: never;
@@ -79,10 +110,18 @@ export interface Point {
 	name: string;
 	why: string;
 	at: Vec3;
+	// its place on a neck that was built for another turn and lean and is bent to this one
+	followed?: (built: { turn: number; lean: number }) => Vec3;
+	// a later form may cover it this deep, and it still shows in front
+	coveredBy?: number;
 	// its place on the wrap of its line, straight ahead of the place on the chord
 	wrap?: Vec3;
 	// the way it looks, where the form has a corner and so no one direction
 	faces?: Vec3;
+	// which way its side of the body faces, when it belongs to the body
+	outward?: Vec3;
+	// labelled from every side, also while the form covers it
+	labelThrough?: true;
 	// labelled only while it is on the side of the head facing the learner
 	labelNear?: true;
 	// where its label sits, clear of its neighbours: under it, over it, or on its side away from the middle plane; to the right of it unless given
@@ -106,14 +145,17 @@ export interface StandardMark {
 	name: string;
 	// the mark on the learner's head: its point on the side of E, then the one on the far side
 	points: readonly string[];
-	// on the side of E
+	// on the side of E, in the frame of the body when the mark belongs to it
 	at: Vec3;
 	// which way a level tick through it runs, clear of the form in most views
 	level: Vec3;
+	// from the frame of the head to that of the body, for a mark of the body
+	toBody?: (place: Vec3) => Vec3;
 }
 
 export interface MovedMark {
 	standard: StandardMark;
+	// this place and the bars are in the frame of `standard.at`
 	real: Vec3;
 	// one for each direction, end to end from the standard place to the real one
 	bars: readonly (readonly [Vec3, Vec3])[];
@@ -164,21 +206,29 @@ export interface StepData {
 	lensNote?: LensNote;
 	// the Step sets a proportion of the head, and real heads differ
 	proportionNote?: true;
+	// the learner turns the body with the buttons of a note
+	turnNote?: true;
 	// shown only while they are on the side of the head facing the learner
 	nearOnly?: readonly string[];
 	// the Standard marks this Step teaches; a mark that no Step shows on its own is in drawIn but not in show
 	places?: readonly string[];
 	form: string;
+	// the form of the neck and the torso under that head: without one the head is alone
+	body?: string;
+	// the Stage shades all that this form of the body adds to the one before it, drawn in with this line
+	shadedWith?: string;
 }
 
 export interface View {
 	show: ShowMap;
 	form: string;
+	body?: string;
+	shadedWith?: string | undefined;
 	values: SettingValues;
 	lines: Line[];
 	points: Point[];
 	families: Family[];
-	// not drawn, but a drawn line belongs to its family: a highlight shows it
+	// not drawn, but a drawn line belongs to its family or is compared to it: a highlight shows it
 	hiddenReferences: Line[];
 	drawIn: DrawIn;
 	fadeIn: boolean;
@@ -204,16 +254,20 @@ export interface LessonData {
 	title: string;
 	// the button in the Free view that starts it, and the words under that button
 	start: { label: string; text: string };
+	// the Lesson that goes on from the end of this one
+	nextLesson?: string;
 	// a shorter Lesson on the same form, and what this one shows more closely
 	shorter?: { id: string; shows: readonly string[] };
 	middle?: MiddleRule;
+	// it goes on from the finished head, with the eyes as the learner aimed them, and the picture leaves room for the body
+	withBody?: true;
 	steps: readonly StepData[];
 }
 
 export type SettingValues = Readonly<Record<string, number>>;
 
 export interface Records {
-	// the settings that these lines, points and numbers are made for
+	// the settings that the form and its lines are made for; Neck width reads 0 here, because it never makes a new head
 	values: SettingValues;
 	lines: readonly Line[];
 	points: readonly Point[];
@@ -230,6 +284,8 @@ export interface ResolvedGuide {
 	lessons: ResolvedLesson[];
 	free: View;
 	records: Records;
+	// the same two with the neck and the shoulders on
+	figure: { free: View; records: Records };
 }
 
 export interface Setting {
@@ -258,8 +314,10 @@ const WAYS = [
 ] as const;
 const readsZero = (value: number) => Number(value.toFixed(2)) === 0;
 
+export const inFrameOf = ({ toBody }: StandardMark, place: Vec3) => toBody?.(place) ?? place;
+
 function movedMark(standard: StandardMark, points: readonly Point[]): MovedMark | undefined {
-	const real = points.find(({ id }) => id === standard.points[0])!.at;
+	const real = inFrameOf(standard, points.find(({ id }) => id === standard.points[0])!.at);
 	const axes = ([0, 1, 2] as const).filter((axis) => !readsZero(real[axis] - standard.at[axis]));
 	if (axes.length === 0) return undefined;
 	const start = [...real] as [number, number, number];
@@ -289,13 +347,16 @@ export const shapeNotes = (moved: readonly MovedMark[]) =>
 
 export const carrierOf = ({ middleOf, tickOn }: Point) => middleOf ?? tickOn;
 
-export function view(show: ShowMap, form: string, records: Records): View {
+export function view(show: ShowMap, form: string, records: Records, body?: string): View {
 	return kept({
 		show,
 		form,
+		body,
 		values: records.values,
 		get lines() {
-			return records.lines.filter((line) => line.id in show);
+			return records.lines
+				.filter((line) => line.id in show)
+				.map((line) => (body && line.kind !== 'paper' && line.onBody ? line.onBody(body) : line));
 		},
 		get points() {
 			return records.points.filter((point) => point.id in show);
@@ -309,7 +370,10 @@ export function view(show: ShowMap, form: string, records: Records): View {
 		},
 		get hiddenReferences() {
 			return records.lines.filter(
-				(line) => !(line.id in show) && this.families.some((family) => family.reference === line.id)
+				(line) =>
+					!(line.id in show) &&
+					(this.families.some((family) => family.reference === line.id) ||
+						this.lines.some((each) => each.kind === 'straight' && each.comparedTo === line.id))
 			);
 		},
 		drawIn: [],
@@ -326,8 +390,12 @@ export interface LearnerLines {
 	readonly box: boolean;
 }
 
-export const boxReady = ({ show }: Pick<View, 'show'>, { families }: Records) =>
-	families.every(({ reference }) => reference in show);
+// the families of the body have no edge in the box
+export const boxReady = ({ show }: Pick<View, 'show'>, { families, lines }: Records) =>
+	families.every(
+		({ id, reference }) =>
+			reference in show || !lines.some(({ box, family }) => box && family === id)
+	);
 
 export function learnerView(
 	base: View,
@@ -347,13 +415,14 @@ export function learnerView(
 		if (carrier && !(carrier in show)) delete show[point.id];
 	}
 	return {
-		...view(show, base.form, records),
+		...view(show, base.form, records, base.body),
 		drawIn: base.drawIn.flatMap((item): DrawIn => {
 			if (typeof item === 'string') return item in show ? [item] : [];
 			const drawn = item.filter((id) => id in show);
 			return drawn.length > 0 ? [drawn] : [];
 		}),
 		fadeIn: base.fadeIn,
+		shadedWith: base.shadedWith,
 		chords,
 		nearOnly: base.nearOnly,
 		moved: base.moved.filter(({ standard }) => standard.points.every((id) => id in show))
@@ -410,7 +479,7 @@ export function resolveLesson(data: LessonData, records: Records): ResolvedLesso
 		};
 		const unmoved = placed.flatMap(({ points }) => points).filter((id) => !(id in show));
 		// not spread, because that reads the lines of every Step
-		return Object.assign(view(show, step.form, records), {
+		return Object.assign(view(show, step.form, records, step.body), {
 			...step,
 			show,
 			drawIn: step.drawIn.filter((item) => ![item].flat().every((id) => unmoved.includes(id))),

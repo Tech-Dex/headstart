@@ -17,7 +17,16 @@ export const HIDDEN_LINES: readonly Exception[] = [
 			'construction/radius-to-f': ['radius-to-f'],
 			'construction/ear-to-ear-axis': ['ear-to-ear-axis'],
 			'construction/jaw-far-side': ['jaw-corners'],
-			'construction/corner-line': ['eye-chord']
+			'construction/corner-line': ['eye-chord'],
+			'neck/shoulder-line': ['ear-r']
+		}
+	},
+	{
+		reason:
+			'In the opening view it runs behind the neck, or under the muscle that the Step builds round it. The mark at its end shows.',
+		at: {
+			'neck/slope-start': ['trapezius-forward'],
+			'neck/trapezius': ['trapezius-back']
 		}
 	},
 	{
@@ -37,7 +46,8 @@ export const HIDDEN_LINES: readonly Exception[] = [
 			'construction/soft-side': ['soft-curve', 'soft-flat-ring'],
 			'construction/cheekbone': ['cheek-under'],
 			'construction/ears': ['ear', 'ear-rim'],
-			'construction/ear-inside': EAR_PARTS
+			'construction/ear-inside': EAR_PARTS,
+			'neck/vein': ['vein-tube-major-1']
 		}
 	}
 ];

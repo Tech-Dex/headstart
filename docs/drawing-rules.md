@@ -1,9 +1,11 @@
 # Drawing rules
 
-- Steps follow how a beginner draws on paper: start flat (a circle and its centre cross), then build the 3D form. Name lines in words a beginner can draw ("the radius to F"), never terms like "rod".
+- Steps follow how a beginner draws on paper: start flat (a circle and its centre cross), then build the 3D form. Name lines in words a beginner can draw ("the radius to F"), never terms like "rod". Exception: when a round form explains why a line bends, draw it as a cylinder and call it a cylinder or a rod.
 - Every Lesson that builds a form sets up its construction before any feature: for the head, the circle, centre cross, F, radius to F, brow line and ear-to-ear axis, then the **Middle plane and Centre line**. From their Step on, the Middle plane and Centre line stay visible. Check each new or changed Lesson's Step list.
 - Only that opening construction may show before the Middle plane. The Lesson lists it in `allowedBefore`; the Claim test fails on anything else.
 - **Make a Claim (parallel, converging, vanishing point) only when it is true in the 3D form.** Say what each drawn line is parallel to.
+- A Lesson that goes on from a finished form uses the families of parallel lines of that form: a new straight line that is parallel to one of its Reference lines, or at a right angle to it, says so in the caption, and the Step shows that Reference line.
+- Every Step of the Neck Lesson finds its places from lines, marks and points that the head Lesson already drew, and shows them again: the jaw corner from `jaw-drop` and `jaw-in`, C from `chin-forward`. Look through all Steps of the head Lesson first, and add a new guide line only when none of them gives the place.
 - Only straight lines can be parallel. Never call a curve (the Brow line, the Centre line) parallel.
 - The Claim test checks parallels and caption numbers in the lesson data. No test reads caption text: check it against the drawing by hand, in the Done report's caption table.
 - When a Step draws an ellipse, the Stage draws and labels its major axis (the long one) and minor axis (the short one) before the ellipse itself, and the caption names the drawn line each one lies on. Say when this holds (for example, only in the flat view), and check it with a projection test.
@@ -15,7 +17,10 @@
 - A Simplified Lesson may leave out the lines that only carry a length across; its marks are placed by eye, and the Full Lesson shows how each length is carried.
 - A Step never sets the angle, lens, size or any learner setting. It draws on the form the learner set up, including settings added later, and its caption numbers come from that form.
 - When a shape setting moves a mark away from the place its drawing rule gives, the caption teaches the rule and says "the standard place"; the Stage draws the Standard mark pale, the real mark and a labelled bar between them, and the Shape note gives the distance.
+- A Step that adds to the form shows the size and the place of all that it adds, from every side.
+- A line that is drawn once keeps its place in every later Step.
 - Explain a rounded form with marks and straight cuts the learner can draw, then soften them. Never only say "draw a ball and round it".
 - Read real tutorials (Drawabox, Proko and others) before building a Guide for a new topic. Each Guide lists its sources.
 - A rounded part of the form shows no corner, ridge or kink, on Neutral and at both ends of every slider: look at it close up from the front, the side and below, and let a test check how fast the skin turns.
-- When building or changing a body form, compare it with the MakeHuman base mesh (CC0, `makehumancommunity/makehuman`, `makehuman/data/3dobjs/base.obj`) in the same view. It is a checker, never the truth: it is an artist's average, so always compare with other references too (anatomy plates, photos, measured sources).
+- When building or changing a body form, compare it with the MakeHuman base mesh (CC0, `makehumancommunity/makehuman`, `makehuman/data/3dobjs/base.obj`) in the same view. It is a checker, never the truth: it is an artist's average, so always compare with other references too (anatomy plates, photos, measured sources). The torso is the one exception: `scripts/torso-grid.ts` makes it from this mesh. That does not make the mesh right, so compare the torso with other references too.
+- A body form must also match measured sizes, not only the outline of a plate: compare the distance round it with a survey, and when it is more than 5% off, fix it or ask the user before calling the form done.

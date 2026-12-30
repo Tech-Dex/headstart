@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { framesOf } from '#lib/guides/head/bend.ts';
 import { neutral, fieldOf, BALLS, ELLIPSE_AXES } from '#lib/guides/head/spec-helpers.ts';
+import { MAX_SHIFT } from '#lib/guides/head/framing.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
 import {
 	contour,
 	ellipseAxes,
+	ringAxis,
 	endDots,
 	ballOutline,
 	facesEye,
@@ -14,7 +17,6 @@ import {
 	placed,
 	project,
 	extension,
-	MAX_SHIFT,
 	pixelsPerR,
 	readout,
 	shiftTo,
@@ -302,6 +304,40 @@ describe('drawn ellipse axes', () => {
 				expect(length(axes.minor) / Math.min(...widths)).toBeCloseTo(1, 3);
 				for (const end of [...axes.major, ...axes.minor])
 					expect(Math.min(...drawn.map((p) => length([p, end])))).toBeLessThan(1);
+			}
+	});
+
+	it('are the longest and shortest widths of a small ring anywhere, at any lens', () => {
+		// two ways of the same length, square to each other
+		const [a, b]: Vec3[] = [
+			[0.04, 0.05, 0],
+			[-0.03, 0.024, Math.sqrt(0.0041 - 0.03 ** 2 - 0.024 ** 2)]
+		];
+		const at = (t: number) =>
+			[0.6, -1.9, 0.4].map(
+				(x, i) => x + Math.cos(t) * a![i]! + Math.sin(t) * b![i]!
+			) as unknown as Vec3;
+		const ring = Array.from({ length: 33 }, (_, i) => at((i * Math.PI) / 16));
+		for (const camera of [flat, mild, strong])
+			for (const pose of [
+				{ yaw: 35, up: -12, roll: 0 },
+				{ yaw: -50, up: 30, roll: 25 }
+			]) {
+				// a strong lens stretches a ring that is far from the middle of the picture
+				const most = camera === flat ? 0.01 : 0.04;
+				const on = (place: Vec3) => project(place, pose, camera, size, 1);
+				const drawn = Array.from({ length: 720 }, (_, i) => on(at((i * Math.PI) / 360)));
+				const widths = Array.from({ length: 720 }, (_, i) => {
+					const t = (i * Math.PI) / 720;
+					const along = drawn.map(([x, y]) => x * Math.cos(t) + y * Math.sin(t));
+					return Math.max(...along) - Math.min(...along);
+				});
+				const [major, minor] = (['major', 'minor'] as const).map((which) => {
+					const [from, to] = ringAxis(ring, which, pose, camera, size);
+					return length([on(from), on(to)]);
+				});
+				expect(Math.abs(major! / Math.max(...widths) - 1)).toBeLessThan(most);
+				expect(Math.abs(minor! / Math.min(...widths) - 1)).toBeLessThan(most);
 			}
 	});
 
@@ -887,17 +923,34 @@ describe('size of the eyeball on the paper', () => {
 describe('contour', () => {
 	const ball = mesh(fieldOf('ball'), 0.05, [-1.2, -1.2, -1.2], [1.2, 1.2, 1.2]);
 	const pose = { yaw: 35, up: -12, roll: 10 };
+	// the same ball, made in the frame of a body that the head turns and leans against
+	const { toBody, toHead } = framesOf({ turn: 60, lean: 30 });
+	const [cx, cy, cz] = toBody([0, 0, 0]);
+	const onBody = mesh(
+		([x, y, z]) => fieldOf('ball')([x - cx, y - cy, z - cz]),
+		0.05,
+		[cx - 1.2, cy - 1.2, cz - 1.2],
+		[cx + 1.2, cy + 1.2, cz + 1.2],
+		undefined,
+		false
+	);
+	const eye50 = { kind: 'perspective', fov: 50 } as const;
 
 	it.each([
-		['flat', { kind: 'orthographic' }],
-		['strong', { kind: 'perspective', fov: 50 }]
-	] as const)('runs all the way round the circle of the bare ball, %s', (_, camera) => {
-		const pairs = contour(ball, pose, camera, size);
+		['flat', flat, false],
+		['strong', eye50, false],
+		['flat, in another frame', flat, true],
+		['strong, in another frame', eye50, true]
+	] as const)('runs all the way round the circle of the bare ball, %s', (_, camera, moved) => {
+		const pairs = moved
+			? contour(onBody, pose, camera, size, toBody)
+			: contour(ball, pose, camera, size);
 		const { centre, radius } = paperLines(pose, camera, size, 1).circle;
 		const sectors = new Set<number>();
 		expect(pairs.length % 6).toBe(0);
 		for (let i = 0; i < pairs.length; i += 3) {
-			const [x, y] = project([pairs[i]!, pairs[i + 1]!, pairs[i + 2]!], pose, camera, size, 1);
+			const at: Vec3 = [pairs[i]!, pairs[i + 1]!, pairs[i + 2]!];
+			const [x, y] = project(moved ? toHead(at) : at, pose, camera, size, 1);
 			const [dx, dy] = [x - centre[0], y - centre[1]];
 			expect(Math.abs(Math.hypot(dx, dy) - radius)).toBeLessThan(0.005 * radius);
 			sectors.add(Math.floor(((Math.atan2(dy, dx) + Math.PI) / (2 * Math.PI)) * 35.99));
@@ -945,8 +998,8 @@ describe('slide of the picture', () => {
 					for (let turn = 0; turn < 16; turn++) {
 						const angle = (turn * Math.PI) / 8;
 						const shift = {
-							right: MAX_SHIFT * Math.cos(angle),
-							up: MAX_SHIFT * Math.sin(angle)
+							right: MAX_SHIFT.head * Math.cos(angle),
+							up: MAX_SHIFT.head * Math.sin(angle)
 						};
 						const [right, down] = slideOf(shift, camera, stage, 3);
 						const xs = corners

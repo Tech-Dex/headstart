@@ -1,10 +1,13 @@
+import { framesOf, type Bend } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import { dot, plus, size, type Field } from '#lib/guides/head/form/maths.ts';
-import type { Mesh } from '#lib/guides/head/mesher.ts';
+import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
+import { crossLines } from '#lib/guides/head/form/skin-lines.ts';
+import { mesh, type Mesh } from '#lib/guides/head/mesher.ts';
 import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
 import { ballsOf, ellipsesOf } from '#lib/guides/head/projection.ts';
-import { NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
-import { settingCases, type Line, type Vec3 } from '#lib/guides/lesson.ts';
+import { NEUTRAL, SHAPE_SETTINGS, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
+import { settingCases, type Line, type SpaceLine, type Vec3 } from '#lib/guides/lesson.ts';
 
 export const neutral = headOf(NEUTRAL);
 export const { fieldOf } = neutral;
@@ -40,13 +43,32 @@ export const HIGH: Shape = {
 	lowerLip: 0.25,
 	mouthForward: 0.25,
 	earLength: 0.15,
-	earsOut: 0.5
+	earsOut: 0.5,
+	neckWidth: 0.15,
+	adamsApple: 0
 };
 export const LOW = Object.fromEntries(
-	Object.entries(HIGH).map(([name, most]) => [name, -most])
+	Object.entries(HIGH).map(([name, most]) => [name, 0 - most])
 ) as Shape;
 
-export const LEARNER_SHAPES = settingCases(HEAD_MODEL).map(
+// the furthest a head turns and leans against the body; a turn above 0 brings the face to the right, a lean above 0
+// the top of the head to the left
+export const FURTHEST = [
+	['60° turn', { turn: 60, lean: 0 }],
+	['30° lean', { turn: 0, lean: 30 }],
+	['turn and lean to the same side', { turn: 60, lean: -30 }],
+	['turn and lean to opposite sides', { turn: 60, lean: 30 }]
+] as const;
+const BENT_SHAPES = [
+	...STARTING_POINTS.map(({ id, shape }) => [id, shape] as const),
+	['low', LOW],
+	['high', HIGH]
+] as const;
+export const BENT_NECKS = BENT_SHAPES.flatMap(([name, shape]) =>
+	FURTHEST.map(([pose, bend]) => [`${name}, ${pose}`, shape, bend] as const)
+);
+
+export const LEARNER_SHAPES = settingCases({ ...HEAD_MODEL, settings: SHAPE_SETTINGS }).map(
 	(values) => [JSON.stringify(values), values] as const
 );
 
@@ -76,6 +98,14 @@ export const tickHeight = (id: string) => point(id)[1];
 
 export const close = (a: Vec3, b: Vec3, reach = 1e-6) => Math.hypot(...sub(a, b)) < reach;
 export const both = (id: string) => [[id, 1] as const, [`far-${id}`, -1] as const];
+
+// a ball with a smaller one on its left side only, and the sharp crease where they meet
+export const BIG = 0.8;
+export const LUMP = { centre: [-0.7, 0.2, 0.1] as Vec3, radius: 0.4 };
+export const lopsided: Field = ([x, y, z]) =>
+	Math.min(size(x, y, z) - BIG, size(...sub([x, y, z], LUMP.centre)) - LUMP.radius);
+export const lopsidedMesh = (h: number) =>
+	mesh(lopsided, h, [-1.3, -1, -1], [1, 1, 1], [0, 0], false);
 
 // how many edges of a mesh have an open side
 export function openEdges({ positions, index }: Mesh) {
@@ -137,9 +167,14 @@ function onSkin(field: Field, [x, y, z]: Vec3): SkinPlace {
 
 // The places where the skin turns at least this many degrees within CORNER_WIDE. It halves each edge of the mesh
 // towards its faster turn: a round edge loses its turn on the way and a corner keeps it.
-// shortcut: looks at the right half only, look at both when a form differs from side to side
+// Of a mirrored form it looks at the right half only.
 // shortcut: an edge whose two ends face nearly the same way is not halved, so a crease thinner than the mesh grid can be missed; use a finer grid when a fault gets through
-export function cornersOf(field: Field, { positions, normals, index }: Mesh, least: number) {
+export function cornersOf(
+	field: Field,
+	{ positions, normals, index }: Mesh,
+	least: number,
+	mirrored = true
+) {
 	const placeOf = (n: number): SkinPlace => ({ p: at(positions, n), out: at(normals, n) });
 	const between = (a: Vec3, b: Vec3) => size(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 	const degreesOf = (chord: number) => (2 * Math.asin(Math.min(1, chord / 2)) * 180) / Math.PI;
@@ -157,12 +192,13 @@ export function cornersOf(field: Field, { positions, normals, index }: Mesh, lea
 			let [a, b] = [placeOf(m), placeOf(n)];
 			const [ax, bx] = [a.p[0], b.p[0]];
 			if (ax * bx <= 0) {
-				// both halves are the same, so a corner on the middle plane turns as far on each side of it
 				const [, y, z] = mix(a.p, b.p, ax === bx ? 0 : ax / (ax - bx));
-				const near = onSkin(field, onSkin(field, [CORNER_WIDE / 2, y, z]).p);
-				add(near.p, degreesOf(2 * Math.abs(near.out[0])));
+				const [right, left] = [1, -1].map((way) =>
+					onSkin(field, onSkin(field, [(way * CORNER_WIDE) / 2, y, z]).p)
+				) as [SkinPlace, SkinPlace];
+				add(right.p, turnOf(right, left));
 			}
-			if (ax < 0 || bx < 0) continue;
+			if (mirrored && (ax < 0 || bx < 0)) continue;
 			let turn = turnOf(a, b);
 			for (let i = 0; i < 8 && turn >= least && between(a.p, b.p) > CORNER_WIDE; i++) {
 				const middle = onSkin(field, mix(a.p, b.p, 0.5));
@@ -175,4 +211,51 @@ export function cornersOf(field: Field, { positions, normals, index }: Mesh, lea
 				add(a.p, turnOf(onSkin(field, a.p), onSkin(field, b.p)));
 		}
 	return corners;
+}
+
+export const bothOf = (ids: readonly string[]) => ids.flatMap((id) => [id, `far-${id}`]);
+const MUSCLE = bothOf(['side-muscle-front', 'side-muscle-back']);
+const SECOND_END = bothOf([...['side-muscle-end-front', 'side-muscle-end-back']]);
+export const BONE_LINES = bothOf(['collarbone', 'bone-part-1', 'bone-part-2', 'bone-part-3']);
+export const MUSCLE_LINES = [
+	...MUSCLE,
+	...SECOND_END,
+	...bothOf(['trapezius-front', 'trapezius-top-edge', 'trapezius-spine'])
+];
+
+const VEIN_LINES = bothOf(['vein']);
+export const BONE_CONTOURS = bothOf(crossLines('bone'));
+export const END_CONTOURS = bothOf(crossLines('ends'));
+export const VEIN_CONTOURS = bothOf(crossLines('vein'));
+// the jaw can cover their upper ends
+export const FROM_HEAD = [...MUSCLE_LINES, 'throat-front', ...VEIN_LINES];
+
+// the lines on the skin of the neck, by the form that they lie on
+export const SKIN_LINES = [
+	['tube', ['neck-side-line', 'far-neck-side-line', 'neck-front-line']],
+	['collarbones', [...BONE_LINES, ...BONE_CONTOURS]],
+	['side-muscle', MUSCLE],
+	['side-muscle-end', [...MUSCLE, ...SECOND_END, ...END_CONTOURS]],
+	['trapezius', MUSCLE_LINES],
+	['throat', [...MUSCLE_LINES, 'throat-front']],
+	['vein', [...MUSCLE_LINES, 'throat-front', ...VEIN_LINES, ...VEIN_CONTOURS]]
+] as const satisfies readonly (readonly [NeckForm, readonly string[]])[];
+// The skin turns sharply from the neck to the jaw. A line of a muscle cuts that crease this far from the head.
+export const CREASE = 0.12;
+// In the frame of the body, on this form. With `built` they lie as on the neck of that pose, bent to this one.
+export function skinLinesOf(
+	ids: readonly string[],
+	shape: Shape,
+	bend: Bend,
+	form: NeckForm = 'tube',
+	built?: Bend
+) {
+	const { lines } = HEAD_MODEL.resolve({ ...shape, ...bend }).lessons.at(-1)!;
+	const { toBody } = framesOf(bend);
+	return ids.map((id) => {
+		const own = lines.find((line) => line.id === id) as SpaceLine;
+		const line = (own.onBody?.(form) ?? own) as SpaceLine;
+		const points: readonly Vec3[] = (built && line.followed?.(built)) ?? line.points;
+		return [id, points.map((p) => toBody(p))] as const;
+	});
 }

@@ -1,6 +1,6 @@
 import { headIn, type Head } from '#lib/guides/head/field.ts';
 import { towardEye, type Camera, type Pose, type StageSize } from '#lib/guides/head/projection.ts';
-import type { Vec3, View } from '#lib/guides/lesson.ts';
+import type { LessonData, Vec3, View } from '#lib/guides/lesson.ts';
 import { mirrored } from '#lib/guides/head/parts/marks.ts';
 
 // degrees from straight ahead, as seen on the Stage from the front
@@ -63,7 +63,10 @@ export function describeGaze(gaze: Gaze) {
 }
 
 // every other Step measures from pupils that look straight ahead
-export const showsGaze = (step: { slug: string } | undefined) => !step || step.slug === 'outline';
+export const showsGaze = (
+	step: { slug: string } | undefined,
+	lesson: Pick<LessonData, 'withBody'> | undefined
+) => !step || !!lesson?.withBody || step.slug === 'outline';
 
 // shortcut: the lids stay open the same way for every gaze, let them follow the eyes when a covered pupil is a problem
 // shortcut: tests the middle of the dot only, so one that a lid covers halfway may not light, test its edge when learners miss it

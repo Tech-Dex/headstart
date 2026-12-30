@@ -3,9 +3,14 @@
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
+	import type { Bend } from '#lib/guides/head/bend.ts';
 	import { aimed, STRAIGHT, type Gaze } from '#lib/guides/head/gaze.ts';
+	import { headIn } from '#lib/guides/head/field.ts';
+	import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
+	import type { Field } from '#lib/guides/head/form/maths.ts';
+	import { framed } from '#lib/guides/head/framing.ts';
 	import { pick } from '#lib/guides/head/pick.ts';
-	import { pixelsPerR, readout, slideOf } from '#lib/guides/head/projection.ts';
+	import { readout, slideOf } from '#lib/guides/head/projection.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
 	import type { View } from '#lib/guides/lesson.ts';
 	import type { Stage3D } from '#lib/guides/head/scene.ts';
@@ -16,20 +21,28 @@
 		view,
 		at,
 		gaze = STRAIGHT,
+		withBody = false,
+		neck,
 		highlight,
 		highlighted = $bindable(),
 		ready = $bindable(false),
 		drawing = $bindable(false),
+		neckReady = $bindable(false),
 		onshape = () => {},
 		settings = getHeadSettings()
 	}: {
 		view: View;
 		at?: number;
 		gaze?: Gaze;
+		// the picture leaves room for the body, and the head can turn against it
+		withBody?: boolean;
+		// the form of the neck and the torso on the Stage
+		neck?: NeckForm;
 		highlight?: Highlight;
 		highlighted?: string;
 		ready?: boolean;
 		drawing?: boolean;
+		neckReady?: boolean;
 		// the Stage has the form of this shape ready and needs its lines
 		onshape?: (shape: Shape) => void;
 		settings?: HeadSettings;
@@ -37,6 +50,9 @@
 
 	const DEGREES_PER_PIXEL = 0.4;
 	const DEGREES_PER_KEY = 5;
+	const ZOOM_PER_PIXEL = 0.001;
+	// some browsers count a wheel in lines
+	const PIXELS_PER_LINE = 33;
 	const PIXELS_PER_KEY = 20;
 	const CLICK_SLOP = 4;
 	const WORDS = {
@@ -56,8 +72,26 @@
 	let labels: HTMLDivElement;
 	let stage = $state.raw<Stage3D>();
 	let size = $state.raw({ width: 1, height: 1 });
-	let drag = $state.raw<{ finger: number; x: number; y: number; moving: boolean }>();
-	const movesView = $derived(settings.drags === 'view');
+	let drag = $state.raw<{
+		finger: number;
+		x: number;
+		y: number;
+		moving: boolean;
+		// with the middle button down, Move view is on for this drag
+		middle: boolean;
+	}>();
+	const movesView = $derived(settings.drags === 'view' || !!drag?.middle);
+	const locked = $derived(!movesView && !settings.canTurn && !settings.canTip);
+	const label = $derived.by(() => {
+		if (movesView) return 'Head: drag or use the arrow keys to move the picture';
+		if (locked)
+			return settings.bodyHeld
+				? 'Head and body: locked, untick Lock head or Lock body in the Pose tab to turn one'
+				: 'Head: locked, untick Lock head in the Pose tab to turn it';
+		if (settings.moves === 'both') return 'Head: drag or use the arrow keys to turn it';
+		const [moved, other] = settings.moves === 'head' ? ['Head', 'body'] : ['Body', 'head'];
+		return `${moved}: drag or use the arrow keys to turn it against the ${other}`;
+	});
 	let hovered = $state<string>();
 	let pinned: string | undefined;
 	let previousStep: number | undefined;
@@ -78,7 +112,8 @@
 					labels,
 					() => (ready = true),
 					(on) => (drawing = on),
-					(shape) => onshape(shape)
+					(shape) => onshape(shape),
+					(shown) => (neckReady = shown)
 				);
 				measure();
 				resize.observe(frame);
@@ -91,9 +126,36 @@
 		};
 	});
 
+	const head = $derived(headIn(view));
+	const picture = $derived(
+		framed(
+			withBody ? { head, bend: settings.bend } : undefined,
+			settings.pose,
+			settings.camera,
+			size,
+			settings.view.zoom,
+			settings.shift
+		)
+	);
+
+	$effect.pre(() => {
+		settings.bodyShown = withBody;
+	});
+
+	// the skin of the neck and the torso for the pointer; it brings the grid of the torso along, so it loads only
+	// when the neck is shown
+	let bodyFieldOf = $state.raw<(shape: Shape, bend: Bend, form: NeckForm) => Field>();
+	const body = $derived(neck ? bodyFieldOf?.(settings.shape, settings.bend, neck) : undefined);
+	$effect(() => {
+		if (!neck || bodyFieldOf) return;
+		import('#lib/guides/head/form/neck.ts')
+			.then((module) => (bodyFieldOf = module.bodyFieldOf))
+			.catch((error: unknown) => console.error('neck:', error));
+	});
+
 	const read = $derived(
 		highlight?.reference &&
-			readout(highlight.reference.along, settings.pose, settings.camera, size, settings.view.zoom)
+			readout(highlight.reference.along, settings.pose, settings.camera, size, picture.zoom)
 	);
 	// one line alone is parallel to nothing drawn, so it gets no words about parallels
 	const words = $derived.by(() => {
@@ -110,15 +172,18 @@
 			view,
 			settings.pose,
 			settings.camera,
-			settings.view.zoom,
-			settings.shift,
+			picture.zoom,
+			picture.shift,
 			highlight,
 			read,
-			gaze
+			gaze,
+			settings.bend
 		)
 	);
 
-	$effect(() => stage?.reshape(settings.shape, settings.shaping));
+	$effect(() => stage?.reshape(settings.shape, settings.held));
+
+	$effect(() => stage?.showNeck(neck));
 
 	$effect(() => {
 		if (!stage) return;
@@ -146,14 +211,26 @@
 	}
 
 	function movePicture(right: number, down: number) {
-		const scale = pixelsPerR(settings.camera, size, settings.view.zoom);
-		settings.move(right / scale, -down / scale);
+		settings.move(right / picture.pixelsPerShift, -down / picture.pixelsPerShift);
 	}
 
 	function down(event: PointerEvent) {
 		if (drag) return;
 		canvas.setPointerCapture(event.pointerId);
-		drag = { finger: event.pointerId, x: event.clientX, y: event.clientY, moving: false };
+		drag = {
+			finger: event.pointerId,
+			x: event.clientX,
+			y: event.clientY,
+			moving: false,
+			middle: event.button === 1
+		};
+	}
+
+	function wheel(event: WheelEvent) {
+		event.preventDefault();
+		const pixels =
+			event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : PIXELS_PER_LINE);
+		settings.zoomBy(Math.exp(-pixels * ZOOM_PER_PIXEL));
 	}
 
 	function focusOn(hover: string | undefined, pin: string | undefined) {
@@ -165,14 +242,15 @@
 	function under(event: PointerEvent) {
 		if (!stage || drawing) return undefined;
 		const box = canvas.getBoundingClientRect();
-		const [right, down] = slideOf(settings.shift, settings.camera, size, settings.view.zoom);
+		const [right, down] = slideOf(picture.shift, settings.camera, size, picture.zoom);
 		return pick(
 			[event.clientX - box.left - right, event.clientY - box.top - down],
 			aimed(view, gaze),
 			settings.pose,
 			settings.camera,
 			size,
-			settings.view.zoom
+			picture.zoom,
+			body
 		);
 	}
 
@@ -182,7 +260,12 @@
 			const id = under(event);
 			focusOn(settings.hover && event.pointerType === 'mouse' ? id : undefined, id);
 		}
+		letGo();
+	}
+
+	function letGo() {
 		drag = undefined;
+		settings.held = false;
 	}
 
 	function centre() {
@@ -207,7 +290,11 @@
 		}
 		drag = { ...drag, x: event.clientX, y: event.clientY, moving: true };
 		if (movesView) movePicture(right, down);
-		else if (!starts) settings.rotate(right * DEGREES_PER_PIXEL, -down * DEGREES_PER_PIXEL);
+		else {
+			// on every move, because another finger that lets go ends the hold for the whole page
+			settings.held = true;
+			if (!starts) settings.rotate(right * DEGREES_PER_PIXEL, -down * DEGREES_PER_PIXEL);
+		}
 	}
 </script>
 
@@ -215,18 +302,22 @@
 	<canvas
 		bind:this={canvas}
 		tabindex="0"
-		aria-label={movesView
-			? 'Head: drag or use the arrow keys to move the picture'
-			: 'Head: drag or use the arrow keys to turn it'}
+		aria-label={label}
 		onkeydown={key}
+		class:locked
 		class:hovered
 		class:held={movesView && drag?.moving}
+		onwheel={wheel}
+		onmousedown={(event) => {
+			// no scroll mark of the browser under the middle button
+			if (event.button === 1) event.preventDefault();
+		}}
 		onpointerdown={down}
 		onpointermove={move}
 		onpointerup={up}
 		onpointerleave={() => focusOn(undefined, pinned)}
 		onpointercancel={({ pointerId }) => {
-			if (pointerId === drag?.finger) drag = undefined;
+			if (pointerId === drag?.finger) letGo();
 		}}
 	></canvas>
 	<div class="labels" bind:this={labels}></div>
@@ -265,6 +356,10 @@
 		height: 100%;
 		touch-action: none;
 		cursor: grab;
+	}
+
+	canvas.locked {
+		cursor: default;
 	}
 
 	canvas.hovered {

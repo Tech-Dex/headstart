@@ -25,13 +25,21 @@
 	import RangeField from '#lib/components/RangeField.svelte';
 	import Stage from '#lib/components/Stage.svelte';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
+	import TurnNote from '#lib/components/TurnNote.svelte';
 	import { headOf } from '#lib/guides/head/field.ts';
 	import { atViewer } from '#lib/guides/head/gaze.ts';
 	import { resolveHead } from '#lib/guides/head/model.ts';
 	import { NEUTRAL } from '#lib/guides/head/shape.ts';
+	import { FINISHED_NECK } from '#lib/guides/head/form/neck-forms.ts';
 	import { highlightOf } from '#lib/guides/highlight.ts';
 	import { learnerView, shapeNotes } from '#lib/guides/lesson.ts';
-	import { HeadSettings, setHeadSettings, VIEW_RANGES, type Tab } from '#lib/state/head.svelte.ts';
+	import {
+		HeadSettings,
+		setHeadSettings,
+		VIEW_RANGES,
+		type BodyWay,
+		type Tab
+	} from '#lib/state/head.svelte.ts';
 	import { GUIDES, readyGuides } from '#lib/guides/index.ts';
 	import css from '#lib/styles/tokens.css?raw';
 	import { groupTokens } from './tokens.ts';
@@ -60,10 +68,15 @@
 	};
 
 	setHeadSettings(new HeadSettings());
-	const { free, lessons, records } = resolveHead(NEUTRAL);
+	const guide = resolveHead(NEUTRAL);
+	const { free, figure, lessons, records } = guide;
 	const full = lessons.find(({ id }) => id === 'construction')!;
+	const ofNeck = lessons.find(({ id }) => id === 'neck')!;
 	const steps = full.steps;
 	const step = steps[4]!;
+	const turnedShoulders = resolveHead(NEUTRAL, { turn: 40, lean: 0 })
+		.lessons.find(({ id }) => id === 'neck')!
+		.steps.find(({ slug }) => slug === 'shoulder-line')!;
 
 	const movedSteps = (
 		[
@@ -98,6 +111,34 @@
 		settings.move(-0.6, 0.2);
 		settings.drags = 'view';
 	});
+	const withNeck = demoSettings((settings) => void (settings.neck = true));
+	const toShoulder = demoSettings((settings) => {
+		settings.neck = true;
+		settings.adjust({ zoom: 3, shiftRight: -0.9, shiftUp: 0.8 });
+	});
+	const turned = (settings: HeadSettings) => {
+		settings.neck = settings.bodyShown = true;
+		settings.moves = 'body';
+		settings.adjust({ yaw: -45, roll: 15 });
+	};
+	const turnedBody = demoSettings(turned);
+	const turnedFigure = resolveHead(NEUTRAL, turnedBody.bend).figure.free;
+	const storeBody = (settings: HeadSettings) => settings.storeBody();
+	const lockBoth = (settings: HeadSettings) => {
+		settings.headLocked = settings.bodyLocked = true;
+	};
+	const bothLocked = demoSettings(turned, storeBody, lockBoth);
+	const lockedHead = demoSettings((settings) => void (settings.headLocked = true));
+	const neckOn = (settings: HeadSettings) => void (settings.neck = true);
+	const onFigure = (settings: HeadSettings) => void (settings.bodyShown = true);
+	const straightBody = demoSettings(onFigure);
+	const face = (way: BodyWay) => (settings: HeadSettings) => settings.faceBody(way);
+	const leftBody = demoSettings(onFigure, face('left'));
+	const rightBody = demoSettings(turned, face('right'));
+	const turnedAway = demoSettings(turned, (settings) => settings.adjust({ yaw: 20 }));
+	const lockedLeft = demoSettings(onFigure, face('left'), (settings) => {
+		settings.bodyLocked = true;
+	});
 	const boxOn = (settings: HeadSettings) => void (settings.box = true);
 	const longerEar = (settings: HeadSettings) => {
 		settings.part = 'ears';
@@ -124,12 +165,57 @@
 		settings: HeadSettings;
 		forced?: 'hover' | 'focus';
 		from?: typeof records;
+		lesson?: typeof full;
 		loading?: boolean;
 		lit?: string;
 	}[] = [
 		{ label: 'Pose, defaults, no stored view', settings: demoSettings() },
 		{ label: 'Pose, changed, with a stored view', settings: demoSettings(change) },
+		{
+			label: 'Pose, changed, with the head locked',
+			settings: demoSettings(change, (settings) => void (settings.headLocked = true))
+		},
+		{
+			label: 'Pose, with the neck on the Stage',
+			settings: demoSettings(onFigure)
+		},
+		{
+			label: 'Pose, moving the head alone',
+			settings: demoSettings(onFigure, (settings) => {
+				settings.moves = 'head';
+				settings.adjust({ yaw: 40 });
+			})
+		},
+		{ label: 'Pose, moving the body alone, no stored body position', settings: turnedBody },
+		{
+			label: 'Pose, moving the body alone, with a stored body position',
+			settings: demoSettings(turned, storeBody)
+		},
+		{
+			label: 'Pose, the head locked, so only the body moves',
+			settings: demoSettings(onFigure, (settings) => void (settings.headLocked = true))
+		},
+		{
+			label: 'Pose, the body locked, so only the head moves',
+			settings: demoSettings(onFigure, (settings) => void (settings.bodyLocked = true))
+		},
+		{ label: 'Pose, both locked, on Body', settings: bothLocked },
+		{
+			label: 'Pose, both locked, on Body, no stored body position',
+			settings: demoSettings(turned, lockBoth)
+		},
 		{ label: 'Shape, Neutral', settings: demoSettings(onTab('shape')) },
+		{
+			label: 'Shape, Neutral, with the neck on the Stage',
+			settings: demoSettings(onTab('shape'), onFigure)
+		},
+		{
+			label: 'Shape, Man, with a thinner neck',
+			settings: demoSettings(onTab('shape'), onFigure, (settings) => {
+				settings.startFrom('man');
+				settings.reshape({ neckWidth: -0.05 });
+			})
+		},
 		{
 			label: 'Shape, part Ears with a longer ear',
 			settings: demoSettings(onTab('shape'), longerEar)
@@ -192,6 +278,22 @@
 			label: 'Layers, box on, before Step 7',
 			settings: demoSettings(onTab('layers'), boxOn)
 		},
+		{
+			label: 'Layers, neck on, in the Free view',
+			settings: demoSettings(onTab('layers'), neckOn),
+			from: figure.records,
+			loading: true
+		},
+		{
+			label: 'Layers, neck on, but in a Lesson',
+			settings: demoSettings(onTab('layers'), neckOn)
+		},
+		{
+			label: 'Layers, in the Neck Lesson, which has the neck on',
+			settings: demoSettings(onTab('layers'), onFigure, neckOn),
+			from: ofNeck,
+			lesson: ofNeck
+		},
 		{ label: 'Pose, with a line lit', settings: demoSettings(), lit: 'radius-to-f' },
 		{ label: 'Tabs hover', settings: demoSettings(), forced: 'hover' },
 		{ label: 'Tabs focus', settings: demoSettings(), forced: 'focus' },
@@ -209,6 +311,10 @@
 		{ label: 'A line and its family', highlight: cardOf(steps[5]!, 'chord') },
 		{ label: 'The Reference line', highlight: cardOf(steps[5]!, 'radius-to-f') },
 		{ label: 'Nothing parallel drawn', highlight: cardOf(steps[3]!, 'radius-to-f') },
+		{
+			label: 'A line of a turned body, not parallel now',
+			highlight: cardOf(turnedShoulders, 'shoulder-line')
+		},
 		{ label: 'A box edge', highlight: cardOf(withBox, `${free.form}-box-front-top`) },
 		{ label: 'A curve', highlight: cardOf(free, 'brow-line') },
 		{ label: 'A Paper line', highlight: cardOf(free, 'circle') },
@@ -292,6 +398,26 @@
 		<div class="stage-sample">
 			<Stage view={free} settings={movedView} />
 		</div>
+		<p class="small muted">Neck and shoulders on, at 100% zoom: the whole figure, in the middle</p>
+		<div class="stage-sample">
+			<Stage view={figure.free} neck={FINISHED_NECK} settings={withNeck} />
+		</div>
+		<p class="small muted">Neck and shoulders on, zoomed in and moved to a shoulder</p>
+		<div class="stage-sample">
+			<Stage view={figure.free} neck={FINISHED_NECK} settings={toShoulder} />
+		</div>
+		<p class="small muted">The body turned and leaned against the head; a drag turns the body</p>
+		<div class="stage-sample">
+			<Stage view={turnedFigure} neck={FINISHED_NECK} settings={turnedBody} />
+		</div>
+		<p class="small muted">Head and body locked: a drag turns nothing</p>
+		<div class="stage-sample">
+			<Stage view={turnedFigure} neck={FINISHED_NECK} settings={bothLocked} />
+		</div>
+		<p class="small muted">Head locked: a drag turns nothing, a click still lights a line</p>
+		<div class="stage-sample">
+			<Stage view={free} settings={lockedHead} />
+		</div>
 	</div>
 {/snippet}
 
@@ -323,6 +449,17 @@
 
 {#snippet proportionNoteStates()}
 	<div class="cards"><ProportionNote /></div>
+{/snippet}
+
+{#snippet turnNoteStates()}
+	<div class="cards">
+		{#each [{ label: 'Straight', settings: straightBody }, { label: 'Left', settings: leftBody }, { label: 'Right, with a lean', settings: rightBody }, { label: 'Turned another way, none pressed', settings: turnedAway }, { label: 'Buttons hover', settings: leftBody, forced: 'hover' }, { label: 'Buttons focus', settings: leftBody, forced: 'focus' }, { label: 'The body locked', settings: lockedLeft }] as const as { label, ...rest } (label)}
+			<div class="states">
+				<p class="small muted">{label}</p>
+				<TurnNote {...rest} />
+			</div>
+		{/each}
+	</div>
 {/snippet}
 
 {#snippet longLessonNoteStates()}
@@ -440,8 +577,14 @@
 
 {#snippet panelStates()}
 	<div class="cards">
-		{#each panels as { label, settings, forced, from = records, loading, lit } (label)}
-			{@const base = loading ? free : from === records ? step : steps[5]!}
+		{#each panels as { label, settings, forced, from = records, lesson = full, loading, lit } (label)}
+			{@const base = loading
+				? (from === figure.records ? figure : guide).free
+				: lesson === ofNeck
+					? ofNeck.steps[0]!
+					: from === records
+						? step
+						: steps[5]!}
 			<div class="states">
 				<p class="small muted">{label}</p>
 				<div class="panel-sample">
@@ -449,7 +592,7 @@
 						records={from}
 						{base}
 						view={learnerView(base, from, settings)}
-						inLesson={!loading}
+						lesson={loading ? undefined : lesson}
 						gaze={settings.lookAtViewer
 							? atViewer(headOf(settings.shape), settings.pose, settings.camera, demoStage)
 							: settings.gaze}
@@ -519,6 +662,19 @@
 				caption={steps[index]!.caption}
 				onPaper={steps[index]!.onPaper}
 				pastel="--tint-face"
+			/>
+		{/each}
+		{#each [{ label: 'Last Step, with a link to the next Lesson' }, { label: 'Link hover', forced: 'hover' }, { label: 'Link focus', forced: 'focus' }] as const as { label, ...rest } (label)}
+			<p class="small muted">{label}</p>
+			<LessonBar
+				number={steps.length}
+				count={steps.length}
+				title={steps.at(-1)!.title}
+				caption={steps.at(-1)!.caption}
+				onPaper={steps.at(-1)!.onPaper}
+				nextLesson={{ title: ofNeck.title, href: '#lesson-bar' }}
+				pastel="--tint-face"
+				{...rest}
 			/>
 		{/each}
 	</div>
@@ -756,6 +912,18 @@
 			</span>
 		</p>
 		{@render themes(proportionNoteStates)}
+		<h3 class="heading">TurnNote</h3>
+		<p class="body muted">
+			On the Stage, in the place of the LensNote, on the last Step of the Neck Lesson. Left and
+			Right turn the body 45° against the head and keep its lean; Straight lines it up. The pressed
+			button shows where the body is. While the body is locked the buttons are disabled, with the
+			reason under them.
+			<span class="readout">
+				raised rule ink ink-muted on-ink shadow-float radius-md space-2 space-3 size-card-min
+				type-heading type-small type-ui
+			</span>
+		</p>
+		{@render themes(turnNoteStates)}
 		<h3 class="heading" id="long-lesson-note">LongLessonNote</h3>
 		<p class="body muted">
 			On the Stage, in the place of the LensNote, on Step 1 of a Full Lesson: what it adds, and a
@@ -796,13 +964,14 @@
 			</span>
 		</p>
 		{@render themes(lessonStartsStates)}
-		<h3 class="heading">LessonBar</h3>
+		<h3 class="heading" id="lesson-bar">LessonBar</h3>
 		<p class="body muted">
 			Docked under the Stage: one tick per Step (done in ink, the current one in the group's
 			pastel), the title, the caption in paragraphs and the On paper sentence. The name of a line
 			the Step newly draws is bold with an underline in the colour of the line; a line-ink name is
 			bold only. When the learner's shape moves a mark of the Step, the Shape note stands beside the
-			caption, where it shows without scrolling.
+			caption, where it shows without scrolling. The last Step of a Lesson that another one goes on
+			from has a link to it there.
 			<span class="readout">
 				rule sunk ink ink-muted tint-* size-measure space-2 space-4 type-readout type-heading
 				type-body

@@ -3,9 +3,14 @@ import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
+import { framesOf, isLinedUp, BEND_LIMITS } from '#lib/guides/head/bend.ts';
+import { headOf } from '#lib/guides/head/field.ts';
+import { FIGURE_ZOOM, framed } from '#lib/guides/head/framing.ts';
+import { neckOf, type Neck } from '#lib/guides/head/form/neck.ts';
 import { HEAD_MODEL } from '#lib/guides/head/model.ts';
 import { cameraOf, LENSES } from '#lib/guides/head/lens.ts';
 import { facingSide, shiftTo } from '#lib/guides/head/projection.ts';
+import { NEUTRAL, STARTING_POINTS } from '#lib/guides/head/shape.ts';
 import { defaultValues, type SettingValues, type Vec3 } from '#lib/guides/lesson.ts';
 import { addressesOf } from '#lib/guides/route.ts';
 import type { HeadView } from '#lib/state/head.svelte.ts';
@@ -13,9 +18,14 @@ import { shapeNamed, stop } from './settings.ts';
 
 const OUT = 'shots';
 const MAX_PAGES = 4;
-const USAGE = `usage: pnpm shots [options] <lesson>/<step> ...
+const FREE = 'free';
+const USAGE = `usage: pnpm shots [options] <lesson>/<step> | ${FREE} ...
+  --neck             the neck and shoulders too, in the Free view
+  --turn <degrees>   the head turned against the body, -60 to 60, in the Free view (with the neck) or the Neck Lesson
+  --lean <degrees>   the head leaned against the body, -30 to 30, in the same places
+                     write a negative number as --lean=-30
   --mild, --strong   these lenses too
-  --shape <shape>    low, neutral, high or <setting>=<value>,...; give it again to compare shapes
+  --shape <shape>    low, neutral, high, man, woman or <setting>=<value>,...; give it again to compare shapes
   --zoom <part>      a close-up of this part of the head
   --pages            the whole page at 1280x800 and 390x844, in the default pose
   --out <name>       the name of the picture, for one Step`;
@@ -28,6 +38,14 @@ const VIEWS: Record<string, Partial<HeadView>> = {
 	'from below': { up: 40 }
 };
 const PAGES = { '1280x800': [1280, 800], '390x844': [390, 844] } as const;
+const FROM_BEHIND: typeof VIEWS = {
+	back: { yaw: 180, up: 0 },
+	'three-quarter back': { yaw: 145 },
+	'other side': { yaw: -145 },
+	side: { yaw: 90, up: 0 },
+	'from above': { yaw: 180, up: -40 },
+	'from below': { yaw: 180, up: 40 }
+};
 // the Points in the middle of each part
 const PARTS: Record<string, readonly string[]> = {
 	brow: ['brow-peak'],
@@ -39,10 +57,19 @@ const PARTS: Record<string, readonly string[]> = {
 	cheek: ['cheek-point'],
 	ear: ['ear-corner', 'ear-lobe']
 };
+const NECK_PARTS: Record<string, (places: Neck['places']) => Vec3> = {
+	pit: ({ PIT }) => PIT,
+	nape: ({ KNOB: [x, y, z] }) => [x, y + 0.3, z],
+	shoulder: ({ SHOULDER: [x, y] }) => [0.7 * x, y, -0.2]
+};
+const ALL_PARTS = [...Object.keys(PARTS), ...Object.keys(NECK_PARTS)];
 
 const { values, positionals } = parseArgs({
 	allowPositionals: true,
 	options: {
+		neck: { type: 'boolean' },
+		turn: { type: 'string', default: '0' },
+		lean: { type: 'string', default: '0' },
 		mild: { type: 'boolean' },
 		strong: { type: 'boolean' },
 		shape: { type: 'string', multiple: true, default: ['neutral'] },
@@ -53,13 +80,33 @@ const { values, positionals } = parseArgs({
 });
 const addresses = [...new Set(positionals)];
 // shortcut: head-only, as Stage.svelte is; take the guide from the address when a second guide gets a Stage.
-const known = addressesOf(HEAD_MODEL.resolve(defaultValues(HEAD_MODEL.settings)).lessons);
+const known = [
+	FREE,
+	...addressesOf(HEAD_MODEL.resolve(defaultValues(HEAD_MODEL.settings)).lessons)
+];
 const unknown = addresses.filter((address) => !known.includes(address));
 if (unknown.length > 0) stop(`shots: no Step ${unknown.join(', ')}`);
 if (addresses.length === 0) stop(USAGE);
 if (values.out && addresses.length > 1) stop('shots: --out names one picture, so give one Step');
-if (values.zoom && !Object.hasOwn(PARTS, values.zoom))
-	stop(`shots: no part "${values.zoom}"; the parts are ${Object.keys(PARTS).join(', ')}`);
+if (values.zoom && !ALL_PARTS.includes(values.zoom))
+	stop(`shots: no part "${values.zoom}"; the parts are ${ALL_PARTS.join(', ')}`);
+const bend = { turn: Number(values.turn), lean: Number(values.lean) };
+for (const name of ['turn', 'lean'] as const)
+	if (!(values[name].trim() && Math.abs(bend[name]) <= BEND_LIMITS[name]))
+		stop(
+			`shots: --${name} goes from ${-BEND_LIMITS[name]} to ${BEND_LIMITS[name]}, not "${values[name]}"`
+		);
+const onFigure = (address: string) => address === FREE || address.startsWith('neck/');
+const neck =
+	values.neck ||
+	!isLinedUp(bend) ||
+	Object.hasOwn(NECK_PARTS, values.zoom ?? '') ||
+	addresses.some((address) => address !== FREE && onFigure(address));
+if (neck && !addresses.every(onFigure))
+	stop(
+		`shots: the body is in the Free view and the Neck Lesson only, so ask for ${FREE} or neck/<Step>`
+	);
+const views = values.zoom === 'nape' ? FROM_BEHIND : VIEWS;
 const shapes = values.shape.map((name) => ({ name, shape: shapeNamed(name) }));
 
 const lenses = LENSES.filter(
@@ -67,10 +114,11 @@ const lenses = LENSES.filter(
 		label === 'Flat' || (label === 'Mild' && values.mild) || (label === 'Strong' && values.strong)
 );
 const shots = lenses.flatMap(({ label, fov }) =>
-	Object.entries(values.pages ? { 'default pose': {} } : VIEWS).flatMap(([name, view]) =>
+	Object.entries(values.pages ? { 'default pose': {} } : views).flatMap(([name, view]) =>
 		(values.pages ? Object.entries(PAGES) : [['', [1280, 1200]] as const]).flatMap(
 			([size, [width, height]]) =>
 				shapes.map(({ name: shapeName, shape }) => ({
+					start: STARTING_POINTS.find(({ id }) => id === shapeName)?.id ?? 'neutral',
 					label: [name, `${label} lens`, size, shapeName].filter(Boolean).join(', '),
 					view: { ...view, lens: fov },
 					viewport: { width, height },
@@ -92,26 +140,44 @@ try {
 
 	const partShift = (part: string, view: HeadView, shape: SettingValues) => {
 		const { points } = HEAD_MODEL.resolve(shape).records;
-		const near = PARTS[part]!.map((id): Vec3 => {
-			const [x, y, z] = points.find((point) => point.id === id)!.at;
-			return [facingSide(view) * x, y, z];
-		});
-		return shiftTo(near, view, cameraOf(view.lens));
+		const ofNeck = NECK_PARTS[part];
+		const places = ofNeck
+			? [framesOf(bend).toHead(ofNeck(neckOf({ ...NEUTRAL, ...shape }).places))]
+			: PARTS[part]!.map((id) => points.find((point) => point.id === id)!.at);
+		const near = places.map(([x, y, z]): Vec3 => [facingSide(view) * x, y, z]);
+		const to = shiftTo(near, view, cameraOf(view.lens));
+		if (!neck) return to;
+		// from the middle of the figure, where its picture stands
+		const size = { width: 2, height: 2 };
+		const onBody = { head: headOf({ ...NEUTRAL, ...shape }), bend };
+		const middle = framed(onBody, view, cameraOf(view.lens), size, 1, { right: 0, up: 0 });
+		const smaller = middle.zoom / FIGURE_ZOOM;
+		return {
+			right: smaller * (to.right - middle.shift.right),
+			up: smaller * (to.up - middle.shift.up)
+		};
 	};
 
-	const stored = ({ view, shape }: Shot) => {
+	const stored = ({ view, shape, start }: Shot) => {
 		const items: [string, string][] = [];
 		const storage = {
 			getItem: () => null,
 			setItem: (key: string, value: string) => void items.push([key, value])
 		};
 		const settings = new HeadSettings({ storage, target: new EventTarget() });
+		settings.startFrom(start);
 		settings.reshape(shape);
 		settings.adjust(view);
+		settings.neck = neck;
+		if (!isLinedUp(bend)) {
+			settings.bodyShown = true;
+			settings.moves = 'body';
+			settings.adjust({ yaw: -bend.turn, roll: -bend.lean });
+			settings.moves = 'both';
+		}
 		if (values.zoom) {
-			settings.adjust({ zoom: VIEW_RANGES.zoom.max });
+			settings.adjust({ zoom: VIEW_RANGES.zoom.max / (neck ? FIGURE_ZOOM : 1) });
 			const { right, up } = partShift(values.zoom, settings.view, shape);
-			// not move(): it stops before a low chin is in the middle
 			settings.adjust({ shiftRight: right, shiftUp: up });
 		}
 		return items;
@@ -122,7 +188,7 @@ try {
 		await page.addInitScript((items) => {
 			for (const [key, value] of items) localStorage.setItem(key, value);
 		}, stored(shot));
-		await page.goto(`${base}head/${address}/`);
+		await page.goto(address === FREE ? `${base}head/` : `${base}head/${address}/`);
 		const stage = page.getByRole('region', { name: 'Stage' });
 		await stage.and(page.locator('[aria-busy="false"]')).waitFor();
 		const png = values.pages

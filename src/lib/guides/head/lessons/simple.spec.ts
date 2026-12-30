@@ -36,10 +36,11 @@ describe('simple head', () => {
 		expect(simple.middle).toEqual(lesson.middle);
 	});
 
-	it('comes first, so the Free view offers it before the Full Lesson', () => {
+	it('comes first, so the Free view offers it before the Full Lesson and the Neck Lesson', () => {
 		expect(lessons.map((l) => [l.title, l.start.label])).toEqual([
 			['Simple head', 'Start simplified lesson'],
-			['Full construction', 'Start lesson']
+			['Full construction', 'Start lesson'],
+			['Neck', 'Start neck lesson']
 		]);
 		expect(lesson.shorter?.id).toBe('simple');
 	});

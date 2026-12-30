@@ -35,11 +35,11 @@
 	ul,
 	li {
 		display: grid;
-		gap: var(--space-2);
+		gap: var(--space-1);
 	}
 
 	ul {
-		gap: var(--space-3);
+		gap: var(--space-2);
 		padding: 0;
 		list-style: none;
 	}

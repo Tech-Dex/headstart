@@ -97,7 +97,7 @@ export const CONSTRUCTION: LessonData = {
 	title: 'Full construction',
 	start: {
 		label: 'Start lesson',
-		text: 'The same head in full detail: how to find each mark, and small things like the cheekbones, the eye hollows and the thickness of the lids.'
+		text: 'The same head in full detail.'
 	},
 	shorter: {
 		id: 'simple',
@@ -110,6 +110,7 @@ export const CONSTRUCTION: LessonData = {
 			'the small parts inside the ear'
 		]
 	},
+	nextLesson: 'neck',
 	middle: OPENING_MIDDLE,
 	// provisional: the user has not reviewed the whole order yet, so expect Steps to move
 	steps: [

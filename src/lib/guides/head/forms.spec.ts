@@ -96,6 +96,22 @@ describe('the queue of forms', () => {
 		expect(sent.at(-1)).toEqual(order(0, false, 'nose'));
 	});
 
+	it('counts another turn or lean as another form, and keeps those of the newest only', () => {
+		const { queue, sent } = bench();
+		const neck = (turn: number, lean = 0): Order => ({ ...order(0), bend: { turn, lean } });
+		queue.want(neck(0));
+		queue.built('straight');
+		queue.want(neck(20));
+		queue.want(neck(40));
+		queue.want(neck(40, 10));
+		expect(sent).toEqual([neck(0), neck(20)]);
+		expect(queue.built('older')).toEqual(neck(20));
+		expect(sent.at(-1)).toEqual(neck(40, 10));
+		queue.built('newest');
+		expect(queue.want(neck(40, 10))).toBe('newest');
+		expect(queue.want(neck(0))).toBeUndefined();
+	});
+
 	it('forgets a waiting form that is no longer wanted', () => {
 		const { queue, sent } = bench();
 		queue.want(order(0));
