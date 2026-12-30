@@ -305,8 +305,6 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 	// the neck and the torso are built in the frame of the body
 	group.matrixAutoUpdate = false;
 	let shown = false;
-	let wantedShape = '';
-	let form: NeckForm | undefined;
 	let bend = LINED_UP;
 	const [neck, torso] = [new Mesh(new BufferGeometry(), material), new Mesh(undefined, material)];
 	// the shade over what this form adds to the one before it, on the same places
@@ -332,7 +330,8 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 	let start = 0;
 	let onStage: Made | undefined;
 	const torsos = new Map<string, Torso>();
-	let wish: Order | undefined;
+	// what the learner needs now; the worker may get a rough one first
+	let asked: (Order & { form: NeckForm }) | undefined;
 	let ordered: NeckOrder;
 	let orderedFor: Torso | undefined;
 	const queue = formQueue<Made>(
@@ -387,11 +386,14 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 			performance.measure(`neck ${rough ? 'rough' : 'full'}`, { start: from });
 			if (data.torso) performance.measure('torso', { start: from });
 			// behind a slider an older shape will do, but not as the first neck on the Stage
-			if (order && (shown || shapeKey(order.shape) === wantedShape)) {
+			if (order && asked && (shown || shapeKey(order.shape) === shapeKey(asked.shape))) {
 				show(made);
-				// the first neck is a rough one
-				if (wish) queue.want(wish);
-			} else if (!queue.keeps(made)) made.geometry.dispose();
+				// a rough neck may have come first
+				queue.want(asked);
+			} else {
+				if (order) queue.notTaken();
+				if (!queue.keeps(made)) made.geometry.dispose();
+			}
 		};
 		return started;
 	}
@@ -440,11 +442,11 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 			return shown;
 		},
 		get form() {
-			return form;
+			return asked?.form;
 		},
 		// a full neck is on its way
 		get unfinished() {
-			return !!onStage?.rough && !wish?.rough;
+			return !!onStage?.rough && !asked?.rough;
 		},
 		shade(part: number, strength: number) {
 			shade.opacity = BAND.tone * part * strength;
@@ -461,20 +463,18 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 		get builtFor() {
 			return shown ? onStage?.follows.from : undefined;
 		},
-		want(wanted: NeckForm, shape: Shape, to: Bend, rough: boolean) {
-			form = wanted;
+		want(form: NeckForm, shape: Shape, to: Bend, rough: boolean) {
 			bend = to;
 			bodyMatrix(group.matrix, bend);
-			wish = { form, shape: faceOnly(shape), bend, rough };
-			wantedShape = shapeKey(wish.shape);
-			const made = queue.want({ ...wish, rough: rough || !shown });
+			asked = { form, shape: faceOnly(shape), bend, rough };
+			const made = queue.want({ ...asked, rough: rough || !shown });
 			if (made) show(made);
 		},
 		// bends the neck on the Stage to the pose of this moment
 		follow,
 		hide() {
 			queue.forget();
-			form = wish = undefined;
+			asked = undefined;
 			shown = false;
 		},
 		dispose() {
