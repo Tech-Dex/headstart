@@ -63,6 +63,15 @@ Step 11, `trapezius`: how high and how broad the muscle gets. The form grows her
 
 Step 12, `trapezius-edge`: the front edge, from the same top round the corner to the second third mark. The corner is the side mark of the base of the neck. The edge rounds its two cuts, up to 0.25 above the corner. The Hollow mark lies between the two muscles. No text calls an edge of these muscles parallel.
 
+Step 13, `throat` (`parts/throat.ts`): the corner of the throat, the underside of the jaw back to it, and the front of the throat down to the pit. The form gains a low ridge in the middle, by up to 0.1 at the corner, and the Stage shades it.
+
+- **Corner**: the place where the front of the neck and the underside of the jaw are deepest between each other. On a head that is lined up it is 0.05 to 0.11 above C and up to 0.15 in front of the end of `chin-back`, on every tested shape. The caption says "by eye", because no source gives a number. On a turned or leaned body its height over C goes from 0 to 0.19, so the page looks for it in each pose (`frontOf` and `corner` in `form/skin-lines.ts`).
+- **Looked for from inside**: a ray forward from the neck leaves the throat and enters the chin again. `surfaceDistance()` can then find the chin, so `frontOf` goes from inside to the first skin.
+- **Width**: the ridge is 0.7 to 1.3 times as wide as the gap between the collarbones, which gives the caption a drawn reference.
+- **Adam's apple**: its line and its mark are in the Lesson only when the shape has `adamsApple`; the text is the same for all. The page gives `adamsApple` to the model next to the neck width, because the shape that waits for a new head leaves both out. The mark is about halfway from the corner to the pit. Gray puts the bump a finger's breadth below the hyoid; ours lies a little lower, so the caption gives no length.
+
+Step 14, `vein`: one light line along the ridge of the form, on each side. It starts a little below the jaw corner, just behind the front edge of the side muscle, crosses the back edge and ends above the collarbone, outside the first third mark. Richer (pp. 76-77) and Gray give this path and the strain; the review of its variations is why the caption calls it only a common one. `light` of a line draws it one weight down, and unlike `helper` it stays a line of the drawing.
+
 ### Lines on the skin
 
 `tubeOn()` in `form/neck-tube.ts` is the part of the form that needs no torso, so the lines can use it without loading the torso grid.
@@ -73,7 +82,7 @@ Step 12, `trapezius-edge`: the front edge, from the same top round the corner to
 - A later part moves the skin under an earlier line. The line of a muscle is laid on the form of each Step (`onBody` of a line), and only when that Step draws it.
 - The collarbone keeps the place where Step 7 draws it. A first version was laid on each form, and the user saw the bone move by up to 0.043 when the trapezius came. Now the muscles cover it by up to 0.05, and `coveredBy` of a line or a mark lets it show through skin of that depth.
 - A muscle line is a curve through a few places of the strand, put on the skin, evened out and put on the skin again. Without the evening it had kinks where it crossed a crease. On a later form it only comes out with the skin.
-- In the crease under the jaw a muscle line can lie up to 0.025 off the skin, in the furthest poses of slim necks. The front edge of the trapezius ends on the collarbone, 0.026 under the skin. Everywhere else a line is within 0.012.
+- In the crease under the jaw a line of a muscle or the vein can lie up to 0.03 off the skin, in the furthest poses of slim necks. The front edge of the trapezius ends on the collarbone, 0.026 under the skin. Everywhere else a line is within 0.012.
 - While a part is dragged, the lines have the pose of this moment and the neck is the last built one, bent to it. On a move of a quarter of the range they stay within 0.015 of each other for every tested shape, and on a jump over the whole range within 0.05 (the most is on a wide neck), until the rough neck comes. The lines of the muscles do not take the new pose at once: the muscles do not start to work in a bent neck, so new lines would lie up to 0.14 beside it. They stay on the neck of the Stage and bend with it (`followed` of a line), and are made again with the next neck. In the crease under the jaw they can be 0.025 further off.
 
 On a turned or leaned body the lines of Steps 1 to 3 no longer start at C, E and E′. An arc (`arcOf` in `parts/body.ts`) joins each start to its mark: the way of the mark about `PIVOT`, with the turn and the lean growing together. While head and body are lined up it has no length.

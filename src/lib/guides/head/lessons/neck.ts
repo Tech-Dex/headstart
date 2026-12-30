@@ -299,16 +299,18 @@ const NECK: LessonData = {
 			slug: 'throat',
 			title: 'Throat',
 			caption:
-				'Under the chin the jaw turns into the neck. That is the corner of the throat.\n\nTurn to the side view. The line back from C ends at the front of the neck. By eye, mark the corner a little above and in front of that end.\n\nDraw the [underside of the jaw](throat-under) from the chin to the corner, then the [front of the throat](throat-front) down to the pit. The shaded skin is all that this adds: a low ridge, about as wide as the gap between the collarbones.\n\nThe Adam’s apple is a small bump. It starts a little below the corner and stands out most about halfway to the pit. It is larger in many men. This head shows it with the starting point Man.\n\nWhen the head turns or leans on the body, the corner goes only part of the way and lies beside that line.',
+				'Under the chin the jaw turns into the neck. That is the corner of the throat.\n\nTurn to the side view. The line back from C ends at the front of the neck. By eye, mark the corner a little above and in front of that end.\n\nDraw the [underside of the jaw](throat-under) from the chin to the corner, then the [front of the throat](throat-front) down to the pit. The shaded skin is all that this adds: a low ridge, about as wide as the gap between the collarbones.\n\nThe Adam’s apple is a small bump. It starts a little below the corner and stands out most about halfway to the pit. It is larger in many men; this head shows it with Man.\n\nWhen the head turns or leans on the body, the corner goes only part of the way, so it leaves the line back from C.',
 			onPaper:
 				'Side view: mark the corner a little above and in front of the end of the line back from C. Draw the [underside of the jaw](throat-under) to it, then the [throat](throat-front) down to the pit.',
 			show: {
 				...finishedHead,
 				...shownAs('normal', [
-					...['chin-point', 'chin-back', 'pit', 'bone-gap'],
+					...['chin-point', 'pit', 'bone-gap'],
 					...SIDE_MUSCLE_EDGES,
 					...bothSides('collarbone')
 				]),
+				// faint has no mark for parallel, which would lie under the name of the corner
+				...shownAs('faint', ['chin-back']),
 				...shownAs('bold', THROAT_STEPS)
 			},
 			drawIn: THROAT_STEPS,

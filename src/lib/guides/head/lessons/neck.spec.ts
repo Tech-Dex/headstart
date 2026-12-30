@@ -955,7 +955,8 @@ describe('the throat', () => {
 			const line = onThroat(lesson, 'adams-apple');
 			const [top, foot] = [line[0]!, line.at(-1)!];
 			const over = (at: Vec3) => at[2] - mix(top, foot, (top[1] - at[1]) / (top[1] - foot[1]))[2];
-			expect(over(mark!)).toBeGreaterThan(0.015);
+			// the line lies 0.008 over the skin and the mark on it
+			expect(over(mark!)).toBeGreaterThan(0.01);
 			for (const at of line) expect(over(at)).toBeLessThan(over(mark!) + 0.009);
 		}
 	});

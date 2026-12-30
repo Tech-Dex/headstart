@@ -100,6 +100,10 @@ _Avoid_: neck ring, base ellipse
 The big muscle on each side of the neck, from the skull behind the ear down to the front of the body. It has two ends there: a round cord at the pit of the neck, and a flat second end on the inner third of the collarbone. Its top goes with the head and its ends belong to the body. When the head turns, the one on the side away from the face is shortened, works and stands out.
 _Avoid_: sternomastoid, sternocleidomastoid, SCM, stretched muscle
 
+**Corner of the throat**:
+The place in the middle under the chin where the underside of the jaw turns into the front of the neck. It follows only part of a turn of the head.
+_Avoid_: hyoid, throat angle
+
 **Hollow**:
 The place above the middle third of the collarbone where the skin sinks in, between the second end of the side muscle and the front edge of the trapezius. There is one on each side. The pit of the neck and the hollows of the eyes are other things.
 _Avoid_: salt cellar, supraclavicular fossa, triangle of the neck
