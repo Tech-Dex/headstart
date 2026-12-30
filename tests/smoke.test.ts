@@ -1621,6 +1621,43 @@ test('the tube stands without a torso, which comes with the collarbones, and the
 	await expect.poll(() => changedPixels(page, plain), { timeout: 15_000 }).toBe(0);
 });
 
+test('the lines of a muscle are those of the neck on the Stage when a draw-in ends', async ({
+	page
+}) => {
+	test.setTimeout(90_000);
+	const controls = rail(page);
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	await page.goto('/head/neck/side-muscle-end/');
+	await stageInk(page);
+	await controls.getByRole('radio', { name: 'Body' }).check();
+	await controls.getByRole('slider', { name: 'Yaw' }).fill('-40');
+	await page.getByRole('button', { name: 'Replay' }).click();
+	await stageInk(page);
+	const ended = await canvas.screenshot();
+	// another size and back draws the Stage again
+	const { width, height } = page.viewportSize()!;
+	await page.setViewportSize({ width: width + 40, height });
+	await expect.poll(async () => (await canvas.screenshot()).equals(ended)).toBe(false);
+	await page.setViewportSize({ width, height });
+	await expect.poll(() => changedPixels(page, ended)).toBe(0);
+});
+
+test('the shade of the trapezius stays when its top edge is switched off', async ({ page }) => {
+	test.setTimeout(90_000);
+	const controls = rail(page);
+	await page.goto('/head/neck/trapezius/');
+	await stageInk(page);
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	const shaded = await canvas.screenshot();
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	await controls
+		.getByRole('checkbox', { name: /top edge of the trapezius/i })
+		.first()
+		.uncheck();
+	await expect.poll(() => changedPixels(page, shaded)).toBeGreaterThan(20);
+	expect(await changedPixels(page, shaded)).toBeLessThan(2000);
+});
+
 test('with the neck on, 100% shows and saves the whole figure, and Move view reaches a shoulder', async ({
 	page
 }) => {

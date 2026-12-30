@@ -55,6 +55,26 @@ describe('the lines on the skin of the neck', () => {
 	});
 });
 
+describe('the line down the back of the trapezius', () => {
+	it.each(LEARNER_SHAPES)('is about the outline, seen nearly from the side: %s', (_, values) => {
+		const shape = values as Shape;
+		const skin = skinOf('trapezius', shape, LINED_UP);
+		const [[, points]] = linesOf(['trapezius-spine'], shape, LINED_UP, 'trapezius') as [
+			readonly [string, Vec3[]]
+		];
+		const side = Math.sign(points[0]![0]);
+		for (const degrees of [70, 80]) {
+			const yaw = (degrees * Math.PI) / 180;
+			const [out, back] = [side * Math.cos(yaw), -Math.sin(yaw)];
+			for (const [x, y, z] of points)
+				for (let sight = -1.5; sight <= 1.5; sight += 0.02) {
+					const beside: Vec3 = [x + 0.09 * out - sight * back, y, z + 0.09 * back + sight * out];
+					expect(skin(beside), `${degrees} degrees, height ${y.toFixed(2)}`).toBeGreaterThan(0);
+				}
+		}
+	});
+});
+
 describe('the collarbone under a muscle', () => {
 	it.each(CASES)('stays where it was drawn, close enough to show through: %s', (_, shape, bend) => {
 		for (const form of ['side-muscle', 'side-muscle-end', 'trapezius'] as const) {

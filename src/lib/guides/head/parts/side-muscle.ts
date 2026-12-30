@@ -91,7 +91,7 @@ export function muscleRecords(
 			label: 'Back edge',
 			name: 'Top of the back edge of the side muscle',
 			unwritten: true,
-			why: 'On the ring of the nose base level, as far behind the back line of the ear as the front edge is before it.',
+			why: 'On the ring of the nose base level, behind the back line of the ear, by eye about as far as the front edge is before it.',
 			lines: ['side-muscle-back']
 		}),
 		markOn(side, 'bone-third', boneMark(side, 1 / 3), {

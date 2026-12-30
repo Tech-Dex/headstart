@@ -426,8 +426,8 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 		get form() {
 			return form;
 		},
-		shade(part: number) {
-			shade.opacity = BAND.tone * part;
+		shade(part: number, strength: number) {
+			shade.opacity = BAND.tone * part * strength;
 			placeShades();
 		},
 		// the turn and the lean that the neck on the Stage was built for
@@ -652,7 +652,6 @@ export function createStage(
 		playing = undefined;
 		fade(1);
 		onDrawing(false);
-		followNeck();
 	}
 
 	const moves = (id: string) => !!drawn?.moved.some(({ standard }) => standard.points.includes(id));
@@ -666,6 +665,7 @@ export function createStage(
 
 	function play() {
 		stop();
+		followNeck();
 		if (!drawn) return;
 		let total = 0;
 		const items = drawn.drawIn.map((item) => {
@@ -692,8 +692,9 @@ export function createStage(
 					reveal(clamp((elapsed / DRAW_MS - item.from) / item.slots));
 			if (playing.fade) fade(clamp(elapsed / FADE_MS));
 			if (elapsed >= Math.max(playing.slots * DRAW_MS, playing.fade ? FADE_MS : 0)) {
-				render();
-				return stop();
+				stop();
+				followNeck();
+				return render();
 			}
 		}
 		render();
@@ -1457,20 +1458,27 @@ export function createStage(
 		if (ids.length > 0) setLines(drawn, new Set(ids));
 	}
 
+	function addShade(id: string) {
+		let [part, strength] = [1, 1];
+		addReveal(id, (t) => neck.shade((part = t), strength));
+		addWeigh(id, (weight) => {
+			strength = weight === 'dim' ? DIM : 1;
+			neck.shade(part, strength);
+		});
+	}
+
 	function setLines(view: View, only?: ReadonlySet<string>) {
 		if (only) removeOf(only);
 		else {
 			clearLines();
-			neck.shade(0);
+			neck.shade(0, 1);
 		}
+		const { shadedWith } = view;
+		if (shadedWith && (!only || only.has(shadedWith))) addShade(shadedWith);
 		linesFor = neck.builtFor;
 		const shaped = headIn(view);
 		const addLine = (line: Line) => {
 			const show = view.show[line.id]!;
-			if (line.id === view.shadedWith) {
-				neck.shade(1);
-				addReveal(line.id, (t) => neck.shade(t));
-			}
 			if (line.id === 'outline') {
 				addOutline(line, show);
 				return;

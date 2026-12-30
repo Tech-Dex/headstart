@@ -136,7 +136,7 @@ export function trapeziusRecords(
 			line: 'spine',
 			side,
 			form: 'trapezius',
-			why: 'It starts on the ring halfway between the top and the middle of the back, and ends at the knob. With the figure turned it is about the outline of the back of the neck.'
+			why: 'It starts on the ring halfway between the top and the middle of the back, and ends at the knob. Seen nearly from the side it is about the outline of the back of the neck.'
 		}),
 		lineOn({
 			id: 'trapezius-front',
