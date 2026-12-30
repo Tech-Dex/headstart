@@ -1,3 +1,4 @@
+import { FINISHED_NECK } from '#lib/guides/head/form/neck-forms.ts';
 import {
 	BONE_GAP_STEPS,
 	COLLARBONE_STEPS,
@@ -36,6 +37,14 @@ const finishedHead = {
 };
 
 const SIDE_MUSCLE_EDGES = ['side-muscle-front', 'side-muscle-back'].flatMap(bothSides);
+
+// what stays on the paper of the finished figure, inside the outline
+const FIGURE_LINES = [
+	...SIDE_MUSCLE_EDGES,
+	...['side-muscle-end-back', 'side-muscle-end-front', 'collarbone', 'trapezius-front'].flatMap(
+		bothSides
+	)
+];
 
 const NECK: LessonData = {
 	id: 'neck',
@@ -335,6 +344,44 @@ const NECK: LessonData = {
 			drawIn: VEIN_STEPS,
 			form: 'ears-inside',
 			body: 'vein'
+		},
+		{
+			slug: 'outline',
+			title: 'Outline',
+			caption:
+				'Last, draw the [outline](outline): the edge where the figure turns away from you. Go round the head as you did before, then down each side of the neck and out over the shoulder.\n\nDraw no line where the neck starts under the head or where it runs into the shoulders. The skin goes on there without an edge. The jaw is different: where it stands in front of the neck, its own edge covers the neck, so draw that edge.\n\nAt the bottom fade the lines out. The torso goes on there; this one is only cut off.\n\nThe outline is not a line on the skin. Turn the view, or turn the head on the body, and it moves, so draw it for the view you have. Press harder here than on the muscles and the collarbones. Then rub out the lines of the construction.',
+			onPaper:
+				'Draw one [firm line](outline) round head, neck and shoulders, with no line where one runs into the next. Keep the muscles and the collarbones softer. Rub out the construction lines.',
+			show: {
+				...finishedHead,
+				...shownAs('faint', ['ear-to-ear-axis', 'radius-to-f', 'up-down-axis', 'throat-front']),
+				...shownAs('normal', FIGURE_LINES),
+				outline: 'bold'
+			},
+			drawIn: ['outline'],
+			proportionNote: true,
+			form: 'ears-inside',
+			body: FINISHED_NECK
+		},
+		{
+			slug: 'turn-body',
+			title: 'Turn the body',
+			caption:
+				'Nothing new to draw. Press Left, Right and Straight in the note on the Stage: the body turns, and the head keeps its place.\n\nLook at the middle plane and the body plane, and at the two lines from side to side. With Straight both planes are one plane, and the shoulder line is parallel to the ear-to-ear axis. Once the body is turned or leaned, neither is true.\n\nThe pit, the knob, the collarbones and the shoulders go with the body. The tops of the muscles stay behind the ears. The neck between them turns only part of the way.\n\nThen compare the two side muscles. When the body is turned, the one on the side away from the face is shorter, runs more upright and stands out. The other one sinks in. With Straight both are equally long.\n\nThe outline changes with every turn.',
+			onPaper:
+				'Draw the same head three times: with the body to the left, straight and to the right. Start each neck from the pit and the shoulder line, and compare the two side muscles.',
+			show: {
+				...finishedHead,
+				...shownAs('normal', [
+					...['middle-plane', 'body-plane', 'shoulder-line', 'outline', 'pit', 'knob'],
+					...FIGURE_LINES
+				]),
+				...shownAs('faint', ['radius-to-f', 'up-down-axis', 'throat-front'])
+			},
+			drawIn: [],
+			turnNote: true,
+			form: 'ears-inside',
+			body: FINISHED_NECK
 		}
 	]
 };

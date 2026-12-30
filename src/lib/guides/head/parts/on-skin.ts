@@ -1,4 +1,4 @@
-import type { Bend } from '#lib/guides/head/bend.ts';
+import { LINED_UP, type Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import { plus } from '#lib/guides/head/form/maths.ts';
 import { neckPoseOf } from '#lib/guides/head/form/neck-bend.ts';
@@ -40,6 +40,8 @@ type OnBone = Pick<Line, 'id' | 'label' | 'why'> & {
 export function onSkinOf(head: Head, bend: Bend, shape: NeckShape) {
 	const skinLines = (at = bend) => skinLinesFor(head, neckPoseOf(shape, at));
 	const { toHead, wayOf } = onBody(bend);
+	// the bone stays with the torso, so a turn or a lean does not change it
+	const boneOn = (side: Sign) => skinLines(LINED_UP).bone(side);
 
 	const lifted = ({ at, out }: SkinPlace, by = LIFT) => plus(at, out, by);
 	// a line along the collarbone, or this piece of it: it stays on the bone in every Step
@@ -52,7 +54,7 @@ export function onSkinOf(head: Head, bend: Bend, shape: NeckShape) {
 			kind: 'curve',
 			coveredBy: BONE_COVERED,
 			get points() {
-				return cut(skinLines().bone(side)).map((place) => toHead(lifted(place)));
+				return cut(boneOn(side)).map((place) => toHead(lifted(place)));
 			}
 		} as const);
 	const lineOn = ({ line, side, form, onTop, ...rest }: OnSkin): Line => {
@@ -79,8 +81,10 @@ export function onSkinOf(head: Head, bend: Bend, shape: NeckShape) {
 					},
 					onBody: lineOnForm,
 					followed: (built: Bend) => {
-						const { followed } = skinLines(built);
-						return placesOn(built, form).map((place) => toHead(followed(place, bend)));
+						const key = `${line} ${form} ${side ?? 1} ${onTop ?? false}`;
+						return skinLines(built)
+							.followed(key, () => placesOn(built, form), bend)
+							.map(toHead);
 					}
 				} as const);
 			laid.set(form, made);
@@ -98,7 +102,7 @@ export function onSkinOf(head: Head, bend: Bend, shape: NeckShape) {
 			},
 			followed: (built: Bend) => {
 				const lines = skinLines(built);
-				return toHead(lines.followed(placeOn(lines), bend));
+				return toHead(lines.followed(rest.id, () => [placeOn(lines)], bend)[0]!);
 			}
 		} as const);
 	// a place in the frame of the body, on the skin of this form
@@ -122,7 +126,6 @@ export function onSkinOf(head: Head, bend: Bend, shape: NeckShape) {
 		} as const);
 	const topOn = (side: Sign, back: number, form: NeckForm) => () =>
 		toHead(skinLines().topOf(side, back, form).at);
-	const boneMark = (side: Sign, part: number) => () =>
-		toHead(partOf(skinLines().bone(side), part).place.at);
+	const boneMark = (side: Sign, part: number) => () => toHead(partOf(boneOn(side), part).place.at);
 	return { lineOn, boneLineOn, pointOn, markOn, markOnLines, topOn, boneMark, skinLines };
 }

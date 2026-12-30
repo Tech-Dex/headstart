@@ -40,12 +40,13 @@ import {
 	type View
 } from '#lib/guides/lesson.ts';
 import { framesOf, LINED_UP, type Bend } from './bend.ts';
-import { headIn, type Head } from './field.ts';
+import { headIn, headOf, type Head } from './field.ts';
 import { SLICE_OUT } from '#lib/guides/head/form/ball.ts';
 import { normal } from '#lib/guides/head/form/maths.ts';
 import { DOT as SMALL_DOT, isPupil, isStraight, pupilsAt, STRAIGHT, type Gaze } from './gaze.ts';
 import { grow, slid } from './grow.ts';
-import { rebent, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
+import { neckPoseOf, rebent, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
+import { keepSolved, type SolvedLines } from '#lib/guides/head/form/skin-lines.ts';
 import { formQueue } from './forms.ts';
 import type { Mesh as Built } from './mesher.ts';
 import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
@@ -285,6 +286,8 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 	type Made = {
 		geometry: BufferGeometry;
 		follows: Straightened;
+		lines: SolvedLines;
+		shape: Shape;
 		form: string;
 		// the pose that it is bent to now
 		bentTo: Bend;
@@ -363,6 +366,8 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 				}),
 				form: ordered.form,
 				follows: data.follows,
+				lines: data.lines,
+				shape,
 				bentTo: data.follows.from,
 				pitLevel: data.pitLevel,
 				torso: data.torso
@@ -429,6 +434,11 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 		shade(part: number, strength: number) {
 			shade.opacity = BAND.tone * part * strength;
 			placeShades();
+		},
+		// the lines on the neck on the Stage, for a view with the same neck
+		keepLines(shape: Shape) {
+			if (!onStage || shapeKey(faceOnly(shape)) !== shapeKey(onStage.shape)) return;
+			keepSolved(headOf(shape), neckPoseOf(shape, onStage.follows.from), onStage.lines);
 		},
 		// the turn and the lean that the neck on the Stage was built for
 		get builtFor() {
@@ -501,6 +511,7 @@ export function createStage(
 		})
 	);
 	const neck = createNeck(form.material, token('--line-neck'), () => {
+		if (drawn) neck.keepLines(drawn.values as Shape);
 		followNeck();
 		render();
 		onNeck(true);

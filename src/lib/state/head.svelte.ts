@@ -41,6 +41,14 @@ export type Tab = (typeof TABS)[number];
 const MOVES = ['both', 'head', 'body'] as const;
 export type Moves = (typeof MOVES)[number];
 
+// where the body faces against the head, as the learner sees both from the front; a drag to that side turns it so
+export const BODY_WAYS = [
+	{ id: 'left', label: 'Left', turn: 45 },
+	{ id: 'straight', label: 'Straight', turn: 0 },
+	{ id: 'right', label: 'Right', turn: -45 }
+] as const;
+export type BodyWay = (typeof BODY_WAYS)[number]['id'];
+
 // a view saved before one of its settings existed does not have it
 type SavedView = Partial<HeadView>;
 
@@ -417,6 +425,18 @@ export class HeadSettings {
 
 	straighten() {
 		this.#moveBodyTo(LINED_UP);
+	}
+
+	get bodyFaces(): BodyWay | undefined {
+		const { turn, lean } = this.bend;
+		const way = BODY_WAYS.find((each) => !differs(each.turn, turn))?.id;
+		return way === 'straight' && differs(lean, 0) ? undefined : way;
+	}
+
+	faceBody(way: BodyWay) {
+		const { turn } = BODY_WAYS.find(({ id }) => id === way)!;
+		if (way === 'straight') this.straighten();
+		else this.#moveBodyTo({ ...this.bend, turn });
 	}
 
 	#moveBodyTo({ turn, lean }: Bend) {

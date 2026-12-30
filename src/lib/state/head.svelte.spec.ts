@@ -757,6 +757,56 @@ describe('HeadSettings Straight', () => {
 	});
 });
 
+describe('HeadSettings where the body faces', () => {
+	it.each([
+		['left', 45, -45],
+		['right', -45, 45]
+	] as const)(
+		'%s turns the body 45° against the head and keeps its lean',
+		(way, turn, yawOfBody) => {
+			const settings = withBody({ yaw: 0 });
+			settings.faceBody(way);
+			expect(settings.bend).toEqual({ turn, lean: 0 });
+			expect(settings.body.yaw).toBeCloseTo(yawOfBody, 9);
+			expect(settings.bodyFaces).toBe(way);
+			bend(settings, 20, 10);
+			const { pose } = settings;
+			settings.faceBody(way);
+			expect(settings.pose).toEqual(pose);
+			expectBend(settings, [turn, 10]);
+			expect(settings.bodyFaces).toBe(way);
+		}
+	);
+
+	it('straight sets the turn and the lean to zero', () => {
+		const settings = withBody({ yaw: 35 });
+		expect(settings.bodyFaces).toBe('straight');
+		bend(settings, 45, 10);
+		settings.faceBody('straight');
+		expect(settings.bend).toEqual({ turn: 0, lean: 0 });
+		expect(settings.pose).toEqual({ yaw: 35, up: 0, roll: 0 });
+		expect(settings.bodyFaces).toBe('straight');
+	});
+
+	it.each([
+		[20, 0],
+		[0, 10]
+	])('is none of the three at turn %i and lean %i', (turn, lean) => {
+		const settings = withBody();
+		bend(settings, turn, lean);
+		expect(settings.bodyFaces).toBeUndefined();
+	});
+
+	it('does not change while the body is locked', () => {
+		const settings = withBody();
+		settings.faceBody('left');
+		settings.bodyLocked = true;
+		settings.faceBody('right');
+		settings.faceBody('straight');
+		expect(settings.bodyFaces).toBe('left');
+	});
+});
+
 describe('HeadSettings stored body position', () => {
 	it('brings the turn and lean of the body back without moving the head', () => {
 		const settings = withBody({ yaw: 35 });

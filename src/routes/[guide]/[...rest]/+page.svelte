@@ -13,6 +13,7 @@
 	import LongLessonNote from '#lib/components/LongLessonNote.svelte';
 	import ProportionNote from '#lib/components/ProportionNote.svelte';
 	import Stage from '#lib/components/Stage.svelte';
+	import TurnNote from '#lib/components/TurnNote.svelte';
 	import { headOf } from '#lib/guides/head/field.ts';
 	import { FINISHED_NECK, type NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 	import { atViewer, showsGaze, STRAIGHT } from '#lib/guides/head/gaze.ts';
@@ -149,6 +150,8 @@
 				<div class="note"><LensNote note={step.lensNote} /></div>
 			{:else if step?.proportionNote}
 				<div class="note"><ProportionNote /></div>
+			{:else if step?.turnNote}
+				<div class="note"><TurnNote /></div>
 			{:else if data.longNote}
 				<div class="note">
 					<LongLessonNote shows={data.longNote.shows} href={urlOf(data.longNote.start)} />

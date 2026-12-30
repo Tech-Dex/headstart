@@ -1,6 +1,7 @@
 import { addedTo, GRID, neckMesh, outlinedFirst, torsoMesh, type Outlined } from './form-mesh.ts';
 import { neckOf } from '#lib/guides/head/form/neck.ts';
 import { straightenedNeck, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
+import { solvedLines, type SolvedLines } from '#lib/guides/head/form/skin-lines.ts';
 import { NECK_FORMS, SHADED_FORMS, type NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 import { LINED_UP } from './bend.ts';
 import type { Order } from './forms.ts';
@@ -11,6 +12,7 @@ export type BuiltNeck = {
 	follows: Straightened;
 	torso?: Outlined;
 	pitLevel: number;
+	lines: SolvedLines;
 };
 
 onmessage = ({
@@ -25,7 +27,12 @@ onmessage = ({
 	const before = SHADED_FORMS.includes(form) && NECK_FORMS[NECK_FORMS.indexOf(form) - 1];
 	if (before) neck.added = addedTo(made.formsOf(before).neck, made.ownSkin.neck, neck);
 	const follows = straightenedNeck(neck, pitLevel, bend, made.awayFromHead, made.restsOf(form));
-	const built: BuiltNeck = { neck, follows, pitLevel };
+	const built: BuiltNeck = {
+		neck,
+		follows,
+		pitLevel,
+		lines: solvedLines(shape, bend, form)
+	};
 	if (withTorso) {
 		// it stays on the Stage under every other turn and lean, so it is that of the straight neck
 		const straight = neckOf(shape);

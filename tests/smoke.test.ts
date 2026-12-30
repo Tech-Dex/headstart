@@ -89,7 +89,9 @@ const NECK_STEPS = [
 		'trapezius',
 		'trapezius-edge',
 		'throat',
-		'vein'
+		'vein',
+		'outline',
+		'turn-body'
 	]
 ];
 const HEAD_SETTINGS = 'headstart:v2:head';
@@ -469,7 +471,7 @@ test('the head Free view offers its three Lessons, the simplified one first and 
 	await expect(starts.nth(0)).toHaveAccessibleDescription(/^19 Steps\. The whole head/);
 	await expect(starts.nth(1)).toHaveAccessibleDescription(/^39 Steps\. The same head/);
 	await expect(starts.nth(2)).toHaveAccessibleDescription(
-		/^14 Steps\. The neck under your finished head/
+		/^16 Steps\. The neck under your finished head/
 	);
 	const howTo = rail(page).getByRole('note', { name: 'How to use these lessons' });
 	await expect(howTo).toBeVisible();
@@ -1412,6 +1414,54 @@ test('the Neck Lesson goes on from the finished head, and its marks turn with th
 	expect(await placeOf('chin-point')).toEqual(chin);
 	expect(page.workers()).toHaveLength(1);
 	expect(await page.locator('[data-mark="pit"]').count()).toBe(1);
+});
+
+test('the last Neck Step turns nothing itself; its note turns the body and leaves the head', async ({
+	page
+}) => {
+	const controls = rail(page);
+	await page.goto('/head/neck/outline/');
+	await stageInk(page);
+	await controls.getByRole('radio', { name: 'Body' }).check();
+	await controls.getByRole('slider', { name: 'Roll' }).fill('10');
+	const before = await storedPose(page);
+	await page.getByRole('button', { name: 'Next' }).click();
+	await expect(page).toHaveURL('/head/neck/turn-body/');
+	await stageInk(page);
+	expect(await storedPose(page)).toBe(before);
+	await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+
+	const note = page.getByRole('complementary', { name: 'Turn note' });
+	const button = (name: string) => note.getByRole('button', { name });
+	const pressed = note.getByRole('button', { pressed: true });
+	const [yaw, roll] = ['Yaw', 'Roll'].map((name) => controls.getByRole('slider', { name }));
+	await expect(pressed).toHaveCount(0);
+	const headYaw = async () => (JSON.parse((await storedPose(page))!) as { yaw: number }).yaw;
+	const head = await headYaw();
+	for (const [name, turn] of [
+		['Left', '-45'],
+		['Right', '45']
+	] as const) {
+		await button(name).click();
+		await expect(pressed).toHaveText(name);
+		await expect(yaw!).toHaveValue(turn);
+		await expect(roll!).toHaveValue('10');
+		expect(await headYaw()).toBe(head);
+	}
+
+	await controls.getByRole('checkbox', { name: 'Lock body' }).check();
+	for (const name of ['Left', 'Straight', 'Right']) {
+		await expect(button(name)).toBeDisabled();
+		await expect(button(name)).toHaveAccessibleDescription(/Untick Lock body/);
+	}
+	await expect(pressed).toHaveText('Right');
+	await controls.getByRole('checkbox', { name: 'Lock body' }).uncheck();
+	await button('Straight').click();
+	await expect(pressed).toHaveText('Straight');
+	await controls.getByRole('radio', { name: 'Body' }).check();
+	await expect(yaw!).toHaveValue('0');
+	await expect(roll!).toHaveValue('0');
+	expect(await headYaw()).toBe(head);
 });
 
 test('the Adam’s apple is marked on the throat of Man only', async ({ page }) => {

@@ -1,10 +1,11 @@
 import type { Bend } from '#lib/guides/head/bend.ts';
-import type { Head } from '#lib/guides/head/field.ts';
-import { kept, type Vec3 } from '#lib/guides/lesson.ts';
+import { headOf, type Head } from '#lib/guides/head/field.ts';
+import type { Shape } from '#lib/guides/head/shape.ts';
+import type { Vec3 } from '#lib/guides/lesson.ts';
 import { knobUnder, neckSideUnder } from './ball.ts';
 import { clamp, cross, dot, plus, size, surfaceDistance, type Field } from './maths.ts';
-import { eased, followed, type NeckPose } from './neck-bend.ts';
-import type { NeckForm } from './neck-forms.ts';
+import { eased, following, neckPoseOf, type NeckPose } from './neck-bend.ts';
+import { NECK_FORMS, type NeckForm } from './neck-forms.ts';
 import { grownOn } from './neck-grown.ts';
 import { APPLE, collarboneAt, type Side } from './neck-parts.ts';
 import { tubeOn } from './neck-tube.ts';
@@ -29,6 +30,9 @@ const JOINED_OUT = 0.05;
 
 // a place on the skin and the way out of it
 export type SkinPlace = { at: Vec3; out: Vec3 };
+// what is worked out for one neck: its lines by name, and the height of the corner of the throat
+export type SolvedLines = { places: Map<string, SkinPlace[]>; cornerLevel?: number };
+const unsolved = (): SolvedLines => ({ places: new Map() });
 
 const E = 0.004;
 // four corners of a tetrahedron, because the skin of a whole neck is slow to ask
@@ -96,7 +100,7 @@ function evened(places: Vec3[]) {
 	return places;
 }
 // The lines on the bones and the muscles of a neck, in the frame of the body.
-function skinLinesOn(head: Head, pose: NeckPose) {
+function skinLinesOn(head: Head, pose: NeckPose, made = unsolved()) {
 	const tube = tubeOn(head, pose);
 	const { PIT, faceAt, joinedTo } = tube;
 	const { grown, muscle, nape, veinOf, onShoulders, onTube, outAt } = grownOn(
@@ -194,9 +198,9 @@ function skinLinesOn(head: Head, pose: NeckPose) {
 		}
 		return { at: plus(from, out, far), out, far };
 	};
-	const corner = kept({
-		// where the front of the throat and the underside of the jaw are deepest between each other
-		get level() {
+	// where the front of the throat and the underside of the jaw are deepest between each other
+	const cornerLevel = () => {
+		if (made.cornerLevel === undefined) {
 			const deep = (level: number) => frontOf(level).far - level;
 			let [low, high] = [chin + CORNER_ABOVE[0], chin + CORNER_ABOVE[1]];
 			for (let step = 0; step < 10; step++) {
@@ -204,9 +208,11 @@ function skinLinesOn(head: Head, pose: NeckPose) {
 				if (deep(low + third) < deep(high - third)) high -= third;
 				else low += third;
 			}
-			return (low + high) / 2;
+			made.cornerLevel = (low + high) / 2;
 		}
-	});
+		return made.cornerLevel;
+	};
+	const cornerOfThroat = () => once('corner', () => [frontOf(cornerLevel())])[0]!;
 	const middleLine = (line: MiddleLine): SkinPlace[] =>
 		once(line, () => {
 			const parts = Array.from({ length: PIECES + 1 }, (_, i) => i / PIECES);
@@ -216,14 +222,14 @@ function skinLinesOn(head: Head, pose: NeckPose) {
 				// C is where the chin would end without its rounding, so the line starts on the skin inside it
 				const chinEnd = toBody([0, head.JAW.chinEnd[1], head.JAW.chinEnd[2]]);
 				const from = outTo(throatSkin, chinEnd, wayOf([0, -1, 1]));
-				const to = frontOf(corner.level).at;
+				const to = cornerOfThroat().at;
 				return parts.map((part) => ({
 					at: part % 1 ? outTo(throatSkin, between(from, to, part), down) : part ? to : from,
 					out: down
 				}));
 			}
 			const [top, foot] =
-				line === 'throat' ? [corner.level, PIT[1]] : APPLE.down.map((down) => chin - down);
+				line === 'throat' ? [cornerLevel(), PIT[1]] : APPLE.down.map((down) => chin - down);
 			return parts.map((part) => frontOf(top! + part * (foot! - top!)));
 		});
 
@@ -303,10 +309,10 @@ function skinLinesOn(head: Head, pose: NeckPose) {
 		return through([topOf(side, NAPE).at, ...places, foot.at]);
 	};
 
-	const made = new Map<string, SkinPlace[]>();
+	const follows = new Map<string, ReturnType<typeof following>>();
 	const once = (key: string, make: () => SkinPlace[]) => {
-		const places = made.get(key) ?? make();
-		made.set(key, places);
+		const places = made.places.get(key) ?? make();
+		made.places.set(key, places);
 		return places;
 	};
 	const onHead = (line: SkinLine, i: number) => line in BEHIND && i / PIECES <= ON_HEAD;
@@ -333,8 +339,8 @@ function skinLinesOn(head: Head, pose: NeckPose) {
 		laid,
 		topOf: (side: Side, back: number, form: NeckForm) => onJoin(topOf(side, back), form),
 		bone: (side: Side) => once(`bone ${side}`, () => boneOn(side)),
-		cornerOfThroat: () => frontOf(corner.level).at,
-		topOfApple: () => frontOf(chin - APPLE.most).at,
+		cornerOfThroat: () => cornerOfThroat().at,
+		topOfApple: () => once('apple top', () => [frontOf(chin - APPLE.most)])[0]!.at,
 		on: (line: SkinLine, form: NeckForm, side: Side): SkinPlace[] =>
 			once(`${line} ${form} ${side}`, () => {
 				// the vein, the only later part, does not reach the middle
@@ -348,8 +354,12 @@ function skinLinesOn(head: Head, pose: NeckPose) {
 							onHead(line, i) ? onJoin(place, form) : outOn(form, place.at, place.out)
 						);
 			}),
-		// where a place on this neck goes when the Stage bends it to another pose
-		followed: (place: Vec3, to: Bend) => followed(place, PIT[1], pose, to, faceAt)
+		// where these places on this neck go when the Stage bends it to another pose, kept under this name
+		followed: (key: string, places: () => Vec3[], to: Bend) => {
+			const follow = follows.get(key) ?? following(places(), PIT[1], pose, faceAt);
+			follows.set(key, follow);
+			return follow(to);
+		}
 	};
 }
 
@@ -364,15 +374,37 @@ export function partOf(places: readonly SkinPlace[], part: number) {
 	return { place: { at, out: from.out }, before: i + 1 };
 }
 
-// A drag asks again and again for the neck that is on the Stage and for the one of this moment.
-const KEPT = 3;
+// A drag asks again and again for the neck that is on the Stage, the one of this moment and the straight one.
+const KEPT = 4;
 const necks: { head: Head; key: string; lines: ReturnType<typeof skinLinesOn> }[] = [];
+const keyOf = ({ width, adamsApple, turn, lean }: NeckPose) =>
+	`${width} ${adamsApple} ${turn} ${lean}`;
 export function skinLinesFor(head: Head, pose: NeckPose) {
-	const key = `${pose.width} ${pose.adamsApple} ${pose.turn} ${pose.lean}`;
+	const key = keyOf(pose);
 	const found = necks.findIndex((neck) => neck.head === head && neck.key === key);
 	const [neck] =
 		found < 0 ? [{ head, key, lines: skinLinesOn(head, pose) }] : necks.splice(found, 1);
-	necks.unshift(neck!);
+	return keep(neck!).lines;
+}
+function keep(neck: (typeof necks)[number]) {
+	necks.unshift(neck);
 	necks.length = Math.min(necks.length, KEPT);
-	return neck!.lines;
+	return neck;
+}
+
+// All that a drag asks of a built neck of this form. The worker works it out, so that the page does not have to.
+export function solvedLines(shape: Shape, bend: Bend, form: NeckForm): SolvedLines {
+	const made = unsolved();
+	const lines = skinLinesOn(headOf(shape), neckPoseOf(shape, bend), made);
+	const drawn = NECK_FORMS.slice(0, NECK_FORMS.indexOf(form) + 1);
+	for (const [line, first] of Object.entries(FIRST_ON) as [SkinLine, NeckForm][])
+		if (drawn.includes(first))
+			for (const side of inMiddle(line) ? ([1] as const) : ([1, -1] as const))
+				lines.on(line, form, side);
+	if (drawn.includes('throat')) lines.topOfApple();
+	return made;
+}
+
+export function keepSolved(head: Head, pose: NeckPose, made: SolvedLines) {
+	keep({ head, key: keyOf(pose), lines: skinLinesOn(head, pose, made) });
 }

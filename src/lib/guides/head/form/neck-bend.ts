@@ -137,20 +137,30 @@ export function straightenedNeck(
 	return { from, pitLevel, skin: { positions, normals }, straight, upright, moves, onHead };
 }
 
-// The same for one place on the skin, without a mesh.
-export function followed(
-	place: Vec3,
+// The same for places on the skin, without a mesh. What a bend does not change is worked out once.
+export function following(
+	places: readonly Vec3[],
 	pitLevel: number,
 	from: Bend,
-	to: Bend,
 	awayFromHead: (p: Vec3) => number
-): Vec3 {
-	const stuck = 1 - eased(awayFromHead(place) / HELD_WITHIN);
-	const rests = shoulderShare(place, pitLevel);
-	const bent = bentAbove(pitLevel, to).bent(bentAbove(pitLevel, from).straightened(place).place);
-	const onNeck = plus(plus([0, 0, 0], bent, 1 - rests), place, rests);
-	const onHead = framesOf(to).toBody(framesOf(from).toHead(place));
-	return plus(plus([0, 0, 0], onNeck, 1 - stuck), onHead, stuck);
+): (to: Bend) => Vec3[] {
+	const { straightened } = bentAbove(pitLevel, from);
+	const { toHead } = framesOf(from);
+	const laidOut = places.map((place) => ({
+		place,
+		stuck: 1 - eased(awayFromHead(place) / HELD_WITHIN),
+		rests: shoulderShare(place, pitLevel),
+		straight: straightened(place).place,
+		inHead: toHead(place)
+	}));
+	return (to) => {
+		const { bent } = bentAbove(pitLevel, to);
+		const { toBody } = framesOf(to);
+		return laidOut.map(({ place, stuck, rests, straight, inHead }) => {
+			const onNeck = plus(plus([0, 0, 0], bent(straight), 1 - rests), place, rests);
+			return plus(plus([0, 0, 0], onNeck, 1 - stuck), toBody(inHead), stuck);
+		});
+	};
 }
 
 // The heights between the base and the skull at which the turn and the lean are worked out; between two of them the
