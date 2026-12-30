@@ -90,6 +90,7 @@ Decided in the wayfinder ticket "Stage performance budget" (private tracker), 20
 | First mesh of a page | Within 600 ms. The worker starts cold, so the first form of a page takes about twice as long as the same work later |
 | Back | Built forms are cached for the current shape, so Back is instant |
 | Shape slider | A new shape is on the Stage within 300 ms while the slider is held, with at most 50 ms of it for the lines on the main thread |
+| Neck switched on | The neck is on the Stage within 2 s of switching it on in the Free view (decided 2026-12-30; it was 2.7 s) |
 | First frame | First Stage frame within 2 s of navigation (cold cache, fast connection) |
 | 3D chunk | `three` plus Stage code at most 250 kB gzip |
 | While loading | The Rail and caption show with an empty Stage frame; no spinner |
