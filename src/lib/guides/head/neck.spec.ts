@@ -4,6 +4,7 @@ import { headOf } from '#lib/guides/head/field.ts';
 import { addedTo, GRID, neckMesh } from '#lib/guides/head/form-mesh.ts';
 import { plus, size, surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import { neckOf, neckOn, PLAIN_NECK, type Neck } from '#lib/guides/head/form/neck.ts';
+import { collarboneAt } from '#lib/guides/head/form/neck-parts.ts';
 import { FINISHED_NECK, NECK_FORMS, type NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 import { rotated } from '#lib/guides/head/projection.ts';
 import { faceOnly, NEUTRAL, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
@@ -243,4 +244,63 @@ describe('the shade over what a form adds', () => {
 			expect(shaded, name).toBeLessThan(built.positions.length / 3 / 3);
 		}
 	});
+});
+
+describe('the round and the flat parts of the skin', () => {
+	// how far a cut turns over the part that stands out most, in degrees
+	const overTop = (cut: readonly (readonly [number, number])[]) => {
+		const ways = cut
+			.slice(1)
+			.map(([x, y], i) => (Math.atan2(y - cut[i]![1], x - cut[i]![0]) * 180) / Math.PI);
+		let [most, run] = [0, 0];
+		for (const [i, way] of ways.slice(1).entries()) {
+			const turn = ways[i]! - way;
+			run = turn > 0 ? run + turn : 0;
+			most = Math.max(most, run);
+		}
+		return most;
+	};
+	const skinOf = (made: Neck, form: NeckForm) => {
+		const { neck, torso } = made.formsOf(form);
+		return (p: Vec3) => Math.min(neck(p), torso(p));
+	};
+
+	it('the collarbone stands out by about half its thickness in the middle, and is flatter at the shoulder', () => {
+		const { PIT } = plain.places;
+		const [before, after] = (['torso', 'collarbones'] as const).map((form) => skinOf(plain, form));
+		const rise = (along: number) => {
+			const from = plus(plus(PIT, collarboneAt(along), 1), [0, 0.625, 0.781], -0.2);
+			const [low, high] = [before!, after!].map((skin) =>
+				surfaceDistance(skin, from, [0, 0.625, 0.781], 0.8)
+			);
+			return high! - low!;
+		};
+		const middle = rise(1.9);
+		// the bone is 0.12 to 0.13 thick there
+		expect(middle).toBeGreaterThan(0.045);
+		expect(middle).toBeLessThan(0.075);
+		expect(rise(3.3)).toBeLessThan(0.75 * middle);
+	});
+
+	it.each([
+		[-0.15, 0],
+		[0, 0],
+		[0.15, 0],
+		[0, 45],
+		[0, -45]
+	])(
+		'the first end of the side muscle is rounder than the second: neck width %s, turn %s',
+		(neckWidth, turn) => {
+			const made = neckOf({ ...NEUTRAL, neckWidth }, { turn, lean: 0 });
+			const skin = skinOf(made, 'side-muscle-end');
+			const cutOf = (from: number, to: number) =>
+				Array.from({ length: 26 }, (_, i): readonly [number, number] => {
+					const round = ((from + (i / 25) * (to - from)) * Math.PI) / 180;
+					const way: Vec3 = [Math.sin(round), 0, Math.cos(round)];
+					const far = surfaceDistance(skin, [0, made.places.PIT[1] + 0.16, MIDDLE_FORWARD], way);
+					return [far * way[0], far * way[2]];
+				});
+			expect(overTop(cutOf(5, 50))).toBeGreaterThan(1.3 * overTop(cutOf(52, 75)));
+		}
+	);
 });
