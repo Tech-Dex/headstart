@@ -78,7 +78,7 @@ Step 16, `turn-body`: draws nothing and turns nothing by itself. Its Turn note h
 
 ### In the Free view
 
-With Neck and shoulders on, the Free view draws its own lines of the head and those of the neck and the body from the last Step (`figureOf` in `model.ts`). So a line that the last Step shows or hides does the same there. Layers offers every other line of the neck too, except those that only carry a length: each `helper`, the four parts of the height, the width of the eyeball and the gap between the collarbones. With the switch off, the Free view gets the records of the head alone.
+With Neck and shoulders on, the Free view draws its own lines of the head and those of the neck and the body from the last Step (`figureOf` in `model.ts`). So a line that the last Step shows or hides does the same there. Layers offers every other line of the neck too, except those that only carry a length: each `helper`, the four parts of the height, the width of the eyeball, the gap between the collarbones and the thirds of the bone. The thirds also lie on the collarbone, so a click would find the bone. With the switch off, the Free view gets the records of the head alone.
 
 ### Lines on the skin
 

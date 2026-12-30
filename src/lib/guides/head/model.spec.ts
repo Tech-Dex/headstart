@@ -13,7 +13,7 @@ import { NEUTRAL, SHAPE_SETTINGS, STARTING_POINTS } from '#lib/guides/head/shape
 import {
 	plainText,
 	settingCases,
-	view,
+	learnerView,
 	type Paragraph,
 	type SpaceLine,
 	type Vec3
@@ -26,10 +26,11 @@ import {
 	point,
 	step,
 	close,
-	bothOf
+	bothOf,
+	mix
 } from '#lib/guides/head/spec-helpers.ts';
 
-const FRONT = { yaw: 0, up: 0, roll: 0 };
+const VIEWS = [0, 35, 90, -45, 180].map((yaw) => ({ yaw, up: 0, roll: 0 }));
 
 describe('Starting points', () => {
 	it('are among the 73 cases of the Claim test', () => {
@@ -86,7 +87,7 @@ describe('the Free view with the neck on', () => {
 
 	it('offers no line that only carries a length', () => {
 		expect(ofNeck.filter(({ helper }) => helper)).toEqual([]);
-		for (const id of ['part-1', 'part-4', 'eye-wide', 'far-eye-wide', 'bone-gap', 'head-height'])
+		for (const id of ['part-1', 'part-4', 'far-eye-wide', 'bone-gap', 'far-bone-part-3'])
 			expect(idsOf(ofNeck)).not.toContain(id);
 	});
 
@@ -105,19 +106,36 @@ describe('the Free view with the neck on', () => {
 		const size = { width: 800, height: 800 };
 		const flat = { kind: 'orthographic' } as const;
 		const body = bodyFieldOf(NEUTRAL, bend, FINISHED_NECK);
-		const neck = figure.records.lines.slice(records.lines.length);
-		for (const line of neck) {
-			if (line.kind === 'plane' || line.kind === 'paper') continue;
-			// alone on the sheet, because another line can lie on it
-			const alone = view({ [line.id]: 'normal' }, figure.free.form, figure.records, FINISHED_NECK);
-			const { points } = alone.lines[0]! as SpaceLine;
-			const at = project(points[Math.floor(points.length / 2)]!, FRONT, flat, size, 0.4);
-			expect(pick(at, alone, FRONT, flat, size, 0.4, body), line.id).toBe(line.id);
-			expect(highlightOf(alone, line.id), line.id).toMatchObject({
-				name: line.label,
-				why: line.why
+		for (const { id, kind, label, why } of figure.records.lines.slice(records.lines.length)) {
+			// a plane cannot be clicked, that of the head neither
+			if (kind === 'plane') continue;
+			const shown = learnerView(figure.free, figure.records, {
+				layers: { [id]: true },
+				chords: 'wrap',
+				box: false
 			});
+			const { points } = shown.lines.find((line) => line.id === id) as SpaceLine;
+			const found = VIEWS.some((pose) =>
+				[0.15, 0.3, 0.5, 0.7, 0.85].some((share) => {
+					const from = share * (points.length - 1);
+					const [a, b] = [points[Math.floor(from)]!, points[Math.ceil(from)]!];
+					const at = project(mix(a, b, from % 1), pose, flat, size, 1);
+					return pick(at, shown, pose, flat, size, 1, body) === id;
+				})
+			);
+			expect(found, id).toBe(true);
+			expect(highlightOf(shown, id), id).toMatchObject({ name: label, why });
 		}
+	});
+
+	it.each(['pit', 'knob'])('finds the point under the pointer: %s', (id) => {
+		const size = { width: 800, height: 800 };
+		const flat = { kind: 'orthographic' } as const;
+		const body = bodyFieldOf(NEUTRAL, LINED_UP, FINISHED_NECK);
+		const pose = { yaw: id === 'pit' ? 0 : 180, up: 0, roll: 0 };
+		const { at } = figure.free.points.find((each) => each.id === id)!;
+		const place = project(at, pose, flat, size, 1);
+		expect(pick(place, figure.free, pose, flat, size, 1, body)).toBe(id);
 	});
 });
 

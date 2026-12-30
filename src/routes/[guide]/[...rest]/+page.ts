@@ -32,7 +32,7 @@ export const load: PageLoad = async ({ params }) => {
 	const at = stepAt(lessons, rest);
 	if (!at) error(404);
 	const { lesson, number, back, next } = at;
-	const then = lessons.find(({ id }) => id === lesson.then);
+	const nextLesson = lessons.find(({ id }) => id === lesson.nextLesson);
 	const shorter = lessons.find(({ id }) => id === lesson.shorter?.id);
 
 	return {
@@ -44,7 +44,8 @@ export const load: PageLoad = async ({ params }) => {
 		count: lesson.steps.length,
 		back,
 		next,
-		then: !next && then ? { title: then.title, start: firstStep(then)! } : undefined,
+		nextLesson:
+			!next && nextLesson ? { title: nextLesson.title, start: firstStep(nextLesson)! } : undefined,
 		longNote:
 			number === 1 && lesson.shorter && shorter
 				? { shows: lesson.shorter.shows, start: firstStep(shorter)! }

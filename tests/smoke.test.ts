@@ -2551,6 +2551,17 @@ test('the lines of the neck join those of the head in the Free view: a click lig
 	const card = controls.getByRole('region', { name: 'Highlighted line' });
 	await clickBone();
 	await expect(card.getByRole('heading')).toHaveText('Collarbone, on the side of E');
+	const shoulderLine = lines.find(({ id }) => id === 'shoulder-line')!.points!;
+	await hoverSwitch(page).check();
+	await canvas.scrollIntoViewIfNeeded();
+	const [far, near] = shoulderLine as readonly [Vec3, Vec3];
+	const onLine = far.map((from, i) => from + 0.15 * (near[i]! - from)) as unknown as Vec3;
+	await page.mouse.move(...(await onFigureAt(canvas, onLine)));
+	await expect(card.getByRole('heading')).toHaveText('Shoulder line');
+	// the card changes its height when the pointer leaves the Stage, so the list below would move under a click
+	await page.mouse.move(0, 0);
+	await expect(card.getByRole('heading')).toHaveText('Collarbone, on the side of E');
+	await hoverSwitch(page).uncheck();
 	await bone.uncheck();
 	await expect(card).toHaveCount(0);
 	await clickBone();

@@ -110,7 +110,7 @@ export const CONSTRUCTION: LessonData = {
 			'the small parts inside the ear'
 		]
 	},
-	then: 'neck',
+	nextLesson: 'neck',
 	middle: OPENING_MIDDLE,
 	// provisional: the user has not reviewed the whole order yet, so expect Steps to move
 	steps: [

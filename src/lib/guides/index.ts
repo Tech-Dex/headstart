@@ -24,7 +24,6 @@ interface GuideBase {
 export type ReadyGuide = GuideBase & {
 	status: 'ready';
 	drawingSources: readonly Source[];
-	// a line under that list
 	drawingSourcesNote?: string;
 	technicalSources: readonly Source[];
 	model: () => Promise<GuideModel>;

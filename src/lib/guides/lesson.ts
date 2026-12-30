@@ -251,7 +251,7 @@ export interface LessonData {
 	// the button in the Free view that starts it, and the words under that button
 	start: { label: string; text: string };
 	// the Lesson that goes on from the end of this one
-	then?: string;
+	nextLesson?: string;
 	// a shorter Lesson on the same form, and what this one shows more closely
 	shorter?: { id: string; shows: readonly string[] };
 	middle?: MiddleRule;

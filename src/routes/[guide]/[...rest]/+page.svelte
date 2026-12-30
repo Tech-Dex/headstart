@@ -174,7 +174,10 @@
 					caption={step.caption}
 					onPaper={step.onPaper}
 					notes={shapeNotes(step.moved)}
-					then={data.then && { ...data.then, href: urlOf(data.then.start) }}
+					nextLesson={data.nextLesson && {
+						...data.nextLesson,
+						href: urlOf(data.nextLesson.start)
+					}}
 					pastel={groupOf(data.guide).pastel}
 				/>
 			{:else}

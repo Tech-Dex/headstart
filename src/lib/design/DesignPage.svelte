@@ -672,7 +672,7 @@
 				title={steps.at(-1)!.title}
 				caption={steps.at(-1)!.caption}
 				onPaper={steps.at(-1)!.onPaper}
-				then={{ title: ofNeck.title, href: '#lesson-bar' }}
+				nextLesson={{ title: ofNeck.title, href: '#lesson-bar' }}
 				pastel="--tint-face"
 				{...rest}
 			/>

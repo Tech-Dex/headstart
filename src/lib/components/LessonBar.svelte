@@ -9,7 +9,7 @@
 		caption,
 		onPaper,
 		notes = [],
-		then,
+		nextLesson,
 		pastel,
 		forced
 	}: {
@@ -20,7 +20,7 @@
 		onPaper: Paragraph;
 		notes?: readonly string[];
 		// the Lesson that goes on from here, on the last Step
-		then?: { title: string; href: string };
+		nextLesson?: { title: string; href: string };
 		pastel: `--tint-${string}`;
 		forced?: 'hover' | 'focus';
 	} = $props();
@@ -53,11 +53,11 @@
 		<div>
 			<p class="body"><b>On paper:</b> {@render runs(onPaper)}</p>
 			{#if notes.length > 0}<ShapeNote lines={notes} />{/if}
-			{#if then}
+			{#if nextLesson}
 				<p class="body">
 					Next lesson:
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the page resolves it -->
-					<a class={forced && `is-${forced}`} href={then.href}>{then.title}</a>
+					<a class={forced && `is-${forced}`} href={nextLesson.href}>{nextLesson.title}</a>
 				</p>
 			{/if}
 		</div>

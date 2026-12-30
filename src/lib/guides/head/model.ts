@@ -150,7 +150,7 @@ function records(shape: Shape): Records {
 }
 
 // they are no helpers, because the Stage draws them at full weight
-const isLengthBar = (id: string) => /^(part-\d|(far-)?eye-wide|bone-gap)$/.test(id);
+const isLengthBar = (id: string) => /^(part-\d|(far-)?(eye-wide|bone-part-\d)|bone-gap)$/.test(id);
 const isEllipseHelper = (id: string) => /-(ends|major|minor)$|^square-line$/.test(id);
 
 type HeadAlone = Omit<ResolvedGuide, 'figure'>;
