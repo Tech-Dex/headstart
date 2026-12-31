@@ -24,7 +24,7 @@ const GRID_TOP = 0.75;
 // torso: all of it for the mesh, or only what lies under the lines.
 export function grownOn(
 	{ PIT, chin, corner, isStraight, bends, bentField, straight, tube, alone }: Tube,
-	{ width, turn, lean, adamsApple = false }: NeckPose,
+	{ width, turn, lean, nod, adamsApple = false }: NeckPose,
 	torsoAt: Field
 ) {
 	const pitLevel = PIT[1];
@@ -49,6 +49,7 @@ export function grownOn(
 		corner,
 		thick: width / NECK_WIDTH,
 		turn,
+		nod,
 		onTube: (place, out) => bends.bent(onStraightTube(bends.straightened(place).place, out)),
 		bent: bends.bent
 	};
@@ -75,8 +76,8 @@ export function grownOn(
 	const withTrapezius = add(withEnd, trapezius, 0.25);
 	const throat = kept({
 		get column() {
-			// a side muscle comes near the throat when the head turns and leans to one side
-			const near = 0.12 + Math.abs(turn * lean) / 30_000;
+			// a side muscle comes near the throat when the head turns and leans to one side, and more so in a nod
+			const near = 0.12 + (Math.abs(turn * lean) * (1 + Math.abs(nod) / 25)) / 30_000;
 			return add(withTrapezius, bentField(throatOn(straightBed)), near);
 		},
 		get apple() {

@@ -180,7 +180,7 @@ function resolveAlone(shape: Shape): HeadAlone {
 	};
 }
 
-// a turn or a lean asks for the same head again, so the last ones are kept: that of the learner, and Neutral,
+// another pose of the body asks for the same head again, so the last ones are kept: that of the learner, and Neutral,
 // which every change of page asks for
 const KEPT = 2;
 const alone = new Map<string, HeadAlone>();
@@ -266,5 +266,9 @@ export const HEAD_MODEL: GuideModel = {
 	settings: [...SHAPE_SETTINGS, ...BEND_SETTINGS],
 	startingPoints: STARTING_POINTS.filter(({ id }) => id !== 'neutral').map(({ shape }) => shape),
 	resolve: (values) =>
-		resolveHead(shapeIn(values), { turn: values.turn ?? 0, lean: values.lean ?? 0 })
+		resolveHead(shapeIn(values), {
+			turn: values.turn ?? 0,
+			lean: values.lean ?? 0,
+			nod: values.nod ?? 0
+		})
 };

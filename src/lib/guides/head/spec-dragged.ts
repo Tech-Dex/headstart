@@ -35,7 +35,7 @@ export function expectOnBentNeck(
 		const into = { positions: positions.slice(), normals: normals.slice() };
 		for (const [way, { turn, lean }] of FURTHEST)
 			for (const [part, most] of MOVES) {
-				const to = { turn: part * turn, lean: part * lean };
+				const to = { turn: part * turn, lean: part * lean, nod: 0 };
 				const { toHead } = framesOf(to);
 				rebent(straight, to, into);
 				const places = skinLinesOf([...ids, ...more], shape, to, form, LINED_UP).flatMap(

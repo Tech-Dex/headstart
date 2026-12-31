@@ -41,7 +41,7 @@ import {
 	type Vec3,
 	type View
 } from '#lib/guides/lesson.ts';
-import { framesOf, LINED_UP, type Bend } from './bend.ts';
+import { framesOf, LINED_UP, sameBend, type Bend } from './bend.ts';
 import { headIn, headOf, type Head } from './field.ts';
 import { SLICE_OUT } from '#lib/guides/head/form/ball.ts';
 import { normal } from '#lib/guides/head/form/maths.ts';
@@ -400,7 +400,7 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 
 	function follow() {
 		if (!onStage) return;
-		if (onStage.bentTo.turn === bend.turn && onStage.bentTo.lean === bend.lean) return;
+		if (sameBend(onStage.bentTo, bend)) return;
 		const start = performance.now();
 		const { position, normal } = onStage.geometry.attributes as Record<string, BufferAttribute>;
 		rebent(onStage.follows, bend, {
@@ -459,7 +459,7 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 			if (shapeKey(headOnly(faceOnly(shape))) !== shapeKey(headOnly(built))) return;
 			keepSolved(headOf(shape), neckPoseOf(built, follows.from), lines);
 		},
-		// the turn and the lean that the neck on the Stage was built for
+		// the pose that the neck on the Stage was built for
 		get builtFor() {
 			return shown ? onStage?.follows.from : undefined;
 		},
@@ -850,7 +850,7 @@ export function createStage(
 		keep(turning, ({ object }) => object.userData.of as string);
 	}
 
-	// A turn, a lean or another width of the neck makes only its own lines and points again: which ones, when all else is the same.
+	// Another pose or another width of the neck makes only its own lines and points again: which ones, when all else is the same.
 	function onlyMoved(before: View | undefined, view: View) {
 		if (!before || playing || before.values !== view.values) return undefined;
 		const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -1610,8 +1610,7 @@ export function createStage(
 	// not work or rest yet, and their lines wait with them.
 	// shortcut: the lines of the muscles do not start to work before the next neck comes, bend them with the muscle when the rough neck comes too late
 	let linesFor: Bend | undefined;
-	const isStill = (built: Bend | undefined) =>
-		!built || (built.turn === bend.turn && built.lean === bend.lean);
+	const isStill = (built: Bend | undefined) => !built || sameBend(built, bend);
 	function placesOf(line: Exclude<Line, { kind: 'paper' }>, view: View) {
 		const built = neck.builtFor;
 		if (!line.followed || !built || isStill(built)) return drawnPoints(line, view.chords);
@@ -1626,8 +1625,7 @@ export function createStage(
 	function followNeck() {
 		const built = neck.builtFor;
 		const fits =
-			(isStill(built) && isStill(linesFor)) ||
-			(built?.turn === linesFor?.turn && built?.lean === linesFor?.lean);
+			(isStill(built) && isStill(linesFor)) || (!!built && !!linesFor && sameBend(built, linesFor));
 		if (fits || playing || !drawn) return;
 		const ids = [...drawn.lines, ...drawn.points]
 			.filter((each) => 'followed' in each)
@@ -1990,7 +1988,7 @@ export function createStage(
 			drawn = view;
 			const start = performance.now();
 			setLines(view, moved);
-			// a turn or a lean draws only the lines of the body again
+			// another pose of the body draws only the lines of the body again
 			if (bent) performance.measure('neck lines', { start });
 			placeForm();
 			if (again) play();

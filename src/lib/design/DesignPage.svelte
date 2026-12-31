@@ -74,7 +74,7 @@
 	const ofNeck = lessons.find(({ id }) => id === 'neck')!;
 	const steps = full.steps;
 	const step = steps[4]!;
-	const turnedShoulders = resolveHead(NEUTRAL, { turn: 40, lean: 0 })
+	const turnedShoulders = resolveHead(NEUTRAL, { turn: 40, lean: 0, nod: 0 })
 		.lessons.find(({ id }) => id === 'neck')!
 		.steps.find(({ slug }) => slug === 'shoulder-line')!;
 
@@ -118,8 +118,7 @@
 	});
 	const turned = (settings: HeadSettings) => {
 		settings.neck = settings.bodyShown = true;
-		settings.moves = 'body';
-		settings.adjust({ yaw: -45, roll: 15 });
+		settings.bendTo({ turn: 45, lean: -15, nod: -10 });
 	};
 	const turnedBody = demoSettings(turned);
 	const turnedFigure = resolveHead(NEUTRAL, turnedBody.bend).figure.free;
@@ -135,7 +134,7 @@
 	const face = (way: BodyWay) => (settings: HeadSettings) => settings.faceBody(way);
 	const leftBody = demoSettings(onFigure, face('left'));
 	const rightBody = demoSettings(turned, face('right'));
-	const turnedAway = demoSettings(turned, (settings) => settings.adjust({ yaw: 20 }));
+	const turnedAway = demoSettings(turned, (settings) => settings.bendTo({ turn: 20 }));
 	const lockedLeft = demoSettings(onFigure, face('left'), (settings) => {
 		settings.bodyLocked = true;
 	});
@@ -180,15 +179,15 @@
 			settings: demoSettings(onFigure)
 		},
 		{
-			label: 'Pose, moving the head alone',
+			label: 'Pose, a drag moves the head, which is turned and nodded down',
 			settings: demoSettings(onFigure, (settings) => {
 				settings.moves = 'head';
-				settings.adjust({ yaw: 40 });
+				settings.bendTo({ turn: 40, nod: -25 });
 			})
 		},
-		{ label: 'Pose, moving the body alone, no stored body position', settings: turnedBody },
+		{ label: 'Pose, turned, leaned and nodded, no stored body position', settings: turnedBody },
 		{
-			label: 'Pose, moving the body alone, with a stored body position',
+			label: 'Pose, turned, leaned and nodded, with a stored body position',
 			settings: demoSettings(turned, storeBody)
 		},
 		{
@@ -199,9 +198,9 @@
 			label: 'Pose, the body locked, so only the head moves',
 			settings: demoSettings(onFigure, (settings) => void (settings.bodyLocked = true))
 		},
-		{ label: 'Pose, both locked, on Body', settings: bothLocked },
+		{ label: 'Pose, both locked', settings: bothLocked },
 		{
-			label: 'Pose, both locked, on Body, no stored body position',
+			label: 'Pose, both locked, no stored body position',
 			settings: demoSettings(turned, lockBoth)
 		},
 		{ label: 'Shape, Neutral', settings: demoSettings(onTab('shape')) },

@@ -35,8 +35,9 @@ export const blended = (a: number, b: number, wide: number) =>
 
 export type Tube = ReturnType<typeof tubeOn>;
 // In the frame of the body.
-export function tubeOn(head: Head, { width, turn, lean }: NeckPose) {
-	const { toBody, toHead } = framesOf({ turn, lean });
+export function tubeOn(head: Head, pose: NeckPose) {
+	const { width } = pose;
+	const { toBody, toHead } = framesOf(pose);
 	const {
 		LEVELS: { chin },
 		JAW: { corner }
@@ -54,8 +55,8 @@ export function tubeOn(head: Head, { width, turn, lean }: NeckPose) {
 		[atJaw - 0.05, atJaw, half, half].map((radius, i) => TUBE[i]! * radius)
 	);
 
-	const isStraight = isLinedUp({ turn, lean });
-	const bends = bentAbove(pitLevel, { turn, lean });
+	const isStraight = isLinedUp(pose);
+	const bends = bentAbove(pitLevel, pose);
 	// several parts ask for the same place one after the other
 	let [asked, answer]: [Vec3?, ReturnType<typeof bends.straightened>?] = [];
 	const straightenedOnce = (p: Vec3) => {
@@ -94,6 +95,8 @@ export function tubeOn(head: Head, { width, turn, lean }: NeckPose) {
 
 	// the skin where it runs from the body into the head
 	const face = head.fieldOf('cheekbone');
+	// a nod brings the chin down to the chest
+	const lowest = pose.nod === 0 ? chin : Math.min(chin, toBody([0, chin, head.JAW.chinEnd[2]])[1]);
 	let [facing, faced]: [Vec3?, number?] = [];
 	const faceAt = (p: Vec3) => {
 		if (p !== facing) [facing, faced] = [p, face(toHead(p))];
@@ -103,7 +106,7 @@ export function tubeOn(head: Head, { width, turn, lean }: NeckPose) {
 		(body: Field): Field =>
 		(p) => {
 			const own = body(p);
-			if (p[1] < chin - 0.6) return own;
+			if (p[1] < lowest - 0.6) return own;
 			if (own > CLOSED + 0.05) return own - CLOSED;
 			const place = toHead(p);
 			const near = faceAt(p);
@@ -162,13 +165,15 @@ export function tubeOn(head: Head, { width, turn, lean }: NeckPose) {
 				Vec3
 			];
 			const skin = joinedTo(alone);
+			// a nod folds the front, so the way to the skin is less even
+			const steps = pose.nod === 0 ? 5 : 20;
 			return Array.from({ length: pieces + 1 }, (_, i) => {
 				const { at, skin: out } = onAlone(between(from, to, i / pieces));
 				const [inside, outside] = [bends.bent(at), bends.bent(out)];
 				const way = plus(outside, inside, -1);
 				const long = size(...way);
 				let place = outside;
-				for (let step = 0; step < 5; step++) place = plus(place, way, -skin(place) / long);
+				for (let step = 0; step < steps; step++) place = plus(place, way, -skin(place) / long);
 				return toHead(plus(place, way, lift / long));
 			});
 		}

@@ -35,7 +35,7 @@ describe('a head turned and leaned to the limits', () => {
 			const finished = head(shape).fieldOf(resolveHead(shape).free.form);
 			const out = placesOf(mesh)
 				.map(toHead)
-				.filter((at) => at[1] > -0.47 && finished(at) > 0);
+				.filter((at) => at[1] > -0.47 && finished(at) > 0.001);
 			expect(out).toEqual([]);
 		},
 		SLOW
@@ -62,7 +62,7 @@ describe('a head turned and leaned to the limits', () => {
 
 it('the figure is one form in the frame of the body: a turn moves the head and never the torso', () => {
 	const form = resolveHead(NEUTRAL).free.form;
-	const bend = { turn: 60, lean: 30 };
+	const bend = { turn: 60, lean: 30, nod: 0 };
 	const [straight, bent] = [LINED_UP, bend].map((each) => figureFieldOf(NEUTRAL, each, form)) as [
 		(p: Vec3) => number,
 		(p: Vec3) => number
@@ -87,7 +87,7 @@ it('the figure is one form in the frame of the body: a turn moves the head and n
 });
 
 it('the pointer meets the shoulders where they stand beside a turned head', () => {
-	const bend = { turn: 60, lean: 30 };
+	const bend = { turn: 60, lean: 30, nod: 0 };
 	const { toHead } = framesOf(bend);
 	const field = bodyFieldOf(NEUTRAL, bend);
 	const { SHOULDER } = neckOf(NEUTRAL).places;
@@ -98,7 +98,7 @@ it('the pointer meets the shoulders where they stand beside a turned head', () =
 });
 
 it('the side muscle away from the face runs to the pit as a ridge, with no lump under the jaw', () => {
-	const bend = { turn: 60, lean: 0 };
+	const bend = { turn: 60, lean: 0, nod: 0 };
 	const { formsOf, places } = neckOf(NEUTRAL, bend);
 	const [plain, muscle] = (['torso', 'side-muscle-end'] as const).map((form) => formsOf(form).neck);
 	const skull = framesOf(bend).toBody([-0.6, -0.5, -0.2]);

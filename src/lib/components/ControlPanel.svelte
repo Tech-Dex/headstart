@@ -10,6 +10,7 @@
 	import {
 		getHeadSettings,
 		isAngle,
+		VIEW_RANGES,
 		type HeadSettings,
 		type HeadView,
 		type Moves,
@@ -49,13 +50,25 @@
 	} = $props();
 
 	const degrees = (value: number) => `${Math.round(value)}°`;
-	const FIELDS: { name: keyof HeadView; label: string; readout: (value: number) => string }[] = [
+	type ViewField = {
+		name: keyof HeadView;
+		label: string;
+		readout: (value: number) => string;
+	};
+	const ANGLES: ViewField[] = [
 		{ name: 'yaw', label: 'Yaw', readout: degrees },
 		{ name: 'up', label: 'Up', readout: degrees },
-		{ name: 'roll', label: 'Roll', readout: degrees },
+		{ name: 'roll', label: 'Roll', readout: degrees }
+	];
+	const LENS_AND_ZOOM: ViewField[] = [
 		{ name: 'lens', label: 'Lens', readout: (value) => (value === 0 ? 'Flat' : degrees(value)) },
 		{ name: 'zoom', label: 'Zoom', readout: (value) => `${Math.round(value * 100)}%` }
 	];
+	const BENDS = [
+		{ name: 'turn', label: 'Turn' },
+		{ name: 'nod', label: 'Nod' },
+		{ name: 'lean', label: 'Lean' }
+	] as const;
 	const MOVES = [
 		{ id: 'both', label: 'Both' },
 		{ id: 'head', label: 'Head' },
@@ -63,8 +76,8 @@
 	] as const;
 	const MOVE_HINTS: Record<Moves, string | undefined> = {
 		both: undefined,
-		head: 'Yaw and Roll turn and lean the head against the body. Up tips both.',
-		body: 'Yaw and Roll turn and lean the body against the head. Up tips both.'
+		head: 'A drag and the arrow keys move the head over the still body.',
+		body: 'A drag and the arrow keys move the body under the still head.'
 	};
 	const moveHint = $derived(
 		settings.oneMoves
@@ -73,12 +86,14 @@
 				: 'Only the head can move. Untick Lock body to change this.'
 			: MOVE_HINTS[settings.moves]
 	);
-	// a tip needs both parts, a turn only one of them
-	const lockedHint = (name: keyof HeadView) => {
-		const locks = [settings.headLocked && 'Lock head', settings.bodyHeld && 'Lock body'];
-		const words = locks.filter(Boolean).join(name === 'up' ? ' and ' : ' or ');
-		return `Locked. Untick ${words} to change it.`;
-	};
+	const lockedHint = $derived(
+		`Locked. Untick ${[settings.headLocked && 'Lock head', settings.bodyHeld && 'Lock body']
+			.filter(Boolean)
+			.join(' and ')} to change it.`
+	);
+	const bendHint = $derived(
+		settings.canTurn ? undefined : 'Locked. Untick Lock head or Lock body to change it.'
+	);
 	const CHORDS = [
 		{ id: 'wrap', label: 'Wrap' },
 		{ id: 'straight', label: 'Straight' }
@@ -153,6 +168,35 @@
 	</div>
 {/snippet}
 
+{#snippet viewField({ name, label, readout }: ViewField)}
+	{@const locked = isAngle(name) && settings.figureHeld}
+	{@const value = isAngle(name) ? settings.figure[name] : settings.view[name]}
+	<RangeField
+		{label}
+		readout={readout(value)}
+		range={VIEW_RANGES[name]}
+		{value}
+		changed={settings.changed(name)}
+		disabled={locked}
+		hint={locked ? lockedHint : undefined}
+		onvalue={(value: number) => settings.adjust({ [name]: value })}
+		onpointerdown={hold}
+		onreset={locked ? undefined : () => settings.reset(name)}
+	/>
+	{#if name === 'lens'}
+		<div class="row">
+			{#each LENSES as { label, fov } (label)}
+				<Button
+					aria-pressed={settings.view.lens === fov}
+					onclick={() => settings.adjust({ lens: fov })}
+				>
+					{label}
+				</Button>
+			{/each}
+		</div>
+	{/if}
+{/snippet}
+
 <aside class="rail" aria-label="Controls">
 	<div class="top">{@render top()}</div>
 	<div class="hover">
@@ -202,7 +246,7 @@
 						<div class="body" {...props}>
 							{#if settings.bodyShown}
 								<Field
-									label="Move"
+									label="Drag moves"
 									role="radiogroup"
 									changed={settings.moves !== 'both'}
 									onreset={settings.oneMoves ? undefined : () => (settings.moves = 'both')}
@@ -245,63 +289,59 @@
 									</label>
 								{/if}
 							</Field>
-							{#each FIELDS as { name, label, readout } (name)}
-								{@const locked = settings.stopped(name)}
-								{@const value = isAngle(name) ? settings.angles[name] : settings.view[name]}
-								<RangeField
-									{label}
-									readout={readout(value)}
-									range={settings.rangeOf(name)}
-									{value}
-									changed={settings.changed(name)}
-									disabled={locked}
-									hint={locked ? lockedHint(name) : undefined}
-									onvalue={(value: number) => settings.adjust({ [name]: value })}
-									onpointerdown={hold}
-									onreset={locked ? undefined : () => settings.reset(name)}
-								/>
-								{#if name === 'lens'}
-									<div class="row">
-										{#each LENSES as { label, fov } (label)}
-											<Button
-												aria-pressed={settings.view.lens === fov}
-												onclick={() => settings.adjust({ lens: fov })}
-											>
-												{label}
-											</Button>
-										{/each}
+							{#if settings.bodyShown}
+								<div class="group" role="group" aria-labelledby="{uid}-figure">
+									<h3 class="label" id="{uid}-figure">Whole figure</h3>
+									{#each ANGLES as field (field.name)}{@render viewField(field)}{/each}
+								</div>
+								<div class="group" role="group" aria-labelledby="{uid}-bend">
+									<h3 class="label" id="{uid}-bend">Head on the body</h3>
+									{#each BENDS as { name, label } (name)}
+										<RangeField
+											{label}
+											readout={degrees(settings.bend[name])}
+											range={settings.bendRange(name)}
+											value={settings.bend[name]}
+											changed={settings.bendChanged(name)}
+											disabled={!settings.canTurn}
+											hint={bendHint}
+											onvalue={(value: number) => settings.bendTo({ [name]: value })}
+											onpointerdown={hold}
+											onreset={settings.canTurn ? () => settings.bendTo({ [name]: 0 }) : undefined}
+										/>
+									{/each}
+									<div class="row wraps">
+										<Button
+											disabled={settings.bodyHeld}
+											aria-describedby={settings.bodyHeld ? `${uid}-body-hint` : undefined}
+											onclick={() => settings.straighten()}
+										>
+											Straight
+										</Button>
+										<Button onclick={() => settings.storeBody()}>Store body position</Button>
+										<Button
+											disabled={settings.bodyHeld || !settings.storedBody}
+											aria-describedby={bodyHint && `${uid}-body-hint`}
+											onclick={() => settings.restoreBody()}
+										>
+											Back to body position
+										</Button>
 									</div>
-								{/if}
-							{/each}
-							{#if settings.moves === 'body'}
-								{@const describedby = bodyHint && `${uid}-body-hint`}
-								<div class="row wraps">
-									<Button
-										disabled={settings.bodyHeld}
-										aria-describedby={settings.bodyHeld ? describedby : undefined}
-										onclick={() => settings.straighten()}
-									>
-										Straight
-									</Button>
-									<Button onclick={() => settings.storeBody()}>Store body position</Button>
-									<Button
-										disabled={settings.bodyHeld || !settings.storedBody}
-										aria-describedby={describedby}
-										onclick={() => settings.restoreBody()}
-									>
-										Back to body position
-									</Button>
+									{#if bodyHint}
+										<p class="small muted" id="{uid}-body-hint">{bodyHint}</p>
+									{/if}
 								</div>
-								{#if bodyHint}<p class="small muted" id={describedby}>{bodyHint}</p>{/if}
 							{:else}
-								<div class="row">
-									<Button onclick={() => settings.storeView()}>Store view</Button>
-									<Button disabled={!settings.stored} onclick={() => settings.restoreView()}>
-										Back to stored view
-									</Button>
-								</div>
-								{#if !settings.stored}<p class="small muted">No stored view yet.</p>{/if}
+								{#each ANGLES as field (field.name)}{@render viewField(field)}{/each}
 							{/if}
+							{#each LENS_AND_ZOOM as field (field.name)}{@render viewField(field)}{/each}
+							<div class="row">
+								<Button onclick={() => settings.storeView()}>Store view</Button>
+								<Button disabled={!settings.stored} onclick={() => settings.restoreView()}>
+									Back to stored view
+								</Button>
+							</div>
+							{#if !settings.stored}<p class="small muted">No stored view yet.</p>{/if}
 						</div>
 					{/snippet}
 				</Tabs.Content>
@@ -580,6 +620,13 @@
 
 	.body[hidden] {
 		display: none;
+	}
+
+	.group {
+		display: grid;
+		gap: var(--space-2);
+		padding-top: var(--space-2);
+		border-top: 1px solid var(--rule);
 	}
 
 	.row,

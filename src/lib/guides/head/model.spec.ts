@@ -33,13 +33,13 @@ import {
 const VIEWS = [0, 35, 90, -45, 180].map((yaw) => ({ yaw, up: 0, roll: 0 }));
 
 describe('Starting points', () => {
-	it('are among the 73 cases of the Claim test', () => {
+	it('are among the 75 cases of the Claim test', () => {
 		const cases = settingCases(HEAD_MODEL).map((values) => ({
 			...NEUTRAL,
 			...LINED_UP,
 			...values
 		}));
-		expect(cases).toHaveLength(73);
+		expect(cases).toHaveLength(75);
 		for (const { shape } of STARTING_POINTS)
 			expect(cases).toContainEqual({ ...shape, ...LINED_UP });
 	});
@@ -100,7 +100,7 @@ describe('the Free view with the neck on', () => {
 
 	it.each([
 		['lined up', LINED_UP],
-		['turned and leaned', { turn: 40, lean: 15 }]
+		['turned and leaned', { turn: 40, lean: 15, nod: 0 }]
 	])('finds each line of the neck under the pointer and has its card: %s', (_, bend) => {
 		const { figure } = resolveHead(NEUTRAL, bend);
 		const size = { width: 800, height: 800 };

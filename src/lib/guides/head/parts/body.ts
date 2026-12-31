@@ -1,5 +1,5 @@
 import { angleBetween, direction, MAX_PARALLEL_DEGREES } from '#lib/guides/claims.ts';
-import { framesOf, type Bend } from '#lib/guides/head/bend.ts';
+import { framesOf, partOfBend, type Bend } from '#lib/guides/head/bend.ts';
 import type { Family, Line, Vec3 } from '#lib/guides/lesson.ts';
 import { sweep } from './marks.ts';
 
@@ -42,7 +42,7 @@ export const arcOf = (bend: Bend, at: Vec3, rest: Pick<Line, 'id' | 'label' | 'w
 	kind: 'curve',
 	helper: true,
 	points: sweep(0, 1, ARC_PIECES, (part) =>
-		framesOf(bend).toHead(framesOf({ turn: bend.turn * part, lean: bend.lean * part }).toBody(at))
+		framesOf(bend).toHead(framesOf(partOfBend(bend, part)).toBody(at))
 	),
 	...rest
 });
