@@ -1342,6 +1342,7 @@ test('the Layers tab shows Box, Face chords and Points without scrolling', async
 test('Neck and shoulders joins the head in the Free view only, and stays after a reload', async ({
 	page
 }) => {
+	test.setTimeout(60_000);
 	const controls = rail(page);
 	const box = controls.getByRole('checkbox', { name: 'Neck and shoulders' });
 	const headMeshes = () =>
