@@ -8,10 +8,11 @@ import { neckOf } from '#lib/guides/head/form/neck.ts';
 import type { Shape } from './shape.ts';
 import { CREASE, FROM_HEAD, FURTHEST, SKIN_LINES, skinLinesOf } from './spec-helpers.ts';
 
-// a jump over the whole range shows for a moment, until the rough neck of that pose comes
+// a jump over the whole range shows for a moment, until the rough neck of that pose comes; the last number is for a nod,
+// which folds the neck
 const MOVES = [
-	[0.25, 0.015],
-	[1, 0.05]
+	[0.25, 0.015, 0.0165],
+	[1, 0.05, 0.07]
 ] as const;
 const LOOSE = 0.025;
 
@@ -33,9 +34,9 @@ export function expectOnBentNeck(
 			made.restsOf(form)
 		);
 		const into = { positions: positions.slice(), normals: normals.slice() };
-		for (const [way, { turn, lean }] of FURTHEST)
-			for (const [part, most] of MOVES) {
-				const to = { turn: part * turn, lean: part * lean, nod: 0 };
+		for (const [way, { turn, lean, nod }] of FURTHEST)
+			for (const [part, plain, nodded] of MOVES) {
+				const to = { turn: part * turn, lean: part * lean, nod: part * nod };
 				const { toHead } = framesOf(to);
 				rebent(straight, to, into);
 				const places = skinLinesOf([...ids, ...more], shape, to, form, LINED_UP).flatMap(
@@ -60,7 +61,8 @@ export function expectOnBentNeck(
 						least = far;
 						over = dx * into.normals[i]! + dy * into.normals[i + 1]! + dz * into.normals[i + 2]!;
 					}
-					if (Math.abs(over) < most + (fromHead < CREASE ? LOOSE : 0)) continue;
+					if (Math.abs(over) < (nod === 0 ? plain : nodded) + (fromHead < CREASE ? LOOSE : 0))
+						continue;
 					expect(
 						`${over} over the skin`,
 						`${form} ${id}, ${way}, ${part}, ${fromHead} from the head`

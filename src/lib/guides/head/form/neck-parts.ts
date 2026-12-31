@@ -14,7 +14,7 @@ export type Bed = {
 	nod: number;
 	// a place moved straight away from the middle line, until it lies this far outside the plain tube
 	onTube: (place: Vec3, out: number) => Vec3;
-	// where a place on the straight neck goes when the head turns and leans
+	// where a place on the straight neck goes when the head moves
 	bent: (place: Vec3) => Vec3;
 };
 

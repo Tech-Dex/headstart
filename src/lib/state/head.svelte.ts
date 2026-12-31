@@ -354,11 +354,15 @@ export class HeadSettings {
 				roll: now.roll
 			});
 		}
-		const { turn, nod, lean } = this.bend;
+		const way = this.moves === 'head' ? 1 : -1;
+		const turn = this.bend.turn + way * yaw;
+		// a turn that leaves less room for the nod takes it back; only the up of the drag itself pulls
+		const { nod } = withinLimits({ ...this.bend, turn });
+		const to = { turn, nod: nod + way * up, lean: this.bend.lean };
 		const { head, bend } =
 			this.moves === 'head'
-				? moveHead(this.#figure, { turn: turn + yaw, nod: nod + up, lean }, this.bodyHeld)
-				: moveBody(this.#figure, { turn: turn - yaw, nod: nod - up, lean }, this.headLocked);
+				? moveHead(this.#figure, to, this.bodyHeld)
+				: moveBody(this.#figure, to, this.headLocked);
 		this.#save({ ...head, ...bend });
 	}
 

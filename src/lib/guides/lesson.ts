@@ -72,6 +72,9 @@ export function kept<T extends object>(object: T): T {
 	return object;
 }
 
+// the pose of the head on the body that a neck was built for
+type Built = { turn: number; lean: number; nod: number };
+
 export type SpaceLine = LineBase & {
 	points: readonly Vec3[];
 	// a later form may cover it this deep, and it still shows in front
@@ -81,7 +84,7 @@ export type SpaceLine = LineBase & {
 	// a line on the skin of the body: the same one, laid on this form of the body
 	onBody?: (body: string) => Line;
 	// its places on a neck that was built for another pose and is bent to this one
-	followed?: (built: { turn: number; lean: number; nod: number }) => readonly Vec3[];
+	followed?: (built: Built) => readonly Vec3[];
 };
 
 export type Line =
@@ -113,7 +116,7 @@ export interface Point {
 	why: string;
 	at: Vec3;
 	// its place on a neck that was built for another pose and is bent to this one
-	followed?: (built: { turn: number; lean: number; nod: number }) => Vec3;
+	followed?: (built: Built) => Vec3;
 	// a later form may cover it this deep, and it still shows in front
 	coveredBy?: number;
 	// its place on the wrap of its line, straight ahead of the place on the chord

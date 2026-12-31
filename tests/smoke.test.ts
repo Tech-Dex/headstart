@@ -1526,8 +1526,8 @@ test('Neck width moves the sides of the base off their standard place on that St
 	await expect(tag.filter({ hasText: '0.09 R out', visible: true })).toHaveCount(1);
 
 	await controls.getByRole('tab', { name: 'Pose' }).click();
-	await controls.getByRole('radio', { name: 'Body' }).check();
-	await controls.getByRole('slider', { name: 'Yaw' }).fill('-40');
+	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
+	await controls.getByRole('slider', { name: 'Turn' }).fill('40');
 	await expect(tag.filter({ hasText: '0.09 R out', visible: true })).toHaveCount(1);
 	await expect(tag).toHaveCount(2);
 
@@ -1672,8 +1672,8 @@ test('the shoulder line stands without a torso, and its card gives the angle of 
 		);
 	const built = await bodyBuilds();
 	await tab('Pose');
-	await controls.getByRole('radio', { name: 'Body' }).check();
-	await controls.getByRole('slider', { name: 'Yaw' }).fill('-40');
+	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
+	await controls.getByRole('slider', { name: 'Turn' }).fill('40');
 	await clickLine({ turn: 40, lean: 0, nod: 0 });
 	await expect(card).toContainText('Not parallel now. Its angle 40° to Ear-to-ear axis');
 	expect(await bodyBuilds()).toBe(built);
@@ -1681,7 +1681,6 @@ test('the shoulder line stands without a torso, and its card gives the angle of 
 	await page.getByRole('button', { name: 'Close' }).click();
 	await stageInk(page);
 	await controls.getByRole('button', { name: 'Straight' }).click();
-	await controls.getByRole('radio', { name: 'Both' }).check();
 	await expect.poll(() => changedPixels(page, finished)).toBe(0);
 });
 
@@ -1704,8 +1703,8 @@ test('the tube stands without a torso, which comes with the collarbones, and the
 	const plain = await canvas.screenshot();
 
 	await controls.getByRole('tab', { name: 'Pose' }).click();
-	await controls.getByRole('radio', { name: 'Body' }).check();
-	await controls.getByRole('slider', { name: 'Yaw' }).fill('-40');
+	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
+	await controls.getByRole('slider', { name: 'Turn' }).fill('40');
 	await expect.poll(() => changedPixels(page, plain)).toBeGreaterThan(100);
 	expect(await builds('neck bend')).toBeGreaterThan(0);
 	expect(await builds('neck lines')).toBeGreaterThan(0);
@@ -1734,8 +1733,8 @@ test('the lines of a muscle are those of the neck on the Stage when a draw-in en
 	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
 	await page.goto('/head/neck/side-muscle-end/');
 	await stageInk(page);
-	await controls.getByRole('radio', { name: 'Body' }).check();
-	await controls.getByRole('slider', { name: 'Yaw' }).fill('-40');
+	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
+	await controls.getByRole('slider', { name: 'Turn' }).fill('40');
 	await page.getByRole('button', { name: 'Replay' }).click();
 	await stageInk(page);
 	const ended = await canvas.screenshot();

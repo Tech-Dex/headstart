@@ -1,6 +1,7 @@
 import type { Bend } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import { neckSideUnder, neckWidthBy } from '#lib/guides/head/form/ball.ts';
+import { following, laidStraight } from '#lib/guides/head/form/neck-bend.ts';
 import { tubeOn } from '#lib/guides/head/form/neck-tube.ts';
 import { kept, type Line, type NumberRecord, type Point, type Vec3 } from '#lib/guides/lesson.ts';
 import { chinPoint } from './jaw.ts';
@@ -26,7 +27,7 @@ export function neckSideRecords(
 	neckWidth: number
 ): { lines: Line[]; points: Point[]; numbers: NumberRecord[] } {
 	const width = neckWidthBy(neckWidth);
-	const { PIT, chin, tops, ruled } = tubeOn(head, { ...bend, width });
+	const { PIT, chin, tops, ruled, toHead } = tubeOn(head, { ...bend, width });
 	const side = (sign: Sign): Line =>
 		kept({
 			id: idOn('neck-side-line', sign),
@@ -81,6 +82,13 @@ export function neckSideRecords(
 				kind: 'curve',
 				get points() {
 					return ruled(tops.front, PIT, PIECES, LIFT);
+				},
+				// a nod takes the join under the chin with it, so there the line of this pose would lie under the skin
+				followed: (built: Bend) => {
+					const tube = tubeOn(head, { ...built, width });
+					const places = tube.ruled(tube.tops.front, PIT, PIECES, LIFT).map(tube.toBody);
+					const laid = laidStraight(places, PIT[1], built, tube.faceAt);
+					return following(laid, PIT[1], bend).map(toHead);
 				},
 				why: 'From under the chin down to the pit, along the front of the neck. Its top goes with the head and its foot stays with the body, so it bends when the head moves.'
 			} as const)

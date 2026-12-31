@@ -11,6 +11,8 @@ import { between, strandThrough } from './strand.ts';
 const JOIN = 0.2;
 // how far one skin sinks under another one that it meets
 export const SINK = 0.003;
+// the steps to the skin where a nod folds it, because it is less even there
+export const NOD_STEPS = 20;
 // Past the join the neck sinks ever deeper into the head until it closes there. A sharp rim just under the cheek
 // would come through it, because the mesh is not exact on an edge.
 const STEEP = 10;
@@ -165,8 +167,7 @@ export function tubeOn(head: Head, pose: NeckPose) {
 				Vec3
 			];
 			const skin = joinedTo(alone);
-			// a nod folds the front, so the way to the skin is less even
-			const steps = pose.nod === 0 ? 5 : 20;
+			const steps = pose.nod === 0 ? 5 : NOD_STEPS;
 			return Array.from({ length: pieces + 1 }, (_, i) => {
 				const { at, skin: out } = onAlone(between(from, to, i / pieces));
 				const [inside, outside] = [bends.bent(at), bends.bent(out)];

@@ -506,6 +506,20 @@ describe('HeadSettings limits between head and body', () => {
 		expectStill(other, { yaw: 0, up: pulled, roll: 0 });
 	});
 
+	it.each(['head', 'body'] as const)(
+		'keeps the other part still when a sideways drag of the %s leaves less room for the nod',
+		(move) => {
+			const settings = withBody();
+			settings.bendTo({ lean: 30, nod: -45 });
+			settings.moves = move;
+			const other = () => (move === 'head' ? settings.body : settings.pose);
+			const before = other();
+			settings.rotate(move === 'head' ? 60 : -60, 0);
+			expectStill(other(), before);
+			expectBend(settings, [60, 30, -25]);
+		}
+	);
+
 	it('never pulls the other part over on its back', () => {
 		for (const move of ['head', 'body'] as const)
 			for (const way of [1, -1]) {

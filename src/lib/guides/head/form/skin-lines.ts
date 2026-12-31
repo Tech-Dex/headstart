@@ -8,7 +8,7 @@ import { eased, following, laidStraight, neckPoseOf, type NeckPose } from './nec
 import { NECK_FORMS, type NeckForm } from './neck-forms.ts';
 import { grownOn } from './neck-grown.ts';
 import { APPLE, appleLevel, collarboneAt, type Side } from './neck-parts.ts';
-import { tubeOn } from './neck-tube.ts';
+import { NOD_STEPS, tubeOn } from './neck-tube.ts';
 import { between, ringOn, ringRound, roundOf, strandThrough, type Strand } from './strand.ts';
 import { torsoNearAt } from './torso-near.ts';
 
@@ -19,8 +19,6 @@ const ASIDE = 0.85;
 const OVER = Math.sqrt(1 - ASIDE ** 2);
 // steps from a place near the skin to the skin, and how near is on it
 const STEPS = 6;
-// the skin is less even where a nod folds it
-const NOD_STEPS = 20;
 const EXACT = 3e-4;
 
 // the soft join with the head lifts the skin of the neck by up to this much
