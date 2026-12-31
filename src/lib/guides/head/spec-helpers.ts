@@ -60,10 +60,14 @@ export const FURTHEST = [
 	['turn and lean to opposite sides', { turn: 60, lean: 30, nod: 0 }],
 	['nod down', { turn: 0, lean: 0, nod: -45 }],
 	['tip back', { turn: 0, lean: 0, nod: 45 }],
+	['nod down and turn', { turn: 60, lean: 0, nod: -20 }],
+	['tip back and turn', { turn: 60, lean: 0, nod: 20 }],
+	['nod down and lean', { turn: 0, lean: 30, nod: -15 }],
+	['tip back and lean', { turn: 0, lean: 30, nod: 15 }],
 	['nod down, turn and lean to the same side', { turn: 60, lean: -30, nod: -10 }],
-	['nod down, turn and lean to opposite sides', { turn: 60, lean: 30, nod: -25 }],
-	['tip back, turn and lean to the same side', { turn: 60, lean: -30, nod: 25 }],
-	['tip back, turn and lean to opposite sides', { turn: 60, lean: 30, nod: 25 }]
+	['nod down, turn and lean to opposite sides', { turn: 60, lean: 30, nod: -10 }],
+	['tip back, turn and lean to the same side', { turn: 60, lean: -30, nod: 10 }],
+	['tip back, turn and lean to opposite sides', { turn: 60, lean: 30, nod: 10 }]
 ] as const;
 const BENT_SHAPES = [
 	...STARTING_POINTS.map(({ id, shape }) => [id, shape] as const),

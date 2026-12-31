@@ -7,7 +7,7 @@ import {
 	halfTurn,
 	moveBody,
 	moveHead,
-	nodLimits,
+	nodLimit,
 	turnFigure,
 	withinLimits,
 	type Bend,
@@ -311,12 +311,8 @@ export class HeadSettings {
 	}
 
 	bendRange(name: keyof Bend) {
-		const { down, back } = nodLimits(this.bend);
-		const [min, max] =
-			name === 'nod'
-				? [-Math.floor(down), Math.floor(back)]
-				: [-BEND_LIMITS[name], BEND_LIMITS[name]];
-		return { min, max, step: 1, default: 0 };
+		const max = name === 'nod' ? nodLimit(this.bend) : BEND_LIMITS[name];
+		return { min: -max, max, step: 1, default: 0 };
 	}
 
 	bendChanged(name: keyof Bend) {

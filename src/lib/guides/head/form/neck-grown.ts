@@ -1,3 +1,4 @@
+import { BEND_LIMITS } from '#lib/guides/head/bend.ts';
 import { kept, type Vec3 } from '#lib/guides/lesson.ts';
 import { NECK_WIDTH, PIT_FORWARD } from './ball.ts';
 import { plus, shared, size, soft, type Field } from './maths.ts';
@@ -76,8 +77,11 @@ export function grownOn(
 	const withTrapezius = add(withEnd, trapezius, 0.25);
 	const throat = kept({
 		get column() {
-			// a side muscle comes near the throat when the head turns and leans to one side, and more so in a nod
-			const near = 0.12 + (Math.abs(turn * lean) * (1 + Math.abs(nod) / 25)) / 30_000;
+			// a side muscle comes near the throat when the head turns and leans to one side or nods
+			const near =
+				0.12 +
+				(Math.abs(turn * lean) * (1 + Math.abs(nod) / 25)) / 30_000 +
+				(Math.abs(turn * nod) * (1 - Math.abs(lean) / BEND_LIMITS.lean)) / 60_000;
 			return add(withTrapezius, bentField(throatOn(straightBed)), near);
 		},
 		get apple() {

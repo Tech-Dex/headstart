@@ -79,23 +79,24 @@ export function framesOf({ turn, lean, nod }: Bend) {
 	};
 }
 
-// A head that is turned and leaned as far as it goes nods this much less, or the chin goes into the neck. Down over
-// the shoulder that it faces and leans to it nods less still, because the jaw comes to lie on that shoulder.
-const NODS_LESS = 20;
-const NODS_LESS_ON_SHOULDER = 35;
-export function nodLimits({ turn, lean }: Pick<Bend, 'turn' | 'lean'>) {
-	const both = (turn * lean) / (BEND_LIMITS.turn * BEND_LIMITS.lean);
-	const onShoulder = both < 0 ? NODS_LESS_ON_SHOULDER : NODS_LESS;
-	return {
-		down: BEND_LIMITS.nod - onShoulder * Math.abs(both),
-		back: BEND_LIMITS.nod - NODS_LESS * Math.abs(both)
-	};
-}
+// A turn and a lean use up a part of the range of the neck, so they leave less of it for the nod: 20° at the furthest
+// turn and 15° at the furthest lean. The numbers are chosen by eye, no source gives one.
+const NOD_LOST = { turn: 25, lean: 30 };
+const LEAST_NOD = 10;
+export const nodLimit = ({ turn, lean }: Pick<Bend, 'turn' | 'lean'>) =>
+	Math.max(
+		LEAST_NOD,
+		Math.floor(
+			BEND_LIMITS.nod -
+				NOD_LOST.turn * (turn / BEND_LIMITS.turn) ** 2 -
+				NOD_LOST.lean * (lean / BEND_LIMITS.lean) ** 2
+		)
+	);
 export function withinLimits(bend: Bend): Bend {
 	const turn = clamp(bend.turn, -BEND_LIMITS.turn, BEND_LIMITS.turn);
 	const lean = clamp(bend.lean, -BEND_LIMITS.lean, BEND_LIMITS.lean);
-	const { down, back } = nodLimits({ turn, lean });
-	return { turn, lean, nod: clamp(bend.nod, -down, back) };
+	const most = nodLimit({ turn, lean });
+	return { turn, lean, nod: clamp(bend.nod, -most, most) };
 }
 
 const rotationOf = (pose: Pose): Rotation => [

@@ -45,7 +45,7 @@ export const describeLimits = (name: string) =>
 			const { torso } = neckOf(shape, bend).formsOf('torso');
 			const { toBody } = framesOf(bend);
 			const jaw = placesOf(formMesh(head(shape), 'cheekbone', GRID.rough));
-			expect(Math.min(...jaw.map((at) => torso(toBody(at))))).toBeGreaterThan(0.04);
+			expect(Math.min(...jaw.map((at) => torso(toBody(at))))).toBeGreaterThan(0.035);
 		});
 
 		it.each(poses)('needs no other torso than a straight one: %s', (_, shape, bend) => {

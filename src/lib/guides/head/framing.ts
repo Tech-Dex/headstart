@@ -1,4 +1,4 @@
-import { BEND_LIMITS, framesOf, type Bend } from './bend.ts';
+import { framesOf, type Bend } from './bend.ts';
 import type { Head } from './field.ts';
 import { BALL_RADIUS as R, pitLevelUnder } from '#lib/guides/head/form/ball.ts';
 import {
@@ -21,6 +21,7 @@ export const FIGURE_ZOOM = 0.72;
 const MARGIN = 1.03;
 // a nod turns places of the torso to the edge that are not in the list below
 const NOD_MARGIN = 0.03;
+const FULL_FROM = 15;
 // shortcut: a part of the body nearer to the eye than this, in R, is fitted as if it were this far away, so from below a strong lens cuts the shoulders off; move the eye back when that view must show them
 const NEAREST = 0.85;
 
@@ -82,7 +83,7 @@ export function framed(
 		[bottom, top] = [Math.min(bottom, larger * y), Math.max(top, larger * y)];
 	}
 	const room = Math.min(size.width / (right - left), size.height / (top - bottom)) / scale;
-	const margin = MARGIN + (NOD_MARGIN * Math.abs(onBody.bend.nod)) / BEND_LIMITS.nod;
+	const margin = MARGIN + NOD_MARGIN * Math.min(1, Math.abs(onBody.bend.nod) / FULL_FROM);
 	const fit = Math.min(FIGURE_ZOOM, room / margin);
 	const moved = FIGURE_ZOOM / fit;
 	return {

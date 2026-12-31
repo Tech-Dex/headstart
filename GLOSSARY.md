@@ -124,7 +124,7 @@ How far the head is tipped towards a shoulder of the body, up to 30° either way
 _Avoid_: tilt, body roll, nod
 
 **Nod**:
-How far the head is tipped down to the chest or back against the body, up to 45° either way: below zero is down, above zero is back. A head that is turned and leaned as well nods less far. The angle of the head on the Stage is its up, not its nod.
+How far the head is tipped down to the chest or back against the body, up to 45° either way: below zero is down, above zero is back. A head that is turned or leaned as well nods less far. The angle of the head on the Stage is its up, not its nod.
 _Avoid_: tilt, pitch, body up
 
 **Lined up**:

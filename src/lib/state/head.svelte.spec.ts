@@ -325,7 +325,7 @@ describe('HeadSettings head and body', () => {
 		for (const [turn, lean, nod] of [
 			[20, 10, -30],
 			[0, 0, 45],
-			[-60, 0, -45]
+			[-60, 0, -20]
 		] as const) {
 			const settings = withBody();
 			settings.bendTo({ turn, lean, nod });
@@ -429,14 +429,20 @@ describe('HeadSettings in the Rail, with a body', () => {
 			[-45, 45],
 			[-30, 30]
 		]);
-		settings.bendTo({ turn: 60, lean: 30, nod: -45 });
-		expect(ends()[1]).toEqual([-25, 25]);
-		expect(settings.bend.nod).toBe(-25);
-		settings.bendTo({ lean: -30 });
-		expect(ends()[1]).toEqual([-10, 25]);
-		expect(settings.bend.nod).toBe(-10);
+		for (const [turn, lean, most] of [
+			[30, 0, 38],
+			[60, 0, 20],
+			[-60, 0, 20],
+			[0, 30, 15],
+			[60, 30, 10],
+			[60, -30, 10]
+		] as const) {
+			settings.bendTo({ turn, lean, nod: -45 });
+			expect(ends()[1]).toEqual([-most, most]);
+			expect(settings.bend.nod).toBe(-most);
+		}
 		settings.bendTo({ turn: 100, lean: -80, nod: 90 });
-		expect(settings.bend).toEqual({ turn: 60, lean: -30, nod: 25 });
+		expect(settings.bend).toEqual({ turn: 60, lean: -30, nod: 10 });
 	});
 
 	it('the Pose tab shows a dot for a changed body only while it is on the Stage', () => {
@@ -516,7 +522,7 @@ describe('HeadSettings limits between head and body', () => {
 			const before = other();
 			settings.rotate(move === 'head' ? 60 : -60, 0);
 			expectStill(other(), before);
-			expectBend(settings, [60, 30, -25]);
+			expectBend(settings, [60, 30, -10]);
 		}
 	);
 
@@ -542,14 +548,14 @@ describe('HeadSettings limits between head and body', () => {
 		expectBend(head, [0, 0, -45]);
 		head.rotate(100, 100);
 		expectStill(head.body, body);
-		expectBend(head, [60, 0, 45]);
+		expectBend(head, [60, 0, 20]);
 
 		const settings = withBody({ yaw: 35 });
 		settings.headLocked = true;
 		const pose = settings.pose;
 		settings.rotate(100, 100);
 		expect(settings.pose).toEqual(pose);
-		expectBend(settings, [-60, 0, -45]);
+		expectBend(settings, [-60, 0, -20]);
 	});
 });
 
@@ -838,7 +844,7 @@ describe('HeadSettings near straight up and straight down', () => {
 			const settings = withBody({ yaw: 35, up, roll: 10 });
 			const body = settings.body;
 			for (const part of ['lean', 'turn', 'nod'] as const)
-				for (let angle = 1; angle <= 30; angle++) {
+				for (let angle = 1; angle <= 15; angle++) {
 					const before = settings.pose;
 					settings.bendTo({ [part]: angle });
 					// one degree moves the end of an axis by at most 0.0175 R, and R is under 0.6 here
@@ -846,7 +852,7 @@ describe('HeadSettings near straight up and straight down', () => {
 					expect(apart(settings.pose, before)).toBeGreaterThan(0.001);
 					expectStill(settings.body, body);
 				}
-			expectBend(settings, [30, 30, 30]);
+			expectBend(settings, [15, 15, 15]);
 		}
 	);
 

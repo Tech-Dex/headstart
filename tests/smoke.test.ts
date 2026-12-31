@@ -1919,7 +1919,7 @@ test('the head turns and nods alone against the body, stops at a locked one, and
 	await canvas.press('ArrowLeft');
 	await expect(turn).toHaveValue('55');
 	for (let i = 0; i < 10; i++) await canvas.press('ArrowDown');
-	await expect(nod).toHaveValue('-45');
+	await expect(nod).toHaveValue('-23');
 
 	// only the neck is built again, neither the head and its lines nor the torso
 	await expect.poll(() => builds(necks)).toBeGreaterThan(builtNecks);
@@ -1944,7 +1944,7 @@ test('the head turns and nods alone against the body, stops at a locked one, and
 	expect(await builds(necks)).toBe(fullBefore);
 	await page.mouse.up();
 	await expect(turn).toHaveValue('55');
-	await expect(nod).toHaveValue('-45');
+	await expect(nod).toHaveValue('-23');
 	await expect.poll(() => builds(necks)).toBeGreaterThan(fullBefore);
 	expect(await builds(others)).toBe(built);
 
@@ -1965,7 +1965,7 @@ test('the head turns and nods alone against the body, stops at a locked one, and
 	await expect(turn).toHaveValue('0');
 	await backToBody.click();
 	await expect(turn).toHaveValue('55');
-	await expect(nod).toHaveValue('-45');
+	await expect(nod).toHaveValue('-23');
 	expect((await stored()).yaw).toBe(headYaw);
 	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
 	await lockBody.check();
@@ -1979,7 +1979,7 @@ test('the head turns and nods alone against the body, stops at a locked one, and
 	await stageInk(page);
 	await expect(lockBody).toBeChecked();
 	await expect(turn).toHaveValue('55');
-	await expect(nod).toHaveValue('-45');
+	await expect(nod).toHaveValue('-23');
 
 	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
 	await expect(turn).toBeDisabled();
