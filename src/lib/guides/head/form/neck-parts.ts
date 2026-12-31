@@ -185,9 +185,13 @@ export const APPLE = {
 
 // The corner of the throat comes lower in a nod down and higher in one back, and the Adam's apple stays halfway from it
 // to the pit.
-const APPLE_NODS = { down: 0.19, back: 0.15 };
-export const appleLevel = (chin: number, nod: number, down: number) =>
-	chin - down + ((nod < 0 ? APPLE_NODS.down : APPLE_NODS.back) * nod) / BEND_LIMITS.nod;
+// In a deep nod down it goes further. In a small one that would bring it beside a side muscle on a turned head, with a
+// crease between them.
+const APPLE_NODS = { down: 0.12, deeper: 0.07 };
+export function appleLevel(chin: number, nod: number, down: number) {
+	const part = nod / BEND_LIMITS.nod;
+	return chin - down + APPLE_NODS.down * part - APPLE_NODS.deeper * Math.min(0, part) ** 2;
+}
 
 export function adamsAppleOn({ chin, nod, bent }: Bed, skin: Field): Strand {
 	const [top, bottom] = APPLE.down.map((down): Vec3 => {
