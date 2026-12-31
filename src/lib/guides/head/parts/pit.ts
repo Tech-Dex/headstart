@@ -18,7 +18,7 @@ export const PIT_STEPS = [
 	'chin-arc'
 ];
 
-// They belong to the body: placed on a head that is lined up with it, they turn and lean with the body.
+// They belong to the body: placed on a head that is lined up with it, they move with the body.
 export function pitRecords(
 	head: Head,
 	bend: Bend
@@ -99,7 +99,7 @@ export function pitRecords(
 			arcOf(bend, [0, chin, front], {
 				id: 'chin-arc',
 				label: 'How C has moved',
-				why: 'The way of C against the body when the head turns or leans: from where C is while the head is straight above the body, to C now. With the head straight there is no arc.'
+				why: 'The way of C against the body when the head moves: from where C is while the head is straight above the body, to C now. With the head straight there is no arc.'
 			})
 		],
 		points: [
@@ -107,7 +107,7 @@ export function pitRecords(
 				id: 'pit',
 				label: 'Pit',
 				name: 'Pit of the neck',
-				why: 'The small hollow between the inner ends of the two collarbones. It belongs to the body, so a turn or a lean of the head alone leaves it where it is.',
+				why: 'The small hollow between the inner ends of the two collarbones. It belongs to the body, so a move of the head alone leaves it where it is.',
 				at: toHead(pit),
 				// a little up, so its label stays in a level side view
 				faces: wayOf([0, 0.3, 1]),

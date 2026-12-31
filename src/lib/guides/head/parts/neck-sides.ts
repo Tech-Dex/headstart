@@ -37,7 +37,7 @@ export function neckSideRecords(
 				const foot = mirrored(neckSideUnder(chin, width), sign);
 				return ruled(mirrored(tops.side, sign), foot, PIECES, LIFT);
 			},
-			why: 'From behind the jaw down to the side mark on the base of the neck. Its top goes with the head and its foot stays with the body, so it bends when the head turns or leans.'
+			why: 'From behind the jaw down to the side mark on the base of the neck. Its top goes with the head and its foot stays with the body, so it bends when the head moves.'
 		} as const);
 	const top = (sign: Sign): Point => ({
 		id: idOn('neck-top', sign),
@@ -82,7 +82,7 @@ export function neckSideRecords(
 				get points() {
 					return ruled(tops.front, PIT, PIECES, LIFT);
 				},
-				why: 'From under the chin down to the pit, along the front of the neck. Its top goes with the head and its foot stays with the body, so it bends when the head turns or leans.'
+				why: 'From under the chin down to the pit, along the front of the neck. Its top goes with the head and its foot stays with the body, so it bends when the head moves.'
 			} as const)
 		],
 		points: [top(1), top(-1)],

@@ -6,7 +6,8 @@ import { sweep } from './marks.ts';
 export const UP: Vec3 = [0, 1, 0];
 export const OUT: Vec3 = [1, 0, 0];
 
-// On a body that is turned or leaned its lines are no longer parallel to those of the head, but still to each other.
+// On a body that is turned, leaned or nodded not all of its lines are parallel to those of the head any more, but they
+// still are to each other.
 export const BODY_FAMILIES: readonly Family[] = [
 	{
 		id: 'body-front-back',
@@ -47,7 +48,7 @@ export const arcOf = (bend: Bend, at: Vec3, rest: Pick<Line, 'id' | 'label' | 'w
 	...rest
 });
 
-// for lines that are placed on a head lined up with the body, and then turn and lean with the body
+// for lines that are placed on a head lined up with the body, and then move with the body
 export function onBody(bend: Bend) {
 	const { toBody, toHead } = framesOf(bend);
 	const wayOf = (way: Vec3) => direction([toHead([0, 0, 0]), toHead(way)]);
