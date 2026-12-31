@@ -1,4 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
+import { HEADLESS_CARD, workingCard } from './scripts/graphics-card.ts';
+
+// Each worker loads this file again: it takes the answer of the first load from the environment.
+if (process.env.STAGE_CARD === undefined) {
+	process.env.STAGE_CARD = await workingCard();
+	console.error(
+		`The Stage is drawn by: ${process.env.STAGE_CARD || 'software, no graphics card works'}`
+	);
+}
 
 export default defineConfig({
 	testDir: 'tests',
@@ -11,7 +20,10 @@ export default defineConfig({
 		port: 4174,
 		reuseExistingServer: false
 	},
-	use: { baseURL: 'http://localhost:4174' },
+	use: {
+		baseURL: 'http://localhost:4174',
+		launchOptions: { args: process.env.STAGE_CARD ? HEADLESS_CARD : [] }
+	},
 	projects: [
 		{
 			name: 'wide',

@@ -3,6 +3,7 @@ import { cpus, platform, release, totalmem } from 'node:os';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { SHAPE_PARTS } from '#lib/guides/head/shape.ts';
+import { LINUX_GPU } from './graphics-card.ts';
 import { settingNamed } from './settings.ts';
 
 const { values: options, positionals } = parseArgs({
@@ -13,9 +14,6 @@ const base = positionals[0] ?? 'http://localhost:4173';
 const { part, label: sliderName } = settingNamed(options.slider);
 const partName = SHAPE_PARTS.find(({ id }) => id === part)!.label;
 const CPU_SLOWDOWN = 4;
-
-// Without these, Chromium on Linux under Xvfb renders in software.
-const LINUX_GPU = platform() === 'linux' ? ['--use-gl=angle', '--use-angle=gl-egl'] : [];
 
 // shortcut: slows the worker on Linux only, pin threads another way when the timing machine is not Linux
 const SLOWS_WORKER = platform() === 'linux';
