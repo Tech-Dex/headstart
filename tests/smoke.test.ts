@@ -1449,27 +1449,21 @@ test('the Neck Lesson goes on from the finished head, and its marks turn with th
 	expect(await page.locator('[data-mark="pit"]').count()).toBe(1);
 });
 
-test('the Pose tab fits without scrolling at 1080 px of height, also while a part is locked', async ({
-	page
-}) => {
-	await page.setViewportSize({ width: 1920, height: 1080 });
+test('the Pose tab never scrolls sideways, also beside a wide scrollbar', async ({ page }) => {
 	const controls = rail(page);
-	const nod = controls.getByRole('slider', { name: 'Nod' });
-	const over = () =>
-		nod.evaluate((slider) => {
-			const body = slider.closest('.body')!;
-			return body.scrollHeight - body.clientHeight;
-		});
-	await page.goto('/head/');
+	await page.goto('/head/neck/pit/');
 	await stageInk(page);
-	await controls.getByRole('tab', { name: 'Layers' }).click();
-	await controls.getByRole('checkbox', { name: 'Neck and shoulders' }).check();
-	await controls.getByRole('tab', { name: 'Pose' }).click();
+	// the scrollbar of the page is 12 px wide, that of another browser up to 20
+	await page.addStyleTag({ content: '.rail .body { padding-right: 24px !important; }' });
+	const over = () =>
+		controls.getByRole('slider', { name: 'Nod' }).evaluate((slider) => {
+			const body = slider.closest('.body')!;
+			return body.scrollWidth - body.clientWidth;
+		});
 	expect(await over()).toBe(0);
-	await controls.getByRole('radio', { name: 'Head' }).check();
-	expect(await over()).toBe(0);
+	await controls.getByRole('button', { name: 'Store body position' }).click();
+	await controls.getByRole('button', { name: 'Store view' }).click();
 	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
-	expect(await over()).toBe(0);
 	await controls.getByRole('checkbox', { name: 'Lock body' }).check();
 	expect(await over()).toBe(0);
 });
@@ -1972,7 +1966,7 @@ test('the head turns and nods alone against the body, stops at a locked one, and
 
 	// the body goes to its stored position and back in line, and the head stays
 	const straight = controls.getByRole('button', { name: 'Straight' });
-	const backToBody = controls.getByRole('button', { name: 'Back to stored body position' });
+	const backToBody = controls.getByRole('button', { name: 'Back to body position' });
 	await lockBody.uncheck();
 	await expect(backToBody).toBeDisabled();
 	await expect(backToBody).toHaveAccessibleDescription('No stored body position yet.');
