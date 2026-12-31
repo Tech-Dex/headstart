@@ -284,6 +284,14 @@
 			loading: true
 		},
 		{
+			label: 'Layers, box of the torso on, in the Free view',
+			settings: demoSettings(onTab('layers'), neckOn, (settings) => {
+				settings.torsoBox = true;
+			}),
+			from: figure.records,
+			loading: true
+		},
+		{
 			label: 'Layers, neck on, but in a Lesson',
 			settings: demoSettings(onTab('layers'), neckOn)
 		},

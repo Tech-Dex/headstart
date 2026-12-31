@@ -69,7 +69,7 @@ export function boxEdges({ reachOf }: Head, form: string): Line[] {
 	);
 }
 
-// the torso from the pit of the neck, where nothing of it changes with the shape
+// the torso from the pit of the neck, the same for every shape; measure it again when scripts/torso-grid.ts makes another
 const TORSO = { low: [-2.32, FLOOR, -1.35], high: [2.32, 0, 0.96] };
 
 const BODY_BOXES = [
@@ -78,7 +78,7 @@ const BODY_BOXES = [
 		on: 'neckBox',
 		label: 'of the neck',
 		forms: NECK_FORMS,
-		why: 'An edge of the box round the neck, from the level of the pit up to the top of its sides behind the jaw. The slope to the shoulders stays outside it. The box stands straight on the body, so its size changes when the head moves.'
+		why: 'An edge of the box round the neck, from the level of the pit up to where it goes in under the head. The slope to the shoulders stays outside it. The box stands straight on the body, so its size changes when the head moves.'
 	},
 	{
 		id: 'torso',
@@ -94,6 +94,7 @@ const WAYS = { 'left-right': OUT, 'up-down': UP, 'front-back': FORWARD };
 export function bodyBoxEdges(head: Head, bend: Bend, neckWidth: number): Line[] {
 	const { toHead, familyOf } = onBody(bend);
 	const reach = kept({
+		// shortcut: it goes round eight marks of the neck, not its skin, so the skin can come out of it a little (0.12 R while lined up); measure the skin when the box must fit in every pose
 		get neck(): Reach {
 			const width = neckWidthBy(neckWidth);
 			const { PIT, chin, tops, toBody } = tubeOn(head, { ...bend, width });

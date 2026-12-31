@@ -120,11 +120,11 @@
 	const letGo = () => (settings.held = false);
 
 	const canBox = $derived(boxReady(base, records));
-	const BODY_BOXES = [
+	const BODY_BOX_SWITCHES = [
 		{ id: 'neckBox', label: 'Box round the neck' },
 		{ id: 'torsoBox', label: 'Box round the upper torso' }
 	] as const;
-	const bodyBoxes = $derived(BODY_BOXES.filter(({ id }) => hasBodyBox(base, records, id)));
+	const bodyBoxes = $derived(BODY_BOX_SWITCHES.filter(({ id }) => hasBodyBox(base, records, id)));
 	// a box of the body counts only where it can be switched off
 	const boxesOn = $derived(settings.box || bodyBoxes.some(({ id }) => settings[id]));
 

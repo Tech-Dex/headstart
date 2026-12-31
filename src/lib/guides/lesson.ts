@@ -392,11 +392,11 @@ export function view(show: ShowMap, form: string, records: Records, body?: strin
 
 export type BodyBox = 'neckBox' | 'torsoBox';
 
-const isRound = ({ forms }: NonNullable<Line['bodyBox']>, { body }: Pick<View, 'body'>) =>
+const isOnBody = ({ forms }: NonNullable<Line['bodyBox']>, { body }: Pick<View, 'body'>) =>
 	body !== undefined && forms.includes(body);
 
 export const hasBodyBox = ({ body }: Pick<View, 'body'>, { lines }: Records, box: BodyBox) =>
-	lines.some(({ bodyBox }) => bodyBox?.on === box && isRound(bodyBox, { body }));
+	lines.some(({ bodyBox }) => bodyBox?.on === box && isOnBody(bodyBox, { body }));
 
 export interface LearnerLines {
 	readonly layers: Layers;
@@ -425,7 +425,7 @@ export function learnerView(
 		if (boxedForm) {
 			if (withBox && boxedForm === base.form) show[id] = 'normal';
 		} else if (bodyBox) {
-			if (bodyBoxes[bodyBox.on] && isRound(bodyBox, base)) show[id] = 'normal';
+			if (bodyBoxes[bodyBox.on] && isOnBody(bodyBox, base)) show[id] = 'normal';
 		} else if (layers[id] === false) delete show[id];
 		else if (layers[id]) show[id] ??= 'normal';
 	}

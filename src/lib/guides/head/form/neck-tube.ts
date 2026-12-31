@@ -178,12 +178,12 @@ export function tubeOn(head: Head, pose: NeckPose) {
 				let place = outside;
 				for (let step = 0; step < steps; step++) {
 					const off = skin(place);
-					if (steps === NOD_STEPS && Math.abs(off) < 1e-5) break;
+					if (pose.nod !== 0 && Math.abs(off) < 1e-5) break;
 					place = plus(place, way, -off / long);
 				}
 				// In a nod down the jaw comes to lie over the front, and the way out would end on the chin. There the line runs
 				// on inside the jaw.
-				const risen = size(...plus(place, outside, -1));
+				const risen = dot(plus(place, outside, -1), way) / long;
 				if (pose.nod < 0 && risen > UNDER_JAW)
 					place = plus(outside, way, UNDER_JAW ** 2 / risen / long);
 				return toHead(plus(place, way, lift / long));
