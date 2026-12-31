@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { HEADLESS_CARD, workingCard } from './scripts/graphics-card.ts';
+import { HEADLESS_CARD_ARGS, workingCard } from './scripts/graphics-card.ts';
 
 // Each worker loads this file again: it takes the answer of the first load from the environment.
 if (process.env.STAGE_CARD === undefined) {
@@ -22,7 +22,7 @@ export default defineConfig({
 	},
 	use: {
 		baseURL: 'http://localhost:4174',
-		launchOptions: { args: process.env.STAGE_CARD ? HEADLESS_CARD : [] }
+		launchOptions: { args: process.env.STAGE_CARD ? HEADLESS_CARD_ARGS : [] }
 	},
 	projects: [
 		{

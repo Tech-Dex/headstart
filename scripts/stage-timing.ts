@@ -3,7 +3,7 @@ import { cpus, platform, release, totalmem } from 'node:os';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { SHAPE_PARTS } from '#lib/guides/head/shape.ts';
-import { LINUX_GPU } from './graphics-card.ts';
+import { LINUX_CARD_ARGS } from './graphics-card.ts';
 import { settingNamed } from './settings.ts';
 
 const { values: options, positionals } = parseArgs({
@@ -49,7 +49,7 @@ function slowWorker() {
 
 const browser = await chromium.launch({
 	headless: false,
-	args: ['--ignore-gpu-blocklist', ...LINUX_GPU]
+	args: ['--ignore-gpu-blocklist', ...LINUX_CARD_ARGS]
 });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const cdp = await page.context().newCDPSession(page);

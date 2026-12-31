@@ -78,6 +78,9 @@ export const BENT_NECKS = BENT_SHAPES.flatMap(([name, shape]) =>
 	FURTHEST.map(([pose, bend]) => [`${name}, ${pose}`, shape, bend] as const)
 );
 
+export const bentNecksOf = (name: string) =>
+	BENT_NECKS.filter(([each]) => each.startsWith(`${name}, `));
+
 export const LEARNER_SHAPES = settingCases({ ...HEAD_MODEL, settings: SHAPE_SETTINGS }).map(
 	(values) => [JSON.stringify(values), values] as const
 );
