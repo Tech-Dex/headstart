@@ -13,6 +13,7 @@ const JOIN = 0.2;
 export const SINK = 0.003;
 // the steps to the skin where a nod folds it, because it is less even there
 export const NOD_STEPS = 20;
+const UNDER_JAW = 0.1;
 // Past the join the neck sinks ever deeper into the head until it closes there. A sharp rim just under the cheek
 // would come through it, because the mesh is not exact on an edge.
 const STEEP = 10;
@@ -179,6 +180,11 @@ export function tubeOn(head: Head, pose: NeckPose) {
 					if (steps === NOD_STEPS && Math.abs(off) < 1e-5) break;
 					place = plus(place, way, -off / long);
 				}
+				// In a nod down the jaw comes to lie over the front, and the way out would end on the chin. There the line runs
+				// on inside the jaw.
+				const risen = size(...plus(place, outside, -1));
+				if (pose.nod < 0 && risen > UNDER_JAW)
+					place = plus(outside, way, UNDER_JAW ** 2 / risen / long);
 				return toHead(plus(place, way, lift / long));
 			});
 		}

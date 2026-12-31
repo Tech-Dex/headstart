@@ -587,6 +587,16 @@ describe('the sides of the neck and the collarbones', () => {
 			expect(close(lineOf(lesson, id).points!.at(-1)!, pointOf(lesson, mark), 0.03), id).toBe(true);
 	});
 
+	it('keeps the front of the neck behind C when the jaw comes down over it', () => {
+		for (const nod of [-15, -30, -45]) {
+			const lesson = neckAt({ turn: 0, lean: 0, nod });
+			const { toBody } = framesOf({ turn: 0, lean: 0, nod });
+			const [, , chin] = toBody(pointOf(lesson, 'chin-point'));
+			for (const place of lineOf(lesson, 'neck-front-line').points!)
+				expect(toBody(place)[2]).toBeLessThan(chin - 0.1);
+		}
+	});
+
 	it('are never claimed as parallel', () => {
 		for (const id of SKIN_LINES) {
 			const line = lineOf(neckAt(), id);
