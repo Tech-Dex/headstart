@@ -46,7 +46,7 @@ import { headIn, headOf, type Head } from './field.ts';
 import { SLICE_OUT } from '#lib/guides/head/form/ball.ts';
 import { normal } from '#lib/guides/head/form/maths.ts';
 import { DOT as SMALL_DOT, isPupil, isStraight, pupilsAt, STRAIGHT, type Gaze } from './gaze.ts';
-import { CONE_NAME_EDGE, CONE_STROKE, type Cone } from './cone.ts';
+import { CONE_STROKE, type Cone } from './cone.ts';
 import { grow, slid } from './grow.ts';
 import { neckPoseOf, rebent, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
 import { keepSolved, type SolvedLines } from '#lib/guides/head/form/skin-lines.ts';
@@ -2071,7 +2071,7 @@ export function createStage(
 		}
 		ink.setLineDash([]);
 		ink.strokeStyle = token('--canvas-paper');
-		ink.lineWidth = CONE_NAME_EDGE;
+		ink.lineWidth = parseFloat(token('--space-2'));
 		ink.font = token('--type-label');
 		ink.textAlign = 'center';
 		for (const { angle, name } of circles) {

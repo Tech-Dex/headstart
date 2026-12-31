@@ -4,7 +4,7 @@
 	import Button from '#lib/components/Button.svelte';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import type { Bend } from '#lib/guides/head/bend.ts';
-	import { CONE_NAME_EDGE, CONE_STROKE, coneOf } from '#lib/guides/head/cone.ts';
+	import { CONE_STROKE, coneOf } from '#lib/guides/head/cone.ts';
 	import { aimed, STRAIGHT, type Gaze } from '#lib/guides/head/gaze.ts';
 	import { headIn } from '#lib/guides/head/field.ts';
 	import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
@@ -333,7 +333,7 @@
 			{/each}
 			{#each cone.circles as { angle, name } (angle)}
 				{#if name}
-					<text x={name[0]} y={name[1]} stroke-width={CONE_NAME_EDGE}>{angle}°</text>
+					<text x={name[0]} y={name[1]}>{angle}°</text>
 				{/if}
 			{/each}
 		</svg>
@@ -424,6 +424,7 @@
 		dominant-baseline: central;
 		fill: var(--line-perspective);
 		stroke: var(--canvas-paper);
+		stroke-width: var(--space-2);
 		paint-order: stroke;
 	}
 

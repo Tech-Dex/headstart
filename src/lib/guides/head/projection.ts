@@ -94,7 +94,7 @@ const MIN_ACROSS = 1e-9;
 // under about 2 degrees from the line of sight a line looks like a dot
 const END_ON = 0.03;
 
-const rad = (degrees: number) => (degrees * Math.PI) / 180;
+export const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
 export function rotated([x, y, z]: Vec3, { yaw, up, roll }: Pose): Vec3 {
 	const [a, b, c] = [rad(yaw), rad(up), rad(roll)];

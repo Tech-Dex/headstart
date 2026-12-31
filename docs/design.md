@@ -28,7 +28,7 @@ Decided in the wayfinder tickets "Design handoff conflict" and "Design system pa
 - `tint-alert` is for a failed state and always comes with a word.
 - `done` and `danger` have no use yet; the first component that uses one adds its rule here. `canvas-paper` is the Stage background, white in both themes.
 - A control never gets a colour to draw attention to it. Its place and its words do that.
-- The 18 `line-*` colours are for drawn lines only: on the Stage, and as swatches next to the layer they name. In a caption and an On paper text, the first mention of each line the Step newly draws is bold, with a 3px underline in the colour of that line; a `line-ink` line is bold only. Never an accent, a button, a link, the colour of text or a decoration. A `line-*` colour never changes meaning.
+- The 18 `line-*` colours are for drawn lines only: on the Stage, and as swatches next to the layer they name. In a caption and an On paper text, the first mention of each line the Step newly draws is bold, with a 3px underline in the colour of that line; a `line-ink` line is bold only. Never an accent, a button, a link, the colour of text or a decoration. The one exception is the names "60°" and "90°" on the circles of the Cone of vision, which have the colour of their circle. A `line-*` colour never changes meaning.
 
 ## Shape and depth
 

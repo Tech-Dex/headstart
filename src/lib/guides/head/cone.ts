@@ -1,5 +1,6 @@
 import {
 	focal,
+	rad,
 	slideOf,
 	type Camera,
 	type ScreenPoint,
@@ -20,7 +21,6 @@ export type Cone = {
 };
 
 export const CONE_STROKE = 2;
-export const CONE_NAME_EDGE = 6;
 
 const CIRCLES = [
 	{ angle: 60, dash: [] },
@@ -32,10 +32,7 @@ const NAME_TURNS = [-135, -150, 180, 150, 135, -120, -90, 90, -60, -45, 45, 0];
 // the room a name keeps to each edge of the Stage; the toolbar and the reading lie along the bottom
 const NAME_ROOM = { side: 24, top: 16, bottom: 60 };
 
-const rad = (degrees: number) => (degrees * Math.PI) / 180;
-
-// The circles in which the cones of vision meet the picture. Zoom and shift are those of the picture as it is on
-// the Stage, from framed(). The flat view has no cone.
+// zoom and shift are those of the picture as it is on the Stage, from framed()
 export function coneOf(
 	camera: Camera,
 	size: StageSize,

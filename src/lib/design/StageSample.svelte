@@ -2,19 +2,21 @@
 	import type { Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 
-	let { children }: { children: Snippet } = $props();
+	let { children }: { children?: Snippet } = $props();
 
 	// a browser keeps about 16 WebGL contexts, fewer than this page has Stages
 	let inView = $state(false);
 	const watch: Attachment = (node) => {
-		const observer = new IntersectionObserver(([entry]) => (inView = entry!.isIntersecting));
+		const observer = new IntersectionObserver(
+			(entries) => (inView = entries.at(-1)!.isIntersecting)
+		);
 		observer.observe(node);
 		return () => observer.disconnect();
 	};
 </script>
 
 <div class="sample" {@attach watch}>
-	{#if inView}{@render children()}{/if}
+	{#if inView}{@render children?.()}{/if}
 </div>
 
 <style>

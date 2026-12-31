@@ -400,7 +400,7 @@
 {#snippet stageStates()}
 	<div class="states">
 		<p class="small muted">Empty frame while the 3D loads</p>
-		<div class="stage-sample"></div>
+		<StageSample />
 		<p class="small muted">Ready: the Free view; drag to turn the head, click a line to light it</p>
 		<StageSample>
 			<Stage view={free} highlight={highlightOf(free, highlighted)} bind:highlighted />
@@ -1168,14 +1168,6 @@
 	.card-sample {
 		background: var(--panel);
 		border: 1px solid var(--rule);
-	}
-
-	.stage-sample {
-		aspect-ratio: 4 / 3;
-		background: var(--canvas-paper);
-		border: 1px solid var(--rule);
-		border-radius: var(--radius-md);
-		overflow: hidden;
 	}
 
 	.drawer-sample,

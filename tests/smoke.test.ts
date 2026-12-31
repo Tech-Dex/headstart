@@ -2137,6 +2137,12 @@ test('the cone of vision waits for a lens, lets a drag through, stays after a re
 
 	const before = Number(await yaw.inputValue());
 	await stage.scrollIntoViewIfNeeded();
+	const circle = () =>
+		cone
+			.locator('circle')
+			.first()
+			.evaluate((el) => ['cx', 'cy', 'r'].map((name) => Number(el.getAttribute(name))));
+	const still = await circle();
 	const { x, y } = (await cone.getByText('60°').boundingBox())!;
 	await page.mouse.move(x + 4, y + 4);
 	await page.mouse.down();
@@ -2144,6 +2150,15 @@ test('the cone of vision waits for a lens, lets a drag through, stays after a re
 	await page.mouse.move(x + 64, y + 4, { steps: 4 });
 	await page.mouse.up();
 	expect(Number(await yaw.inputValue())).toBeGreaterThan(before);
+	expect(await circle()).toEqual(still);
+
+	await rail(page).getByRole('tab', { name: 'Layers' }).click();
+	const neck = rail(page).getByRole('checkbox', { name: 'Neck and shoulders' });
+	await neck.check();
+	await expect.poll(async () => (await circle())[2]! / still[2]!).toBeLessThan(0.73);
+	await neck.uncheck();
+	await expect.poll(circle).toEqual(still);
+	await rail(page).getByRole('tab', { name: 'Pose' }).click();
 
 	await page.reload();
 	await stageInk(page);

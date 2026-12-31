@@ -72,11 +72,23 @@ describe('cone of vision', () => {
 				expect(name[0]).toBeGreaterThan(20);
 				expect(name[0]).toBeLessThan(view.size.width - 20);
 				expect(name[1]).toBeGreaterThan(12);
-				expect(name[1]).toBeLessThan(view.size.height - 12);
+				expect(name[1]).toBeLessThan(view.size.height - 60);
 				return true;
 			});
 		});
 		expect(new Set(names)).toEqual(new Set([true, false]));
+	});
+
+	it('has a name further down the left where the upper left is off the Stage', () => {
+		const { middle, circles } = coneOf(
+			{ kind: 'perspective', fov: 28 },
+			{ width: 1200, height: 500 },
+			0.6,
+			SHIFTS[0]!
+		)!;
+		const { name } = circles[1]!;
+		expect(name![0]).toBeLessThan(middle[0]);
+		expect(name![1]).toBeCloseTo(middle[1], 9);
 	});
 
 	it('has its names at the upper left where that is on the Stage', () => {
