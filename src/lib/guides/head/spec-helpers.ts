@@ -28,6 +28,7 @@ export const HIGH: Shape = {
 	chinForward: 0.1,
 	jawWidth: 0.1,
 	cheekbones: 1,
+	cheeks: 0.18,
 	eyeOpening: 0.25,
 	hollowSize: 0.1,
 	eyeSpacing: 0.1,
@@ -47,9 +48,12 @@ export const HIGH: Shape = {
 	neckWidth: 0.15,
 	adamsApple: 0
 };
-export const LOW = Object.fromEntries(
-	Object.entries(HIGH).map(([name, most]) => [name, 0 - most])
-) as Shape;
+export const LOW = {
+	...Object.fromEntries(Object.entries(HIGH).map(([name, most]) => [name, 0 - most])),
+	cheeks: -0.14
+} as Shape;
+// the hollowest and the fullest
+export const CHEEK_ENDS = [LOW.cheeks, HIGH.cheeks] as const;
 
 // the furthest a head turns, leans and nods against the body; a turn above 0 brings the face to the right, a lean above 0
 // the top of the head to the left, a nod above 0 the face up

@@ -47,8 +47,8 @@ const BEFORE: Record<string, ReturnType<typeof digestsOf>> = {
 
 it.each([
 	...STARTING_POINTS.map(({ id, shape }) => [id, shape] as const),
-	['low', LOW] as const,
-	['high', HIGH] as const
+	['low', { ...LOW, cheeks: 0 }] as const,
+	['high', { ...HIGH, cheeks: 0 }] as const
 ])('the head is the same as before it had a neck: %s', (name, shape) => {
 	expect(digestsOf(shape)).toEqual(BEFORE[name]);
 });

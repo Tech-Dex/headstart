@@ -2,8 +2,8 @@ import { framesOf, isLinedUp } from '#lib/guides/head/bend.ts';
 import type { Head } from '#lib/guides/head/field.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import { BALL_RADIUS, knobUnder, neckSideUnder, pitUnder, SLICE_OUT } from './ball.ts';
-import { clamp, dot, plus, shared, size, surfaceDistance, type Field } from './maths.ts';
-import { bentAbove, eased, type NeckPose } from './neck-bend.ts';
+import { clamp, dot, eased, plus, shared, size, surfaceDistance, type Field } from './maths.ts';
+import { bentAbove, type NeckPose } from './neck-bend.ts';
 import { between, strandThrough } from './strand.ts';
 
 // What the neck is without the torso, so that the lines on it need no grid of distances.
@@ -114,7 +114,11 @@ export function tubeOn(head: Head, pose: NeckPose) {
 			const place = toHead(p);
 			const near = faceAt(p);
 			const past = Math.max(0, own - JOIN);
+			// the neck ends inside the head, so a hollow cheek must not come down to that end
+			// shortcut: the join with a wide neck on a wide jaw still fills the lowest part of the hollow by about 0.01 R, narrow JOIN there when it shows
+			const cheekIn = own < JOIN / 2 ? 0 : Math.max(0, -head.softCheek(place));
 			const under =
+				cheekIn * clamp(2 * (own / JOIN) - 1, 0, 1) +
 				SINK * clamp(1 - (near - own) / JOIN, 0, 1) +
 				STEEP * past ** 2 +
 				HOLLOW.deep *

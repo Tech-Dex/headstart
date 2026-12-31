@@ -86,6 +86,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	return {
 		...jaw.places,
 		...softSide.places,
+		softCheek: softSide.softCheek,
 		EYE,
 		...browLine.places,
 		...eyes.places,

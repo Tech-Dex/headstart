@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { shapeNotes } from '#lib/guides/lesson.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
-import { close, LEARNER_SHAPES, mix } from '#lib/guides/head/spec-helpers.ts';
+import { close, LEARNER_SHAPES, mix, LOW, HIGH } from '#lib/guides/head/spec-helpers.ts';
 
 const resolved = (change: Partial<Shape>) => resolveHead({ ...NEUTRAL, ...change });
 const stepOf = (address: string, change: Partial<Shape>) => {
@@ -11,8 +11,7 @@ const stepOf = (address: string, change: Partial<Shape>) => {
 		.lessons.find(({ id }) => id === lesson)!
 		.steps.find((step) => step.slug === slug)!;
 };
-const notes = (address: string, change: Partial<Shape>) =>
-	shapeNotes(stepOf(address, change).moved);
+const notes = (address: string, change: Partial<Shape>) => shapeNotes(stepOf(address, change));
 
 // each Step that places a mark, and the settings that move it off its standard place
 const ROWS: readonly [address: string, name: string, movedBy: readonly (keyof Shape)[]][] = [
@@ -72,6 +71,28 @@ describe('the Shape note', () => {
 					expected.map(([address, name]) => `${address} ${name}`).sort()
 				);
 			}
+	});
+
+	it('says where the skin lies when the cheek is hollow or full, on the Step that places the lower mark only', () => {
+		const noted = (cheeks: number) =>
+			resolved({ cheeks }).lessons.flatMap(({ id, steps }) =>
+				steps.flatMap((step) => shapeNotes(step).map((line) => [`${id}/${step.slug}`, line]))
+			);
+		expect(noted(0)).toEqual([]);
+		for (const cheeks of [LOW.cheeks, -0.01])
+			expect(noted(cheeks)).toEqual([
+				[
+					'construction/cheekbone',
+					'Lower mark and its two lines: they keep their standard place. Your cheek is hollow, so they stand off the skin.'
+				]
+			]);
+		for (const cheeks of [0.01, HIGH.cheeks])
+			expect(noted(cheeks)).toEqual([
+				[
+					'construction/cheekbone',
+					'Lower mark and its two lines: they keep their standard place. Your cheek is full, so they lie under the skin.'
+				]
+			]);
 	});
 
 	it('gives one line for each mark, with every direction it moved in', () => {

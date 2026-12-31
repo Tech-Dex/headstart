@@ -267,7 +267,7 @@ describe('Claim test', () => {
 
 		it('passes a note that says what its bars show', () => {
 			const all = moving(['m']);
-			expect(shapeNotes(all.steps[1]!.moved)).toEqual([
+			expect(shapeNotes(all.steps[1]!)).toEqual([
 				'Mark: 0.1 R further out and 0.2 R lower than the standard place.'
 			]);
 			expect(claimErrors(all)).toEqual([]);
