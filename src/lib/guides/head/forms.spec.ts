@@ -98,7 +98,10 @@ describe('the queue of forms', () => {
 
 	it('counts another turn or lean as another form, and keeps those of the newest only', () => {
 		const { queue, sent } = bench();
-		const neck = (turn: number, lean = 0): Order => ({ ...order(0), bend: { turn, lean } });
+		const neck = (turn: number, lean = 0, nod = 0): Order => ({
+			...order(0),
+			bend: { turn, lean, nod }
+		});
 		queue.want(neck(0));
 		queue.built('straight');
 		queue.want(neck(20));
@@ -110,6 +113,18 @@ describe('the queue of forms', () => {
 		queue.built('newest');
 		expect(queue.want(neck(40, 10))).toBe('newest');
 		expect(queue.want(neck(0))).toBeUndefined();
+	});
+
+	it('builds a form again that the Stage did not take', () => {
+		const { queue, sent } = bench();
+		queue.want(order(0.1, true));
+		queue.want(order(0, true));
+		expect(queue.built('older')).toEqual(order(0.1, true));
+		queue.notTaken();
+		queue.want(order(0.1, true));
+		expect(queue.built('newer')).toEqual(order(0, true));
+		expect(sent).toEqual([order(0.1, true), order(0, true), order(0.1, true)]);
+		expect(queue.built('again')).toEqual(order(0.1, true));
 	});
 
 	it('forgets a waiting form that is no longer wanted', () => {

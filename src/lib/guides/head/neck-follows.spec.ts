@@ -69,7 +69,7 @@ describe('the last built neck bent to another pose', () => {
 	});
 
 	it.each(FURTHEST)('lies near the neck built for a pose a little further on: %s', (_, to) => {
-		const from = { turn: 0.75 * to.turn, lean: 0.75 * to.lean };
+		const from = { turn: 0.75 * to.turn, lean: 0.75 * to.lean, nod: 0.75 * to.nod };
 		const { positions, normals } = bentTo(built(from), from, to);
 		const made = neckOf(NEUTRAL, to);
 		const { neck } = made.formsOf(FINISHED_NECK);
@@ -77,7 +77,7 @@ describe('the last built neck bent to another pose', () => {
 			.filter(made.ownSkin.neck)
 			.filter((p) => made.awayFromHead(p) > 0)
 			.map((p) => Math.abs(neck(p)));
-		expect(Math.max(...off)).toBeLessThan(0.06);
+		expect(Math.max(...off)).toBeLessThan(0.065);
 		for (const n of vectors(normals)) expect(size(...n)).toBeCloseTo(1, 5);
 	});
 

@@ -74,7 +74,7 @@ export function muscleRecords(head: Head, bend: Bend, shape: NeckShape): NeckRec
 			line: 'front',
 			side,
 			form: 'side-muscle',
-			why: 'From behind the lobe of the ear round the neck to the pit. Its top goes with the head and its foot stays with the body, so it bends when the head turns or leans.'
+			why: 'From behind the lobe of the ear round the neck to the pit. Its top goes with the head and its foot stays with the body, so it bends when the head moves.'
 		}),
 		lineOn({
 			id: 'side-muscle-back',

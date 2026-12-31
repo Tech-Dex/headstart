@@ -92,7 +92,7 @@
 	{/if}
 {/snippet}
 
-{#snippet sources(title: string, list: readonly Source[], note?: string)}
+{#snippet sources(title: string, list: readonly Source[])}
 	<div>
 		<h2 class="heading">{title}</h2>
 		<ul class="ui" aria-label={title}>
@@ -100,7 +100,6 @@
 				<li>{author}, <a href={url} rel="external"><cite>{title}</cite></a></li>
 			{/each}
 		</ul>
-		{#if note}<p class="ui">{note}</p>{/if}
 	</div>
 {/snippet}
 
@@ -189,11 +188,7 @@
 							the head step by step.
 						</p>
 					</div>
-					{@render sources(
-						'Drawing sources',
-						data.guide.drawingSources,
-						data.guide.drawingSourcesNote
-					)}
+					{@render sources('Drawing sources', data.guide.drawingSources)}
 					{@render sources('Technical sources and 3D model', data.guide.technicalSources)}
 				</section>
 			{/if}

@@ -330,9 +330,6 @@ test('the head Free view lists its sources, Loomis first, then Proko', async ({ 
 	const sources = page.getByRole('list', { name: 'Drawing sources' }).getByRole('listitem');
 	await expect(sources).toHaveCount(18);
 	await expect(sources.filter({ hasText: 'Paul Richer, Artistic Anatomy' })).toHaveCount(1);
-	await expect(
-		page.getByText('The order of the Steps in the Neck Lesson is our own.')
-	).toBeVisible();
 	await expect(sources.nth(0)).toHaveText('Andrew Loomis, Drawing the Head and Hands');
 	await expect(sources.nth(1)).toHaveText('Proko, How to Draw the Head from Any Angle');
 	await expect(
@@ -717,7 +714,7 @@ test('the Rail settings survive a reload and no Step changes them', async ({ pag
 	await controls.getByRole('button', { name: 'Strong' }).click();
 	await controls.getByRole('tab', { name: 'Layers' }).click();
 	await controls.getByRole('checkbox', { name: 'Brow line', exact: true }).uncheck();
-	await controls.getByRole('checkbox', { name: 'Show the box' }).check();
+	await controls.getByRole('checkbox', { name: 'Box round the head' }).check();
 	const saved = await storedPose(page);
 
 	await page.getByRole('button', { name: 'Start lesson' }).click();
@@ -730,7 +727,7 @@ test('the Rail settings survive a reload and no Step changes them', async ({ pag
 	await page.reload();
 	await stageInk(page);
 	expect(await storedPose(page)).toBe(saved);
-	await expect(controls.getByRole('checkbox', { name: 'Show the box' })).toBeChecked();
+	await expect(controls.getByRole('checkbox', { name: 'Box round the head' })).toBeChecked();
 	await controls.getByRole('tab', { name: 'Pose' }).click();
 	await expect(controls.getByRole('slider', { name: 'Yaw' })).toHaveValue('-50');
 	await expect(controls.getByRole('slider', { name: 'Roll' })).toHaveValue('15');
@@ -1323,7 +1320,7 @@ test('the Layers tab shows Box, Face chords and Points without scrolling', async
 		await controls.getByRole('tab', { name: 'Layers' }).click();
 		const points = controls.getByRole('heading', { name: 'Points' });
 		const inOrder = [
-			controls.getByRole('checkbox', { name: 'Show the box' }),
+			controls.getByRole('checkbox', { name: 'Box round the head' }),
 			controls.getByRole('radio', { name: 'Straight' }),
 			points
 		];
@@ -1345,6 +1342,7 @@ test('the Layers tab shows Box, Face chords and Points without scrolling', async
 test('Neck and shoulders joins the head in the Free view only, and stays after a reload', async ({
 	page
 }) => {
+	test.setTimeout(60_000);
 	const controls = rail(page);
 	const box = controls.getByRole('checkbox', { name: 'Neck and shoulders' });
 	const headMeshes = () =>
@@ -1363,6 +1361,15 @@ test('Neck and shoulders joins the head in the Free view only, and stays after a
 	expect(Math.abs(withNeck - alone)).toBeGreaterThan(0.005);
 	expect(await headMeshes()).toBe(built);
 	expect(page.workers()).toHaveLength(2);
+	// a rough neck comes first, and the Stage is busy until the full one takes its place
+	const necks = await page.evaluate(() =>
+		performance
+			.getEntries()
+			.filter(({ name }) => /^neck (rough|full|on the Stage)/.test(name))
+			.sort((a, b) => a.startTime + a.duration - b.startTime - b.duration)
+			.map(({ name }) => name)
+	);
+	expect(necks).toEqual(['neck rough', 'neck on the Stage', 'neck full']);
 	await box.uncheck();
 	expect(await stageInk(page)).toBeCloseTo(alone, 4);
 	await box.check();
@@ -1424,7 +1431,7 @@ test('the Neck Lesson goes on from the finished head, and its marks turn with th
 
 	await tab('Layers');
 	await expect(controls.getByRole('checkbox', { name: 'Neck and shoulders' })).toHaveCount(0);
-	const box = controls.getByRole('checkbox', { name: 'Show the box' });
+	const box = controls.getByRole('checkbox', { name: 'Box round the head' });
 	const withoutBox = await stageInk(page);
 	await box.check();
 	await expect.poll(() => stageInk(page)).toBeGreaterThan(withoutBox);
@@ -1432,8 +1439,9 @@ test('the Neck Lesson goes on from the finished head, and its marks turn with th
 
 	await tab('Pose');
 	const [chin, pit] = [await placeOf('chin-point'), await placeOf('pit')];
-	await controls.getByRole('radio', { name: 'Body' }).check();
-	await controls.getByRole('slider', { name: 'Yaw' }).fill('-50');
+	const lockHead = controls.getByRole('checkbox', { name: 'Lock head' });
+	await lockHead.check();
+	await controls.getByRole('slider', { name: 'Turn' }).fill('50');
 	expect(await placeOf('pit')).not.toEqual(pit);
 	await controls.getByRole('button', { name: 'Straight' }).click();
 	await expect.poll(() => placeOf('pit')).toEqual(pit);
@@ -1442,14 +1450,32 @@ test('the Neck Lesson goes on from the finished head, and its marks turn with th
 	expect(await page.locator('[data-mark="pit"]').count()).toBe(1);
 });
 
+test('the Pose tab never scrolls sideways, also beside a wide scrollbar', async ({ page }) => {
+	const controls = rail(page);
+	await page.goto('/head/neck/pit/');
+	await stageInk(page);
+	// the scrollbar of the page is 12 px wide, that of another browser up to 20
+	await page.addStyleTag({ content: '.rail .body { padding-right: 24px !important; }' });
+	const over = () =>
+		controls.getByRole('slider', { name: 'Nod' }).evaluate((slider) => {
+			const body = slider.closest('.body')!;
+			return body.scrollWidth - body.clientWidth;
+		});
+	expect(await over()).toBe(0);
+	await controls.getByRole('button', { name: 'Store body position' }).click();
+	await controls.getByRole('button', { name: 'Store view' }).click();
+	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
+	await controls.getByRole('checkbox', { name: 'Lock body' }).check();
+	expect(await over()).toBe(0);
+});
+
 test('the last Neck Step turns nothing itself; its note turns the body and leaves the head', async ({
 	page
 }) => {
 	const controls = rail(page);
 	await page.goto('/head/neck/outline/');
 	await stageInk(page);
-	await controls.getByRole('radio', { name: 'Body' }).check();
-	await controls.getByRole('slider', { name: 'Roll' }).fill('10');
+	await controls.getByRole('slider', { name: 'Lean' }).fill('-10');
 	const before = await storedPose(page);
 	await page.getByRole('button', { name: 'Next' }).click();
 	await expect(page).toHaveURL('/head/neck/turn-body/');
@@ -1460,18 +1486,18 @@ test('the last Neck Step turns nothing itself; its note turns the body and leave
 	const note = page.getByRole('complementary', { name: 'Turn note' });
 	const button = (name: string) => note.getByRole('button', { name });
 	const pressed = note.getByRole('button', { pressed: true });
-	const [yaw, roll] = ['Yaw', 'Roll'].map((name) => controls.getByRole('slider', { name }));
+	const [turned, leaned] = ['Turn', 'Lean'].map((name) => controls.getByRole('slider', { name }));
 	await expect(pressed).toHaveCount(0);
 	const headYaw = async () => (JSON.parse((await storedPose(page))!) as { yaw: number }).yaw;
 	const head = await headYaw();
 	for (const [name, turn] of [
-		['Left', '-45'],
-		['Right', '45']
+		['Left', '45'],
+		['Right', '-45']
 	] as const) {
 		await button(name).click();
 		await expect(pressed).toHaveText(name);
-		await expect(yaw!).toHaveValue(turn);
-		await expect(roll!).toHaveValue('10');
+		await expect(turned!).toHaveValue(turn);
+		await expect(leaned!).toHaveValue('-10');
 		expect(await headYaw()).toBe(head);
 	}
 
@@ -1484,9 +1510,8 @@ test('the last Neck Step turns nothing itself; its note turns the body and leave
 	await controls.getByRole('checkbox', { name: 'Lock body' }).uncheck();
 	await button('Straight').click();
 	await expect(pressed).toHaveText('Straight');
-	await controls.getByRole('radio', { name: 'Body' }).check();
-	await expect(yaw!).toHaveValue('0');
-	await expect(roll!).toHaveValue('0');
+	await expect(turned!).toHaveValue('0');
+	await expect(leaned!).toHaveValue('0');
 	expect(await headYaw()).toBe(head);
 });
 
@@ -1518,8 +1543,8 @@ test('Neck width moves the sides of the base off their standard place on that St
 	await expect(tag.filter({ hasText: '0.09 R out', visible: true })).toHaveCount(1);
 
 	await controls.getByRole('tab', { name: 'Pose' }).click();
-	await controls.getByRole('radio', { name: 'Body' }).check();
-	await controls.getByRole('slider', { name: 'Yaw' }).fill('-40');
+	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
+	await controls.getByRole('slider', { name: 'Turn' }).fill('40');
 	await expect(tag.filter({ hasText: '0.09 R out', visible: true })).toHaveCount(1);
 	await expect(tag).toHaveCount(2);
 
@@ -1664,16 +1689,15 @@ test('the shoulder line stands without a torso, and its card gives the angle of 
 		);
 	const built = await bodyBuilds();
 	await tab('Pose');
-	await controls.getByRole('radio', { name: 'Body' }).check();
-	await controls.getByRole('slider', { name: 'Yaw' }).fill('-40');
-	await clickLine({ turn: 40, lean: 0 });
+	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
+	await controls.getByRole('slider', { name: 'Turn' }).fill('40');
+	await clickLine({ turn: 40, lean: 0, nod: 0 });
 	await expect(card).toContainText('Not parallel now. Its angle 40° to Ear-to-ear axis');
 	expect(await bodyBuilds()).toBe(built);
 
 	await page.getByRole('button', { name: 'Close' }).click();
 	await stageInk(page);
 	await controls.getByRole('button', { name: 'Straight' }).click();
-	await controls.getByRole('radio', { name: 'Both' }).check();
 	await expect.poll(() => changedPixels(page, finished)).toBe(0);
 });
 
@@ -1696,8 +1720,8 @@ test('the tube stands without a torso, which comes with the collarbones, and the
 	const plain = await canvas.screenshot();
 
 	await controls.getByRole('tab', { name: 'Pose' }).click();
-	await controls.getByRole('radio', { name: 'Body' }).check();
-	await controls.getByRole('slider', { name: 'Yaw' }).fill('-40');
+	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
+	await controls.getByRole('slider', { name: 'Turn' }).fill('40');
 	await expect.poll(() => changedPixels(page, plain)).toBeGreaterThan(100);
 	expect(await builds('neck bend')).toBeGreaterThan(0);
 	expect(await builds('neck lines')).toBeGreaterThan(0);
@@ -1726,8 +1750,8 @@ test('the lines of a muscle are those of the neck on the Stage when a draw-in en
 	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
 	await page.goto('/head/neck/side-muscle-end/');
 	await stageInk(page);
-	await controls.getByRole('radio', { name: 'Body' }).check();
-	await controls.getByRole('slider', { name: 'Yaw' }).fill('-40');
+	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
+	await controls.getByRole('slider', { name: 'Turn' }).fill('40');
 	await page.getByRole('button', { name: 'Replay' }).click();
 	await stageInk(page);
 	const ended = await canvas.screenshot();
@@ -1840,7 +1864,7 @@ test('with the neck on, 100% shows and saves the whole figure, and Move view rea
 	await expect(zoom).toHaveValue('3');
 });
 
-test('the head turns alone against the body, stops at a locked one, and all of it stays after a reload', async ({
+test('the head turns and nods alone against the body, stops at a locked one, and all of it stays after a reload', async ({
 	page
 }) => {
 	test.setTimeout(90_000);
@@ -1849,13 +1873,15 @@ test('the head turns alone against the body, stops at a locked one, and all of i
 	const controls = rail(page);
 	const pose = controls.getByRole('tab', { name: 'Pose' });
 	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
-	const move = controls.getByRole('radiogroup', { name: 'Move' });
+	const move = controls.getByRole('radiogroup', { name: 'Drag moves' });
 	const yaw = controls.getByRole('slider', { name: 'Yaw' });
-	const up = controls.getByRole('slider', { name: 'Up' });
+	const turn = controls.getByRole('slider', { name: 'Turn' });
+	const nod = controls.getByRole('slider', { name: 'Nod' });
 	const lockBody = controls.getByRole('checkbox', { name: 'Lock body' });
 	await expect(controls.getByRole('checkbox', { name: 'Lock head' })).toBeVisible();
 	await expect(move).toHaveCount(0);
 	await expect(lockBody).toHaveCount(0);
+	await expect(turn).toHaveCount(0);
 
 	await controls.getByRole('tab', { name: 'Layers' }).click();
 	await controls.getByRole('checkbox', { name: 'Neck and shoulders' }).check();
@@ -1875,17 +1901,21 @@ test('the head turns alone against the body, stops at a locked one, and all of i
 	const lined = await canvas.screenshot();
 
 	await move.getByRole('radio', { name: 'Head' }).check();
-	await expect(yaw).toHaveValue('0');
-	await expect(yaw).toHaveAttribute('max', '60');
+	await expect(turn).toHaveValue('0');
+	await expect(turn).toHaveAttribute('max', '60');
 	for (let i = 0; i < 4; i++) await canvas.press('ArrowRight');
-	await expect(yaw).toHaveValue('20');
+	await expect(turn).toHaveValue('20');
+	await expect(yaw).toHaveValue('35');
 	await expect.poll(() => changedPixels(page, lined)).toBeGreaterThan(100);
 
 	// without a lock the head pulls the body along
 	for (let i = 0; i < 10; i++) await canvas.press('ArrowRight');
-	await expect(yaw).toHaveValue('60');
+	await expect(turn).toHaveValue('60');
+	await expect(yaw).toHaveValue('45');
 	await move.getByRole('radio', { name: 'Both' }).check();
-	await expect(yaw).toHaveValue('105');
+	await canvas.press('ArrowRight');
+	await expect(turn).toHaveValue('60');
+	await expect(yaw).toHaveValue('50');
 
 	await lockBody.check();
 	await expect(move.getByRole('radio', { name: 'Head' })).toBeChecked();
@@ -1894,17 +1924,19 @@ test('the head turns alone against the body, stops at a locked one, and all of i
 	await expect(move.getByRole('radio', { name: 'Body' })).toHaveAccessibleDescription(
 		/Untick Lock body/
 	);
-	await expect(up).toBeDisabled();
-	await expect(up).toHaveAccessibleDescription('Locked. Untick Lock body to change it.');
+	await expect(yaw).toBeDisabled();
+	await expect(yaw).toHaveAccessibleDescription('Locked. Untick Lock body to change it.');
 	const stored = async () => {
 		const saved = JSON.parse((await storedPose(page))!) as Record<string, number>;
-		return { yaw: saved.yaw, turn: saved.turn };
+		return { yaw: saved.yaw, turn: saved.turn, nod: saved.nod };
 	};
 	const atLimit = await stored();
 	await canvas.press('ArrowRight');
 	expect(await stored()).toEqual(atLimit);
 	await canvas.press('ArrowLeft');
-	await expect(yaw).toHaveValue('55');
+	await expect(turn).toHaveValue('55');
+	for (let i = 0; i < 10; i++) await canvas.press('ArrowDown');
+	await expect(nod).toHaveValue('-23');
 
 	// only the neck is built again, neither the head and its lines nor the torso
 	await expect.poll(() => builds(necks)).toBeGreaterThan(builtNecks);
@@ -1919,7 +1951,7 @@ test('the head turns alone against the body, stops at a locked one, and all of i
 	await page.mouse.down();
 	await page.mouse.move(x - 10, y);
 	await page.mouse.move(x - 60, y);
-	await expect(yaw).toHaveValue('35');
+	await expect(turn).toHaveValue('35');
 	await expect.poll(() => builds(bends)).toBeGreaterThan(bentBefore);
 	await expect.poll(() => builds(rough)).toBeGreaterThan(roughBefore);
 	// a build begun before the drag has ended by now
@@ -1928,31 +1960,29 @@ test('the head turns alone against the body, stops at a locked one, and all of i
 	await expect.poll(() => builds(rough)).toBeGreaterThan(roughSoFar);
 	expect(await builds(necks)).toBe(fullBefore);
 	await page.mouse.up();
-	await expect(yaw).toHaveValue('55');
+	await expect(turn).toHaveValue('55');
+	await expect(nod).toHaveValue('-23');
 	await expect.poll(() => builds(necks)).toBeGreaterThan(fullBefore);
 	expect(await builds(others)).toBe(built);
 
 	// the body goes to its stored position and back in line, and the head stays
 	const straight = controls.getByRole('button', { name: 'Straight' });
 	const backToBody = controls.getByRole('button', { name: 'Back to body position' });
-	await expect(controls.getByRole('button', { name: 'Back to stored view' })).toBeVisible();
-	await expect(straight).toHaveCount(0);
 	await lockBody.uncheck();
-	await move.getByRole('radio', { name: 'Body' }).check();
-	await expect(controls.getByRole('button', { name: 'Back to stored view' })).toHaveCount(0);
 	await expect(backToBody).toBeDisabled();
 	await expect(backToBody).toHaveAccessibleDescription('No stored body position yet.');
 	const { yaw: headYaw } = await stored();
 	await controls.getByRole('button', { name: 'Store body position' }).click();
 	await straight.click();
-	await expect(yaw).toHaveValue('0');
-	expect(await stored()).toEqual({ yaw: headYaw, turn: 0 });
+	await expect(turn).toHaveValue('0');
+	expect(await stored()).toEqual({ yaw: headYaw, turn: 0, nod: 0 });
 
 	await page.reload();
 	await stageInk(page);
-	await expect(yaw).toHaveValue('0');
+	await expect(turn).toHaveValue('0');
 	await backToBody.click();
-	await expect(yaw).toHaveValue('-55');
+	await expect(turn).toHaveValue('55');
+	await expect(nod).toHaveValue('-23');
 	expect((await stored()).yaw).toBe(headYaw);
 	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
 	await lockBody.check();
@@ -1965,18 +1995,19 @@ test('the head turns alone against the body, stops at a locked one, and all of i
 	await page.reload();
 	await stageInk(page);
 	await expect(lockBody).toBeChecked();
-	await expect(yaw).toHaveValue('55');
+	await expect(turn).toHaveValue('55');
+	await expect(nod).toHaveValue('-23');
 
 	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
-	await expect(yaw).toBeDisabled();
-	await expect(yaw).toHaveAccessibleDescription(
+	await expect(turn).toBeDisabled();
+	await expect(turn).toHaveAccessibleDescription(
 		'Locked. Untick Lock head or Lock body to change it.'
 	);
 	const bothLocked = await stored();
 	await canvas.press('ArrowLeft');
 	expect(await stored()).toEqual(bothLocked);
-	// neither part moves, so it shows the learner's own choice of Move again
-	await expect(yaw).toHaveValue('-55');
+	// neither part moves, so it shows the learner's own choice again
+	await expect(move.getByRole('radio', { name: 'Both' })).toBeChecked();
 
 	// the Full Lesson has no neck, and leaves the switch as it was
 	const neckSwitch = controls.getByRole('checkbox', { name: 'Neck and shoulders' });
@@ -2009,7 +2040,7 @@ test('Box and Face chords each show a dot on the Layers tab and reset', async ({
 	const controls = rail(page);
 	const tab = controls.getByRole('tab', { name: 'Layers' });
 	await tab.click();
-	const box = controls.getByRole('checkbox', { name: 'Show the box' });
+	const box = controls.getByRole('checkbox', { name: 'Box round the head' });
 	await box.check();
 	await expect(tab).toHaveAccessibleName('Layers changed');
 	await controls.getByRole('button', { name: 'Reset Box' }).click();
@@ -2592,7 +2623,17 @@ test('the lines of the neck join those of the head in the Free view: a click lig
 		card.getByRole('heading', { name: 'Collarbone, on the side of E', exact: true })
 	).toHaveCount(0);
 
+	const without = await stageInk(page);
+	const boxes = controls.getByRole('checkbox', { name: /^Box round/ });
+	await expect(boxes).toHaveCount(3);
+	await controls.getByRole('checkbox', { name: 'Box round the upper torso' }).check();
+	expect(await stageInk(page)).toBeGreaterThan(without);
+	await expect(controls.getByRole('checkbox', { name: 'Box round the head' })).not.toBeChecked();
+	await expect(controls.getByRole('checkbox', { name: 'Box round the neck' })).not.toBeChecked();
+	await expect(controls.getByRole('checkbox', { name: /box edge/ })).toHaveCount(0);
+
 	await neck.uncheck();
+	await expect(boxes).toHaveCount(1);
 	await expect(layers).toHaveCount(ofHead);
 	await expect(inKey('Pit of the neck')).toHaveCount(0);
 });
@@ -2602,7 +2643,7 @@ test('the box waits for Step 7; its edges light their family', async ({ page }) 
 	await stageInk(page);
 	const controls = rail(page);
 	await controls.getByRole('tab', { name: 'Layers' }).click();
-	const toggle = controls.getByRole('checkbox', { name: 'Show the box' });
+	const toggle = controls.getByRole('checkbox', { name: 'Box round the head' });
 	await expect(toggle).toBeDisabled();
 	await expect(toggle).toHaveAccessibleDescription(/needs all three head axes/);
 

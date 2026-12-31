@@ -14,11 +14,14 @@ import type { Vec3 } from '#lib/guides/lesson.ts';
 
 // How far the learner can move the picture, in R. A part of the head stays on the Stage at every zoom, lens and pose.
 // The figure can be moved far enough to see a shoulder at 300%, so there its thin side can leave the Stage.
-export const MAX_SHIFT = { head: 1.25, figure: 2.1 };
+export const MAX_SHIFT = { head: 1.25, figure: 2.35 };
 
 // 100% zoom with the neck on is this part of the size of the head alone, or less where the figure would not fit
 export const FIGURE_ZOOM = 0.72;
 const MARGIN = 1.03;
+// a nod turns places of the torso to the edge that are not in the list below
+const NOD_MARGIN = 0.03;
+const FULL_NOD_MARGIN_FROM = 15;
 // shortcut: a part of the body nearer to the eye than this, in R, is fitted as if it were this far away, so from below a strong lens cuts the shoulders off; move the eye back when that view must show them
 const NEAREST = 0.85;
 
@@ -80,7 +83,9 @@ export function framed(
 		[bottom, top] = [Math.min(bottom, larger * y), Math.max(top, larger * y)];
 	}
 	const room = Math.min(size.width / (right - left), size.height / (top - bottom)) / scale;
-	const fit = Math.min(FIGURE_ZOOM, room / MARGIN);
+	const margin =
+		MARGIN + NOD_MARGIN * Math.min(1, Math.abs(onBody.bend.nod) / FULL_NOD_MARGIN_FROM);
+	const fit = Math.min(FIGURE_ZOOM, room / margin);
 	const moved = FIGURE_ZOOM / fit;
 	return {
 		zoom: zoom * fit,

@@ -11,6 +11,9 @@ import { between, strandThrough } from './strand.ts';
 const JOIN = 0.2;
 // how far one skin sinks under another one that it meets
 export const SINK = 0.003;
+// the steps to the skin where a nod folds it, because it is less even there
+export const NOD_STEPS = 20;
+const UNDER_JAW = 0.1;
 // Past the join the neck sinks ever deeper into the head until it closes there. A sharp rim just under the cheek
 // would come through it, because the mesh is not exact on an edge.
 const STEEP = 10;
@@ -35,8 +38,9 @@ export const blended = (a: number, b: number, wide: number) =>
 
 export type Tube = ReturnType<typeof tubeOn>;
 // In the frame of the body.
-export function tubeOn(head: Head, { width, turn, lean }: NeckPose) {
-	const { toBody, toHead } = framesOf({ turn, lean });
+export function tubeOn(head: Head, pose: NeckPose) {
+	const { width } = pose;
+	const { toBody, toHead } = framesOf(pose);
 	const {
 		LEVELS: { chin },
 		JAW: { corner }
@@ -54,8 +58,8 @@ export function tubeOn(head: Head, { width, turn, lean }: NeckPose) {
 		[atJaw - 0.05, atJaw, half, half].map((radius, i) => TUBE[i]! * radius)
 	);
 
-	const isStraight = isLinedUp({ turn, lean });
-	const bends = bentAbove(pitLevel, { turn, lean });
+	const isStraight = isLinedUp(pose);
+	const bends = bentAbove(pitLevel, pose);
 	// several parts ask for the same place one after the other
 	let [asked, answer]: [Vec3?, ReturnType<typeof bends.straightened>?] = [];
 	const straightenedOnce = (p: Vec3) => {
@@ -94,6 +98,8 @@ export function tubeOn(head: Head, { width, turn, lean }: NeckPose) {
 
 	// the skin where it runs from the body into the head
 	const face = head.fieldOf('cheekbone');
+	// a nod brings the chin down to the chest
+	const lowest = pose.nod === 0 ? chin : Math.min(chin, toBody([0, chin, head.JAW.chinEnd[2]])[1]);
 	let [facing, faced]: [Vec3?, number?] = [];
 	const faceAt = (p: Vec3) => {
 		if (p !== facing) [facing, faced] = [p, face(toHead(p))];
@@ -103,7 +109,7 @@ export function tubeOn(head: Head, { width, turn, lean }: NeckPose) {
 		(body: Field): Field =>
 		(p) => {
 			const own = body(p);
-			if (p[1] < chin - 0.6) return own;
+			if (p[1] < lowest - 0.6) return own;
 			if (own > CLOSED + 0.05) return own - CLOSED;
 			const place = toHead(p);
 			const near = faceAt(p);
@@ -153,7 +159,8 @@ export function tubeOn(head: Head, { width, turn, lean }: NeckPose) {
 		// on the straight neck: the front at the height of the chin, and behind the jaw corner where that tube comes out of the head
 		tops: {
 			front: frontAt(chin),
-			side: onAlone([1, corner[1], BACK_AT_JAW]).skin
+			side: onAlone([1, corner[1], BACK_AT_JAW]).skin,
+			back: onAlone([0, corner[1], -2]).skin
 		},
 		// A line on that tube from a place that goes with the head to one of the body, both on the skin and in the frame of the head.
 		ruled: (top: Vec3, foot: Vec3, pieces: number, lift: number): Vec3[] => {
@@ -162,13 +169,23 @@ export function tubeOn(head: Head, { width, turn, lean }: NeckPose) {
 				Vec3
 			];
 			const skin = joinedTo(alone);
+			const steps = pose.nod === 0 ? 5 : NOD_STEPS;
 			return Array.from({ length: pieces + 1 }, (_, i) => {
 				const { at, skin: out } = onAlone(between(from, to, i / pieces));
 				const [inside, outside] = [bends.bent(at), bends.bent(out)];
 				const way = plus(outside, inside, -1);
 				const long = size(...way);
 				let place = outside;
-				for (let step = 0; step < 5; step++) place = plus(place, way, -skin(place) / long);
+				for (let step = 0; step < steps; step++) {
+					const off = skin(place);
+					if (pose.nod !== 0 && Math.abs(off) < 1e-5) break;
+					place = plus(place, way, -off / long);
+				}
+				// In a nod down the jaw comes to lie over the front, and the way out would end on the chin. There the line runs
+				// on inside the jaw.
+				const risen = dot(plus(place, outside, -1), way) / long;
+				if (pose.nod < 0 && risen > UNDER_JAW)
+					place = plus(outside, way, UNDER_JAW ** 2 / risen / long);
 				return toHead(plus(place, way, lift / long));
 			});
 		}

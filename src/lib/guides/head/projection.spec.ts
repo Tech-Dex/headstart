@@ -924,7 +924,7 @@ describe('contour', () => {
 	const ball = mesh(fieldOf('ball'), 0.05, [-1.2, -1.2, -1.2], [1.2, 1.2, 1.2]);
 	const pose = { yaw: 35, up: -12, roll: 10 };
 	// the same ball, made in the frame of a body that the head turns and leans against
-	const { toBody, toHead } = framesOf({ turn: 60, lean: 30 });
+	const { toBody, toHead } = framesOf({ turn: 60, lean: 30, nod: 0 });
 	const [cx, cy, cz] = toBody([0, 0, 0]);
 	const onBody = mesh(
 		([x, y, z]) => fieldOf('ball')([x - cx, y - cy, z - cz]),

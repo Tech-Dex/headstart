@@ -82,8 +82,8 @@ describe('the lines that come from the worker', () => {
 		'come laid out for a drag, so that the page works out no line of a new neck: %s',
 		(form) => {
 			const [built, now]: Bend[] = [
-				{ turn: 20, lean: 5 },
-				{ turn: 24, lean: 2 }
+				{ turn: 20, lean: 5, nod: 0 },
+				{ turn: 24, lean: 2, nod: 0 }
 			];
 			const shape: Shape = { ...NEUTRAL, adamsApple: 1 };
 			const solved = solvedLines(shape, built!, form);

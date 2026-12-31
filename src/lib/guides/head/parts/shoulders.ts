@@ -59,7 +59,7 @@ export function shoulderRecords(
 		tag: `4 × ${inR(R)}`,
 		tagAt: 0.62,
 		tagBelow: true,
-		why: 'A straight line through the pit of the neck, from one shoulder point to the other. It belongs to the body: it is parallel to the ear-to-ear axis only while head and body are lined up. Real shoulders are wider or narrower, and many slope down.'
+		why: 'A straight line through the pit of the neck, from one shoulder point to the other. It belongs to the body: it is parallel to the ear-to-ear axis only while the head is not turned or leaned. Real shoulders are wider or narrower, and many slope down.'
 	};
 	const carry = (side: Sign): Line => ({
 		id: idOn('shoulder-carry', side),
@@ -68,19 +68,19 @@ export function shoulderRecords(
 		kind: 'straight',
 		helper: true,
 		points: [toHead(mirrored(EAR_POINT, side)), outBy(side * R)],
-		why: `With the head straight above the body it carries R from ${earOn(side)} down to the shoulder line. It stays with the body, so it leaves ${earOn(side)} when the head turns or leans.`
+		why: `With the head straight above the body it carries R from ${earOn(side)} down to the shoulder line. It stays with the body, so it leaves ${earOn(side)} when the head moves.`
 	});
 	const earArc = (side: Sign) =>
 		arcOf(bend, mirrored(EAR_POINT, side), {
 			id: idOn('ear-arc', side),
 			label: `How ${earOn(side)} has moved`,
-			why: `The way of ${earOn(side)} against the body when the head turns or leans: from where it is while the head is straight above the body, to where it is now. With the head straight there is no arc.`
+			why: `The way of ${earOn(side)} against the body when the head moves: from where it is while the head is straight above the body, to where it is now. With the head straight there is no arc.`
 		});
 	const shoulder = (side: Sign): Point => ({
 		id: idOn('shoulder', side),
 		label: 'Shoulder',
 		name: `Shoulder point, on the side of ${earOn(side)}`,
-		why: 'The end of the shoulder line, level with the pit from front to back too. It is a mark for the drawing: the shoulder itself lies lower and further back. It belongs to the body, so a turn or a lean of the head alone leaves it where it is.',
+		why: 'The end of the shoulder line, level with the pit from front to back too. It is a mark for the drawing: the shoulder itself lies lower and further back. It belongs to the body, so a move of the head alone leaves it where it is.',
 		at: outBy(side * SHOULDER_OUT),
 		faces: wayOf([side, 0.3, 1]),
 		labelNear: true,

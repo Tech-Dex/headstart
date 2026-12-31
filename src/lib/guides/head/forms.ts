@@ -1,12 +1,12 @@
 import type { Bend } from './bend.ts';
 import { shapeKey, type Shape } from './shape.ts';
 
-// the neck has the turn and lean of the head too
+// the neck has the pose of the head on it too
 export type Order = { form: string; shape: Shape; bend?: Bend; rough: boolean };
 
 // two orders with the same key are for the same head or neck
 export const orderKey = ({ shape, bend }: Pick<Order, 'shape' | 'bend'>) =>
-	bend ? `${shapeKey(shape)} ${bend.turn} ${bend.lean}` : shapeKey(shape);
+	bend ? `${shapeKey(shape)} ${bend.turn} ${bend.lean} ${bend.nod}` : shapeKey(shape);
 
 // a full form also does where a rough one is asked for
 const goodFor = (made: Order | undefined, wanted: Order | undefined) =>
@@ -77,6 +77,10 @@ export function formQueue<Geometry>(
 			if (news) show(order, geometry);
 			runWaiting();
 			return news ? order : undefined;
+		},
+		// the Stage left out the form that built() gave it
+		notTaken() {
+			shown = onStage = undefined;
 		},
 		forget() {
 			wanted = waiting = shown = onStage = undefined;

@@ -7,8 +7,8 @@ import { clamp, cross, dot, plus, size, surfaceDistance, type Field, unit } from
 import { eased, following, laidStraight, neckPoseOf, type NeckPose } from './neck-bend.ts';
 import { NECK_FORMS, type NeckForm } from './neck-forms.ts';
 import { grownOn } from './neck-grown.ts';
-import { APPLE, collarboneAt, type Side } from './neck-parts.ts';
-import { tubeOn } from './neck-tube.ts';
+import { APPLE, appleLevel, collarboneAt, type Side } from './neck-parts.ts';
+import { NOD_STEPS, tubeOn } from './neck-tube.ts';
 import { between, ringOn, ringRound, roundOf, strandThrough, type Strand } from './strand.ts';
 import { torsoNearAt } from './torso-near.ts';
 
@@ -94,6 +94,9 @@ export const crossAt = (line: CrossLine) => CROSSES[line].at;
 const OVER_BONE = 0.2;
 const OVER_VEIN = 0.06;
 const OVER_APPLE = 0.2;
+// the skin is about this far over the middle of the vein, and never this much further
+const VEIN_SKIN = 0.03;
+const MISSED = 0.2;
 
 // The round forms under the skin that make the cross contours bow, and a ring round them under each contour.
 const CROSSED_BY = {
@@ -163,6 +166,9 @@ export const BONE_COVERED = 0.05;
 const IN_THROAT = 0.1;
 // the corner under the chin is between these heights over C, also on a turned and leaned head
 const CORNER_ABOVE = [-0.03, 0.23] as const;
+// A nod moves it, and higher up the rays come out at the front of the chin: from here to here over C, in these steps,
+// up to where they come out this much further.
+const CORNER_IN_NOD = { from: -0.55, to: 0.35, step: 0.02, jump: 0.08 } as const;
 
 function evened(places: Vec3[]) {
 	for (let round = 0; round < ROUNDS; round++)
@@ -188,9 +194,10 @@ function skinLinesOn(head: Head, pose: NeckPose, solved = unsolved()) {
 		joined.set(form, skin);
 		return skin;
 	};
+	const steps = pose.nod === 0 ? STEPS : NOD_STEPS;
 	const outTo = (skin: Field, place: Vec3, way: Vec3) => {
 		let at = place;
-		for (let step = 0; step < STEPS; step++) {
+		for (let step = 0; step < steps; step++) {
 			const off = skin(at);
 			at = plus(at, way, -off);
 			if (Math.abs(off) < EXACT) break;
@@ -267,7 +274,10 @@ function skinLinesOn(head: Head, pose: NeckPose, solved = unsolved()) {
 		return { at: plus(from, out, far), out, far };
 	};
 	// where a cross contour starts inside the form at this part of its way, and which way it looks for the skin
-	const crossOf = (line: CrossLine, side: Side): ((part: number) => { from: Vec3; out: Vec3 }) => {
+	const crossOf = (
+		line: CrossLine,
+		side: Side
+	): ((part: number) => { from: Vec3; out: Vec3; skin?: number }) => {
 		const { over, at } = CROSSES[line];
 		if (over === 'ends') {
 			const [first, last] = ROUND_ENDS;
@@ -293,14 +303,20 @@ function skinLinesOn(head: Head, pose: NeckPose, solved = unsolved()) {
 		}[over] as [number, number];
 		const across = cross(out, way);
 		const down = across[1] > 0 ? plus([0, 0, 0], across, -1) : across;
-		return (part) => ({ from: plus(plus(middle, down, (2 * part - 1) * reach), out, -deep), out });
+		return (part) => ({
+			from: plus(plus(middle, down, (2 * part - 1) * reach), out, -deep),
+			out,
+			skin: over === 'vein' ? deep + VEIN_SKIN : undefined
+		});
 	};
 	const crossLine = (line: CrossLine, side: Side): SkinPlace[] =>
 		once(`${line} ${side}`, () => {
 			const rayAt = crossOf(line, side);
 			return Array.from({ length: PIECES + 1 }, (_, i) => {
-				const { from, out } = rayAt(i / PIECES);
-				return { at: firstSkin(joinedOf(CROSSED_ON[CROSSES[line].over]), from, out).at, out };
+				const { from, out, skin = Infinity } = rayAt(i / PIECES);
+				const { at, far } = firstSkin(joinedOf(CROSSED_ON[CROSSES[line].over]), from, out);
+				// where the jaw lies on the skin there is no way out, so it goes on under the jaw
+				return { at: far > skin + MISSED ? plus(from, out, skin) : at, out };
 			});
 		});
 
@@ -372,6 +388,18 @@ function skinLinesOn(head: Head, pose: NeckPose, solved = unsolved()) {
 		if (solved.cornerLevel === undefined) {
 			const deep = (level: number) => frontOf(level).far - level;
 			let [low, high] = [chin + CORNER_ABOVE[0], chin + CORNER_ABOVE[1]];
+			if (pose.nod !== 0) {
+				const { from, to, step, jump } = CORNER_IN_NOD;
+				let best = { deep: Infinity, level: chin };
+				for (let above = from, before = Infinity; above <= to; above += step) {
+					const { far } = frontOf(chin + above);
+					if (far > before + jump) break;
+					before = far;
+					const deep = far - chin - above;
+					if (deep < best.deep) best = { deep, level: chin + above };
+				}
+				[low, high] = [best.level - step, best.level + step];
+			}
 			for (let step = 0; step < 10; step++) {
 				const third = (high - low) / 3;
 				if (deep(low + third) < deep(high - third)) high -= third;
@@ -398,8 +426,12 @@ function skinLinesOn(head: Head, pose: NeckPose, solved = unsolved()) {
 				}));
 			}
 			const [top, foot] =
-				line === 'throat' ? [cornerLevel(), PIT[1]] : APPLE.down.map((down) => chin - down);
-			return parts.map((part) => frontOf(top! + part * (foot! - top!)));
+				line === 'throat'
+					? [cornerLevel(), PIT[1]]
+					: APPLE.down.map((down) => appleLevel(chin, pose.nod, down));
+			// in a nod down the jaw covers its top
+			const highest = pose.nod < 0 ? cornerLevel() : Infinity;
+			return parts.map((part) => frontOf(Math.min(highest, top! + part * (foot! - top!))));
 		});
 
 	const pathOf = (line: PathLine, side: Side): ((part: number) => Vec3) => {
@@ -533,7 +565,8 @@ function skinLinesOn(head: Head, pose: NeckPose, solved = unsolved()) {
 		topOf: (side: Side, back: number, form: NeckForm) => onJoin(topOf(side, back), form),
 		bone: (side: Side) => once(`bone ${side}`, () => boneOn(side)),
 		cornerOfThroat: () => cornerOfThroat().at,
-		topOfApple: () => once('apple top', () => [frontOf(chin - APPLE.most)])[0]!.at,
+		topOfApple: () =>
+			once('apple top', () => [frontOf(appleLevel(chin, pose.nod, APPLE.most))])[0]!.at,
 		drawn,
 		layOut,
 		// where this line of this neck goes when the Stage bends it to another pose
@@ -563,8 +596,8 @@ export function partOf(places: readonly SkinPlace[], part: number) {
 // A drag asks again and again for the neck that is on the Stage, the one of this moment and the straight one.
 const KEPT = 4;
 const necks: { head: Head; key: string; lines: ReturnType<typeof skinLinesOn> }[] = [];
-const keyOf = ({ width, adamsApple, turn, lean }: NeckPose) =>
-	`${width} ${adamsApple} ${turn} ${lean}`;
+const keyOf = ({ width, adamsApple, turn, lean, nod }: NeckPose) =>
+	`${width} ${adamsApple} ${turn} ${lean} ${nod}`;
 const isFor = (head: Head, pose: NeckPose) => (neck: (typeof necks)[number]) =>
 	neck.head === head && neck.key === keyOf(pose);
 function keep(neck: (typeof necks)[number]) {

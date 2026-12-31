@@ -81,7 +81,7 @@
 		middle: boolean;
 	}>();
 	const movesView = $derived(settings.drags === 'view' || !!drag?.middle);
-	const locked = $derived(!movesView && !settings.canTurn && !settings.canTip);
+	const locked = $derived(!movesView && !settings.canTurn);
 	const label = $derived.by(() => {
 		if (movesView) return 'Head: drag or use the arrow keys to move the picture';
 		if (locked)

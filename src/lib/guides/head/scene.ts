@@ -41,7 +41,7 @@ import {
 	type Vec3,
 	type View
 } from '#lib/guides/lesson.ts';
-import { framesOf, LINED_UP, type Bend } from './bend.ts';
+import { framesOf, LINED_UP, sameBend, type Bend } from './bend.ts';
 import { headIn, headOf, type Head } from './field.ts';
 import { SLICE_OUT } from '#lib/guides/head/form/ball.ts';
 import { normal } from '#lib/guides/head/form/maths.ts';
@@ -49,7 +49,7 @@ import { DOT as SMALL_DOT, isPupil, isStraight, pupilsAt, STRAIGHT, type Gaze } 
 import { grow, slid } from './grow.ts';
 import { neckPoseOf, rebent, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
 import { keepSolved, type SolvedLines } from '#lib/guides/head/form/skin-lines.ts';
-import { formQueue } from './forms.ts';
+import { formQueue, type Order } from './forms.ts';
 import type { Mesh as Built } from './mesher.ts';
 import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 import type { BuiltNeck, NeckOrder } from './neck.worker.ts';
@@ -295,6 +295,7 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 		lines: SolvedLines;
 		shape: Shape;
 		form: string;
+		rough: boolean;
 		// the pose that it is bent to now
 		bentTo: Bend;
 		pitLevel: number;
@@ -304,8 +305,6 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 	// the neck and the torso are built in the frame of the body
 	group.matrixAutoUpdate = false;
 	let shown = false;
-	let wantedShape = '';
-	let form: NeckForm | undefined;
 	let bend = LINED_UP;
 	const [neck, torso] = [new Mesh(new BufferGeometry(), material), new Mesh(undefined, material)];
 	// the shade over what this form adds to the one before it, on the same places
@@ -331,6 +330,8 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 	let start = 0;
 	let onStage: Made | undefined;
 	const torsos = new Map<string, Torso>();
+	// what the learner needs now; the worker may get a rough one first
+	let asked: (Order & { form: NeckForm }) | undefined;
 	let ordered: NeckOrder;
 	let orderedFor: Torso | undefined;
 	const queue = formQueue<Made>(
@@ -371,6 +372,7 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 					normals: data.neck.normals.slice()
 				}),
 				form: ordered.form,
+				rough,
 				follows: data.follows,
 				lines: data.lines,
 				shape,
@@ -384,15 +386,21 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 			performance.measure(`neck ${rough ? 'rough' : 'full'}`, { start: from });
 			if (data.torso) performance.measure('torso', { start: from });
 			// behind a slider an older shape will do, but not as the first neck on the Stage
-			if (order && (shown || shapeKey(order.shape) === wantedShape)) show(made);
-			else if (!queue.keeps(made)) made.geometry.dispose();
+			if (order && asked && (shown || shapeKey(order.shape) === shapeKey(asked.shape))) {
+				show(made);
+				// a rough neck may have come first
+				queue.want(asked);
+			} else {
+				if (order) queue.notTaken();
+				if (!queue.keeps(made)) made.geometry.dispose();
+			}
 		};
 		return started;
 	}
 
 	function follow() {
 		if (!onStage) return;
-		if (onStage.bentTo.turn === bend.turn && onStage.bentTo.lean === bend.lean) return;
+		if (sameBend(onStage.bentTo, bend)) return;
 		const start = performance.now();
 		const { position, normal } = onStage.geometry.attributes as Record<string, BufferAttribute>;
 		rebent(onStage.follows, bend, {
@@ -434,7 +442,11 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 			return shown;
 		},
 		get form() {
-			return form;
+			return asked?.form;
+		},
+		// a full neck is on its way
+		get unfinished() {
+			return !!onStage?.rough && !asked?.rough;
 		},
 		shade(part: number, strength: number) {
 			shade.opacity = BAND.tone * part * strength;
@@ -447,29 +459,22 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 			if (shapeKey(headOnly(faceOnly(shape))) !== shapeKey(headOnly(built))) return;
 			keepSolved(headOf(shape), neckPoseOf(built, follows.from), lines);
 		},
-		// the turn and the lean that the neck on the Stage was built for
+		// the pose that the neck on the Stage was built for
 		get builtFor() {
 			return shown ? onStage?.follows.from : undefined;
 		},
-		want(wanted: NeckForm, shape: Shape, to: Bend, rough: boolean) {
-			form = wanted;
+		want(form: NeckForm, shape: Shape, to: Bend, rough: boolean) {
 			bend = to;
 			bodyMatrix(group.matrix, bend);
-			const order = {
-				form,
-				shape: faceOnly(shape),
-				bend,
-				rough
-			};
-			wantedShape = shapeKey(order.shape);
-			const made = queue.want(order);
+			asked = { form, shape: faceOnly(shape), bend, rough };
+			const made = queue.want({ ...asked, rough: rough || !shown });
 			if (made) show(made);
 		},
 		// bends the neck on the Stage to the pose of this moment
 		follow,
 		hide() {
 			queue.forget();
-			form = undefined;
+			asked = undefined;
 			shown = false;
 		},
 		dispose() {
@@ -539,7 +544,7 @@ export function createStage(
 		neckFrame = 0;
 		if (!news) return false;
 		followNeck();
-		onNeck(true);
+		if (!neck.unfinished) onNeck(true);
 		return true;
 	}
 	head.add(form, neck.group, lines, near, beside);
@@ -845,7 +850,7 @@ export function createStage(
 		keep(turning, ({ object }) => object.userData.of as string);
 	}
 
-	// A turn, a lean or another width of the neck makes only its own lines and points again: which ones, when all else is the same.
+	// Another pose or another width of the neck makes only its own lines and points again: which ones, when all else is the same.
 	function onlyMoved(before: View | undefined, view: View) {
 		if (!before || playing || before.values !== view.values) return undefined;
 		const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -1605,8 +1610,7 @@ export function createStage(
 	// not work or rest yet, and their lines wait with them.
 	// shortcut: the lines of the muscles do not start to work before the next neck comes, bend them with the muscle when the rough neck comes too late
 	let linesFor: Bend | undefined;
-	const isStill = (built: Bend | undefined) =>
-		!built || (built.turn === bend.turn && built.lean === bend.lean);
+	const isStill = (built: Bend | undefined) => !built || sameBend(built, bend);
 	function placesOf(line: Exclude<Line, { kind: 'paper' }>, view: View) {
 		const built = neck.builtFor;
 		if (!line.followed || !built || isStill(built)) return drawnPoints(line, view.chords);
@@ -1621,8 +1625,7 @@ export function createStage(
 	function followNeck() {
 		const built = neck.builtFor;
 		const fits =
-			(isStill(built) && isStill(linesFor)) ||
-			(built?.turn === linesFor?.turn && built?.lean === linesFor?.lean);
+			(isStill(built) && isStill(linesFor)) || (!!built && !!linesFor && sameBend(built, linesFor));
 		if (fits || playing || !drawn) return;
 		const ids = [...drawn.lines, ...drawn.points]
 			.filter((each) => 'followed' in each)
@@ -1889,7 +1892,9 @@ export function createStage(
 		const seen: Seen = [pose, camera, size, zoom];
 		if (neck.shown) neck.follow();
 		// never without the head that it carries
-		neck.group.visible = neck.shown && form.visible && !!form.geometry.attributes.position;
+		const withNeck = neck.shown && form.visible && !!form.geometry.attributes.position;
+		if (withNeck && !neck.group.visible) performance.mark('neck on the Stage');
+		neck.group.visible = withNeck;
 		placeOutline(...seen);
 		const by = slideOf(shift, camera, size, zoom);
 		const eye = makeCamera(camera, size, zoom, by, neck.group.visible ? REACH.figure : REACH.head);
@@ -1983,7 +1988,7 @@ export function createStage(
 			drawn = view;
 			const start = performance.now();
 			setLines(view, moved);
-			// a turn or a lean draws only the lines of the body again
+			// another pose of the body draws only the lines of the body again
 			if (bent) performance.measure('neck lines', { start });
 			placeForm();
 			if (again) play();

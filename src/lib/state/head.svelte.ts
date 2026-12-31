@@ -7,7 +7,8 @@ import {
 	halfTurn,
 	moveBody,
 	moveHead,
-	placeHead,
+	nodLimit,
+	turnFigure,
 	withinLimits,
 	type Bend,
 	type Figure
@@ -53,10 +54,13 @@ export type BodyWay = (typeof BODY_WAYS)[number]['id'];
 type SavedView = Partial<HeadView>;
 
 type Values = SavedView & {
-	// turn and lean are missing in a view stored without a body on the Stage
+	// turn and lean are missing in a view stored without a body on the Stage, and nod in one stored before there was a nod
 	stored: (SavedView & Partial<Bend>) | null;
 	chords: ChordDisplay;
 	box: boolean;
+	// missing in settings saved before the body had boxes
+	neckBox?: boolean;
+	torsoBox?: boolean;
 	layers: Layers;
 	// missing in settings saved before the switch existed
 	hover?: boolean;
@@ -66,8 +70,12 @@ type Values = SavedView & {
 	moves?: Moves;
 	turn?: number;
 	lean?: number;
+	// missing in settings saved before the head could nod against the body
+	nod?: number;
+	// the body as the learner turned it last, see bodyOf()
+	body?: Pose;
 	// missing until the learner stores a body position
-	storedBody?: Bend;
+	storedBody?: Partial<Bend>;
 	// missing in settings saved before the head had a neck
 	neck?: boolean;
 	// missing in settings saved before the Shape tab existed
@@ -79,11 +87,6 @@ type Values = SavedView & {
 	lookAtViewer?: boolean;
 	tab?: Tab;
 	part?: ShapePart;
-};
-
-const BEND_RANGES = {
-	yaw: { min: -BEND_LIMITS.turn, max: BEND_LIMITS.turn, step: 1, default: 0 },
-	roll: { min: -BEND_LIMITS.lean, max: BEND_LIMITS.lean, step: 1, default: 0 }
 };
 
 export const VIEW_RANGES: Record<
@@ -114,6 +117,10 @@ export const isAngle = (name: string): name is keyof Pose =>
 const differs = (a: number, b: number) => Math.abs(a - b) > 1e-6;
 
 const finite = (value: unknown) => (Number.isFinite(value) ? (value as number) : 0);
+
+// a bend that was saved can lack a value, or hold one from elsewhere
+const bendIn = ({ turn, lean, nod }: Partial<Record<keyof Bend, unknown>>) =>
+	withinLimits({ turn: finite(turn), lean: finite(lean), nod: finite(nod) });
 
 const DEFAULTS: Values = {
 	...withDefaults({}),
@@ -156,11 +163,14 @@ export class HeadSettings {
 	#layers: Layers;
 	#chords: ChordDisplay;
 	#box: boolean;
+	#neckBox: boolean;
+	#torsoBox: boolean;
 	#savedShape: Partial<Shape> | undefined;
 	#start: StartingPoint;
 	#shape: Shape;
 	#turn: number;
 	#lean: number;
+	#nod: number;
 	#bend: Bend;
 	// what a change of Starting point replaced; Undo lasts for as long as the shape it made is the saved one
 	#replaced = $state.raw<{
@@ -174,6 +184,8 @@ export class HeadSettings {
 		this.#layers = $derived(this.#saved.value.layers);
 		this.#chords = $derived(this.#saved.value.chords);
 		this.#box = $derived(this.#saved.value.box);
+		this.#neckBox = $derived(this.#saved.value.neckBox === true);
+		this.#torsoBox = $derived(this.#saved.value.torsoBox === true);
 		this.#savedShape = $derived(this.#saved.value.shape);
 		this.#start = $derived(
 			STARTING_POINTS.find(({ id }) => id === this.#saved.value.start) ?? STARTING_POINTS[0]
@@ -181,7 +193,8 @@ export class HeadSettings {
 		this.#shape = $derived(inRange(this.#savedShape, this.#start.shape));
 		this.#turn = $derived(finite(this.#saved.value.turn));
 		this.#lean = $derived(finite(this.#saved.value.lean));
-		this.#bend = $derived(withinLimits({ turn: this.#turn, lean: this.#lean }));
+		this.#nod = $derived(finite(this.#saved.value.nod));
+		this.#bend = $derived(withinLimits({ turn: this.#turn, lean: this.#lean, nod: this.#nod }));
 	}
 
 	#save(change: Partial<Values>) {
@@ -216,7 +229,7 @@ export class HeadSettings {
 	}
 
 	get viewChanged() {
-		return NAMES.some((name) => this.#viewDiffers(name));
+		return NAMES.some((name) => this.changed(name));
 	}
 
 	get poseChanged() {
@@ -224,22 +237,8 @@ export class HeadSettings {
 		return this.viewChanged || this.headLocked || (this.bodyShown && ofBody);
 	}
 
-	// a setting as the Rail shows it
 	changed(name: keyof HeadView) {
-		return isAngle(name)
-			? differs(this.angles[name], this.rangeOf(name).default)
-			: this.#viewDiffers(name);
-	}
-
-	#viewDiffers(name: keyof HeadView) {
-		return differs(this.view[name], VIEW_RANGES[name].default);
-	}
-
-	// the range of a setting as the Rail shows it
-	rangeOf(name: keyof HeadView) {
-		return this.moves !== 'both' && (name === 'yaw' || name === 'roll')
-			? BEND_RANGES[name]
-			: VIEW_RANGES[name];
+		return differs(isAngle(name) ? this.figure[name] : this.view[name], VIEW_RANGES[name].default);
 	}
 
 	get headLocked() {
@@ -268,17 +267,14 @@ export class HeadSettings {
 		return this.bodyShown && this.bodyLocked;
 	}
 
+	// a drag and the arrow keys can turn at least one part
 	get canTurn() {
 		return !this.headLocked || (this.bodyShown && !this.bodyLocked);
 	}
 
-	// a tip moves the whole figure
-	get canTip() {
-		return !this.headLocked && !this.bodyHeld;
-	}
-
-	stopped(name: keyof HeadView) {
-		return isAngle(name) && !(name === 'up' ? this.canTip : this.canTurn);
+	// a part that is locked cannot turn with the other as one
+	get figureHeld() {
+		return this.headLocked || this.bodyHeld;
 	}
 
 	// one part is locked, so only the other one can move
@@ -286,7 +282,7 @@ export class HeadSettings {
 		return this.bodyShown && this.headLocked !== this.bodyLocked;
 	}
 
-	// which part Yaw, Roll, a drag and the arrow keys turn
+	// which part a drag and the arrow keys turn
 	get moves(): Moves {
 		if (!this.bodyShown) return 'both';
 		if (this.oneMoves) return this.headLocked ? 'body' : 'head';
@@ -306,62 +302,71 @@ export class HeadSettings {
 	}
 
 	get body(): Pose {
-		return bodyOf(this.#figure);
+		return bodyOf(this.#figure, this.#saved.value.body);
 	}
 
-	// what Yaw, Up and Roll show: the head on the Stage, or the moved part against the other
-	get angles(): Pose {
-		if (this.moves === 'both') return this.pose;
-		const { turn, lean } = this.bend;
-		const { up } = this.pose;
-		return this.moves === 'head'
-			? { yaw: turn, up, roll: lean }
-			: { yaw: 0 - turn, up, roll: 0 - lean };
+	// What Yaw, Up and Roll show. The whole figure stands as its body does; without a body it is the head.
+	get figure(): Pose {
+		return this.bodyShown ? this.body : this.pose;
 	}
 
-	#turnTo({ yaw, up, roll }: Pose): Figure {
-		if (!this.canTurn) return this.#figure;
-		const { head, bend } = this.#figure;
-		if (this.moves === 'both') return { head: { yaw, up, roll }, bend };
-		const figure = { head: this.canTip ? { ...head, up } : head, bend };
-		const to =
-			this.moves === 'head' ? { turn: yaw, lean: roll } : { turn: 0 - yaw, lean: 0 - roll };
-		if (to.turn === bend.turn && to.lean === bend.lean) return figure;
-		return this.moves === 'head'
-			? moveHead(figure, to, this.bodyHeld)
-			: moveBody(figure, to, this.headLocked);
+	#turnFigure(to: Pose) {
+		if (this.figureHeld) return;
+		if (!this.bodyShown) return this.#save(to);
+		const { head, bend } = turnFigure(this.#figure, to);
+		this.#save({ ...head, ...bend, body: to });
 	}
 
-	#show({ yaw, up, roll, ...rest }: HeadView, bend = this.bend) {
-		const wanted = { yaw, up, roll };
-		const to = this.headLocked
-			? this.#figure
-			: this.moves === 'both'
-				? { head: wanted, bend }
-				: placeHead(this.#figure, wanted, this.bodyHeld);
-		this.#save({ ...rest, ...to.head, ...to.bend });
+	bendRange(name: keyof Bend) {
+		const max = name === 'nod' ? nodLimit(this.bend) : BEND_LIMITS[name];
+		return { min: -max, max, step: 1, default: 0 };
+	}
+
+	bendChanged(name: keyof Bend) {
+		return differs(this.bend[name], 0);
+	}
+
+	// Turn, Nod and Lean: the head moves over the still body, or the body under a head that is locked
+	bendTo(change: Partial<Bend>) {
+		if (!this.canTurn) return;
+		const to = withinLimits({ ...this.bend, ...change });
+		if (this.headLocked) return this.#save({ ...to });
+		const { head, bend } = moveHead(this.#figure, to, true);
+		this.#save({ ...head, ...bend });
 	}
 
 	get canResetView() {
-		return NAMES.some((name) => this.#viewDiffers(name) && !(this.headLocked && isAngle(name)));
+		return NAMES.some((name) => this.changed(name) && !(this.figureHeld && isAngle(name)));
 	}
 
-	// angles are those that Yaw, Up and Roll show
 	adjust(change: Partial<HeadView>) {
-		if (!Object.keys(change).some(isAngle)) return this.#save(change);
-		const { head, bend } = this.#turnTo({ ...this.angles, ...change });
-		this.#save({ ...change, ...head, ...bend });
+		const { yaw, up, roll, ...rest } = { ...this.figure, ...change };
+		if (Object.keys(rest).length > 0) this.#save(rest);
+		if (Object.keys(change).some(isAngle)) this.#turnFigure({ yaw, up, roll });
 	}
 
+	// A drag. One part against the other pulls that along past a limit, so its angles go on.
 	rotate(yaw: number, up: number) {
-		const now = this.angles;
-		const turned = now.yaw + yaw;
-		const { min, max } = VIEW_RANGES.up;
-		this.adjust({
-			// against the other part a turn past the limit pulls, so it must not wrap
-			yaw: this.moves === 'both' ? halfTurn(turned) : turned,
-			up: Math.max(min, Math.min(max, now.up + up))
-		});
+		if (!this.canTurn) return;
+		if (this.moves === 'both') {
+			const { min, max } = VIEW_RANGES.up;
+			const now = this.figure;
+			return this.#turnFigure({
+				yaw: halfTurn(now.yaw + yaw),
+				up: Math.max(min, Math.min(max, now.up + up)),
+				roll: now.roll
+			});
+		}
+		const way = this.moves === 'head' ? 1 : -1;
+		const turn = this.bend.turn + way * yaw;
+		// a turn that leaves less room for the nod takes it back; only the up of the drag itself pulls
+		const { nod } = withinLimits({ ...this.bend, turn });
+		const to = { turn, nod: nod + way * up, lean: this.bend.lean };
+		const { head, bend } =
+			this.moves === 'head'
+				? moveHead(this.#figure, to, this.bodyHeld)
+				: moveBody(this.#figure, to, this.headLocked);
+		this.#save({ ...head, ...bend });
 	}
 
 	move(right: number, up: number) {
@@ -385,11 +390,11 @@ export class HeadSettings {
 	}
 
 	reset(name: keyof HeadView) {
-		this.adjust({ [name]: this.rangeOf(name).default });
+		this.adjust({ [name]: VIEW_RANGES[name].default });
 	}
 
 	resetView() {
-		this.#show(withDefaults({}));
+		this.adjust(withDefaults({}));
 	}
 
 	get stored() {
@@ -403,16 +408,16 @@ export class HeadSettings {
 	restoreView() {
 		if (!this.stored) return;
 		const { turn, lean } = this.stored;
-		const withBody = this.bodyShown && turn !== undefined && lean !== undefined;
-		this.#show(
-			withDefaults(this.stored),
-			withBody ? withinLimits({ turn: finite(turn), lean: finite(lean) }) : undefined
-		);
+		const view = withDefaults(this.stored);
+		// a view stored without a body turns the figure as one
+		if (!this.bodyShown || turn === undefined || lean === undefined) return this.adjust(view);
+		const { yaw, up, roll, ...rest } = view;
+		this.#save({ ...rest, ...(!this.figureHeld && { yaw, up, roll, ...bendIn(this.stored) }) });
 	}
 
 	get storedBody(): Bend | undefined {
 		const saved = this.#saved.value.storedBody;
-		return saved && withinLimits({ turn: finite(saved.turn), lean: finite(saved.lean) });
+		return saved && bendIn(saved);
 	}
 
 	storeBody() {
@@ -428,9 +433,9 @@ export class HeadSettings {
 	}
 
 	get bodyFaces(): BodyWay | undefined {
-		const { turn, lean } = this.bend;
+		const { turn, lean, nod } = this.bend;
 		const way = BODY_WAYS.find((each) => !differs(each.turn, turn))?.id;
-		return way === 'straight' && differs(lean, 0) ? undefined : way;
+		return way === 'straight' && (differs(lean, 0) || differs(nod, 0)) ? undefined : way;
 	}
 
 	faceBody(way: BodyWay) {
@@ -439,8 +444,8 @@ export class HeadSettings {
 		else this.#moveBodyTo({ ...this.bend, turn });
 	}
 
-	#moveBodyTo({ turn, lean }: Bend) {
-		if (!this.bodyHeld) this.#save({ turn, lean });
+	#moveBodyTo(bend: Bend) {
+		if (!this.bodyHeld) this.#save({ ...bend });
 	}
 
 	get shape() {
@@ -594,6 +599,26 @@ export class HeadSettings {
 
 	set box(box: boolean) {
 		this.#save({ box });
+	}
+
+	get neckBox() {
+		return this.#neckBox;
+	}
+
+	set neckBox(neckBox: boolean) {
+		this.#save({ neckBox });
+	}
+
+	get torsoBox() {
+		return this.#torsoBox;
+	}
+
+	set torsoBox(torsoBox: boolean) {
+		this.#save({ torsoBox });
+	}
+
+	resetBoxes() {
+		this.#save({ box: false, neckBox: false, torsoBox: false });
 	}
 }
 

@@ -51,13 +51,23 @@ export const LOW = Object.fromEntries(
 	Object.entries(HIGH).map(([name, most]) => [name, 0 - most])
 ) as Shape;
 
-// the furthest a head turns and leans against the body; a turn above 0 brings the face to the right, a lean above 0
-// the top of the head to the left
+// the furthest a head turns, leans and nods against the body; a turn above 0 brings the face to the right, a lean above 0
+// the top of the head to the left, a nod above 0 the face up
 export const FURTHEST = [
-	['60° turn', { turn: 60, lean: 0 }],
-	['30° lean', { turn: 0, lean: 30 }],
-	['turn and lean to the same side', { turn: 60, lean: -30 }],
-	['turn and lean to opposite sides', { turn: 60, lean: 30 }]
+	['60° turn', { turn: 60, lean: 0, nod: 0 }],
+	['30° lean', { turn: 0, lean: 30, nod: 0 }],
+	['turn and lean to the same side', { turn: 60, lean: -30, nod: 0 }],
+	['turn and lean to opposite sides', { turn: 60, lean: 30, nod: 0 }],
+	['nod down', { turn: 0, lean: 0, nod: -45 }],
+	['tip back', { turn: 0, lean: 0, nod: 45 }],
+	['nod down and turn', { turn: 60, lean: 0, nod: -20 }],
+	['tip back and turn', { turn: 60, lean: 0, nod: 20 }],
+	['nod down and lean', { turn: 0, lean: 30, nod: -15 }],
+	['tip back and lean', { turn: 0, lean: 30, nod: 15 }],
+	['nod down, turn and lean to the same side', { turn: 60, lean: -30, nod: -10 }],
+	['nod down, turn and lean to opposite sides', { turn: 60, lean: 30, nod: -10 }],
+	['tip back, turn and lean to the same side', { turn: 60, lean: -30, nod: 10 }],
+	['tip back, turn and lean to opposite sides', { turn: 60, lean: 30, nod: 10 }]
 ] as const;
 const BENT_SHAPES = [
 	...STARTING_POINTS.map(({ id, shape }) => [id, shape] as const),
@@ -228,7 +238,13 @@ export const BONE_CONTOURS = bothOf(crossLines('bone'));
 export const END_CONTOURS = bothOf(crossLines('ends'));
 export const VEIN_CONTOURS = bothOf(crossLines('vein'));
 // the jaw can cover their upper ends
-export const FROM_HEAD = [...MUSCLE_LINES, 'throat-front', ...VEIN_LINES];
+export const FROM_HEAD = [
+	...MUSCLE_LINES,
+	'throat-front',
+	'neck-front-line',
+	...VEIN_LINES,
+	...VEIN_CONTOURS
+];
 
 // the lines on the skin of the neck, by the form that they lie on
 export const SKIN_LINES = [
