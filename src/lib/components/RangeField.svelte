@@ -9,6 +9,8 @@
 		range: { min: number; max: number; step: number; default: number };
 		value: number;
 		changed?: boolean;
+		// label, slider and value on one line
+		inline?: boolean;
 		// the words at its low and its high end
 		ends?: readonly [string, string];
 		onvalue: (value: number) => void;
@@ -22,6 +24,7 @@
 		range,
 		value,
 		changed,
+		inline,
 		ends,
 		onvalue,
 		onreset,
@@ -32,7 +35,7 @@
 	const tick = $derived((range.default - range.min) / (range.max - range.min));
 </script>
 
-<Field {label} {readout} {hint} {changed} {onreset}>
+<Field {label} {readout} {hint} {changed} {inline} {onreset}>
 	{#snippet children({ id, describedby })}
 		<input
 			{id}

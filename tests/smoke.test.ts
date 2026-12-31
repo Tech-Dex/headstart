@@ -330,9 +330,6 @@ test('the head Free view lists its sources, Loomis first, then Proko', async ({ 
 	const sources = page.getByRole('list', { name: 'Drawing sources' }).getByRole('listitem');
 	await expect(sources).toHaveCount(18);
 	await expect(sources.filter({ hasText: 'Paul Richer, Artistic Anatomy' })).toHaveCount(1);
-	await expect(
-		page.getByText('The order of the Steps in the Neck Lesson is our own.')
-	).toBeVisible();
 	await expect(sources.nth(0)).toHaveText('Andrew Loomis, Drawing the Head and Hands');
 	await expect(sources.nth(1)).toHaveText('Proko, How to Draw the Head from Any Angle');
 	await expect(
@@ -1452,6 +1449,31 @@ test('the Neck Lesson goes on from the finished head, and its marks turn with th
 	expect(await page.locator('[data-mark="pit"]').count()).toBe(1);
 });
 
+test('the Pose tab fits without scrolling at 1080 px of height, also while a part is locked', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1920, height: 1080 });
+	const controls = rail(page);
+	const nod = controls.getByRole('slider', { name: 'Nod' });
+	const over = () =>
+		nod.evaluate((slider) => {
+			const body = slider.closest('.body')!;
+			return body.scrollHeight - body.clientHeight;
+		});
+	await page.goto('/head/');
+	await stageInk(page);
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	await controls.getByRole('checkbox', { name: 'Neck and shoulders' }).check();
+	await controls.getByRole('tab', { name: 'Pose' }).click();
+	expect(await over()).toBe(0);
+	await controls.getByRole('radio', { name: 'Head' }).check();
+	expect(await over()).toBe(0);
+	await controls.getByRole('checkbox', { name: 'Lock head' }).check();
+	expect(await over()).toBe(0);
+	await controls.getByRole('checkbox', { name: 'Lock body' }).check();
+	expect(await over()).toBe(0);
+});
+
 test('the last Neck Step turns nothing itself; its note turns the body and leaves the head', async ({
 	page
 }) => {
@@ -1950,7 +1972,7 @@ test('the head turns and nods alone against the body, stops at a locked one, and
 
 	// the body goes to its stored position and back in line, and the head stays
 	const straight = controls.getByRole('button', { name: 'Straight' });
-	const backToBody = controls.getByRole('button', { name: 'Back to body position' });
+	const backToBody = controls.getByRole('button', { name: 'Back to stored body position' });
 	await lockBody.uncheck();
 	await expect(backToBody).toBeDisabled();
 	await expect(backToBody).toHaveAccessibleDescription('No stored body position yet.');

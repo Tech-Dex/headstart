@@ -79,20 +79,20 @@
 		head: 'A drag and the arrow keys move the head over the still body.',
 		body: 'A drag and the arrow keys move the body under the still head.'
 	};
+	const bendHint = $derived(
+		settings.canTurn ? undefined : 'Locked. Untick Lock head or Lock body to change it.'
+	);
 	const moveHint = $derived(
 		settings.oneMoves
 			? settings.headLocked
 				? 'Only the body can move. Untick Lock head to change this.'
 				: 'Only the head can move. Untick Lock body to change this.'
-			: MOVE_HINTS[settings.moves]
+			: (bendHint ?? MOVE_HINTS[settings.moves])
 	);
 	const lockedHint = $derived(
 		`Locked. Untick ${[settings.headLocked && 'Lock head', settings.bodyHeld && 'Lock body']
 			.filter(Boolean)
 			.join(' and ')} to change it.`
-	);
-	const bendHint = $derived(
-		settings.canTurn ? undefined : 'Locked. Untick Lock head or Lock body to change it.'
 	);
 	const CHORDS = [
 		{ id: 'wrap', label: 'Wrap' },
@@ -105,7 +105,7 @@
 	const bodyHint = $derived.by(() => {
 		if (settings.bodyHeld)
 			return settings.storedBody
-				? 'Locked. Untick Lock body to use Straight and Back to body position.'
+				? 'Locked. Untick Lock body to use Straight and Back to stored.'
 				: 'Locked. Untick Lock body to use Straight. No stored body position yet.';
 		return settings.storedBody ? undefined : 'No stored body position yet.';
 	});
@@ -177,8 +177,9 @@
 		range={VIEW_RANGES[name]}
 		{value}
 		changed={settings.changed(name)}
+		inline
 		disabled={locked}
-		hint={locked ? lockedHint : undefined}
+		aria-describedby={locked ? `${uid}-locked` : undefined}
 		onvalue={(value: number) => settings.adjust({ [name]: value })}
 		onpointerdown={hold}
 		onreset={locked ? undefined : () => settings.reset(name)}
@@ -243,11 +244,12 @@
 				</Tabs.List>
 				<Tabs.Content value="pose">
 					{#snippet child({ props })}
-						<div class="body" {...props}>
+						<div class="body pose" {...props}>
 							{#if settings.bodyShown}
 								<Field
 									label="Drag moves"
 									role="radiogroup"
+									inline
 									changed={settings.moves !== 'both'}
 									onreset={settings.oneMoves ? undefined : () => (settings.moves = 'both')}
 									hint={moveHint}
@@ -267,27 +269,30 @@
 							<Field
 								label="Lock"
 								role="group"
+								inline
 								changed={settings.headLocked || settings.bodyHeld}
 								onreset={() => settings.releaseLocks()}
 							>
-								<label class="check ui">
-									<input
-										type="checkbox"
-										checked={settings.headLocked}
-										onchange={(event) => (settings.headLocked = event.currentTarget.checked)}
-									/>
-									Lock head
-								</label>
-								{#if settings.bodyShown}
+								<div class="locks">
 									<label class="check ui">
 										<input
 											type="checkbox"
-											checked={settings.bodyLocked}
-											onchange={(event) => (settings.bodyLocked = event.currentTarget.checked)}
+											checked={settings.headLocked}
+											onchange={(event) => (settings.headLocked = event.currentTarget.checked)}
 										/>
-										Lock body
+										Lock head
 									</label>
-								{/if}
+									{#if settings.bodyShown}
+										<label class="check ui">
+											<input
+												type="checkbox"
+												checked={settings.bodyLocked}
+												onchange={(event) => (settings.bodyLocked = event.currentTarget.checked)}
+											/>
+											Lock body
+										</label>
+									{/if}
+								</div>
 							</Field>
 							{#if settings.bodyShown}
 								<div class="group" role="group" aria-labelledby="{uid}-figure">
@@ -303,14 +308,15 @@
 											range={settings.bendRange(name)}
 											value={settings.bend[name]}
 											changed={settings.bendChanged(name)}
+											inline
 											disabled={!settings.canTurn}
-											hint={bendHint}
+											aria-describedby={bendHint && `${uid}-bend-hint`}
 											onvalue={(value: number) => settings.bendTo({ [name]: value })}
 											onpointerdown={hold}
 											onreset={settings.canTurn ? () => settings.bendTo({ [name]: 0 }) : undefined}
 										/>
 									{/each}
-									<div class="row wraps">
+									<div class="row small-pads">
 										<Button
 											disabled={settings.bodyHeld}
 											aria-describedby={settings.bodyHeld ? `${uid}-body-hint` : undefined}
@@ -318,30 +324,47 @@
 										>
 											Straight
 										</Button>
-										<Button onclick={() => settings.storeBody()}>Store body position</Button>
+										<Button aria-label="Store body position" onclick={() => settings.storeBody()}>
+											Store
+										</Button>
 										<Button
 											disabled={settings.bodyHeld || !settings.storedBody}
 											aria-describedby={bodyHint && `${uid}-body-hint`}
+											aria-label="Back to stored body position"
 											onclick={() => settings.restoreBody()}
 										>
-											Back to body position
+											Back to stored
 										</Button>
 									</div>
+									{#if bendHint}
+										<p hidden id="{uid}-bend-hint">{bendHint}</p>
+									{/if}
 									{#if bodyHint}
-										<p class="small muted" id="{uid}-body-hint">{bodyHint}</p>
+										<p hidden id="{uid}-body-hint">{bodyHint}</p>
 									{/if}
 								</div>
 							{:else}
 								{#each ANGLES as field (field.name)}{@render viewField(field)}{/each}
 							{/if}
-							{#each LENS_AND_ZOOM as field (field.name)}{@render viewField(field)}{/each}
+							{#if settings.figureHeld}
+								<p class="small muted" hidden={settings.bodyShown} id="{uid}-locked">
+									{lockedHint}
+								</p>
+							{/if}
+							<div class={['view', { apart: settings.bodyShown }]}>
+								{#each LENS_AND_ZOOM as field (field.name)}{@render viewField(field)}{/each}
+							</div>
 							<div class="row">
 								<Button onclick={() => settings.storeView()}>Store view</Button>
-								<Button disabled={!settings.stored} onclick={() => settings.restoreView()}>
+								<Button
+									disabled={!settings.stored}
+									aria-describedby={settings.stored ? undefined : `${uid}-no-view`}
+									onclick={() => settings.restoreView()}
+								>
 									Back to stored view
 								</Button>
 							</div>
-							{#if !settings.stored}<p class="small muted">No stored view yet.</p>{/if}
+							{#if !settings.stored}<p hidden id="{uid}-no-view">No stored view yet.</p>{/if}
 						</div>
 					{/snippet}
 				</Tabs.Content>
@@ -618,6 +641,22 @@
 		scrollbar-gutter: stable;
 	}
 
+	.pose {
+		gap: var(--space-1);
+		padding-block: var(--space-2);
+	}
+
+	.pose .group,
+	.view {
+		display: grid;
+		gap: var(--space-1);
+	}
+
+	.apart {
+		padding-top: var(--space-1);
+		border-top: 1px solid var(--rule);
+	}
+
 	.body[hidden] {
 		display: none;
 	}
@@ -635,8 +674,13 @@
 		gap: var(--space-2);
 	}
 
-	.wraps {
-		flex-wrap: wrap;
+	.small-pads :global(button) {
+		padding: 0 var(--space-2);
+	}
+
+	.locks {
+		display: flex;
+		justify-content: space-between;
 	}
 
 	.foot {
