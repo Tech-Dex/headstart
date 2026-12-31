@@ -113,7 +113,7 @@ export const eyeDistance = (fov: number, size: StageSize) =>
 export const flatScale = (size: StageSize, zoom: number) =>
 	(Math.min(size.width, size.height) / 2 / FIT) * ROOM * zoom;
 
-const focal = (fov: number, size: StageSize, zoom: number) =>
+export const focal = (fov: number, size: StageSize, zoom: number) =>
 	(size.height / 2 / Math.tan(rad(fov) / 2)) * ROOM * zoom;
 
 // the length of R on the plane through the middle of the ball that faces the learner

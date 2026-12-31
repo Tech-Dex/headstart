@@ -2116,6 +2116,44 @@ test('Save PNG saves the picture where the learner moved it', async ({ page }) =
 	expect((await savedPng(page)).equals(middle)).toBe(true);
 });
 
+test('the cone of vision waits for a lens, lets a drag through, stays after a reload and is in the saved PNG', async ({
+	page
+}) => {
+	const box = rail(page).getByRole('checkbox', { name: 'Cone of vision' });
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const cone = stage.getByRole('group', { name: 'Cone of vision' });
+	const yaw = rail(page).getByRole('slider', { name: 'Yaw' });
+	await page.goto('/head/');
+	await stageInk(page);
+	await expect(box).toBeDisabled();
+	await expect(box).toHaveAccessibleDescription(
+		'The Flat view has no cone: the eye is endlessly far away.'
+	);
+	await rail(page).getByRole('button', { name: 'Strong' }).click();
+	await rail(page).getByRole('slider', { name: 'Zoom' }).fill('0.6');
+	await box.check();
+	await expect(box).toHaveAccessibleDescription(/^Solid circle: 60°\. Dashed circle: 90°\./);
+	for (const name of ['60°', '90°']) await expect(cone.getByText(name)).toBeVisible();
+
+	const before = Number(await yaw.inputValue());
+	const { x, y } = (await cone.getByText('60°').boundingBox())!;
+	await page.mouse.move(x + 4, y + 4);
+	await page.mouse.down();
+	await page.mouse.move(x + 24, y + 4, { steps: 2 });
+	await page.mouse.move(x + 64, y + 4, { steps: 4 });
+	await page.mouse.up();
+	expect(Number(await yaw.inputValue())).toBeGreaterThan(before);
+
+	await page.reload();
+	await stageInk(page);
+	await expect(box).toBeChecked();
+	await expect(cone.getByText('60°')).toBeVisible();
+	const withCone = await savedPng(page);
+	await rail(page).getByRole('button', { name: 'Reset Cone' }).click();
+	await expect(cone).toHaveCount(0);
+	expect((await savedPng(page)).equals(withCone)).toBe(false);
+});
+
 test("Save PNG saves the head with the learner's shape", async ({ page }) => {
 	await page.goto('/head/');
 	await stageInk(page);

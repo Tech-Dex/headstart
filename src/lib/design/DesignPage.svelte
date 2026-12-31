@@ -108,6 +108,7 @@
 		settings.storeView();
 		settings.setLayer('brow-line', false, true);
 	};
+	const neckOn = (settings: HeadSettings) => void (settings.neck = true);
 	const movedView = demoSettings((settings) => {
 		settings.adjust({ zoom: 3 });
 		settings.move(-0.6, 0.2);
@@ -128,9 +129,12 @@
 	const lockBoth = (settings: HeadSettings) => {
 		settings.headLocked = settings.bodyLocked = true;
 	};
+	const coneOn = (settings: HeadSettings) => void (settings.cone = true);
+	const strong = (settings: HeadSettings) => settings.adjust({ lens: 50 });
+	const withCone = demoSettings(strong, coneOn, (settings) => settings.adjust({ zoom: 0.6 }));
+	const coneAndNeck = demoSettings(neckOn, strong, coneOn);
 	const bothLocked = demoSettings(turned, storeBody, lockBoth);
 	const lockedHead = demoSettings((settings) => void (settings.headLocked = true));
-	const neckOn = (settings: HeadSettings) => void (settings.neck = true);
 	const onFigure = (settings: HeadSettings) => void (settings.bodyShown = true);
 	const straightBody = demoSettings(onFigure);
 	const face = (way: BodyWay) => (settings: HeadSettings) => settings.faceBody(way);
@@ -205,6 +209,9 @@
 			label: 'Pose, both locked, no stored body position',
 			settings: demoSettings(turned, lockBoth)
 		},
+		{ label: 'Pose, Strong lens, cone of vision off', settings: demoSettings(strong) },
+		{ label: 'Pose, Strong lens, cone of vision on', settings: demoSettings(strong, coneOn) },
+		{ label: 'Pose, Flat, cone of vision on but disabled', settings: demoSettings(coneOn) },
 		{ label: 'Shape, Neutral', settings: demoSettings(onTab('shape')) },
 		{
 			label: 'Shape, Neutral, with the neck on the Stage',
@@ -426,6 +433,16 @@
 		<p class="small muted">Head locked: a drag turns nothing, a click still lights a line</p>
 		<div class="stage-sample">
 			<Stage view={free} settings={lockedHead} />
+		</div>
+		<p class="small muted">
+			Cone of vision on, Strong lens, zoomed out: both circles, each with its name
+		</p>
+		<div class="stage-sample">
+			<Stage view={free} settings={withCone} />
+		</div>
+		<p class="small muted">Cone of vision on, Strong lens, with neck and shoulders</p>
+		<div class="stage-sample">
+			<Stage view={figure.free} neck={FINISHED_NECK} settings={coneAndNeck} />
 		</div>
 	</div>
 {/snippet}

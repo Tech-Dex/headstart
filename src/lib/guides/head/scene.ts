@@ -46,6 +46,7 @@ import { headIn, headOf, type Head } from './field.ts';
 import { SLICE_OUT } from '#lib/guides/head/form/ball.ts';
 import { normal } from '#lib/guides/head/form/maths.ts';
 import { DOT as SMALL_DOT, isPupil, isStraight, pupilsAt, STRAIGHT, type Gaze } from './gaze.ts';
+import { CONE_NAME_EDGE, CONE_STROKE, type Cone } from './cone.ts';
 import { grow, slid } from './grow.ts';
 import { neckPoseOf, rebent, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
 import { keepSolved, type SolvedLines } from '#lib/guides/head/form/skin-lines.ts';
@@ -2032,7 +2033,7 @@ export function createStage(
 		render();
 	}
 
-	function png() {
+	function png(cone?: Cone) {
 		takeNeck();
 		render();
 		const sheet = document.createElement('canvas');
@@ -2044,6 +2045,7 @@ export function createStage(
 		ink.drawImage(canvas, 0, 0);
 		ink.scale(sheet.width / size.width, sheet.height / size.height);
 		ink.textBaseline = 'middle';
+		if (cone) drawCone(ink, cone);
 		const origin = canvas.getBoundingClientRect();
 		for (const el of [...marks.map((mark) => mark.el), ...tags, vanishingTag]) {
 			if (el.hidden) continue;
@@ -2055,6 +2057,29 @@ export function createStage(
 			ink.fillText(el.textContent, box.left - origin.left, box.top - origin.top + box.height / 2);
 		}
 		return new Promise<Blob | null>((done) => sheet.toBlob(done));
+	}
+
+	function drawCone(ink: CanvasRenderingContext2D, { middle, circles }: Cone) {
+		ink.save();
+		ink.strokeStyle = ink.fillStyle = token('--line-perspective');
+		ink.lineWidth = CONE_STROKE;
+		for (const { radius, dash } of circles) {
+			ink.setLineDash([...dash]);
+			ink.beginPath();
+			ink.arc(...middle, radius, 0, 2 * Math.PI);
+			ink.stroke();
+		}
+		ink.setLineDash([]);
+		ink.strokeStyle = token('--canvas-paper');
+		ink.lineWidth = CONE_NAME_EDGE;
+		ink.font = token('--type-label');
+		ink.textAlign = 'center';
+		for (const { angle, name } of circles) {
+			if (!name) continue;
+			ink.strokeText(`${angle}°`, ...name);
+			ink.fillText(`${angle}°`, ...name);
+		}
+		ink.restore();
 	}
 
 	return {

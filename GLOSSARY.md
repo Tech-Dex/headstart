@@ -23,6 +23,10 @@ The note on the Stage at Step 1 of a Full Lesson that says what the Lesson shows
 **Lens drawer**:
 The drawer at the right edge of the Stage that shows from the side where the eye is for the learner's lens. Compare lenses opens Flat, Mild and Strong side by side.
 
+**Cone of vision**:
+The two circles over the picture that show how far from the middle of its view the eye sees each part: solid at 60°, dashed at 90°. What lies outside the solid circle looks stretched. The Flat view has none.
+_Avoid_: field of view, view cone
+
 **Rail**:
 The fixed-width column beside the Stage that holds a guide's controls in tabs.
 _Avoid_: sidebar, panel
