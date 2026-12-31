@@ -2136,6 +2136,7 @@ test('the cone of vision waits for a lens, lets a drag through, stays after a re
 	for (const name of ['60°', '90°']) await expect(cone.getByText(name)).toBeVisible();
 
 	const before = Number(await yaw.inputValue());
+	await stage.scrollIntoViewIfNeeded();
 	const { x, y } = (await cone.getByText('60°').boundingBox())!;
 	await page.mouse.move(x + 4, y + 4);
 	await page.mouse.down();

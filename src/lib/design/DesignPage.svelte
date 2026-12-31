@@ -42,6 +42,7 @@
 	} from '#lib/state/head.svelte.ts';
 	import { GUIDES, readyGuides } from '#lib/guides/index.ts';
 	import css from '#lib/styles/tokens.css?raw';
+	import StageSample from './StageSample.svelte';
 	import { groupTokens } from './tokens.ts';
 
 	const labels: Record<string, string> = {
@@ -401,49 +402,49 @@
 		<p class="small muted">Empty frame while the 3D loads</p>
 		<div class="stage-sample"></div>
 		<p class="small muted">Ready: the Free view; drag to turn the head, click a line to light it</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={free} highlight={highlightOf(free, highlighted)} bind:highlighted />
-		</div>
+		</StageSample>
 		{#each [{ label: 'A family lit, flat view', settings: asFound }, { label: 'A family lit, with a lens', settings: changed }] as const as { label, settings } (label)}
 			<p class="small muted">{label}</p>
-			<div class="stage-sample">
+			<StageSample>
 				<Stage view={steps[5]!} highlight={cardOf(steps[5]!, 'chord')} {settings} />
-			</div>
+			</StageSample>
 		{/each}
 		<p class="small muted">Move view on: zoomed in and moved; a drag moves the picture</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={free} settings={movedView} />
-		</div>
+		</StageSample>
 		<p class="small muted">Neck and shoulders on, at 100% zoom: the whole figure, in the middle</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={figure.free} neck={FINISHED_NECK} settings={withNeck} />
-		</div>
+		</StageSample>
 		<p class="small muted">Neck and shoulders on, zoomed in and moved to a shoulder</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={figure.free} neck={FINISHED_NECK} settings={toShoulder} />
-		</div>
+		</StageSample>
 		<p class="small muted">The body turned and leaned against the head; a drag turns the body</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={turnedFigure} neck={FINISHED_NECK} settings={turnedBody} />
-		</div>
+		</StageSample>
 		<p class="small muted">Head and body locked: a drag turns nothing</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={turnedFigure} neck={FINISHED_NECK} settings={bothLocked} />
-		</div>
+		</StageSample>
 		<p class="small muted">Head locked: a drag turns nothing, a click still lights a line</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={free} settings={lockedHead} />
-		</div>
+		</StageSample>
 		<p class="small muted">
 			Cone of vision on, Strong lens, zoomed out: both circles, each with its name
 		</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={free} settings={withCone} />
-		</div>
+		</StageSample>
 		<p class="small muted">Cone of vision on, Strong lens, with neck and shoulders</p>
-		<div class="stage-sample">
-			<Stage view={figure.free} neck={FINISHED_NECK} settings={coneAndNeck} />
-		</div>
+		<StageSample>
+			<Stage view={figure.free} withBody neck={FINISHED_NECK} settings={coneAndNeck} />
+		</StageSample>
 	</div>
 {/snippet}
 
