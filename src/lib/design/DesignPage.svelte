@@ -42,6 +42,7 @@
 	} from '#lib/state/head.svelte.ts';
 	import { GUIDES, readyGuides } from '#lib/guides/index.ts';
 	import css from '#lib/styles/tokens.css?raw';
+	import StageSample from './StageSample.svelte';
 	import { groupTokens } from './tokens.ts';
 
 	const labels: Record<string, string> = {
@@ -108,6 +109,7 @@
 		settings.storeView();
 		settings.setLayer('brow-line', false, true);
 	};
+	const neckOn = (settings: HeadSettings) => void (settings.neck = true);
 	const movedView = demoSettings((settings) => {
 		settings.adjust({ zoom: 3 });
 		settings.move(-0.6, 0.2);
@@ -128,9 +130,12 @@
 	const lockBoth = (settings: HeadSettings) => {
 		settings.headLocked = settings.bodyLocked = true;
 	};
+	const coneOn = (settings: HeadSettings) => void (settings.cone = true);
+	const strong = (settings: HeadSettings) => settings.adjust({ lens: 50 });
+	const withCone = demoSettings(strong, coneOn, (settings) => settings.adjust({ zoom: 0.6 }));
+	const coneAndNeck = demoSettings(neckOn, strong, coneOn);
 	const bothLocked = demoSettings(turned, storeBody, lockBoth);
 	const lockedHead = demoSettings((settings) => void (settings.headLocked = true));
-	const neckOn = (settings: HeadSettings) => void (settings.neck = true);
 	const onFigure = (settings: HeadSettings) => void (settings.bodyShown = true);
 	const straightBody = demoSettings(onFigure);
 	const face = (way: BodyWay) => (settings: HeadSettings) => settings.faceBody(way);
@@ -205,6 +210,9 @@
 			label: 'Pose, both locked, no stored body position',
 			settings: demoSettings(turned, lockBoth)
 		},
+		{ label: 'Pose, Strong lens, cone of vision off', settings: demoSettings(strong) },
+		{ label: 'Pose, Strong lens, cone of vision on', settings: demoSettings(strong, coneOn) },
+		{ label: 'Pose, Flat, cone of vision on but disabled', settings: demoSettings(coneOn) },
 		{ label: 'Shape, Neutral', settings: demoSettings(onTab('shape')) },
 		{
 			label: 'Shape, Neutral, with the neck on the Stage',
@@ -392,41 +400,51 @@
 {#snippet stageStates()}
 	<div class="states">
 		<p class="small muted">Empty frame while the 3D loads</p>
-		<div class="stage-sample"></div>
+		<StageSample />
 		<p class="small muted">Ready: the Free view; drag to turn the head, click a line to light it</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={free} highlight={highlightOf(free, highlighted)} bind:highlighted />
-		</div>
+		</StageSample>
 		{#each [{ label: 'A family lit, flat view', settings: asFound }, { label: 'A family lit, with a lens', settings: changed }] as const as { label, settings } (label)}
 			<p class="small muted">{label}</p>
-			<div class="stage-sample">
+			<StageSample>
 				<Stage view={steps[5]!} highlight={cardOf(steps[5]!, 'chord')} {settings} />
-			</div>
+			</StageSample>
 		{/each}
 		<p class="small muted">Move view on: zoomed in and moved; a drag moves the picture</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={free} settings={movedView} />
-		</div>
+		</StageSample>
 		<p class="small muted">Neck and shoulders on, at 100% zoom: the whole figure, in the middle</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={figure.free} neck={FINISHED_NECK} settings={withNeck} />
-		</div>
+		</StageSample>
 		<p class="small muted">Neck and shoulders on, zoomed in and moved to a shoulder</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={figure.free} neck={FINISHED_NECK} settings={toShoulder} />
-		</div>
+		</StageSample>
 		<p class="small muted">The body turned and leaned against the head; a drag turns the body</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={turnedFigure} neck={FINISHED_NECK} settings={turnedBody} />
-		</div>
+		</StageSample>
 		<p class="small muted">Head and body locked: a drag turns nothing</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={turnedFigure} neck={FINISHED_NECK} settings={bothLocked} />
-		</div>
+		</StageSample>
 		<p class="small muted">Head locked: a drag turns nothing, a click still lights a line</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={free} settings={lockedHead} />
-		</div>
+		</StageSample>
+		<p class="small muted">
+			Cone of vision on, Strong lens, zoomed out: both circles, each with its name
+		</p>
+		<StageSample>
+			<Stage view={free} settings={withCone} />
+		</StageSample>
+		<p class="small muted">Cone of vision on, Strong lens, with neck and shoulders</p>
+		<StageSample>
+			<Stage view={figure.free} withBody neck={FINISHED_NECK} settings={coneAndNeck} />
+		</StageSample>
 	</div>
 {/snippet}
 
@@ -1150,14 +1168,6 @@
 	.card-sample {
 		background: var(--panel);
 		border: 1px solid var(--rule);
-	}
-
-	.stage-sample {
-		aspect-ratio: 4 / 3;
-		background: var(--canvas-paper);
-		border: 1px solid var(--rule);
-		border-radius: var(--radius-md);
-		overflow: hidden;
 	}
 
 	.drawer-sample,

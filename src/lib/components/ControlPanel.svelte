@@ -208,6 +208,31 @@
 				</Button>
 			{/each}
 		</div>
+		{@const flat = settings.view.lens === 0}
+		<Field
+			label="Cone"
+			role="group"
+			changed={settings.cone}
+			onreset={flat ? undefined : () => (settings.cone = false)}
+			hint={flat
+				? 'The Flat view has no cone: the eye is endlessly far away.'
+				: settings.cone
+					? 'Solid circle: 60°. Dashed circle: 90°. What lies outside the solid circle looks stretched.'
+					: undefined}
+		>
+			{#snippet children({ describedby })}
+				<label class="check ui">
+					<input
+						type="checkbox"
+						checked={settings.cone}
+						disabled={flat}
+						aria-describedby={describedby}
+						onchange={(event) => (settings.cone = event.currentTarget.checked)}
+					/>
+					Cone of vision
+				</label>
+			{/snippet}
+		</Field>
 	{/if}
 {/snippet}
 

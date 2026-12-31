@@ -122,6 +122,14 @@ async function turnHead() {
 }
 const drag = await turnHead();
 
+await page.getByRole('button', { name: 'Strong' }).click();
+const strongDrag = await turnHead();
+const cone = page.getByRole('checkbox', { name: 'Cone of vision' });
+await cone.check();
+const coneDrag = await turnHead();
+await cone.uncheck();
+await page.getByRole('button', { name: 'Flat' }).click();
+
 const measured = () =>
 	page.evaluate(() =>
 		performance.getEntriesByType('measure').map((m) => [m.name, m.duration] as const)
@@ -246,6 +254,8 @@ const spread = (name: string, from: typeof measures) => {
 
 for (const [name, ms] of measures) console.log(`${name}: ${ms.toFixed(0)} ms`);
 console.log(`drag: ${drag}`);
+console.log(`drag, Strong lens: ${strongDrag}`);
+console.log(`drag, Strong lens, cone of vision on: ${coneDrag}`);
 for (const [name, ms] of neckBuilds) console.log(`${name}, with the torso: ${ms.toFixed(0)} ms`);
 console.log(`neck switched on to neck on the Stage: ${neckWait} ms`);
 console.log(`neck switched on to full neck on the Stage: ${fullNeckWait} ms`);
