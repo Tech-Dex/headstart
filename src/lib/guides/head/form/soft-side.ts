@@ -2,7 +2,7 @@ import type { Vec3 } from '#lib/guides/lesson.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import { BALL_RADIUS, SLICE_OUT, SLICE_RADIUS } from './ball.ts';
 import type { Jaw } from './jaw.ts';
-import { clamp, dot, plus, size, surfaceDistance, type Field } from './maths.ts';
+import { clamp, dot, eased, plus, size, surfaceDistance, type Field } from './maths.ts';
 
 // Two marks, each a quarter of the upper half of the line through S from the top edge of the flat side: one down
 // on that line, one over the ball towards its top. The edge is soft between them.
@@ -19,13 +19,12 @@ const SOFT_WIDE = 0.112;
 
 // The soft cheek: a wide hill or hollow round the line between these two places, from under the cheekbone down and
 // forward to beside the corner of the mouth.
-// shortcut: set by eye, take it from a source when one gives its places
+// shortcut: set by eye, and the back end runs over the chewing muscle, take it from a source when one gives its places
 const SOFT_CHEEK: Record<'hollow' | 'full', { from: Vec3; to: Vec3; reach: number }> = {
 	hollow: { from: [0.68, -0.64, 0.42], to: [0.54, -0.84, 0.7], reach: 0.38 },
 	full: { from: [0.64, -0.7, 0.48], to: [0.54, -0.78, 0.7], reach: 0.44 }
 };
 
-const eased = (t: number) => clamp(t, 0, 1) ** 2 * (3 - 2 * clamp(t, 0, 1));
 const hill = (t: number) => (Math.abs(t) >= 1 ? 0 : (1 - t * t) ** 2);
 
 // how far the skin moves out here, in R

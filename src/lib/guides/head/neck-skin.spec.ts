@@ -40,7 +40,7 @@ it.each(
 			{ turn: 60, lean: 0, nod: 0 },
 			{ turn: 60, lean: 30, nod: 0 },
 			{ turn: 0, lean: 0, nod: -45 }
-		].map((bend) => [id, bend, { ...shape, cheeks: -0.14 }] as const)
+		].map((bend) => [id, bend, { ...shape, cheeks: LOW.cheeks }] as const)
 	)
 )('the neck does not show through a hollow cheek: %s %o', (_, bend, shape) => {
 	const [skin, bone] = [shape, { ...shape, cheeks: 0 }].map((each) =>

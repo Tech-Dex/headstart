@@ -10,7 +10,7 @@ import { TO_TOP } from '#lib/guides/head/form/skin-lines.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { rotated } from '#lib/guides/head/projection.ts';
 import { faceOnly, NEUTRAL, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
-import { close, head, HIGH, LOW, neutral, sub } from '#lib/guides/head/spec-helpers.ts';
+import { close, head, HIGH, LOW, neutral, sub, CHEEK_ENDS } from '#lib/guides/head/spec-helpers.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
 const changed = (change: Partial<Shape>) => neckOn(head(change), PLAIN_NECK);
@@ -112,12 +112,12 @@ describe('form of the neck', () => {
 			};
 			const lines = bodyLines(0);
 			expect(lines.length).toBeGreaterThan(50);
-			const [neck, ...others] = [0, -0.14, 0.18].map(
+			const [neck, ...others] = [0, ...CHEEK_ENDS].map(
 				(cheeks) => neckOf({ ...shape, cheeks }).formsOf(FINISHED_NECK).neck
 			);
 			for (const other of others)
 				for (const place of SKIN) expect(other(place)).toBeCloseTo(neck!(place), 4);
-			for (const cheeks of [-0.14, 0.18]) expect(bodyLines(cheeks)).toEqual(lines);
+			for (const cheeks of CHEEK_ENDS) expect(bodyLines(cheeks)).toEqual(lines);
 		}
 	);
 

@@ -52,6 +52,8 @@ export const LOW = {
 	...Object.fromEntries(Object.entries(HIGH).map(([name, most]) => [name, 0 - most])),
 	cheeks: -0.14
 } as Shape;
+// the hollowest and the fullest
+export const CHEEK_ENDS = [LOW.cheeks, HIGH.cheeks] as const;
 
 // the furthest a head turns, leans and nods against the body; a turn above 0 brings the face to the right, a lean above 0
 // the top of the head to the left, a nod above 0 the face up

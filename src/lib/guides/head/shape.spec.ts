@@ -7,7 +7,16 @@ import { resolveHead } from '#lib/guides/head/model.ts';
 import { pick } from '#lib/guides/head/pick.ts';
 import { ballsOf, ellipsesOf, project, type Seen } from '#lib/guides/head/projection.ts';
 import { fromNeutral, NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
-import { close, head, HIGH, LEARNER_SHAPES, LOW, mix, sub } from '#lib/guides/head/spec-helpers.ts';
+import {
+	close,
+	head,
+	HIGH,
+	LEARNER_SHAPES,
+	LOW,
+	mix,
+	sub,
+	CHEEK_ENDS
+} from '#lib/guides/head/spec-helpers.ts';
 import {
 	drawnPoints,
 	type ResolvedGuide,
@@ -169,7 +178,7 @@ describe('a changed shape', () => {
 		['Neutral', NEUTRAL],
 		['all high', HIGH],
 		['all low', LOW],
-		['a full cheek under flat bones', { ...NEUTRAL, cheeks: 0.18, cheekbones: -1 }]
+		['a full cheek under flat bones', { ...NEUTRAL, cheeks: HIGH.cheeks, cheekbones: -1 }]
 	])('has forms that reach exactly as far as they say: %s', (_, shape) => {
 		const { fieldOf, reachOf } = headOf(shape);
 		for (const form of ['jaw', 'cheekbone', 'brows', 'nose-shape', 'ears-inside'])
@@ -461,7 +470,7 @@ describe('a slider', () => {
 	const grid = steps.flatMap((x) => steps.flatMap((y) => steps.map((z): Vec3 => [x, y, z])));
 
 	it.each(
-		[-0.14, 0.18].flatMap((cheeks) => [-1, 1].map((cheekbones) => [cheeks, cheekbones] as const))
+		CHEEK_ENDS.flatMap((cheeks) => [-1, 1].map((cheekbones) => [cheeks, cheekbones] as const))
 	)('moves only the soft cheek, also with Cheeks %d on Cheekbones %d', (cheeks, cheekbones) => {
 		const [is, was] = [cheeks, 0].map((each) =>
 			placesOf(resolveHead({ ...NEUTRAL, cheekbones, cheeks: each }).records)

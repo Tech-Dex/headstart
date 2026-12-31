@@ -64,7 +64,7 @@ The setting Cheeks moves the skin of the cheekbone form in or out, by at most it
 - Hollow, photos: Abraham Lincoln, November 1863 (Wikimedia Commons), seen nearly from the front. The hollow starts right under the cheekbone and runs down and forward to beside the mouth, as ours does. The photo also shows a deep fold beside the mouth, which we leave out.
 - Full, photos: Alfred Hitchcock as a baby, 1899 (Wikimedia Commons), turned. The cheek is fullest at the height of the mouth and hangs to the jaw line. Ours is fullest a little higher, between the nose base and the mouth, and stops above the jaw.
 - Full, side view: a drawing, not a photo: "Child's head, with fat cheeks", about 1900 (Wellcome Collection, V0009521ER).
-- No photo of a hollow cheek straight from the side was found.
+- Not compared with a photo: a hollow cheek turned or straight from the side, and a full cheek straight from the front or the side. For those views only MakeHuman, Gray and the drawing were used.
 
 ## Cheek line: method
 

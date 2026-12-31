@@ -14,7 +14,8 @@ import {
 	LUMP,
 	neutral,
 	openEdges,
-	sub
+	sub,
+	CHEEK_ENDS
 } from '#lib/guides/head/spec-helpers.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
@@ -67,7 +68,7 @@ const CREASES: readonly Crease[] = [
 
 // the wings come closest together, over the longest skin between the nostrils
 const PINCHED_NOSE: Partial<Shape> = { noseWidth: -0.15, noseOut: 0.15, noseTip: 15 };
-const CHEEKS = [-0.14, 0.18].flatMap((cheeks) =>
+const CHEEKS = CHEEK_ENDS.flatMap((cheeks) =>
 	[-1, 1].map((cheekbones) => ({ cheeks, cheekbones }))
 );
 const SHAPES = [

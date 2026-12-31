@@ -3,8 +3,18 @@ import { headOf, type Head } from '#lib/guides/head/field.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import { knobUnder, LIFT, NECK_WIDTH, neckSideUnder } from './ball.ts';
-import { clamp, cross, dot, plus, size, surfaceDistance, type Field, unit } from './maths.ts';
-import { eased, following, laidStraight, neckPoseOf, type NeckPose } from './neck-bend.ts';
+import {
+	clamp,
+	cross,
+	dot,
+	eased,
+	plus,
+	size,
+	surfaceDistance,
+	type Field,
+	unit
+} from './maths.ts';
+import { following, laidStraight, neckPoseOf, type NeckPose } from './neck-bend.ts';
 import { NECK_FORMS, type NeckForm } from './neck-forms.ts';
 import { grownOn } from './neck-grown.ts';
 import { APPLE, appleLevel, collarboneAt, type Side } from './neck-parts.ts';

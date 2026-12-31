@@ -15,7 +15,8 @@ import {
 	ends,
 	distanceToPolyline,
 	close,
-	both
+	both,
+	CHEEK_ENDS
 } from '#lib/guides/head/spec-helpers.ts';
 
 describe('soft side', () => {
@@ -225,7 +226,7 @@ describe('cheekbone', () => {
 describe('the cheekbone under a hollow and a full cheek', () => {
 	// the lines are lifted 0.006 R off the skin, and the field is a little steeper on the soft cheek
 	const ON_FORM = 0.007;
-	const cases = [-0.14, 0.18].flatMap((cheeks) =>
+	const cases = CHEEK_ENDS.flatMap((cheeks) =>
 		[-1, 0, 1].map((cheekbones) => [cheeks, cheekbones] as const)
 	);
 	const placesOf = (shape: Partial<Shape>, id: string) => {

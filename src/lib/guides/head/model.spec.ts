@@ -9,7 +9,7 @@ import { highlightOf } from '#lib/guides/highlight.ts';
 import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import { mesh } from '#lib/guides/head/mesher.ts';
 import { HEAD_MODEL, resolveHead } from '#lib/guides/head/model.ts';
-import { NEUTRAL, SHAPE_SETTINGS, STARTING_POINTS } from '#lib/guides/head/shape.ts';
+import { NEUTRAL, SHAPE_SETTINGS, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
 import {
 	plainText,
 	settingCases,
@@ -27,7 +27,8 @@ import {
 	step,
 	close,
 	bothOf,
-	mix
+	mix,
+	LOW
 } from '#lib/guides/head/spec-helpers.ts';
 
 const VIEWS = [
@@ -221,7 +222,7 @@ describe('outline', () => {
 		['Neutral', {}, true],
 		['the strongest cheekbones', { cheekbones: 1 }, true],
 		['the flattest cheekbones', { cheekbones: -1 }, false],
-		['a hollow cheek', { cheeks: -0.14 }, true],
+		['a hollow cheek', { cheeks: LOW.cheeks }, true],
 		// a fuller cheek fills the outline under the bone
 		['a full cheek, halfway', { cheeks: 0.09 }, true]
 	] as const)(

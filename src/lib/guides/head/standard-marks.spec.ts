@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { shapeNotes } from '#lib/guides/lesson.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL, SHAPE_SETTINGS, type Shape } from '#lib/guides/head/shape.ts';
-import { close, LEARNER_SHAPES, mix } from '#lib/guides/head/spec-helpers.ts';
+import { close, LEARNER_SHAPES, mix, LOW, HIGH } from '#lib/guides/head/spec-helpers.ts';
 
 const resolved = (change: Partial<Shape>) => resolveHead({ ...NEUTRAL, ...change });
 const stepOf = (address: string, change: Partial<Shape>) => {
@@ -79,14 +79,14 @@ describe('the Shape note', () => {
 				steps.flatMap((step) => shapeNotes(step).map((line) => [`${id}/${step.slug}`, line]))
 			);
 		expect(noted(0)).toEqual([]);
-		for (const cheeks of [-0.14, -0.01])
+		for (const cheeks of [LOW.cheeks, -0.01])
 			expect(noted(cheeks)).toEqual([
 				[
 					'construction/cheekbone',
 					'Lower mark: it keeps its standard place. Your cheek is hollow, so the mark stands off the skin.'
 				]
 			]);
-		for (const cheeks of [0.01, 0.18])
+		for (const cheeks of [0.01, HIGH.cheeks])
 			expect(noted(cheeks)).toEqual([
 				[
 					'construction/cheekbone',

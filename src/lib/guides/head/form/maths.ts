@@ -17,6 +17,12 @@ export const unit = (way: Vec3): Vec3 => {
 };
 export const clamp = (t: number, low: number, high: number) => Math.min(high, Math.max(low, t));
 
+// from 0 to 1, slow at both ends
+export const eased = (part: number) => {
+	const t = clamp(part, 0, 1);
+	return t * t * (3 - 2 * t);
+};
+
 // joins two parts with a soft crease, this wide; `|| 1` because a join can end in a point, 0 wide
 export const soft = (a: number, b: number, wide: number) =>
 	Math.min(a, b) - Math.max(0, wide - Math.abs(a - b)) ** 2 / (4 * wide || 1);
