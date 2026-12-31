@@ -82,6 +82,8 @@ export function bentAbove(pitLevel: number, bend: Bend) {
 			}
 			const off = at - PIVOT[1] - height;
 			at -= off / Math.max(0.3, 1 - slower);
+			// the last correction makes it far more exact than this
+			if (nodded !== 0 && Math.abs(off) < 1e-5) break;
 		}
 		return at;
 	};

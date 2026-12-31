@@ -174,7 +174,11 @@ export function tubeOn(head: Head, pose: NeckPose) {
 				const way = plus(outside, inside, -1);
 				const long = size(...way);
 				let place = outside;
-				for (let step = 0; step < steps; step++) place = plus(place, way, -skin(place) / long);
+				for (let step = 0; step < steps; step++) {
+					const off = skin(place);
+					if (steps === NOD_STEPS && Math.abs(off) < 1e-5) break;
+					place = plus(place, way, -off / long);
+				}
 				return toHead(plus(place, way, lift / long));
 			});
 		}
