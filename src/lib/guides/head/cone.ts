@@ -27,7 +27,8 @@ const CIRCLES = [
 	{ angle: 90, dash: [10, 8] }
 ] as const;
 
-// where on its circle a name may stand, the first choice first: upper left, clear of the proportion line
+// where on its circle a name may stand, the first choice first: upper left, clear of the proportion line;
+// mirrored while that line is on the left
 const NAME_TURNS = [-135, -150, 180, 150, 135, -120, -90, 90, -60, -45, 45, 0];
 // the room a name keeps to each edge of the Stage; the toolbar and the reading lie along the bottom
 const NAME_ROOM = { side: 24, top: 16, bottom: 60 };
@@ -37,7 +38,9 @@ export function coneOf(
 	camera: Camera,
 	size: StageSize,
 	zoom: number,
-	shift: Shift
+	shift: Shift,
+	// the side of the proportion line, from besideSide()
+	lineSide: 1 | -1 = 1
 ): Cone | undefined {
 	if (camera.kind === 'orthographic') return undefined;
 	const [right, down] = slideOf(shift, camera, size, zoom);
@@ -47,7 +50,7 @@ export function coneOf(
 		circles: CIRCLES.map(({ angle, dash }) => {
 			const radius = focal(camera.fov, size, zoom) * Math.tan(rad(angle / 2));
 			const name = NAME_TURNS.map((turn): ScreenPoint => [
-				x + radius * Math.cos(rad(turn)),
+				x + lineSide * radius * Math.cos(rad(turn)),
 				y + radius * Math.sin(rad(turn))
 			]).find(
 				([a, b]) =>

@@ -11,7 +11,7 @@
 	import type { Field } from '#lib/guides/head/form/maths.ts';
 	import { framed } from '#lib/guides/head/framing.ts';
 	import { pick } from '#lib/guides/head/pick.ts';
-	import { readout, slideOf } from '#lib/guides/head/projection.ts';
+	import { besideSide, readout, slideOf } from '#lib/guides/head/projection.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
 	import type { View } from '#lib/guides/lesson.ts';
 	import type { Stage3D } from '#lib/guides/head/scene.ts';
@@ -140,7 +140,9 @@
 	);
 
 	const cone = $derived(
-		stage && settings.cone ? coneOf(settings.camera, size, picture.zoom, picture.shift) : undefined
+		stage && settings.cone
+			? coneOf(settings.camera, size, picture.zoom, picture.shift, besideSide(settings.pose))
+			: undefined
 	);
 
 	$effect.pre(() => {

@@ -79,6 +79,18 @@ describe('cone of vision', () => {
 		expect(new Set(names)).toEqual(new Set([true, false]));
 	});
 
+	it('has its names at the upper right while the proportion line is on the left, on the same circles', () => {
+		const view = [{ kind: 'perspective', fov: 60 }, STAGES[0]!, 0.6, SHIFTS[0]!] as const;
+		const right = coneOf(...view)!;
+		const left = coneOf(...view, -1)!;
+		expect(left.middle).toEqual(right.middle);
+		left.circles.forEach(({ radius, name }, i) => {
+			expect(radius).toBe(right.circles[i]!.radius);
+			expect(name![0]).toBeGreaterThan(left.middle[0]);
+			expect(name![1]).toBeLessThan(left.middle[1]);
+		});
+	});
+
 	it('has a name further down the left where the upper left is off the Stage', () => {
 		const { middle, circles } = coneOf(
 			{ kind: 'perspective', fov: 28 },
