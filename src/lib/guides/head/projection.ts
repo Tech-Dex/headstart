@@ -116,6 +116,10 @@ export const flatScale = (size: StageSize, zoom: number) =>
 const focal = (fov: number, size: StageSize, zoom: number) =>
 	(size.height / 2 / Math.tan(rad(fov) / 2)) * ROOM * zoom;
 
+// PROTOTYPE: the radius of the circle in which a cone of vision this wide meets the picture
+export const coneRadius = (cone: number, fov: number, size: StageSize, zoom: number) =>
+	focal(fov, size, zoom) * Math.tan(rad(cone) / 2);
+
 // the length of R on the plane through the middle of the ball that faces the learner
 export const pixelsPerR = (camera: Camera, size: StageSize, zoom: number) =>
 	camera.kind === 'orthographic'

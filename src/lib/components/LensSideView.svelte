@@ -8,13 +8,28 @@
 		stage,
 		width,
 		height,
-		unit
-	}: { fov: number; stage: StageSize; width: number; height: number; unit: number } = $props();
+		unit,
+		cone = false
+	}: {
+		cone?: boolean;
+		fov: number;
+		stage: StageSize;
+		width: number;
+		height: number;
+		unit: number;
+	} = $props();
 
 	const side = $derived(sideView(fov, stage, { width, height, unit }));
 	const [cx, cy] = $derived(side.centre);
 	const [tx, ty] = $derived(side.touch);
 	const bar = $derived(height - 14);
+	// PROTOTYPE: the cone of vision, from the eye back past the ball
+	const eyeAt = $derived(cx + side.distance * unit);
+	const cones = $derived(
+		cone && fov !== 0
+			? [60, 90].map((angle) => ({ angle, rise: eyeAt * Math.tan((angle * Math.PI) / 360) }))
+			: []
+	);
 	const distance = $derived(`${side.distance.toFixed(1)} R`);
 </script>
 
@@ -34,6 +49,13 @@
 		d="M{tx} {ty}L{side.end} {cy - side.spread}M{cx + unit} {cy}H{side.end}M{tx} {2 * cy -
 			ty}L{side.end} {cy + side.spread}"
 	/>
+	{#each cones as { angle, rise } (angle)}
+		<path
+			class={['cone', { wide: angle === 90 }]}
+			d="M0 {cy - rise}L{eyeAt} {cy}L0 {cy + rise}"
+			clip-path="inset(0 0 {20}px 0)"
+		/>
+	{/each}
 	{#if side.eye !== undefined}
 		<circle class="eye" cx={side.eye + 7} {cy} r="7" />
 		<circle class="pupil" cx={side.eye + 2.5} {cy} r="2.5" />
@@ -78,6 +100,15 @@
 
 	.thin {
 		stroke: var(--ink-muted);
+	}
+
+	.cone {
+		stroke: var(--line-planes);
+		stroke-width: 1.5;
+	}
+
+	.wide {
+		stroke-dasharray: 5 4;
 	}
 
 	.eye {

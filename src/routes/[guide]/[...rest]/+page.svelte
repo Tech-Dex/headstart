@@ -12,6 +12,7 @@
 	import LessonStarts from '#lib/components/LessonStarts.svelte';
 	import LongLessonNote from '#lib/components/LongLessonNote.svelte';
 	import ProportionNote from '#lib/components/ProportionNote.svelte';
+	import PrototypeSwitcher from '#lib/components/PrototypeSwitcher.svelte';
 	import Stage from '#lib/components/Stage.svelte';
 	import TurnNote from '#lib/components/TurnNote.svelte';
 	import { headOf } from '#lib/guides/head/field.ts';
@@ -34,6 +35,7 @@
 	let neckReady = $state(false);
 	let highlighted = $state<string>();
 	let comparing = $state(false);
+	let coneNote = $state<string>();
 	let [width, height] = $state([1, 1]);
 
 	// the shape of the form on the Stage: it follows the sliders as fast as the forms are built
@@ -139,6 +141,7 @@
 					bind:drawing
 					bind:neckReady
 					onshape={drawShape}
+					bind:coneNote
 				/>
 			</section>
 			{#if step?.lensNote}
@@ -152,7 +155,7 @@
 					<LongLessonNote shows={data.longNote.shows} href={urlOf(data.longNote.start)} />
 				</div>
 			{/if}
-			<LensDrawer stage={{ width, height }} oncompare={() => (comparing = true)} />
+			<LensDrawer {coneNote} stage={{ width, height }} oncompare={() => (comparing = true)} />
 		</div>
 		{#if comparing}
 			<LensCompare
@@ -195,6 +198,7 @@
 		</div>
 	{/key}
 </main>
+<PrototypeSwitcher />
 
 <style>
 	main {

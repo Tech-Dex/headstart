@@ -64,6 +64,7 @@ type Values = SavedView & {
 	layers: Layers;
 	// missing in settings saved before the switch existed
 	hover?: boolean;
+	cone?: boolean;
 	// missing in settings saved before the head could be locked or had a body
 	headLocked?: boolean;
 	bodyLocked?: boolean;
@@ -234,7 +235,7 @@ export class HeadSettings {
 
 	get poseChanged() {
 		const ofBody = this.moves !== 'both' || this.bodyLocked || !isLinedUp(this.bend);
-		return this.viewChanged || this.headLocked || (this.bodyShown && ofBody);
+		return this.viewChanged || this.cone || this.headLocked || (this.bodyShown && ofBody);
 	}
 
 	changed(name: keyof HeadView) {
@@ -591,6 +592,15 @@ export class HeadSettings {
 
 	set neck(neck: boolean) {
 		this.#save(neck ? { neck } : { neck, bodyLocked: false });
+	}
+
+	// PROTOTYPE
+	get cone() {
+		return this.#saved.value.cone === true;
+	}
+
+	set cone(cone: boolean) {
+		this.#save({ cone });
 	}
 
 	get box() {

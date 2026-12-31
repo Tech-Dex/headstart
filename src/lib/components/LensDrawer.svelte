@@ -1,7 +1,9 @@
 <script lang="ts">
 	// shortcut: head-only (head settings and head projection); split per guide when a second guide gets a lens drawer.
 	import { describeLens } from '#lib/guides/head/lens.ts';
+	import { prototype } from '#lib/state/prototype.svelte.ts';
 	import type { StageSize } from '#lib/guides/head/projection.ts';
+	import ConeSwitch from './ConeSwitch.svelte';
 	import { getHeadSettings, type HeadSettings } from '#lib/state/head.svelte.ts';
 	import Button from './Button.svelte';
 	import LensSideView from './LensSideView.svelte';
@@ -11,12 +13,15 @@
 		oncompare,
 		open = true,
 		forced,
+		coneNote,
 		settings = getHeadSettings()
 	}: {
 		stage: StageSize;
 		oncompare: () => void;
 		open?: boolean;
 		forced?: 'hover' | 'focus';
+		// PROTOTYPE: where the circles are, when they are not on the Stage
+		coneNote?: string;
 		settings?: HeadSettings;
 	} = $props();
 
@@ -43,8 +48,10 @@
 		<aside aria-label="Where the eye is">
 			<p class="label">{name}: side view</p>
 			<div class="body">
-				<LensSideView fov={lens} {stage} width={214} height={84} unit={24} />
+				<LensSideView fov={lens} {stage} cone={settings.cone} width={214} height={84} unit={24} />
 				<p class="small words">{words}</p>
+				{#if coneNote}<p class="small" role="status">{coneNote}</p>{/if}
+				{#if prototype.place === 'drawer'}<ConeSwitch {settings} />{/if}
 				<Button class={forced && `is-${forced}`} onclick={oncompare}>Compare lenses</Button>
 			</div>
 		</aside>

@@ -8,6 +8,7 @@ export const NEUTRAL = {
 	chinForward: 0,
 	jawWidth: 0,
 	cheekbones: 0,
+	cheeks: 0,
 	eyeOpening: 0,
 	hollowSize: 0,
 	eyeSpacing: 0,
@@ -107,6 +108,17 @@ export const SHAPE_SETTINGS: readonly ShapeSetting[] = [
 	},
 	{ id: 'jawWidth', part: 'face', label: 'Jaw width', min: -0.1, max: 0.1, ...share },
 	{ id: 'cheekbones', part: 'face', label: 'Cheekbones', min: -1, max: 1, ...share },
+	// PROTOTYPE: wider than the slider will be, so that its two ends can be picked by eye
+	{
+		id: 'cheeks',
+		part: 'face',
+		label: 'Cheeks',
+		min: -0.14,
+		max: 0.18,
+		...share,
+		unit: 'R',
+		ends: ['hollow', 'full']
+	},
 	{ id: 'eyeOpening', part: 'eyes', label: 'Eye opening', min: -0.25, max: 0.25, ...share },
 	{ id: 'hollowSize', part: 'eyes', label: 'Hollow size', min: -0.1, max: 0.1, ...share },
 	{ id: 'eyeSpacing', part: 'eyes', label: 'Eye spacing', min: -0.1, max: 0.1, ...share },

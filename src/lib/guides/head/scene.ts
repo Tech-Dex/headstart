@@ -2032,7 +2032,7 @@ export function createStage(
 		render();
 	}
 
-	function png() {
+	function png(also?: (ink: CanvasRenderingContext2D) => void) {
 		takeNeck();
 		render();
 		const sheet = document.createElement('canvas');
@@ -2054,6 +2054,8 @@ export function createStage(
 			ink.globalAlpha = Number(style.opacity);
 			ink.fillText(el.textContent, box.left - origin.left, box.top - origin.top + box.height / 2);
 		}
+		ink.globalAlpha = 1;
+		also?.(ink);
 		return new Promise<Blob | null>((done) => sheet.toBlob(done));
 	}
 

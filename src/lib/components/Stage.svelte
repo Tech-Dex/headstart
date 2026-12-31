@@ -10,12 +10,14 @@
 	import type { Field } from '#lib/guides/head/form/maths.ts';
 	import { framed } from '#lib/guides/head/framing.ts';
 	import { pick } from '#lib/guides/head/pick.ts';
-	import { readout, slideOf } from '#lib/guides/head/projection.ts';
+	import { coneRadius, readout, slideOf } from '#lib/guides/head/projection.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
 	import type { View } from '#lib/guides/lesson.ts';
 	import type { Stage3D } from '#lib/guides/head/scene.ts';
 	import type { Shape } from '#lib/guides/head/shape.ts';
 	import { getHeadSettings, type HeadSettings } from '#lib/state/head.svelte.ts';
+
+	import { prototype } from '#lib/state/prototype.svelte.ts';
 
 	let {
 		view,
@@ -29,6 +31,7 @@
 		drawing = $bindable(false),
 		neckReady = $bindable(false),
 		onshape = () => {},
+		coneNote = $bindable(),
 		settings = getHeadSettings()
 	}: {
 		view: View;
@@ -45,6 +48,7 @@
 		neckReady?: boolean;
 		// the Stage has the form of this shape ready and needs its lines
 		onshape?: (shape: Shape) => void;
+		coneNote?: string;
 		settings?: HeadSettings;
 	} = $props();
 
@@ -138,6 +142,76 @@
 		)
 	);
 
+	// PROTOTYPE: ?variant= A circles only, B with names, C with names and the stretched part toned
+	const variant = $derived(prototype.variant);
+	const cone = $derived.by(() => {
+		if (!settings.cone || settings.view.lens === 0) return undefined;
+		const [right, down] = slideOf(picture.shift, settings.camera, size, picture.zoom);
+		const [x, y] = [size.width / 2 + right, size.height / 2 + down];
+		const circles = ([60, 90] as const).map((angle) => {
+			const r = coneRadius(angle, settings.view.lens, size, picture.zoom);
+			// the name goes where the circle is on the Stage: at its top, or down its left side, clear of the ruler
+			const spots = [-135, -150, 180, 150, 135, -120, -90, 90, -60, -45, 45, 0].map((turn) => {
+				const a = (turn * Math.PI) / 180;
+				return [x + r * Math.cos(a), y + r * Math.sin(a)] as const;
+			});
+			const name = spots.find(
+				([a, b]) => a > 24 && a < size.width - 24 && b > 16 && b < size.height - 60
+			);
+			return { angle, r, name };
+		});
+		return { x, y, circles };
+	});
+
+	// the furthest corner of the Stage from where the eye looks
+	$effect(() => {
+		const [solid, dashed] = cone?.circles ?? [];
+		const far = cone
+			? Math.hypot(Math.max(cone.x, size.width - cone.x), Math.max(cone.y, size.height - cone.y))
+			: 0;
+		coneNote =
+			!solid || !dashed
+				? undefined
+				: far <= solid.r
+					? 'The whole picture lies inside the 60° cone. Zoom out or use a stronger lens to see its edge.'
+					: far <= dashed.r
+						? 'The 90° circle lies outside the picture.'
+						: undefined;
+	});
+
+	function drawCone(ink: CanvasRenderingContext2D) {
+		if (!cone) return;
+		const style = getComputedStyle(frame);
+		const colour = style.getPropertyValue('--line-planes');
+		if (variant === 'C') {
+			ink.globalAlpha = 0.12;
+			ink.fillStyle = colour;
+			ink.beginPath();
+			ink.rect(0, 0, size.width, size.height);
+			ink.arc(cone.x, cone.y, cone.circles[0]!.r, 0, 2 * Math.PI, true);
+			ink.fill('evenodd');
+			ink.globalAlpha = 1;
+		}
+		ink.strokeStyle = ink.fillStyle = colour;
+		ink.lineWidth = 2;
+		ink.font = style.font;
+		ink.textAlign = 'center';
+		for (const { angle, r, name } of cone.circles) {
+			ink.setLineDash(angle === 90 ? [10, 8] : []);
+			ink.beginPath();
+			ink.arc(cone.x, cone.y, r, 0, 2 * Math.PI);
+			ink.stroke();
+			if (variant === 'A' || !name) continue;
+			ink.setLineDash([]);
+			ink.strokeStyle = '#fff';
+			ink.lineWidth = 6;
+			ink.strokeText(`${angle}°`, ...name);
+			ink.fillText(`${angle}°`, ...name);
+			ink.strokeStyle = colour;
+			ink.lineWidth = 2;
+		}
+	}
+
 	$effect.pre(() => {
 		settings.bodyShown = withBody;
 	});
@@ -194,7 +268,7 @@
 	});
 
 	export async function savePng(name: string) {
-		const png = await stage?.png();
+		const png = await stage?.png(drawCone);
 		if (!png) return;
 		const url = URL.createObjectURL(png);
 		Object.assign(document.createElement('a'), { href: url, download: name }).click();
@@ -320,6 +394,31 @@
 			if (pointerId === drag?.finger) letGo();
 		}}
 	></canvas>
+	{#if cone}
+		<svg
+			class="cone"
+			width={size.width}
+			height={size.height}
+			role="img"
+			aria-label="Cone of vision"
+		>
+			{#if variant === 'C'}
+				{@const r = cone.circles[0]!.r}
+				<path
+					class="stretched"
+					fill-rule="evenodd"
+					d="M0 0H{size.width}V{size.height}H0ZM{cone.x - r} {cone.y}a{r} {r} 0 1 0 {2 *
+						r} 0a{r} {r} 0 1 0 {-2 * r} 0Z"
+				/>
+			{/if}
+			{#each cone.circles as { angle, r, name } (angle)}
+				<circle class={{ wide: angle === 90 }} cx={cone.x} cy={cone.y} {r} />
+				{#if name && variant !== 'A'}
+					<text x={name[0]} y={name[1]}>{angle}°</text>
+				{/if}
+			{/each}
+		</svg>
+	{/if}
 	<div class="labels" bind:this={labels}></div>
 	{#if words}
 		<p class="reading ui" role="status">{words}</p>
@@ -385,6 +484,37 @@
 
 	canvas:focus-visible {
 		outline-offset: -2px;
+	}
+
+	.cone {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+
+	.cone circle {
+		fill: none;
+		stroke: var(--line-planes);
+		stroke-width: 2;
+	}
+
+	.cone .wide {
+		stroke-dasharray: 10 8;
+	}
+
+	.cone .stretched {
+		fill: var(--line-planes);
+		opacity: 0.12;
+	}
+
+	.cone text {
+		font: var(--type-label);
+		text-anchor: middle;
+		dominant-baseline: middle;
+		fill: var(--line-planes);
+		stroke: var(--canvas-paper);
+		stroke-width: 6;
+		paint-order: stroke;
 	}
 
 	.labels {

@@ -22,7 +22,9 @@
 		type Moves,
 		type Tab
 	} from '#lib/state/head.svelte.ts';
+	import { prototype } from '#lib/state/prototype.svelte.ts';
 	import Button from './Button.svelte';
+	import ConeSwitch from './ConeSwitch.svelte';
 	import Dial from './Dial.svelte';
 	import Field from './Field.svelte';
 	import LayerList from './LayerList.svelte';
@@ -208,6 +210,7 @@
 				</Button>
 			{/each}
 		</div>
+		{#if prototype.place !== 'drawer'}<ConeSwitch {settings} />{/if}
 	{/if}
 {/snippet}
 

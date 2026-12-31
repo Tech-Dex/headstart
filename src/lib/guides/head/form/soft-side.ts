@@ -2,7 +2,7 @@ import type { Vec3 } from '#lib/guides/lesson.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import { BALL_RADIUS, SLICE_OUT, SLICE_RADIUS } from './ball.ts';
 import type { Jaw } from './jaw.ts';
-import { clamp, surfaceDistance, type Field } from './maths.ts';
+import { clamp, dot, plus, size, surfaceDistance, type Field } from './maths.ts';
 
 // Two marks, each a quarter of the upper half of the line through S from the top edge of the flat side: one down
 // on that line, one over the ball towards its top. The edge is soft between them.
@@ -17,6 +17,13 @@ export const SOFT_SIDE = {
 // matched by hand to SOFT_MARK, which no setting moves, so that the edge is soft from mark to mark
 const SOFT_WIDE = 0.112;
 
+// PROTOTYPE: set by eye
+export const SOFT_CHEEK: Record<'HOLLOW' | 'FULL', { from: Vec3; to: Vec3; wide: number }> = {
+	HOLLOW: { from: [0.68, -0.64, 0.42], to: [0.54, -0.84, 0.7], wide: 0.38 },
+	FULL: { from: [0.64, -0.7, 0.48], to: [0.54, -0.78, 0.7], wide: 0.44 }
+};
+
+const smooth = (t: number) => clamp(t, 0, 1) ** 2 * (3 - 2 * clamp(t, 0, 1));
 const hill = (t: number) => (Math.abs(t) >= 1 ? 0 : (1 - t * t) ** 2);
 
 // the soft side and the cheekbone, on the jaw
@@ -53,7 +60,24 @@ export function softSideOf(shape: Shape, { places: { LEVELS, JAW }, withSoftEdge
 		if (back > 1) return upright * EAR_SHARE * hill((back - 1) / 0.5);
 		return upright * (1 - (1 - EAR_SHARE) * toEar * toEar * (3 - 2 * toEar));
 	};
-	const cheekboneField: Field = (p) => softSideField(p) - CHEEK_OUT * cheekShare(p);
+
+	// PROTOTYPE: the soft cheek, round a line from under the cheekbone down and forward to beside the mouth corner
+	const { HOLLOW, FULL } = SOFT_CHEEK;
+	const softCheek = shape.cheeks < 0 ? HOLLOW : FULL;
+	const [cheekFrom, cheekTo] = [softCheek.from, softCheek.to];
+	const cheekWay = plus(cheekTo, cheekFrom, -1);
+	const cheekLong = dot(cheekWay, cheekWay);
+	const softCheekShare = ([side, y, z]: Vec3) => {
+		const off = plus([Math.abs(side), y, z], cheekFrom, -1);
+		const t = clamp(dot(off, cheekWay) / cheekLong, 0, 1);
+		const near = Math.max(0, 1 - (size(...plus(off, cheekWay, -t)) / softCheek.wide) ** 2) ** 3;
+		// still at the nose and the mouth, and at the ear
+		return near * smooth((Math.abs(side) - 0.33) / 0.25) * smooth((z - 0.08) / 0.25);
+	};
+	const cheekboneField: Field = (p) => {
+		const bone = softSideField(p) - CHEEK_OUT * cheekShare(p);
+		return shape.cheeks === 0 ? bone : bone - shape.cheeks * softCheekShare(p);
+	};
 
 	return {
 		places: { CHEEK_K },
