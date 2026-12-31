@@ -47,6 +47,25 @@ Work on the side nearer to you, in the flat view.
 
 K, the marks and the lines lie on the skin after it has grown. On Neutral the mouth corner does not move, and the wing of the nose and the tail of the brow move less than 0.002 R (`parts/soft-side.spec.ts`).
 
+## Soft cheek: the form
+
+The setting Cheeks moves the skin of the cheekbone form in or out, by at most its own value: 0.14 R in (hollow) to 0.18 R out (full). It is a wide, soft hill round a line from under the cheekbone down and forward to beside the corner of the mouth, and it fades to nothing before the nose, the mouth and the ear. A first version with a narrow edge looked like a pocket cut into the cheek. At 0 the form is the one described above. The places are in `SOFT_CHEEK` in `form/soft-side.ts`.
+
+- **Stays:** the mouth, nose, ears, eyes, jaw, the lines of the neck, and K and the back mark within 0.006 R.
+- **Follows the cheek:** the cheek line, the wrapped nose base rule and mouth rule, and the side slice on the skin.
+- **Keeps its standard place:** the lower mark, `cheek-down` and `cheek-under`. They belong to the bone, so they lie on the form `cheekbone-alone`, the head with Cheeks at 0. Over the hollowest cheek the mark stands about 0.1 R off the skin, under the fullest one it lies about 0.15 R deep. The Stage draws a covered mark with a white ring and its lines lighter. The Shape note of that Step says it in words.
+- **The neck** is built on the learner's own cheek. Built on the bone alone, its hidden upper end came out of a hollow cheek by up to 0.11 R. That end also sinks deeper where the cheek is hollow. With the widest neck on the widest jaw, the soft join of neck and jaw still fills the lowest part of a hollow a little, by about 0.01 R.
+- **A full cheek** can stand out to the side more than the cheekbone, so the Box can get wider.
+
+### Compared with
+
+- MakeHuman, `targets/cheek/l-cheek-volume-decr` and `-incr` (CC0), front, side and turned. Both lie inside our area. At full strength they move the skin 0.07 R in and 0.09 R out, so our ends go about twice as far. Their full cheek is highest nearer to the eye, ours nearer to the mouth. On both, the far side of a turned face bulges below the cheekbone.
+- Gray, plate 378, side view. The soft gap lies between the front edge of the chewing muscle (masseter) and the corner of the mouth, under the muscle from the cheekbone to that corner (zygomaticus). Our hollow covers it. Its back end also runs over the front of the masseter, where a real cheek is firmer.
+- Hollow, photos: Abraham Lincoln, November 1863 (Wikimedia Commons), seen nearly from the front. The hollow starts right under the cheekbone and runs down and forward to beside the mouth, as ours does. The photo also shows a deep fold beside the mouth, which we leave out.
+- Full, photos: Alfred Hitchcock as a baby, 1899 (Wikimedia Commons), turned. The cheek is fullest at the height of the mouth and hangs to the jaw line. Ours is fullest a little higher, between the nose base and the mouth, and stops above the jaw.
+- Full, side view: a drawing, not a photo: "Child's head, with fat cheeks", about 1900 (Wellcome Collection, V0009521ER).
+- No photo of a hollow cheek straight from the side was found.
+
 ## Cheek line: method
 
 One curve through three marks. It shows where the front of the face turns to the side; the form does not change.

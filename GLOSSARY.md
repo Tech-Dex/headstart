@@ -206,6 +206,10 @@ The point where the jaw turns towards the chin: J on the side of S, J′ on the 
 **Cheek point**:
 K, where the cheekbone stands out most: on the front edge of the Soft side, halfway in height between the Brow line and the nose base.
 
+**Soft cheek**:
+The skin and fat between the cheekbone, the jaw and the mouth. The setting Cheeks makes it hollow or full; the bones under it stay. A hollow cheek is not a Hollow, which is a place of the neck.
+_Avoid_: cheek fat, jowl, cheek apple
+
 **Cheek line**:
 The curve where the front of the face turns to the side, from the Brow line through the Cheek point to the jaw line.
 
@@ -230,7 +234,7 @@ _Avoid_: preset, head type
 The place a drawing rule gives for a mark, measured from the marks already drawn on this head.
 
 **Shape note**:
-The lines under a caption that say how far the learner's shape moves a mark from its Standard mark.
+The lines beside a caption that say how far the learner's shape moves a mark from its Standard mark, or that the mark stays while the skin moves off it.
 
 **Reference image**:
 A picture the learner loads behind the head to match the head to it. It stays in the learner's browser and is never part of a Step's teaching.

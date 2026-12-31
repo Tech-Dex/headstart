@@ -1221,6 +1221,13 @@ describe('HeadSettings neck width and Adam’s apple', () => {
 		}
 	);
 
+	it.each(STARTING_POINTS)('a shape of $label saved before Cheeks has them at 0', ({ id, shape }) => {
+		const { cheeks: _, ...old } = { ...shape, chinLength: 0.1 };
+		const settings = new HeadSettings(savedAs({ start: id, shape: old }));
+		expect(settings.shape).toEqual({ ...old, cheeks: 0 });
+		expect(settings.sliderChanged('cheeks')).toBe(false);
+	});
+
 	it('gives the Adam’s apple to Man only, and sliders leave it alone', () => {
 		const settings = new HeadSettings(memoryBackend());
 		expect(settings.shape.adamsApple).toBe(0);

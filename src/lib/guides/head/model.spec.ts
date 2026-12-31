@@ -37,13 +37,13 @@ const VIEWS = [
 ];
 
 describe('Starting points', () => {
-	it('are among the 75 cases of the Claim test', () => {
+	it('are among the 77 cases of the Claim test', () => {
 		const cases = settingCases(HEAD_MODEL).map((values) => ({
 			...NEUTRAL,
 			...LINED_UP,
 			...values
 		}));
-		expect(cases).toHaveLength(75);
+		expect(cases).toHaveLength(77);
 		for (const { shape } of STARTING_POINTS)
 			expect(cases).toContainEqual({ ...shape, ...LINED_UP });
 	});
@@ -199,8 +199,8 @@ describe('outline', () => {
 
 	const POSES = [25, 30, 35, 40].flatMap((yaw) => [-20, 0, 20].map((up) => [yaw, up] as const));
 	// how far the far side reaches at K, and a third of R higher and lower: about the brow line and the nose base
-	const farSide = (cheekbones: number) => {
-		const { CHEEK_K: k, fieldOf } = headOf({ ...NEUTRAL, cheekbones });
+	const farSide = (change: Partial<Shape>) => {
+		const { CHEEK_K: k, fieldOf } = headOf({ ...NEUTRAL, ...change });
 		const { positions } = mesh(fieldOf('ears-inside'), 0.04, [-1.5, -1.5, -1.5], [1.5, 1.5, 1.5]);
 		return (yaw: number, up: number) => {
 			// the cheek further to the right on the paper is the far one
@@ -218,13 +218,16 @@ describe('outline', () => {
 		};
 	};
 	it.each([
-		['Neutral', 0, true],
-		['the strongest cheekbones', 1, true],
-		['the flattest cheekbones', -1, false]
+		['Neutral', {}, true],
+		['the strongest cheekbones', { cheekbones: 1 }, true],
+		['the flattest cheekbones', { cheekbones: -1 }, false],
+		['a hollow cheek', { cheeks: -0.14 }, true],
+		// a fuller cheek fills the outline under the bone
+		['a full cheek, halfway', { cheeks: 0.09 }, true]
 	] as const)(
 		'goes in from the cheekbone to the chin on the far side, and stands out there first unless it is flat: %s',
-		(_, cheekbones, standsOut) => {
-			const reach = farSide(cheekbones);
+		(_, change, standsOut) => {
+			const reach = farSide(change);
 			for (const [yaw, up] of POSES) {
 				const [brow, cheek, nose] = reach(yaw, up);
 				expect(cheek, `yaw ${yaw}, up ${up}`).toBeGreaterThan(nose + 0.03);

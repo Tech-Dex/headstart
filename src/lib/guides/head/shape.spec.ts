@@ -168,7 +168,8 @@ describe('a changed shape', () => {
 	it.each([
 		['Neutral', NEUTRAL],
 		['all high', HIGH],
-		['all low', LOW]
+		['all low', LOW],
+		['a full cheek under flat bones', { ...NEUTRAL, cheeks: 0.18, cheekbones: -1 }]
 	])('has forms that reach exactly as far as they say: %s', (_, shape) => {
 		const { fieldOf, reachOf } = headOf(shape);
 		for (const form of ['jaw', 'cheekbone', 'brows', 'nose-shape', 'ears-inside'])

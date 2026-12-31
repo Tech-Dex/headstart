@@ -827,6 +827,29 @@ test('a longer ear stays through the Lesson and a reload, with the Shape tab ope
 	await expect.poll(() => changedPixels(page, longer), settled).toBeLessThan(SAME);
 });
 
+test('a hollow cheek has its line in the Shape note of the cheekbone Step, and stays after a reload', async ({
+	page
+}) => {
+	const cheeks = rail(page).getByRole('slider', { name: 'Cheeks' });
+	const note = page.getByRole('complementary', { name: 'Shape note' });
+	await page.goto('/head/');
+	await openPart(page, 'Face');
+	await cheeks.press('Home');
+	await expect(cheeks).toHaveAttribute('aria-valuetext', '-0.14 R');
+	await page.goto('/head/construction/cheekbone/');
+	await stageInk(page);
+	const line =
+		'Lower mark: it keeps its standard place. Your cheek is hollow, so the mark stands off the skin.';
+	await expect(note.getByRole('listitem')).toHaveText([line]);
+	await page.reload();
+	await stageInk(page);
+	await expect(cheeks).toHaveAttribute('aria-valuetext', '-0.14 R');
+	await expect(note.getByRole('listitem')).toHaveText([line]);
+	await page.getByRole('button', { name: 'Next' }).click();
+	await expect(page).toHaveURL('/head/construction/cheek-line/');
+	await expect(note).toHaveCount(0);
+});
+
 test('the dial and the box aim the eyes in the Free view, on no earlier Step, and stay after a reload', async ({
 	page
 }) => {
@@ -1571,14 +1594,14 @@ test('Neck width shows with the neck, changes the neck and never the head, and s
 	await page.goto('/head/');
 	await stageInk(page);
 	await openPart(page, 'Face');
-	await expect(controls.getByRole('slider')).toHaveCount(5);
+	await expect(controls.getByRole('slider')).toHaveCount(6);
 	await expect(width).toHaveCount(0);
 	await controls.getByRole('tab', { name: 'Layers' }).click();
 	await box.check();
 	await stageInk(page);
 
 	await openPart(page, 'Face');
-	await expect(controls.getByRole('slider')).toHaveCount(6);
+	await expect(controls.getByRole('slider')).toHaveCount(7);
 	const built = await headBuilds();
 	const plain = await picture();
 	await width.press('End');

@@ -211,10 +211,10 @@
 			settings: demoSettings(onTab('shape'), onFigure)
 		},
 		{
-			label: 'Shape, Man, with a thinner neck',
+			label: 'Shape, Man, with a thinner neck and fuller cheeks',
 			settings: demoSettings(onTab('shape'), onFigure, (settings) => {
 				settings.startFrom('man');
-				settings.reshape({ neckWidth: -0.05 });
+				settings.reshape({ neckWidth: -0.05, cheeks: 0.1 });
 			})
 		},
 		{
