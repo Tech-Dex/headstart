@@ -172,6 +172,13 @@ export interface MovedMark {
 	tag: string;
 }
 
+// a mark that keeps its place while the learner's shape takes the skin off it
+export interface HeldMark {
+	point: string;
+	// its line in the Shape note
+	said: string;
+}
+
 export interface Family {
 	id: string;
 	label: string;
@@ -248,6 +255,8 @@ export interface ResolvedStep extends Omit<StepData, 'nearOnly' | 'caption' | 'o
 	caption: readonly Paragraph[];
 	onPaper: Paragraph;
 	numbers: NumberRecord[];
+	// those that this Step draws in
+	held: readonly HeldMark[];
 }
 
 export interface MiddleRule {
@@ -281,6 +290,7 @@ export interface Records {
 	families: readonly Family[];
 	numbers: readonly NumberRecord[];
 	standards?: readonly StandardMark[];
+	held?: readonly HeldMark[];
 }
 
 export interface ResolvedLesson extends Records, Omit<LessonData, 'steps'> {
@@ -349,8 +359,10 @@ function movedMark(standard: StandardMark, points: readonly Point[]): MovedMark 
 	};
 }
 
-export const shapeNotes = (moved: readonly MovedMark[]) =>
-	moved.map(({ standard, said }) => `${standard.name}: ${said} than the standard place.`);
+export const shapeNotes = ({ moved, held }: Pick<ResolvedStep, 'moved' | 'held'>) => [
+	...moved.map(({ standard, said }) => `${standard.name}: ${said} than the standard place.`),
+	...held.map(({ said }) => said)
+];
 
 export const carrierOf = ({ middleOf, tickOn }: Point) => middleOf ?? tickOn;
 
@@ -508,7 +520,8 @@ export function resolveLesson(data: LessonData, records: Records): ResolvedLesso
 			fadeIn: before === 'none' && step.form !== 'none',
 			caption: withNumbers.split('\n\n').map(runs),
 			onPaper: runs(step.onPaper),
-			numbers
+			numbers,
+			held: (records.held ?? []).filter(({ point }) => step.drawIn.flat().includes(point))
 		});
 	});
 	return { ...data, ...records, steps };

@@ -172,7 +172,7 @@
 					title={step.title}
 					caption={step.caption}
 					onPaper={step.onPaper}
-					notes={shapeNotes(step.moved)}
+					notes={shapeNotes(step)}
 					nextLesson={data.nextLesson && {
 						...data.nextLesson,
 						href: urlOf(data.nextLesson.start)

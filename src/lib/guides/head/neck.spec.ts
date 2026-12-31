@@ -7,6 +7,7 @@ import { neckOf, neckOn, PLAIN_NECK, type Neck } from '#lib/guides/head/form/nec
 import { collarboneAt } from '#lib/guides/head/form/neck-parts.ts';
 import { FINISHED_NECK, NECK_FORMS, type NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 import { TO_TOP } from '#lib/guides/head/form/skin-lines.ts';
+import { resolveHead } from '#lib/guides/head/model.ts';
 import { rotated } from '#lib/guides/head/projection.ts';
 import { faceOnly, NEUTRAL, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
 import { close, head, HIGH, LOW, neutral, sub } from '#lib/guides/head/spec-helpers.ts';
@@ -100,6 +101,25 @@ describe('form of the neck', () => {
 			}
 		}
 	});
+
+	it.each(STARTING_POINTS.map(({ id, shape }) => [id, shape] as const))(
+		'is the same for every soft cheek, with its lines: %s',
+		(_, shape) => {
+			const bodyLines = (cheeks: number) => {
+				const { lines } = resolveHead({ ...shape, cheeks }).lessons.at(-1)!;
+				const ofHead = new Set(resolveHead(shape).records.lines.map(({ id }) => id));
+				return lines.filter(({ id }) => !ofHead.has(id)).map(({ id, points }) => [id, points]);
+			};
+			const lines = bodyLines(0);
+			expect(lines.length).toBeGreaterThan(50);
+			const [neck, ...others] = [0, -0.14, 0.18].map(
+				(cheeks) => neckOf({ ...shape, cheeks }).formsOf(FINISHED_NECK).neck
+			);
+			for (const other of others)
+				for (const place of SKIN) expect(other(place)).toBeCloseTo(neck!(place), 4);
+			for (const cheeks of [-0.14, 0.18]) expect(bodyLines(cheeks)).toEqual(lines);
+		}
+	);
 
 	it('is the same for two heads that differ only above the jaw', () => {
 		const same = neckOn(headOf(faceOnly(HIGH)), PLAIN_NECK);

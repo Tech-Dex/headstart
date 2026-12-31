@@ -82,7 +82,9 @@
 		[
 			['Shape note, one line', 'ears', { earLength: 0.15 }],
 			['Shape note, two lines', 'ears', { earLength: 0.15, earsOut: 0.5 }],
-			['Shape note, three lines, the most a Step has', 'eye-hollows', { hollowSize: 0.1 }]
+			['Shape note, three lines, the most a Step has', 'eye-hollows', { hollowSize: 0.1 }],
+			['Shape note for a hollow cheek', 'cheekbone', { cheeks: -0.14 }],
+			['Shape note for a full cheek', 'cheekbone', { cheeks: 0.18 }]
 		] as const
 	).map(([label, slug, change]) => {
 		const lesson = resolveHead({ ...NEUTRAL, ...change }).lessons.find(
@@ -656,7 +658,7 @@
 				title={moved.title}
 				caption={moved.caption}
 				onPaper={moved.onPaper}
-				notes={shapeNotes(moved.moved)}
+				notes={shapeNotes(moved)}
 				pastel="--tint-face"
 			/>
 		{/each}

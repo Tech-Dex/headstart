@@ -11,8 +11,7 @@ const stepOf = (address: string, change: Partial<Shape>) => {
 		.lessons.find(({ id }) => id === lesson)!
 		.steps.find((step) => step.slug === slug)!;
 };
-const notes = (address: string, change: Partial<Shape>) =>
-	shapeNotes(stepOf(address, change).moved);
+const notes = (address: string, change: Partial<Shape>) => shapeNotes(stepOf(address, change));
 
 // each Step that places a mark, and the settings that move it off its standard place
 const ROWS: readonly [address: string, name: string, movedBy: readonly (keyof Shape)[]][] = [
@@ -72,6 +71,28 @@ describe('the Shape note', () => {
 					expected.map(([address, name]) => `${address} ${name}`).sort()
 				);
 			}
+	});
+
+	it('says where the skin lies when the cheek is hollow or full, on the Step that places the lower mark only', () => {
+		const noted = (cheeks: number) =>
+			resolved({ cheeks }).lessons.flatMap(({ id, steps }) =>
+				steps.flatMap((step) => shapeNotes(step).map((line) => [`${id}/${step.slug}`, line]))
+			);
+		expect(noted(0)).toEqual([]);
+		for (const cheeks of [-0.14, -0.01])
+			expect(noted(cheeks)).toEqual([
+				[
+					'construction/cheekbone',
+					'Lower mark: it keeps its standard place. Your cheek is hollow, so the mark stands off the skin.'
+				]
+			]);
+		for (const cheeks of [0.01, 0.18])
+			expect(noted(cheeks)).toEqual([
+				[
+					'construction/cheekbone',
+					'Lower mark: it keeps its standard place. Your cheek is full, so the mark lies under the skin.'
+				]
+			]);
 	});
 
 	it('gives one line for each mark, with every direction it moved in', () => {

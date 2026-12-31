@@ -206,6 +206,9 @@ describe('the lines of a changed shape', () => {
 	// the lines and marks of a Step that lie on its form, all but those that only measure
 	const linesOn = ({ lessons, records }: ResolvedGuide) => {
 		const { fieldOf } = headOf(records.values as Shape);
+		// the lower mark of the cheekbone and its lines keep their place under every soft cheek
+		const bone = headOf({ ...(records.values as Shape), cheeks: 0 });
+		const ofBone = /^(far-)?cheek-(down|under|low-mark)$/;
 		return lessons.flatMap(({ id: lesson, steps }) =>
 			steps.flatMap(({ slug, form, lines, points }) => {
 				if (form === 'none') return [];
@@ -222,7 +225,11 @@ describe('the lines of a changed shape', () => {
 					...points.map((point) => ({ id: point.id, at: [point.wrap ?? point.at], near: DOT }))
 				];
 				return drawn
-					.filter(({ at, near }) => at.map(field).every((far) => far > DEEP && far < near))
+					.filter(({ id, at, near }) =>
+						at
+							.map(ofBone.test(id) ? bone.fieldOf(form) : field)
+							.every((far) => far > DEEP && far < near)
+					)
 					.map(({ id }) => `${lesson}/${slug} ${id}`);
 			})
 		);
@@ -325,6 +332,11 @@ describe('a slider', () => {
 				0.0012
 			]
 		]
+	};
+	const CHEEKS: Own = {
+		records: /^(far-)?(cheek-line|side-slice-on-skin)$/,
+		form: ([x, y, z]) => Math.abs(x) > 0.33 && y < -0.25 && y > -1.25 && z > 0.08,
+		onSkin: [[/^(far-)?cheek-(edge|level|point|back-mark)$/, 0.006]]
 	};
 	const EYE_OPENING: Own = {
 		records: /^(far-)?(upper|lower)-lid(-front|-height)?$/,
@@ -430,6 +442,7 @@ describe('a slider', () => {
 		chinForward: CHIN_FORWARD,
 		jawWidth: JAW_WIDTH,
 		cheekbones: CHEEKBONES,
+		cheeks: CHEEKS,
 		earLength: EARS,
 		earsOut: EARS
 	};
@@ -445,6 +458,23 @@ describe('a slider', () => {
 	const before = placesOf(neutral);
 	const steps = Array.from({ length: 21 }, (_, i) => (i - 10) * 0.14);
 	const grid = steps.flatMap((x) => steps.flatMap((y) => steps.map((z): Vec3 => [x, y, z])));
+
+	it.each(
+		[-0.14, 0.18].flatMap((cheeks) => [-1, 1].map((cheekbones) => [cheeks, cheekbones] as const))
+	)('moves only the soft cheek, also with Cheeks %d on Cheekbones %d', (cheeks, cheekbones) => {
+		const [is, was] = [cheeks, 0].map((each) =>
+			placesOf(resolveHead({ ...NEUTRAL, cheekbones, cheeks: each }).records)
+		) as [typeof before, typeof before];
+		const changed = [...is]
+			.filter(([name, at]) => {
+				const [a, b] = [numbers(at ?? []), numbers(was.get(name) ?? [])];
+				const most = CHEEKS.onSkin.find(([ids]) => ids.test(name))?.[1] ?? 1e-6;
+				return a.length !== b.length || a.some((n, i) => Math.abs(n - b[i]!) > most);
+			})
+			.map(([name]) => name);
+		expect(changed.length).toBeGreaterThan(0);
+		expect(changed.filter((name) => !CHEEKS.records.test(name))).toEqual([]);
+	});
 
 	it('leaves the head alone for the neck width and the Adam’s apple', () => {
 		const other = resolveHead({ ...NEUTRAL, neckWidth: 0.1, adamsApple: 1 });

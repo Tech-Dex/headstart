@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest';
+import { framesOf, LINED_UP } from '#lib/guides/head/bend.ts';
+import { headOf } from '#lib/guides/head/field.ts';
 import { GRID, neckMesh, torsoMesh } from '#lib/guides/head/form-mesh.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { neckOf } from '#lib/guides/head/form/neck.ts';
@@ -26,6 +28,32 @@ it.each([
 			const at: Vec3 = [positions[i]!, positions[i + 1]!, positions[i + 2]!];
 			// a wide neck joins the nape a little higher, up to -0.48
 			if (at[1] > -0.47 && finished(at) > 0) out.push(at);
+		}
+		expect(out).toEqual([]);
+	}
+});
+
+it.each(
+	STARTING_POINTS.flatMap(({ id, shape }) =>
+		[
+			LINED_UP,
+			{ turn: 60, lean: 0, nod: 0 },
+			{ turn: 60, lean: 30, nod: 0 },
+			{ turn: 0, lean: 0, nod: -45 }
+		].map((bend) => [id, bend, { ...shape, cheeks: -0.14 }] as const)
+	)
+)('the neck does not show through a hollow cheek: %s %o', (_, bend, shape) => {
+	const [skin, bone] = [shape, { ...shape, cheeks: 0 }].map((each) =>
+		headOf(each).fieldOf('cheekbone')
+	);
+	const { toHead } = framesOf(bend);
+	for (const grid of [GRID.rough, GRID.full]) {
+		const { positions } = neckMesh(neckOf(shape, bend), grid);
+		const out: Vec3[] = [];
+		for (let i = 0; i < positions.length; i += 3) {
+			const at = toHead([positions[i]!, positions[i + 1]!, positions[i + 2]!]);
+			// nearer to the jaw line the neck joins the head
+			if (bone!(at) < -0.04 && skin!(at) > 0) out.push(at);
 		}
 		expect(out).toEqual([]);
 	}

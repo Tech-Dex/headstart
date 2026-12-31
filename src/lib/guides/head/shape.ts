@@ -1,6 +1,6 @@
 import type { Setting } from '#lib/guides/lesson.ts';
 
-// change from Neutral, as a share; noseTip in degrees, noseBridge and chinForward in R; adamsApple is 1 or 0 and
+// change from Neutral, as a share; noseTip in degrees, noseBridge, chinForward and cheeks in R; adamsApple is 1 or 0 and
 // has no slider
 export const NEUTRAL = {
 	chinLength: 0,
@@ -8,6 +8,7 @@ export const NEUTRAL = {
 	chinForward: 0,
 	jawWidth: 0,
 	cheekbones: 0,
+	cheeks: 0,
 	eyeOpening: 0,
 	hollowSize: 0,
 	eyeSpacing: 0,
@@ -150,6 +151,16 @@ export const SHAPE_SETTINGS: readonly ShapeSetting[] = [
 	},
 	{ id: 'earLength', part: 'ears', label: 'Ear length', min: -0.15, max: 0.15, ...share },
 	{ id: 'earsOut', part: 'ears', label: 'Ears stand out', min: -0.5, max: 0.5, ...share },
+	{
+		id: 'cheeks',
+		part: 'face',
+		label: 'Cheeks',
+		min: -0.14,
+		max: 0.18,
+		...share,
+		unit: 'R',
+		ends: ['hollow', 'full']
+	},
 	{ id: 'neckWidth', part: 'face', label: 'Neck width', min: -0.15, max: 0.15, ...share }
 ];
 
