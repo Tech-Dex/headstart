@@ -15,6 +15,17 @@ const POSES = [0, 35, 90, -45, 145, 180].flatMap((yaw) =>
 );
 const LENSES: Camera[] = [{ kind: 'orthographic' }, { kind: 'perspective', fov: 28 }];
 
+// neighbouring triangles, and the outlined part of a mesh, ask for the same places again
+function remembered(field: Field): Field {
+	const known = new Map<string, number>();
+	return (at) => {
+		const place = at.join();
+		const value = known.get(place) ?? field(at);
+		known.set(place, value);
+		return value;
+	};
+}
+
 function deepestUnder(mesh: Mesh, other: Field) {
 	let deepest = 0;
 	for (const pose of POSES)
@@ -38,7 +49,8 @@ it.each([
 		{ part: 'neck', mesh: neckMesh(made, GRID.rough), other: torso },
 		{ part: 'torso', mesh: torsoMesh(made), other: neck }
 	] as const;
-	for (const { part, mesh, other } of parts) {
+	for (const { part, mesh, other: field } of parts) {
+		const other = remembered(field);
 		const { index, outlined } = outlinedFirst(mesh, made.ownSkin[part]);
 		// the cut edge of a mesh lies 0.018 under the skin of the other one
 		expect(deepestUnder(mesh, other), part).toBeGreaterThan(0.01);

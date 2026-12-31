@@ -5,7 +5,7 @@ import { neckOf } from '#lib/guides/head/form/neck.ts';
 import { FINISHED_NECK } from '#lib/guides/head/form/neck-forms.ts';
 import type { Mesh } from '#lib/guides/head/mesher.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
-import { BENT_NECKS, cornersOf, head } from '#lib/guides/head/spec-helpers.ts';
+import { bentNecksOf, cornersOf, head } from '#lib/guides/head/spec-helpers.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
 const SLOW = 20_000;
@@ -18,7 +18,7 @@ const placesOf = ({ positions }: Mesh) =>
 
 export const describeLimits = (name: string) =>
 	describe('a head moved to the limits', () => {
-		const poses = BENT_NECKS.filter(([each]) => each.startsWith(`${name}, `));
+		const poses = bentNecksOf(name);
 
 		it.each(poses)(
 			'leaves no corner on either half of the neck, and its end stays inside the head: %s',

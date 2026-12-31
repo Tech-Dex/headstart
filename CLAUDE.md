@@ -10,7 +10,8 @@ Interactive drawing guides (head, features, body, perspective, light, colour and
 
 - `pnpm dev`: dev server with hot reload.
 - `pnpm preview`: serve the production build (run `pnpm build` first).
-- `pnpm check:all`: build and size report, then format and lint, svelte-check and unit tests side by side (the `part:` scripts), then the Playwright smoke run. Stops at the first failure; a part that ends with `SIGTERM` was only stopped. Run it before every Done report.
+- `pnpm check:quick`: format and lint, svelte-check, and only the unit tests that import a file changed since the phase branch. Run it while building. It runs no browser tests and no build.
+- `pnpm check:all`: build and size report, then format and lint, svelte-check, unit tests and the Playwright smoke run side by side (the `part:` scripts). Stops at the first failure; a part that ends with `SIGTERM` was only stopped. Run it once, before the Done report.
 
 ## Working rules
 

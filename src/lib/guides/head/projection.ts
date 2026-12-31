@@ -140,7 +140,12 @@ export function shiftTo(points: readonly Vec3[], pose: Pose, camera: Camera): Sh
 	};
 }
 
-function screen([x, y, z]: Vec3, camera: Camera, size: StageSize, zoom: number): ScreenPoint {
+export function screen(
+	[x, y, z]: Vec3,
+	camera: Camera,
+	size: StageSize,
+	zoom: number
+): ScreenPoint {
 	const scale =
 		camera.kind === 'orthographic'
 			? flatScale(size, zoom)
