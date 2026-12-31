@@ -558,7 +558,7 @@
 		{/each}
 		<p class="small muted">With a hint</p>
 		<Field label="Box" role="group" hint="One line that says why the control is off.">
-			<Button disabled>Show the box</Button>
+			<Button disabled>Box round the head</Button>
 		</Field>
 	</div>
 {/snippet}

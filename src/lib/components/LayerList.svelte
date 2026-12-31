@@ -15,7 +15,7 @@
 		forced?: 'hover' | 'focus';
 	} = $props();
 
-	const layers = $derived(lines.filter((line) => !line.box));
+	const layers = $derived(lines.filter((line) => !line.box && !line.bodyBox));
 	const inStep = $derived(step ? layers.filter((line) => line.id in step) : []);
 	const others = $derived(step ? layers.filter((line) => !(line.id in step)) : layers);
 </script>

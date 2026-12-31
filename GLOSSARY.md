@@ -31,7 +31,7 @@ _Avoid_: sidebar, panel
 The card in the Rail that explains the line or point the learner hovers or has clicked: its reason, what it is parallel to and its angle to the Reference line.
 
 **Box**:
-The box round the form that the learner can switch on from Step 7. It is as wide, tall and deep as the form, and each of its 12 edges belongs to one Parallel family.
+The box round the form that the learner can switch on from Step 7. It is as wide, tall and deep as the form, and each of its 12 edges belongs to one Parallel family. With the neck on the Stage, the neck and the upper torso each have a Box of their own with its own switch, which moves with the body. They meet at the level of the pit, and the slope to the shoulders stays outside both.
 _Avoid_: bounding box, cube
 
 **Guide group**:

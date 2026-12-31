@@ -1010,7 +1010,7 @@ describe('HeadSettings layers', () => {
 		const settings = new HeadSettings(backend);
 		expect(settings.layers).toEqual({});
 		expect(settings.chords).toBe('wrap');
-		expect(settings.box).toBe(false);
+		expect([settings.box, settings.neckBox, settings.torsoBox]).toEqual([false, false, false]);
 		settings.setLayer('chord', false, true);
 		settings.setLayer('middle-plane', true, false);
 		settings.chords = 'straight';
@@ -1019,7 +1019,12 @@ describe('HeadSettings layers', () => {
 		const later = new HeadSettings(backend);
 		expect(later.layers).toEqual({ chord: false, 'middle-plane': true });
 		expect(later.chords).toBe('straight');
-		expect(later.box).toBe(true);
+		expect([later.box, later.neckBox, later.torsoBox]).toEqual([true, false, false]);
+		later.torsoBox = true;
+		const last = new HeadSettings(backend);
+		expect([last.box, last.neckBox, last.torsoBox]).toEqual([true, false, true]);
+		last.resetBoxes();
+		expect([last.box, last.neckBox, last.torsoBox]).toEqual([false, false, false]);
 	});
 
 	it('drops an override that says what the Step already does', () => {

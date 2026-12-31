@@ -110,7 +110,7 @@ With Neck and shoulders on, the Free view draws its own lines of the head and th
 
 When the head has moved on the body the lines of Steps 1 to 3 no longer start at C, E and E′. An arc (`arcOf` in `parts/body.ts`) joins each start to its mark: the way of the mark about `PIVOT`, with the turn, the lean and the nod growing together. A nod has a middle of its own, so there the arc is not a part of a circle about `PIVOT`. While head and body are lined up it has no length.
 
-`BODY_FAMILIES` (`parts/body.ts`) also holds the lines that run from side to side of the body. The Box asks only for the axes of the head, not for these families.
+`BODY_FAMILIES` (`parts/body.ts`) also holds the lines that run from side to side of the body. The Box asks only for the axes of the head, not for these families. The Boxes of the neck and the torso (`bodyBoxEdges` in `parts/box.ts`) lie along the axes of the body. That of the neck is worked out from the marks of its base and the top of its tube, so in a nod or a lean it gets taller or deeper.
 
 What belongs to a side of the body (a near-side label, a line in `nearOnly`) has `outward`, the way its side faces. Without it the Stage would take the near side of the head, which can be the other one.
 

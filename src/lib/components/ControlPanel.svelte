@@ -6,7 +6,13 @@
 	import { LENSES } from '#lib/guides/head/lens.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
 	import { fromNeutral, SHAPE_PARTS, STARTING_POINTS } from '#lib/guides/head/shape.ts';
-	import { boxReady, type LessonData, type Records, type View } from '#lib/guides/lesson.ts';
+	import {
+		boxReady,
+		hasBodyBox,
+		type LessonData,
+		type Records,
+		type View
+	} from '#lib/guides/lesson.ts';
 	import {
 		getHeadSettings,
 		isAngle,
@@ -113,6 +119,15 @@
 	const hold = ({ button }: PointerEvent) => (settings.held = button === 0);
 	const letGo = () => (settings.held = false);
 
+	const canBox = $derived(boxReady(base, records));
+	const BODY_BOXES = [
+		{ id: 'neckBox', label: 'Box round the neck' },
+		{ id: 'torsoBox', label: 'Box round the upper torso' }
+	] as const;
+	const bodyBoxes = $derived(BODY_BOXES.filter(({ id }) => hasBodyBox(base, records, id)));
+	// a box of the body counts only where it can be switched off
+	const boxesOn = $derived(settings.box || bodyBoxes.some(({ id }) => settings[id]));
+
 	const tabs = $derived<{ value: Tab; label: string; changed: boolean }[]>([
 		{ value: 'pose', label: 'Pose', changed: settings.poseChanged },
 		{ value: 'shape', label: 'Shape', changed: settings.shapeChanged || settings.gazeChanged },
@@ -122,11 +137,10 @@
 			changed:
 				settings.layersChanged ||
 				settings.chords !== 'wrap' ||
-				settings.box ||
+				boxesOn ||
 				(settings.neck && !withBody)
 		}
 	]);
-	const canBox = $derived(boxReady(base, records));
 	const hasFaceChords = $derived(view.lines.some((line) => line.wrap));
 </script>
 
@@ -459,11 +473,11 @@
 							<Field
 								label="Box"
 								role="group"
-								changed={settings.box}
-								onreset={() => (settings.box = false)}
+								changed={boxesOn}
+								onreset={() => settings.resetBoxes()}
 								hint={canBox
 									? undefined
-									: 'The box needs all three head axes: front-back, ear-to-ear and up-down. This Step does not have them all yet.'}
+									: 'The box round the head needs all three head axes: front-back, ear-to-ear and up-down. This Step does not have them all yet.'}
 							>
 								{#snippet children({ describedby })}
 									<label class="check ui">
@@ -474,8 +488,18 @@
 											aria-describedby={describedby}
 											onchange={(event) => (settings.box = event.currentTarget.checked)}
 										/>
-										Show the box
+										Box round the head
 									</label>
+									{#each bodyBoxes as { id, label } (id)}
+										<label class="check ui">
+											<input
+												type="checkbox"
+												checked={settings[id]}
+												onchange={(event) => (settings[id] = event.currentTarget.checked)}
+											/>
+											{label}
+										</label>
+									{/each}
 								{/snippet}
 							</Field>
 							<Field

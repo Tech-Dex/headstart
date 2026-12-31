@@ -1286,7 +1286,8 @@ describe('a turn or a lean', () => {
 					...['trapezius-cut-neck', 'trapezius-cut-shoulder']
 				]),
 				...['top-back', 'chin-back'],
-				...['throat-under', 'throat-front']
+				...['throat-under', 'throat-front'],
+				...moved.lines.flatMap(({ id, bodyBox }) => (bodyBox ? [id] : []))
 			])
 		);
 		expect(moved.points.filter((each, i) => each !== still.points[i]).map(({ id }) => id)).toEqual([

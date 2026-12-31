@@ -714,7 +714,7 @@ test('the Rail settings survive a reload and no Step changes them', async ({ pag
 	await controls.getByRole('button', { name: 'Strong' }).click();
 	await controls.getByRole('tab', { name: 'Layers' }).click();
 	await controls.getByRole('checkbox', { name: 'Brow line', exact: true }).uncheck();
-	await controls.getByRole('checkbox', { name: 'Show the box' }).check();
+	await controls.getByRole('checkbox', { name: 'Box round the head' }).check();
 	const saved = await storedPose(page);
 
 	await page.getByRole('button', { name: 'Start lesson' }).click();
@@ -727,7 +727,7 @@ test('the Rail settings survive a reload and no Step changes them', async ({ pag
 	await page.reload();
 	await stageInk(page);
 	expect(await storedPose(page)).toBe(saved);
-	await expect(controls.getByRole('checkbox', { name: 'Show the box' })).toBeChecked();
+	await expect(controls.getByRole('checkbox', { name: 'Box round the head' })).toBeChecked();
 	await controls.getByRole('tab', { name: 'Pose' }).click();
 	await expect(controls.getByRole('slider', { name: 'Yaw' })).toHaveValue('-50');
 	await expect(controls.getByRole('slider', { name: 'Roll' })).toHaveValue('15');
@@ -1320,7 +1320,7 @@ test('the Layers tab shows Box, Face chords and Points without scrolling', async
 		await controls.getByRole('tab', { name: 'Layers' }).click();
 		const points = controls.getByRole('heading', { name: 'Points' });
 		const inOrder = [
-			controls.getByRole('checkbox', { name: 'Show the box' }),
+			controls.getByRole('checkbox', { name: 'Box round the head' }),
 			controls.getByRole('radio', { name: 'Straight' }),
 			points
 		];
@@ -1430,7 +1430,7 @@ test('the Neck Lesson goes on from the finished head, and its marks turn with th
 
 	await tab('Layers');
 	await expect(controls.getByRole('checkbox', { name: 'Neck and shoulders' })).toHaveCount(0);
-	const box = controls.getByRole('checkbox', { name: 'Show the box' });
+	const box = controls.getByRole('checkbox', { name: 'Box round the head' });
 	const withoutBox = await stageInk(page);
 	await box.check();
 	await expect.poll(() => stageInk(page)).toBeGreaterThan(withoutBox);
@@ -2039,7 +2039,7 @@ test('Box and Face chords each show a dot on the Layers tab and reset', async ({
 	const controls = rail(page);
 	const tab = controls.getByRole('tab', { name: 'Layers' });
 	await tab.click();
-	const box = controls.getByRole('checkbox', { name: 'Show the box' });
+	const box = controls.getByRole('checkbox', { name: 'Box round the head' });
 	await box.check();
 	await expect(tab).toHaveAccessibleName('Layers changed');
 	await controls.getByRole('button', { name: 'Reset Box' }).click();
@@ -2622,7 +2622,17 @@ test('the lines of the neck join those of the head in the Free view: a click lig
 		card.getByRole('heading', { name: 'Collarbone, on the side of E', exact: true })
 	).toHaveCount(0);
 
+	const without = await stageInk(page);
+	const boxes = controls.getByRole('checkbox', { name: /^Box round/ });
+	await expect(boxes).toHaveCount(3);
+	await controls.getByRole('checkbox', { name: 'Box round the upper torso' }).check();
+	expect(await stageInk(page)).toBeGreaterThan(without);
+	await expect(controls.getByRole('checkbox', { name: 'Box round the head' })).not.toBeChecked();
+	await expect(controls.getByRole('checkbox', { name: 'Box round the neck' })).not.toBeChecked();
+	await expect(controls.getByRole('checkbox', { name: /box edge/ })).toHaveCount(0);
+
 	await neck.uncheck();
+	await expect(boxes).toHaveCount(1);
 	await expect(layers).toHaveCount(ofHead);
 	await expect(inKey('Pit of the neck')).toHaveCount(0);
 });
@@ -2632,7 +2642,7 @@ test('the box waits for Step 7; its edges light their family', async ({ page }) 
 	await stageInk(page);
 	const controls = rail(page);
 	await controls.getByRole('tab', { name: 'Layers' }).click();
-	const toggle = controls.getByRole('checkbox', { name: 'Show the box' });
+	const toggle = controls.getByRole('checkbox', { name: 'Box round the head' });
 	await expect(toggle).toBeDisabled();
 	await expect(toggle).toHaveAccessibleDescription(/needs all three head axes/);
 

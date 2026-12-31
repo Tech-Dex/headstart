@@ -58,6 +58,9 @@ type Values = SavedView & {
 	stored: (SavedView & Partial<Bend>) | null;
 	chords: ChordDisplay;
 	box: boolean;
+	// missing in settings saved before the body had boxes
+	neckBox?: boolean;
+	torsoBox?: boolean;
 	layers: Layers;
 	// missing in settings saved before the switch existed
 	hover?: boolean;
@@ -160,6 +163,8 @@ export class HeadSettings {
 	#layers: Layers;
 	#chords: ChordDisplay;
 	#box: boolean;
+	#neckBox: boolean;
+	#torsoBox: boolean;
 	#savedShape: Partial<Shape> | undefined;
 	#start: StartingPoint;
 	#shape: Shape;
@@ -179,6 +184,8 @@ export class HeadSettings {
 		this.#layers = $derived(this.#saved.value.layers);
 		this.#chords = $derived(this.#saved.value.chords);
 		this.#box = $derived(this.#saved.value.box);
+		this.#neckBox = $derived(this.#saved.value.neckBox === true);
+		this.#torsoBox = $derived(this.#saved.value.torsoBox === true);
 		this.#savedShape = $derived(this.#saved.value.shape);
 		this.#start = $derived(
 			STARTING_POINTS.find(({ id }) => id === this.#saved.value.start) ?? STARTING_POINTS[0]
@@ -592,6 +599,26 @@ export class HeadSettings {
 
 	set box(box: boolean) {
 		this.#save({ box });
+	}
+
+	get neckBox() {
+		return this.#neckBox;
+	}
+
+	set neckBox(neckBox: boolean) {
+		this.#save({ neckBox });
+	}
+
+	get torsoBox() {
+		return this.#torsoBox;
+	}
+
+	set torsoBox(torsoBox: boolean) {
+		this.#save({ torsoBox });
+	}
+
+	resetBoxes() {
+		this.#save({ box: false, neckBox: false, torsoBox: false });
 	}
 }
 

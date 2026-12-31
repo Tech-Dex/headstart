@@ -30,7 +30,11 @@ import {
 	mix
 } from '#lib/guides/head/spec-helpers.ts';
 
-const VIEWS = [0, 35, 90, -45, 180].map((yaw) => ({ yaw, up: 0, roll: 0 }));
+const VIEWS = [
+	...[0, 35, 90, -45, 180].map((yaw) => ({ yaw, up: 0, roll: 0 })),
+	// in a level view the edges of a box can lie over each other
+	...[-20, 20].map((up) => ({ yaw: -45, up, roll: 0 }))
+];
 
 describe('Starting points', () => {
 	it('are among the 75 cases of the Claim test', () => {
@@ -106,13 +110,16 @@ describe('the Free view with the neck on', () => {
 		const size = { width: 800, height: 800 };
 		const flat = { kind: 'orthographic' } as const;
 		const body = bodyFieldOf(NEUTRAL, bend, FINISHED_NECK);
-		for (const { id, kind, label, why } of figure.records.lines.slice(records.lines.length)) {
+		for (const { id, kind, label, why, bodyBox } of figure.records.lines.slice(
+			records.lines.length
+		)) {
 			// a plane cannot be clicked, that of the head neither
 			if (kind === 'plane') continue;
 			const shown = learnerView(figure.free, figure.records, {
 				layers: { [id]: true },
 				chords: 'wrap',
-				box: false
+				box: false,
+				...(bodyBox && { [bodyBox.on]: true })
 			});
 			const { points } = shown.lines.find((line) => line.id === id) as SpaceLine;
 			const found = VIEWS.some((pose) =>
@@ -123,7 +130,9 @@ describe('the Free view with the neck on', () => {
 					return pick(at, shown, pose, flat, size, 1, body) === id;
 				})
 			);
-			expect(found, id).toBe(true);
+			// the edges at the level of the pit lie inside the body, where nothing can be clicked
+			const inside = /^(neck-box-.*bottom|torso-box-.*top)/.test(id);
+			if (!inside) expect(found, id).toBe(true);
 			expect(highlightOf(shown, id), id).toMatchObject({ name: label, why });
 		}
 	});

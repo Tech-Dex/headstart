@@ -54,6 +54,8 @@ export interface LineBase {
 	outward?: Vec3;
 	// an edge of the box round this form; the learner switches the box on as a whole
 	box?: string;
+	// the same for a box of the body: its switch, and the forms of the body that have it
+	bodyBox?: { readonly on: BodyBox; readonly forms: readonly string[] };
 }
 
 // works out each getter of an object when something first reads it, and then keeps the value
@@ -388,13 +390,23 @@ export function view(show: ShowMap, form: string, records: Records, body?: strin
 	});
 }
 
+export type BodyBox = 'neckBox' | 'torsoBox';
+
+const isRound = ({ forms }: NonNullable<Line['bodyBox']>, { body }: Pick<View, 'body'>) =>
+	body !== undefined && forms.includes(body);
+
+export const hasBodyBox = ({ body }: Pick<View, 'body'>, { lines }: Records, box: BodyBox) =>
+	lines.some(({ bodyBox }) => bodyBox?.on === box && isRound(bodyBox, { body }));
+
 export interface LearnerLines {
 	readonly layers: Layers;
 	readonly chords: ChordDisplay;
 	readonly box: boolean;
+	readonly neckBox?: boolean;
+	readonly torsoBox?: boolean;
 }
 
-// the families of the body have no edge in the box
+// the families of the body have no edge in the box of the head
 export const boxReady = ({ show }: Pick<View, 'show'>, { families, lines }: Records) =>
 	families.every(
 		({ id, reference }) =>
@@ -404,13 +416,16 @@ export const boxReady = ({ show }: Pick<View, 'show'>, { families, lines }: Reco
 export function learnerView(
 	base: View,
 	records: Records,
-	{ layers, chords, box }: LearnerLines
+	{ layers, chords, box, neckBox, torsoBox }: LearnerLines
 ): View {
 	const show: Record<string, Show> = { ...base.show };
 	const withBox = box && boxReady(base, records);
-	for (const { id, box: boxedForm } of records.lines) {
+	const bodyBoxes = { neckBox, torsoBox };
+	for (const { id, box: boxedForm, bodyBox } of records.lines) {
 		if (boxedForm) {
 			if (withBox && boxedForm === base.form) show[id] = 'normal';
+		} else if (bodyBox) {
+			if (bodyBoxes[bodyBox.on] && isRound(bodyBox, base)) show[id] = 'normal';
 		} else if (layers[id] === false) delete show[id];
 		else if (layers[id]) show[id] ??= 'normal';
 	}

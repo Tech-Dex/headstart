@@ -4,7 +4,7 @@ import { ruledShown, CONSTRUCTION } from '#lib/guides/head/lessons/construction.
 import { neckLessonOf } from '#lib/guides/head/lessons/neck.ts';
 import { SIMPLE } from '#lib/guides/head/lessons/simple.ts';
 import { BODY_FAMILIES } from '#lib/guides/head/parts/body.ts';
-import { boxEdges } from '#lib/guides/head/parts/box.ts';
+import { bodyBoxEdges, boxEdges } from '#lib/guides/head/parts/box.ts';
 import { browPoints, browLines, browStandards } from '#lib/guides/head/parts/brows.ts';
 import { earLines, earPoints, earStandards } from '#lib/guides/head/parts/ears.ts';
 import { eyeLines, eyePoints, eyeStandards, eyeballNumber } from '#lib/guides/head/parts/eyes.ts';
@@ -244,7 +244,10 @@ export function resolveHead(shape: Shape, bend: Bend = LINED_UP): ResolvedGuide 
 		throatRecords(head, bend, shape),
 		veinRecords(head, bend, shape)
 	];
-	const bodyLines = ofBody.flatMap(({ lines }) => lines);
+	const bodyLines = [
+		...ofBody.flatMap(({ lines }) => lines),
+		...bodyBoxEdges(head, bend, shape.neckWidth)
+	];
 	const withBody: Records = {
 		...records,
 		lines: [...records.lines, ...bodyLines],

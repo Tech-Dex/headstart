@@ -159,7 +159,8 @@ export function tubeOn(head: Head, pose: NeckPose) {
 		// on the straight neck: the front at the height of the chin, and behind the jaw corner where that tube comes out of the head
 		tops: {
 			front: frontAt(chin),
-			side: onAlone([1, corner[1], BACK_AT_JAW]).skin
+			side: onAlone([1, corner[1], BACK_AT_JAW]).skin,
+			back: onAlone([0, corner[1], -2]).skin
 		},
 		// A line on that tube from a place that goes with the head to one of the body, both on the skin and in the frame of the head.
 		ruled: (top: Vec3, foot: Vec3, pieces: number, lift: number): Vec3[] => {
