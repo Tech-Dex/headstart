@@ -27,16 +27,20 @@ const SOFT_CHEEK: Record<'hollow' | 'full', { from: Vec3; to: Vec3; reach: numbe
 
 const hill = (t: number) => (Math.abs(t) >= 1 ? 0 : (1 - t * t) ** 2);
 
+// it starts this far out and this far forward
+const BESIDE_MOUTH = 0.33;
+const BEFORE_EAR = 0.08;
 // how far the skin moves out here, in R
 function softCheekOf({ cheeks }: Shape) {
 	const { from, to, reach } = SOFT_CHEEK[cheeks < 0 ? 'hollow' : 'full'];
 	const way = plus(to, from, -1);
 	return ([side, y, z]: Vec3) => {
+		if (cheeks === 0 || Math.abs(side) <= BESIDE_MOUTH || z <= BEFORE_EAR) return 0;
 		const off = plus([Math.abs(side), y, z], from, -1);
 		const t = clamp(dot(off, way) / dot(way, way), 0, 1);
 		const near = Math.max(0, 1 - (size(...plus(off, way, -t)) / reach) ** 2) ** 3;
-		const besideMouth = eased((Math.abs(side) - 0.33) / 0.25);
-		const beforeEar = eased((z - 0.08) / 0.25);
+		const besideMouth = eased((Math.abs(side) - BESIDE_MOUTH) / 0.25);
+		const beforeEar = eased((z - BEFORE_EAR) / 0.25);
 		return cheeks * near * besideMouth * beforeEar;
 	};
 }
@@ -81,6 +85,7 @@ export function softSideOf(shape: Shape, { places: { LEVELS, JAW }, withSoftEdge
 
 	return {
 		places: { CHEEK_K },
+		softCheek,
 		// no Step shows 'cheekbone-alone': the head as it is with Cheeks at 0, for the marks of the bone
 		forms: {
 			'soft-side': softSideField,

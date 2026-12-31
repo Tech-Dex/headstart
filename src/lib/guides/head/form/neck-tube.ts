@@ -98,7 +98,6 @@ export function tubeOn(head: Head, pose: NeckPose) {
 
 	// the skin where it runs from the body into the head
 	const face = head.fieldOf('cheekbone');
-	const bone = head.fieldOf('cheekbone-alone');
 	// a nod brings the chin down to the chest
 	const lowest = pose.nod === 0 ? chin : Math.min(chin, toBody([0, chin, head.JAW.chinEnd[2]])[1]);
 	let [facing, faced]: [Vec3?, number?] = [];
@@ -117,7 +116,7 @@ export function tubeOn(head: Head, pose: NeckPose) {
 			const past = Math.max(0, own - JOIN);
 			// the neck ends inside the head, so a hollow cheek must not come down to that end
 			// shortcut: the join with a wide neck on a wide jaw still fills the lowest part of the hollow by about 0.01 R, narrow JOIN there when it shows
-			const cheekIn = face === bone || own < JOIN / 2 ? 0 : Math.max(0, near - bone(place));
+			const cheekIn = own < JOIN / 2 ? 0 : Math.max(0, -head.softCheek(place));
 			const under =
 				cheekIn * clamp(2 * (own / JOIN) - 1, 0, 1) +
 				SINK * clamp(1 - (near - own) / JOIN, 0, 1) +

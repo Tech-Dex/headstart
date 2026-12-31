@@ -1224,7 +1224,8 @@ describe('HeadSettings neck width and Adam’s apple', () => {
 	it.each(STARTING_POINTS)(
 		'a shape of $label saved before Cheeks has them at 0',
 		({ id, shape }) => {
-			const { cheeks: _, ...old } = { ...shape, chinLength: 0.1 };
+			// JSON leaves an undefined value out
+			const old = { ...shape, chinLength: 0.1, cheeks: undefined };
 			const settings = new HeadSettings(savedAs({ start: id, shape: old }));
 			expect(settings.shape).toEqual({ ...old, cheeks: 0 });
 			expect(settings.sliderChanged('cheeks')).toBe(false);
