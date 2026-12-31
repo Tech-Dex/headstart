@@ -28,7 +28,8 @@ import {
 	close,
 	bothOf,
 	mix,
-	LOW
+	LOW,
+	HIGH
 } from '#lib/guides/head/spec-helpers.ts';
 
 const VIEWS = [
@@ -199,7 +200,7 @@ describe('outline', () => {
 	});
 
 	const POSES = [25, 30, 35, 40].flatMap((yaw) => [-20, 0, 20].map((up) => [yaw, up] as const));
-	// how far the far side reaches at K, and a third of R higher and lower: about the brow line and the nose base
+	// how far the far side reaches at K, a third of R higher, and one and two thirds lower: about the brow line, the nose base and halfway to the chin
 	const farSide = (change: Partial<Shape>) => {
 		const { CHEEK_K: k, fieldOf } = headOf({ ...NEUTRAL, ...change });
 		const { positions } = mesh(fieldOf('ears-inside'), 0.04, [-1.5, -1.5, -1.5], [1.5, 1.5, 1.5]);
@@ -215,7 +216,12 @@ describe('outline', () => {
 				}
 				return (most - middle[0]) / R;
 			};
-			return [far[1] - 0.33 * R, far[1], far[1] + 0.33 * R].map(widest) as [number, number, number];
+			return [-0.33, 0, 0.33, 0.66].map((down) => widest(far[1] + down * R)) as [
+				number,
+				number,
+				number,
+				number
+			];
 		};
 	};
 	it.each([
@@ -236,6 +242,15 @@ describe('outline', () => {
 			}
 		}
 	);
+
+	it('goes in only below the cheek on a full cheek', () => {
+		const reach = farSide({ cheeks: HIGH.cheeks });
+		for (const [yaw, up] of POSES) {
+			const [, cheek, nose, low] = reach(yaw, up);
+			expect(nose, `yaw ${yaw}, up ${up}`).toBeGreaterThan(cheek - 0.03);
+			expect(low, `yaw ${yaw}, up ${up}`).toBeLessThan(nose - 0.05);
+		}
+	});
 
 	it('draws only the outline on the form of the ears', () => {
 		expect(outline.drawIn).toEqual(['outline']);

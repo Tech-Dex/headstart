@@ -372,10 +372,8 @@ export const heldMarks = ({ cheeks }: Shape): HeldMark[] =>
 		: [
 				{
 					point: 'cheek-low-mark',
-					said: `Lower mark: it keeps its standard place. Your cheek is ${
-						cheeks < 0
-							? 'hollow, so the mark stands off the skin'
-							: 'full, so the mark lies under the skin'
+					said: `Lower mark and its two lines: they keep their standard place. Your cheek is ${
+						cheeks < 0 ? 'hollow, so they stand off the skin' : 'full, so they lie under the skin'
 					}.`
 				}
 			];

@@ -839,7 +839,7 @@ test('a hollow cheek has its line in the Shape note of the cheekbone Step, and s
 	await page.goto('/head/construction/cheekbone/');
 	await stageInk(page);
 	const line =
-		'Lower mark: it keeps its standard place. Your cheek is hollow, so the mark stands off the skin.';
+		'Lower mark and its two lines: they keep their standard place. Your cheek is hollow, so they stand off the skin.';
 	await expect(note.getByRole('listitem')).toHaveText([line]);
 	await page.reload();
 	await stageInk(page);

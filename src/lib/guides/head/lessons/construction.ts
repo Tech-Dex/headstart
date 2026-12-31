@@ -711,7 +711,7 @@ export const CONSTRUCTION: LessonData = {
 			slug: 'outline',
 			title: 'Outline',
 			caption:
-				'Last, draw the [outline](outline): the edge where the head turns away from you. Go round the skull, down past the ear, along the jaw to the chin and up the other side of the face.\n\nWhen the head is turned a little less than halfway to the side and not tipped much, that far side goes in from the cheekbone to the chin. On most heads the cheekbone stands out a little there. Where the nose, a lip or an ear stands in front of something, draw its edge too.\n\nThe outline is not a line on the head. Turn the head and it moves, so draw it for the view you have. Press harder here than on the lines of the construction, then rub those out. What is left is a head.',
+				'Last, draw the [outline](outline): the edge where the head turns away from you. Go round the skull, down past the ear, along the jaw to the chin and up the other side of the face.\n\nWhen the head is turned a little less than halfway to the side and not tipped much, that far side goes in from the cheekbone to the chin. A full cheek fills it out, and it goes in only below the cheek.\n\nOn most heads the cheekbone stands out a little there. Where the nose, a lip or an ear stands in front of something, draw its edge too.\n\nThe outline is not a line on the head. Turn the head and it moves, so draw it for the view you have. Press harder here than on the lines of the construction, then rub those out. What is left is a head.',
 			onPaper:
 				'Draw one [firm line](outline) round the head, then the edges of the nose, lips and ears that stand in front. Rub out the construction lines.',
 			show: {

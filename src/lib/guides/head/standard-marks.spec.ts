@@ -83,14 +83,14 @@ describe('the Shape note', () => {
 			expect(noted(cheeks)).toEqual([
 				[
 					'construction/cheekbone',
-					'Lower mark: it keeps its standard place. Your cheek is hollow, so the mark stands off the skin.'
+					'Lower mark and its two lines: they keep their standard place. Your cheek is hollow, so they stand off the skin.'
 				]
 			]);
 		for (const cheeks of [0.01, HIGH.cheeks])
 			expect(noted(cheeks)).toEqual([
 				[
 					'construction/cheekbone',
-					'Lower mark: it keeps its standard place. Your cheek is full, so the mark lies under the skin.'
+					'Lower mark and its two lines: they keep their standard place. Your cheek is full, so they lie under the skin.'
 				]
 			]);
 	});
