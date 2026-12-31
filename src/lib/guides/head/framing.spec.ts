@@ -5,7 +5,8 @@ import { neckOn, PLAIN_NECK } from './form/neck.ts';
 import { framesOf, LINED_UP, type Bend } from './bend.ts';
 import { framed, MAX_SHIFT, type OnBody } from './framing.ts';
 import {
-	project,
+	rotated,
+	screen,
 	slideOf,
 	type Camera,
 	type Pose,
@@ -48,8 +49,21 @@ type Seeing = { pose: Pose; camera: Camera; size: StageSize; zoom?: number; shif
 function placeOn(made: OnBody, { pose, camera, size, zoom = 1, shift = none }: Seeing) {
 	const picture = framed(made, pose, camera, size, zoom, shift);
 	const [right, down] = slideOf(picture.shift, camera, size, picture.zoom);
+	// project() finds the turn again for each of the thousands of points
+	const [a, b, c] = (
+		[
+			[1, 0, 0],
+			[0, 1, 0],
+			[0, 0, 1]
+		] as Vec3[]
+	).map((axis) => rotated(axis, pose)) as [Vec3, Vec3, Vec3];
+	const turned = ([x, y, z]: Vec3): Vec3 => [
+		x * a[0] + y * b[0] + z * c[0],
+		x * a[1] + y * b[1] + z * c[1],
+		x * a[2] + y * b[2] + z * c[2]
+	];
 	return (point: Vec3) => {
-		const [x, y] = project(point, pose, camera, size, picture.zoom);
+		const [x, y] = screen(turned(point), camera, size, picture.zoom);
 		return [x + right, y + down] as const;
 	};
 }

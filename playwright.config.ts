@@ -13,8 +13,8 @@ export default defineConfig({
 	testDir: 'tests',
 	forbidOnly: !!process.env.CI,
 	fullyParallel: true,
-	// More workers starve software WebGL: the Stage then misses its 15 s wait.
-	workers: process.env.CI ? 2 : 8,
+	// More workers starve software WebGL: the Stage then misses its 15 s wait. They also push the unit tests beside them in check:all over their 5 s limit, and do not end it sooner.
+	workers: process.env.CI ? 2 : 6,
 	webServer: {
 		command: 'pnpm preview --port 4174 --strictPort --bypass-lock',
 		port: 4174,
