@@ -14,6 +14,10 @@ export const PLAIN_NECK: NeckPose = { width: NECK_WIDTH, ...LINED_UP };
 
 export type Bounds = readonly [Vec3, Vec3];
 
+// a box round the end of the neck and its join with the jaw, in the frame of the head
+const TOP_CORNERS = [-0.8, 0.8].flatMap((x) =>
+	[-1.3, 0.4].flatMap((y) => [-1, 1].map((z): Vec3 => [x, y, z]))
+);
 // how much of the body belongs to the mesh of the neck, from the pit: this far to each side, and this far down
 const OWN = { out: 1.19, down: 0.5 };
 // Two meshes overlap by this much, and each one sinks under the other towards its own end, so no edge shows.
@@ -29,7 +33,7 @@ export type Neck = ReturnType<typeof neckOn>;
 export function neckOn(head: Head, pose: NeckPose) {
 	const { width } = pose;
 	const tube = tubeOn(head, pose);
-	const { toBody, PIT, chin, corner, atJaw, isStraight, aloneRests, joinedTo, faceAt } = tube;
+	const { toBody, PIT, chin, corner, atJaw, aloneRests, joinedTo, faceAt } = tube;
 	const pitLevel = PIT[1];
 	const { grown } = grownOn(tube, pose, torsoAt);
 
@@ -50,9 +54,14 @@ export function neckOn(head: Head, pose: NeckPose) {
 		};
 	};
 
+	// a nod takes the top of the neck, inside the head, out of the box round the straight neck
+	const top = pose.nod === 0 ? [] : TOP_CORNERS.map(toBody);
+	const reach = (axis: 0 | 1 | 2, end: 'min' | 'max', own: number) =>
+		Math[end](own, ...top.map((place) => place[axis]));
+
 	return {
 		// the same on both sides
-		mirrored: isStraight,
+		mirrored: pose.turn === 0 && pose.lean === 0,
 		// where each mesh gives the skin of the figure; they change over halfway along the overlap
 		ownSkin: {
 			neck: (p) => outOf(p) <= -LAP / 2,
@@ -75,8 +84,8 @@ export function neckOn(head: Head, pose: NeckPose) {
 		restsOf: (form: NeckForm) => (form === 'tube' ? aloneRests : undefined),
 		bounds: {
 			neck: [
-				[-OWN.out, pitLevel - OWN.down, -1.7],
-				[OWN.out, 0.7, 0.95]
+				[-OWN.out, pitLevel - OWN.down, reach(2, 'min', -1.7)],
+				[OWN.out, reach(1, 'max', 0.7), reach(2, 'max', 0.95)]
 			],
 			torso: [
 				[-2.55, pitLevel + FLOOR, -1.72],

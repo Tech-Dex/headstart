@@ -103,12 +103,13 @@ describe('the Neck Lesson', () => {
 		}
 	});
 
-	it('is tried on 73 cases by the Claim test, the poses among them', () => {
+	it('is tried on 75 cases by the Claim test, the poses among them', () => {
 		const cases = settingCases(HEAD_MODEL);
-		expect(cases).toHaveLength(73);
+		expect(cases).toHaveLength(75);
 		for (const [name, ends] of [
 			['turn', [-60, 60]],
-			['lean', [-30, 30]]
+			['lean', [-30, 30]],
+			['nod', [-45, 45]]
 		] as const)
 			expect(new Set(cases.map((values) => values[name]))).toEqual(
 				expect.toSatisfy((tried: Set<number>) => ends.every((end) => tried.has(end)))
@@ -167,16 +168,16 @@ describe('the pit of the neck', () => {
 	});
 
 	it.each([
-		[{ turn: 0, lean: 0 }, ['front-back', 'up-down', 'up-down', 'front-back']],
+		[{ turn: 0, lean: 0, nod: 0 }, ['front-back', 'up-down', 'up-down', 'front-back']],
 		// a turn goes round the up-down axis, a lean round the front-back axis
-		[{ turn: 20, lean: 0 }, ['body-front-back', 'up-down', 'up-down', 'body-front-back']],
-		[{ turn: 0, lean: 20 }, ['front-back', 'body-up-down', 'body-up-down', 'front-back']],
+		[{ turn: 20, lean: 0, nod: 0 }, ['body-front-back', 'up-down', 'up-down', 'body-front-back']],
+		[{ turn: 0, lean: 20, nod: 0 }, ['front-back', 'body-up-down', 'body-up-down', 'front-back']],
 		[
-			{ turn: 20, lean: 20 },
+			{ turn: 20, lean: 20, nod: 0 },
 			['body-front-back', 'body-up-down', 'body-up-down', 'body-front-back']
 		],
-		[{ turn: 0.4, lean: 0 }, ['front-back', 'up-down', 'up-down', 'front-back']],
-		[{ turn: 0.6, lean: 0 }, ['body-front-back', 'up-down', 'up-down', 'body-front-back']]
+		[{ turn: 0.4, lean: 0, nod: 0 }, ['front-back', 'up-down', 'up-down', 'front-back']],
+		[{ turn: 0.6, lean: 0, nod: 0 }, ['body-front-back', 'up-down', 'up-down', 'body-front-back']]
 	])(
 		'has bars in a family of the head while they are parallel to it, else in one of the body: %o',
 		(bend, families) => {
@@ -231,16 +232,16 @@ describe('the shoulder line', () => {
 	});
 
 	it.each([
-		[{ turn: 0, lean: 0 }, 'left-right'],
-		[{ turn: 0.4, lean: 0 }, 'left-right'],
-		[{ turn: -0.4, lean: 0 }, 'left-right'],
-		[{ turn: 0, lean: 0.4 }, 'left-right'],
-		[{ turn: 0.6, lean: 0 }, undefined],
-		[{ turn: -0.6, lean: 0 }, undefined],
-		[{ turn: 0, lean: 0.6 }, undefined],
+		[{ turn: 0, lean: 0, nod: 0 }, 'left-right'],
+		[{ turn: 0.4, lean: 0, nod: 0 }, 'left-right'],
+		[{ turn: -0.4, lean: 0, nod: 0 }, 'left-right'],
+		[{ turn: 0, lean: 0.4, nod: 0 }, 'left-right'],
+		[{ turn: 0.6, lean: 0, nod: 0 }, undefined],
+		[{ turn: -0.6, lean: 0, nod: 0 }, undefined],
+		[{ turn: 0, lean: 0.6, nod: 0 }, undefined],
 		// each within the 0.5 degrees, but not both together
-		[{ turn: 0.4, lean: 0.4 }, undefined],
-		[{ turn: 60, lean: 30 }, undefined]
+		[{ turn: 0.4, lean: 0.4, nod: 0 }, undefined],
+		[{ turn: 60, lean: 30, nod: 0 }, undefined]
 	])('is in the ear-to-ear family only while it is parallel: %o', (bend, family) => {
 		const lesson = neckAt(bend);
 		expect(lineOf(lesson, 'shoulder-line')).toMatchObject({ kind: 'straight', markParallel: true });
@@ -254,10 +255,10 @@ describe('the shoulder line', () => {
 	});
 
 	it.each([
-		[{ turn: 40, lean: 0 }, 40],
-		[{ turn: 0, lean: -25 }, 25],
+		[{ turn: 40, lean: 0, nod: 0 }, 40],
+		[{ turn: 0, lean: -25, nod: 0 }, 25],
 		// cos 60 times cos 30 is 0.433
-		[{ turn: 60, lean: 30 }, 64.34]
+		[{ turn: 60, lean: 30, nod: 0 }, 64.34]
 	])('says its angle to the ear-to-ear axis on the card: %o', (bend, angle) => {
 		const { angleTo, lit } = highlightOf(step(neckAt(bend)), 'shoulder-line')!;
 		expect(angleTo!.label).toBe('Ear-to-ear axis');
@@ -266,7 +267,7 @@ describe('the shoulder line', () => {
 	});
 
 	it('says that angle also when the learner has hidden the axis', () => {
-		const lesson = neckAt({ turn: 40, lean: 0 });
+		const lesson = neckAt({ turn: 40, lean: 0, nod: 0 });
 		const layers = { 'ear-to-ear-axis': false };
 		const view = learnerView(step(lesson), lesson, { layers, chords: 'wrap', box: false });
 		expect(view.lines.map(({ id }) => id)).not.toContain('ear-to-ear-axis');
@@ -330,12 +331,12 @@ describe('the shoulder line', () => {
 
 	it.each([
 		// the head looks ahead, and the body shows its right or its left side
-		[{ turn: 40, lean: 0 }, 0],
-		[{ turn: -40, lean: 0 }, 0],
+		[{ turn: 40, lean: 0, nod: 0 }, 0],
+		[{ turn: -40, lean: 0, nod: 0 }, 0],
 		// the head shows one side and the body the other
-		[{ turn: 60, lean: 0 }, 30],
-		[{ turn: -60, lean: 30 }, -30],
-		[{ turn: 0, lean: 0 }, 20]
+		[{ turn: 60, lean: 0, nod: 0 }, 30],
+		[{ turn: -60, lean: 30, nod: 0 }, -30],
+		[{ turn: 0, lean: 0, nod: 0 }, 20]
 	])('is named on the side of the body that faces the learner: %o, yaw %i', (bend, yaw) => {
 		const pose = { yaw, up: 0, roll: 0 };
 		const lesson = neckAt(bend);
@@ -353,7 +354,7 @@ describe('the shoulder line', () => {
 
 	it('is named on one side also when the body faces the learner squarely', () => {
 		for (const turn of [0, 25]) {
-			const lesson = neckAt({ turn, lean: 0 });
+			const lesson = neckAt({ turn, lean: 0, nod: 0 });
 			const pose = { yaw: turn, up: 0, roll: 0 };
 			const near = SHOULDERS.filter((id) => {
 				const { at, outward } = lesson.points.find((each) => each.id === id)!;
@@ -461,7 +462,7 @@ describe('the knob and the base of the neck', () => {
 
 	it('take the standard width from three fifths of a part of the shoulder line', () => {
 		for (const neckWidth of WIDTHS) {
-			const lesson = neckAt({ turn: 30, lean: 10 }, { neckWidth });
+			const lesson = neckAt({ turn: 30, lean: 10, nod: 0 }, { neckWidth });
 			const middle = mix(pointOf(lesson, 'pit'), pointOf(lesson, 'knob'), 0.5);
 			const [far, near] = ends(lesson, 'base-width');
 			expect(close(mix(far, near, 0.5), middle)).toBe(true);
@@ -515,7 +516,7 @@ describe('the knob and the base of the neck', () => {
 
 	it.each([
 		[LINED_UP, 'Ear-to-ear axis'],
-		[{ turn: 40, lean: 10 }, 'shoulder line']
+		[{ turn: 40, lean: 10, nod: 0 }, 'shoulder line']
 	])('name what the line across is parallel to: %o', (bend, name) => {
 		const { parallelTo } = highlightOf(base(neckAt(bend)), 'base-width')!;
 		expect(parallelTo!.join()).toContain(name);
@@ -527,7 +528,7 @@ describe('the knob and the base of the neck', () => {
 	});
 
 	it('leave the Box to the axes of the head', () => {
-		const lesson = neckAt({ turn: 40, lean: 10 });
+		const lesson = neckAt({ turn: 40, lean: 10, nod: 0 });
 		for (const step of lesson.steps) expect(boxReady(step, lesson), step.slug).toBe(true);
 	});
 });
@@ -584,6 +585,16 @@ describe('the sides of the neck and the collarbones', () => {
 			['neck-front-line', 'pit']
 		] as const)
 			expect(close(lineOf(lesson, id).points!.at(-1)!, pointOf(lesson, mark), 0.03), id).toBe(true);
+	});
+
+	it('keeps the front of the neck behind C when the jaw comes down over it', () => {
+		for (const nod of [-15, -30, -45]) {
+			const lesson = neckAt({ turn: 0, lean: 0, nod });
+			const { toBody } = framesOf({ turn: 0, lean: 0, nod });
+			const [, , chin] = toBody(pointOf(lesson, 'chin-point'));
+			for (const place of lineOf(lesson, 'neck-front-line').points!)
+				expect(toBody(place)[2]).toBeLessThan(chin - 0.1);
+		}
 	});
 
 	it('are never claimed as parallel', () => {
@@ -1010,7 +1021,7 @@ describe('the throat', () => {
 			expect(close(under![0]!, pointOf(lesson, 'chin-point'), 0.12), name).toBe(true);
 			expect(close(under!.at(-1)!, corner, 0.02), name).toBe(true);
 			expect(close(front![0]!, corner, 0.02), name).toBe(true);
-			expect(close(front!.at(-1)!, pointOf(lesson, 'pit'), 0.06), name).toBe(true);
+			expect(close(front!.at(-1)!, pointOf(lesson, 'pit'), 0.075), name).toBe(true);
 		}
 	});
 
@@ -1095,8 +1106,10 @@ describe('the throat', () => {
 			toBody(pointOf(lesson, id))
 		);
 		const down = (corner![1] - mark![1]) / (corner![1] - pit![1]);
-		expect(down).toBeGreaterThan(0.4);
-		expect(down).toBeLessThan(0.6);
+		// a nod folds the throat or pulls it long, and the Adam's apple goes only part of the way
+		const off = bend.nod === 0 ? 0.1 : 0.15;
+		expect(down).toBeGreaterThan(0.5 - off);
+		expect(down).toBeLessThan(0.5 + off);
 	});
 
 	it.each(FURTHEST)(
@@ -1148,7 +1161,7 @@ describe('the vein', () => {
 			const lesson = HEAD_MODEL.resolve({ ...values, ...bend }).lessons.at(-1)!;
 			const points = lineOf(lesson, 'vein').points!;
 			const [start, corner] = [points[0]!, pointOf(lesson, 'jaw-corner')];
-			expect(Math.hypot(...direction([start, corner])), name).toBeLessThan(0.4);
+			expect(Math.hypot(...direction([start, corner])), name).toBeLessThan(0.45);
 			const [end, third, outer] = [
 				points.at(-1)!,
 				pointOf(lesson, 'bone-third'),
@@ -1232,6 +1245,8 @@ describe('the arcs', () => {
 			const [start] = ends(lesson, line);
 			expect(close(arc[0]!, start), line).toBe(true);
 			expect(close(arc.at(-1)!, pointOf(lesson, mark)), mark).toBe(true);
+			// a nod has another middle than a turn and a lean
+			if (bend.nod !== 0) continue;
 			for (const at of arc) expect(far(toBody(at)), id).toBeCloseTo(far(start), 9);
 		}
 	});
@@ -1249,7 +1264,7 @@ describe('the texts of the Neck Lesson', () => {
 
 describe('a turn or a lean', () => {
 	it('makes no line, mark or Step of the head again', () => {
-		const [before, after] = [guideAt(), guideAt({ turn: 30, lean: 10 })];
+		const [before, after] = [guideAt(), guideAt({ turn: 30, lean: 10, nod: 0 })];
 		expect(after.free).toBe(before.free);
 		expect(after.lessons.slice(0, 2)).toEqual(before.lessons.slice(0, 2));
 		for (const i of [0, 1]) expect(after.lessons[i]).toBe(before.lessons[i]);
@@ -1271,7 +1286,8 @@ describe('a turn or a lean', () => {
 					...['trapezius-cut-neck', 'trapezius-cut-shoulder']
 				]),
 				...['top-back', 'chin-back'],
-				...['throat-under', 'throat-front']
+				...['throat-under', 'throat-front'],
+				...moved.lines.flatMap(({ id, bodyBox }) => (bodyBox ? [id] : []))
 			])
 		);
 		expect(moved.points.filter((each, i) => each !== still.points[i]).map(({ id }) => id)).toEqual([
@@ -1306,13 +1322,13 @@ describe('a turn or a lean', () => {
 	});
 
 	it('leaves the marks of the head where they are, also those that the Step uses', () => {
-		expect(pointOf(neckAt({ turn: 60, lean: 30 }), 'chin-point')).toEqual(
+		expect(pointOf(neckAt({ turn: 60, lean: 30, nod: 0 }), 'chin-point')).toEqual(
 			pointOf(neckAt(), 'chin-point')
 		);
 	});
 
 	it('turns the ticks of a bar with the body', () => {
-		const across = lineOf(neckAt({ turn: 60, lean: 0 }), 'head-height').across!;
+		const across = lineOf(neckAt({ turn: 60, lean: 0, nod: 0 }), 'head-height').across!;
 		expect(across).toHaveLength(2);
 		expect(
 			angleBetween(

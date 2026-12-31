@@ -4,7 +4,7 @@ import { ruledShown, CONSTRUCTION } from '#lib/guides/head/lessons/construction.
 import { neckLessonOf } from '#lib/guides/head/lessons/neck.ts';
 import { SIMPLE } from '#lib/guides/head/lessons/simple.ts';
 import { BODY_FAMILIES } from '#lib/guides/head/parts/body.ts';
-import { boxEdges } from '#lib/guides/head/parts/box.ts';
+import { bodyBoxEdges, boxEdges } from '#lib/guides/head/parts/box.ts';
 import { browPoints, browLines, browStandards } from '#lib/guides/head/parts/brows.ts';
 import { earLines, earPoints, earStandards } from '#lib/guides/head/parts/ears.ts';
 import { eyeLines, eyePoints, eyeStandards, eyeballNumber } from '#lib/guides/head/parts/eyes.ts';
@@ -180,7 +180,7 @@ function resolveAlone(shape: Shape): HeadAlone {
 	};
 }
 
-// a turn or a lean asks for the same head again, so the last ones are kept: that of the learner, and Neutral,
+// another pose of the body asks for the same head again, so the last ones are kept: that of the learner, and Neutral,
 // which every change of page asks for
 const KEPT = 2;
 const alone = new Map<string, HeadAlone>();
@@ -244,7 +244,10 @@ export function resolveHead(shape: Shape, bend: Bend = LINED_UP): ResolvedGuide 
 		throatRecords(head, bend, shape),
 		veinRecords(head, bend, shape)
 	];
-	const bodyLines = ofBody.flatMap(({ lines }) => lines);
+	const bodyLines = [
+		...ofBody.flatMap(({ lines }) => lines),
+		...bodyBoxEdges(head, bend, shape.neckWidth)
+	];
 	const withBody: Records = {
 		...records,
 		lines: [...records.lines, ...bodyLines],
@@ -266,5 +269,9 @@ export const HEAD_MODEL: GuideModel = {
 	settings: [...SHAPE_SETTINGS, ...BEND_SETTINGS],
 	startingPoints: STARTING_POINTS.filter(({ id }) => id !== 'neutral').map(({ shape }) => shape),
 	resolve: (values) =>
-		resolveHead(shapeIn(values), { turn: values.turn ?? 0, lean: values.lean ?? 0 })
+		resolveHead(shapeIn(values), {
+			turn: values.turn ?? 0,
+			lean: values.lean ?? 0,
+			nod: values.nod ?? 0
+		})
 };

@@ -199,7 +199,7 @@ describe('hidden lines', () => {
 it('leaves out a line on the far side of the body, also while that is the near side of the head', () => {
 	const pose = { yaw: 30, up: 0, roll: 0 };
 	const ofBody = (id: string, side: 1 | -1) => {
-		const { toHead } = framesOf({ turn: 60, lean: 0 });
+		const { toHead } = framesOf({ turn: 60, lean: 0, nod: 0 });
 		const [middle, out] = [toHead([0, 0, 0]), toHead([side, 0, 0])];
 		const points = [toHead([side, 3, 0]), toHead([side, 3.4, 0])];
 		return { ...curve(id, points), outward: sub(out, middle) };

@@ -54,6 +54,8 @@ export interface LineBase {
 	outward?: Vec3;
 	// an edge of the box round this form; the learner switches the box on as a whole
 	box?: string;
+	// the same for a box of the body: its switch, and the forms of the body that have it
+	bodyBox?: { readonly on: BodyBox; readonly forms: readonly string[] };
 }
 
 // works out each getter of an object when something first reads it, and then keeps the value
@@ -72,6 +74,9 @@ export function kept<T extends object>(object: T): T {
 	return object;
 }
 
+// the pose of the head on the body that a neck was built for
+type Built = { turn: number; lean: number; nod: number };
+
 export type SpaceLine = LineBase & {
 	points: readonly Vec3[];
 	// a later form may cover it this deep, and it still shows in front
@@ -80,8 +85,8 @@ export type SpaceLine = LineBase & {
 	ringAxis?: 'major' | 'minor';
 	// a line on the skin of the body: the same one, laid on this form of the body
 	onBody?: (body: string) => Line;
-	// its places on a neck that was built for another turn and lean and is bent to this one
-	followed?: (built: { turn: number; lean: number }) => readonly Vec3[];
+	// its places on a neck that was built for another pose and is bent to this one
+	followed?: (built: Built) => readonly Vec3[];
 };
 
 export type Line =
@@ -112,8 +117,8 @@ export interface Point {
 	name: string;
 	why: string;
 	at: Vec3;
-	// its place on a neck that was built for another turn and lean and is bent to this one
-	followed?: (built: { turn: number; lean: number }) => Vec3;
+	// its place on a neck that was built for another pose and is bent to this one
+	followed?: (built: Built) => Vec3;
 	// a later form may cover it this deep, and it still shows in front
 	coveredBy?: number;
 	// its place on the wrap of its line, straight ahead of the place on the chord
@@ -385,13 +390,23 @@ export function view(show: ShowMap, form: string, records: Records, body?: strin
 	});
 }
 
+export type BodyBox = 'neckBox' | 'torsoBox';
+
+const isOnBody = ({ forms }: NonNullable<Line['bodyBox']>, { body }: Pick<View, 'body'>) =>
+	body !== undefined && forms.includes(body);
+
+export const hasBodyBox = ({ body }: Pick<View, 'body'>, { lines }: Records, box: BodyBox) =>
+	lines.some(({ bodyBox }) => bodyBox?.on === box && isOnBody(bodyBox, { body }));
+
 export interface LearnerLines {
 	readonly layers: Layers;
 	readonly chords: ChordDisplay;
 	readonly box: boolean;
+	readonly neckBox?: boolean;
+	readonly torsoBox?: boolean;
 }
 
-// the families of the body have no edge in the box
+// the families of the body have no edge in the box of the head
 export const boxReady = ({ show }: Pick<View, 'show'>, { families, lines }: Records) =>
 	families.every(
 		({ id, reference }) =>
@@ -401,13 +416,16 @@ export const boxReady = ({ show }: Pick<View, 'show'>, { families, lines }: Reco
 export function learnerView(
 	base: View,
 	records: Records,
-	{ layers, chords, box }: LearnerLines
+	{ layers, chords, box, neckBox, torsoBox }: LearnerLines
 ): View {
 	const show: Record<string, Show> = { ...base.show };
 	const withBox = box && boxReady(base, records);
-	for (const { id, box: boxedForm } of records.lines) {
+	const bodyBoxes = { neckBox, torsoBox };
+	for (const { id, box: boxedForm, bodyBox } of records.lines) {
 		if (boxedForm) {
 			if (withBox && boxedForm === base.form) show[id] = 'normal';
+		} else if (bodyBox) {
+			if (bodyBoxes[bodyBox.on] && isOnBody(bodyBox, base)) show[id] = 'normal';
 		} else if (layers[id] === false) delete show[id];
 		else if (layers[id]) show[id] ??= 'normal';
 	}

@@ -11,9 +11,10 @@ export type Bed = {
 	// 1 on Neutral: a slim neck has slim muscles
 	thick: number;
 	turn: number;
+	nod: number;
 	// a place moved straight away from the middle line, until it lies this far outside the plain tube
 	onTube: (place: Vec3, out: number) => Vec3;
-	// where a place on the straight neck goes when the head turns and leans
+	// where a place on the straight neck goes when the head moves
 	bent: (place: Vec3) => Vec3;
 };
 
@@ -182,10 +183,21 @@ export const APPLE = {
 	radii: [0.04, 0.108, 0.112, 0.09, 0.05]
 } as const;
 
-export function adamsAppleOn({ chin, bent }: Bed, skin: Field): Strand {
+// The corner of the throat comes lower in a nod down and higher in one back, and the Adam's apple stays halfway from it
+// to the pit.
+// In a deep nod down it goes further. In a small one that would bring it beside a side muscle on a turned head, with a
+// crease between them.
+const APPLE_NODS = { down: 0.12, deeper: 0.07 };
+export function appleLevel(chin: number, nod: number, down: number) {
+	const part = nod / BEND_LIMITS.nod;
+	return chin - down + APPLE_NODS.down * part - APPLE_NODS.deeper * Math.min(0, part) ** 2;
+}
+
+export function adamsAppleOn({ chin, nod, bent }: Bed, skin: Field): Strand {
 	const [top, bottom] = APPLE.down.map((down): Vec3 => {
-		const inside = bent([0, chin - down, 0]);
-		const forward = plus(bent([0, chin - down, 1]), inside, -1);
+		const level = appleLevel(chin, nod, down);
+		const inside = bent([0, level, 0]);
+		const forward = plus(bent([0, level, 1]), inside, -1);
 		return plus(inside, forward, surfaceDistance(skin, inside, forward, 1.5) - APPLE.under);
 	}) as [Vec3, Vec3];
 	const last = APPLE.radii.length - 1;

@@ -98,7 +98,10 @@ describe('the queue of forms', () => {
 
 	it('counts another turn or lean as another form, and keeps those of the newest only', () => {
 		const { queue, sent } = bench();
-		const neck = (turn: number, lean = 0): Order => ({ ...order(0), bend: { turn, lean } });
+		const neck = (turn: number, lean = 0, nod = 0): Order => ({
+			...order(0),
+			bend: { turn, lean, nod }
+		});
 		queue.want(neck(0));
 		queue.built('straight');
 		queue.want(neck(20));

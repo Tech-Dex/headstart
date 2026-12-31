@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
-import { framesOf, isLinedUp, BEND_LIMITS } from '#lib/guides/head/bend.ts';
+import { framesOf, isLinedUp, sameBend, withinLimits, BEND_LIMITS } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import { FIGURE_ZOOM, framed } from '#lib/guides/head/framing.ts';
 import { neckOf, type Neck } from '#lib/guides/head/form/neck.ts';
@@ -23,6 +23,7 @@ const USAGE = `usage: pnpm shots [options] <lesson>/<step> | ${FREE} ...
   --neck             the neck and shoulders too, in the Free view
   --turn <degrees>   the head turned against the body, -60 to 60, in the Free view (with the neck) or the Neck Lesson
   --lean <degrees>   the head leaned against the body, -30 to 30, in the same places
+  --nod <degrees>    the head nodded against the body, -45 (down) to 45 (back), in the same places
                      write a negative number as --lean=-30
   --mild, --strong   these lenses too
   --shape <shape>    low, neutral, high, man, woman or <setting>=<value>,...; give it again to compare shapes
@@ -70,6 +71,7 @@ const { values, positionals } = parseArgs({
 		neck: { type: 'boolean' },
 		turn: { type: 'string', default: '0' },
 		lean: { type: 'string', default: '0' },
+		nod: { type: 'string', default: '0' },
 		mild: { type: 'boolean' },
 		strong: { type: 'boolean' },
 		shape: { type: 'string', multiple: true, default: ['neutral'] },
@@ -90,12 +92,20 @@ if (addresses.length === 0) stop(USAGE);
 if (values.out && addresses.length > 1) stop('shots: --out names one picture, so give one Step');
 if (values.zoom && !ALL_PARTS.includes(values.zoom))
 	stop(`shots: no part "${values.zoom}"; the parts are ${ALL_PARTS.join(', ')}`);
-const bend = { turn: Number(values.turn), lean: Number(values.lean) };
-for (const name of ['turn', 'lean'] as const)
+const bend = {
+	turn: Number(values.turn),
+	lean: Number(values.lean),
+	nod: Number(values.nod)
+};
+for (const name of ['turn', 'lean', 'nod'] as const)
 	if (!(values[name].trim() && Math.abs(bend[name]) <= BEND_LIMITS[name]))
 		stop(
 			`shots: --${name} goes from ${-BEND_LIMITS[name]} to ${BEND_LIMITS[name]}, not "${values[name]}"`
 		);
+if (!sameBend(bend, withinLimits(bend)))
+	stop(
+		`shots: turned and leaned like that, the head nods from ${withinLimits({ ...bend, nod: -90 }).nod} to ${withinLimits({ ...bend, nod: 90 }).nod}`
+	);
 const onFigure = (address: string) => address === FREE || address.startsWith('neck/');
 const neck =
 	values.neck ||
@@ -167,14 +177,11 @@ try {
 		const settings = new HeadSettings({ storage, target: new EventTarget() });
 		settings.startFrom(start);
 		settings.reshape(shape);
+		// the views are of the body, and the head moves on it
+		settings.bodyShown = !isLinedUp(bend);
+		if (settings.bodyShown) settings.bendTo(bend);
 		settings.adjust(view);
 		settings.neck = neck;
-		if (!isLinedUp(bend)) {
-			settings.bodyShown = true;
-			settings.moves = 'body';
-			settings.adjust({ yaw: -bend.turn, roll: -bend.lean });
-			settings.moves = 'both';
-		}
 		if (values.zoom) {
 			settings.adjust({ zoom: VIEW_RANGES.zoom.max / (neck ? FIGURE_ZOOM : 1) });
 			const { right, up } = partShift(values.zoom, settings.view, shape);

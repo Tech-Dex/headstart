@@ -53,13 +53,13 @@ describe('places of the neck', () => {
 		for (const name of ['PIT', 'KNOB', 'SHOULDER'] as const)
 			expect(places[name]).toEqual(plain.places[name]);
 		expect(places.NECK_SIDE.base).toEqual(plain.places.NECK_SIDE.base);
-		const { toBody } = framesOf({ turn: 40, lean: 20 });
+		const { toBody } = framesOf({ turn: 40, lean: 20, nod: 0 });
 		expect(close(places.NECK_SIDE.jaw, toBody(plain.places.NECK_SIDE.jaw))).toBe(true);
 	});
 });
 
 it('turns and leans the head as the pose of the Stage does, and back', () => {
-	const { toBody, toHead } = framesOf({ turn: 50, lean: -20 });
+	const { toBody, toHead } = framesOf({ turn: 50, lean: -20, nod: 0 });
 	const place: Vec3 = [0.3, -0.8, 0.4];
 	const wanted = rotated(sub(place, PIVOT), { yaw: 50, up: 0, roll: -20 });
 	expect(close(sub(toBody(place), PIVOT), wanted)).toBe(true);
@@ -226,7 +226,7 @@ describe('the shade over what a form adds', () => {
 	it('covers all of the trapezius that stands out from the form before it, and nothing else', () => {
 		for (const [name, shape, bend] of [
 			['neutral', NEUTRAL, LINED_UP],
-			['turned', NEUTRAL, { turn: 40, lean: 10 }]
+			['turned', NEUTRAL, { turn: 40, lean: 10, nod: 0 }]
 		] as const) {
 			const made = neckOf(shape, bend);
 			const before = made.formsOf('side-muscle-end').neck;
@@ -290,7 +290,7 @@ describe('the round and the flat parts of the skin', () => {
 	])(
 		'the first end of the side muscle is rounder than the second: neck width %s, turn %s',
 		(neckWidth, turn) => {
-			const made = neckOf({ ...NEUTRAL, neckWidth }, { turn, lean: 0 });
+			const made = neckOf({ ...NEUTRAL, neckWidth }, { turn, lean: 0, nod: 0 });
 			const skin = skinOf(made, 'side-muscle-end');
 			const cutOf = (from: number, to: number) =>
 				Array.from({ length: 26 }, (_, i): readonly [number, number] => {

@@ -61,7 +61,7 @@ export const BONE_CONTOUR_STEPS = crossLines('bone').map(bothSides);
 const BEND = { out: R, up: 0.125, back: R / 3 } as const;
 const END = { in: 0.25, back: R / 2 } as const;
 
-// They belong to the body, so a turn or a lean leaves them. A wider neck moves only their inner ends a little.
+// They belong to the body, so a move of the head leaves them. A wider neck moves only their inner ends a little.
 export function collarboneRecords(head: Head, pose: Bend, shape: NeckShape): NeckRecords {
 	const { toHead, wayOf, familyOf } = onBody(pose);
 	const { boneLineOn, lineOn } = onSkinOf(head, pose, shape);
@@ -238,7 +238,7 @@ export function collarboneRecords(head: Head, pose: Bend, shape: NeckShape): Nec
 				id: 'collarbone',
 				label: 'Collarbone',
 				side: sign,
-				why: 'A shallow S along the top of the bone, from beside the pit to the top of the shoulder. It belongs to the body, so a turn or a lean of the head alone leaves it where it is.'
+				why: 'A shallow S along the top of the bone, from beside the pit to the top of the shoulder. It belongs to the body, so a move of the head alone leaves it where it is.'
 			}),
 			...crossLines('bone').map((line) =>
 				lineOn({

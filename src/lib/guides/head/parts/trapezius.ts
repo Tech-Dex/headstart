@@ -114,7 +114,7 @@ export function trapeziusRecords(head: Head, bend: Bend, shape: NeckShape): Neck
 		),
 		cut(side, 'trapezius-cut-shoulder', () => [cornerOn(side), boneMark(side, 2 / 3)()], {
 			label: 'Cut of the trapezius over the shoulder',
-			why: 'From the side mark of the base of the neck to the second mark on the collarbone. Both belong to the body, so it stays when the head turns.'
+			why: 'From the side mark of the base of the neck to the second mark on the collarbone. Both belong to the body, so it stays when the head moves.'
 		})
 	];
 

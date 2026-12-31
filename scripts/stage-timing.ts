@@ -192,7 +192,7 @@ const neckBuilds = (await measured()).slice(beforeNeck).filter(([name]) => name 
 const neckDrag = await turnHead();
 
 await page.getByRole('tab', { name: 'Pose' }).click();
-const move = page.getByRole('radiogroup', { name: 'Move' });
+const move = page.getByRole('radiogroup', { name: 'Drag moves' });
 await move.getByRole('radio', { name: 'Head' }).check();
 const beforeBend = (await measured()).length;
 const bendDrag = await turnHead();

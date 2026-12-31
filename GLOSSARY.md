@@ -31,7 +31,7 @@ _Avoid_: sidebar, panel
 The card in the Rail that explains the line or point the learner hovers or has clicked: its reason, what it is parallel to and its angle to the Reference line.
 
 **Box**:
-The box round the form that the learner can switch on from Step 7. It is as wide, tall and deep as the form, and each of its 12 edges belongs to one Parallel family.
+The box round the form that the learner can switch on from Step 7. It is as wide, tall and deep as the form, and each of its 12 edges belongs to one Parallel family. The neck and the upper torso each have a Box of their own while they are on the Stage, with its own switch; it moves with the body. They meet at the level of the pit, and the slope to the shoulders stays outside both.
 _Avoid_: bounding box, cube
 
 **Guide group**:
@@ -76,15 +76,15 @@ The plane that cuts the head into its left and right halves. It moves with the h
 _Avoid_: midline plane, sagittal plane
 
 **Body plane**:
-The plane that cuts the torso into its left and right halves. The pit of the neck lies on it. It lies on the Middle plane while the body is not turned or leaned against the head.
+The plane that cuts the torso into its left and right halves. The pit of the neck lies on it. It lies on the Middle plane while the head is not turned or leaned against the body; a nod keeps it there.
 _Avoid_: torso middle plane, second middle plane
 
 **Pit of the neck**:
-The small hollow at the front of the neck, between the inner ends of the two collarbones. It lies a third of the head's height below the chin while head and body are lined up. It belongs to the body, so it stays where it is when the head turns or leans.
+The small hollow at the front of the neck, between the inner ends of the two collarbones. It lies a third of the head's height below the chin while head and body are lined up. It belongs to the body, so it stays where it is when the head moves.
 _Avoid_: neck pit, throat hollow, suprasternal notch
 
 **Shoulder line**:
-The straight line through the pit of the neck from one shoulder point to the other, square to the Body plane. It belongs to the body, so it is parallel to the ear-to-ear axis only while head and body are lined up.
+The straight line through the pit of the neck from one shoulder point to the other, square to the Body plane. It belongs to the body, so it is parallel to the ear-to-ear axis only while the head is not turned or leaned against the body; a nod keeps it parallel.
 _Avoid_: collarbone line, shoulder axis
 
 **Shoulder point**:
@@ -108,7 +108,7 @@ A curve straight across a form that lies on its skin, so that it shows where the
 _Avoid_: contour line, section line, ring; the outline is not a contour either
 
 **Corner of the throat**:
-The place in the middle under the chin where the underside of the jaw turns into the front of the neck. It follows only part of a turn of the head.
+The place in the middle under the chin where the underside of the jaw turns into the front of the neck. It follows the head only part of the way when that moves on the body.
 _Avoid_: hyoid, throat angle
 
 **Hollow**:
@@ -120,15 +120,19 @@ How far the head is turned to one side against the body, up to 60° either way. 
 _Avoid_: twist, body yaw
 
 **Lean**:
-How far the head is tipped towards a shoulder of the body, up to 30° either way. It is measured on the body, so it stays a lean from every view; the angle of the head on the page is its roll. The head turns first and then leans.
+How far the head is tipped towards a shoulder of the body, up to 30° either way. It is measured on the body, so it stays a lean from every view; the angle of the head on the page is its roll. The head nods first, then turns, then leans.
 _Avoid_: tilt, body roll, nod
 
+**Nod**:
+How far the head is tipped down to the chest or back against the body, up to 45° either way: below zero is down, above zero is back. A head that is turned or leaned as well nods less far. The angle of the head on the Stage is its up, not its nod.
+_Avoid_: tilt, pitch, body up
+
 **Lined up**:
-Said of a head and a body with no turn and no lean between them. The Middle plane and the Body plane are then one plane.
+Said of a head and a body with no turn, no lean and no nod between them. The Middle plane and the Body plane are then one plane.
 _Avoid_: neutral
 
 **Body position**:
-The turn and the lean of the body against the head, which the learner can store and bring back. It holds no angle of the head.
+The turn, the lean and the nod between the head and the body, which the learner can store and bring back. It holds no angle of the head.
 
 **Centre line**:
 The curve where the middle plane meets the surface of the head. It runs down the middle of the face.

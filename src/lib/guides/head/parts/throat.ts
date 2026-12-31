@@ -46,7 +46,7 @@ export function throatRecords(head: Head, bend: Bend, shape: NeckShape): NeckRec
 				label: 'Front of the throat',
 				line: 'throat',
 				form: 'throat',
-				why: 'From the corner under the chin down to the pit. Its foot stays with the body, so it bends when the head turns or leans.'
+				why: 'From the corner under the chin down to the pit. Its foot stays with the body, so it bends when the head moves.'
 			}),
 			...(apple
 				? [
@@ -82,7 +82,7 @@ export function throatRecords(head: Head, bend: Bend, shape: NeckShape): NeckRec
 					id: 'throat-corner',
 					label: 'Corner',
 					name: 'Corner of the throat',
-					why: 'Where the underside of the jaw turns down into the neck. It follows only part of a turn of the head.',
+					why: 'Where the underside of the jaw turns down into the neck. When the head moves on the body, it goes only part of the way with it.',
 					faces,
 					labelAt: 'above',
 					lines: ['throat-under', 'throat-front']
