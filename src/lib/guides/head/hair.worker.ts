@@ -13,10 +13,10 @@ export type BuiltHair = { form: HairOrder['form'] } & (
 
 const FACE_TIP = 0.05;
 
-const partsOf = ({ form, shape }: HairOrder) =>
+const partsOf = ({ form, shape, bend }: HairOrder) =>
 	form === 'face'
 		? [browHairsOf(shape), lashesOf(shape)].map((hairs) => hairMesh(hairs, FACE_TIP))
-		: [hairMesh(hairOf(form, shape), tipOf(form))];
+		: [hairMesh(hairOf(form, shape, bend), tipOf(form))];
 
 onmessage = ({ data }: MessageEvent<HairOrder>) => {
 	const { form } = data;

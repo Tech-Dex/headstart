@@ -1,9 +1,21 @@
 import type { Vec3 } from '#lib/guides/lesson.ts';
+import { framesOf, isLinedUp, LINED_UP, type Bend } from './bend.ts';
 import { headOf } from './field.ts';
 import { SLICE_OUT } from '#lib/guides/head/form/ball.ts';
-import { cross, dot, eased, mixed, normal, plus, size, unit } from '#lib/guides/head/form/maths.ts';
+import {
+	cross,
+	dot,
+	eased,
+	mixed,
+	normal,
+	plus,
+	size,
+	unit,
+	type Field
+} from '#lib/guides/head/form/maths.ts';
+import { neckOf } from '#lib/guides/head/form/neck.ts';
 import { hairlineAt, type Hairstyle } from './look.ts';
-import { hairOnly, type Shape } from './shape.ts';
+import { hairOnly, hairOnNeck, shapeKey, type Shape } from './shape.ts';
 
 // A lock of hair, or one hair of a brow or a lid: the places along its middle, which way is out there, how light
 // it is beside the others, and half its width.
@@ -80,7 +92,6 @@ const FALLING: Partial<Record<Hairstyle, Style>> = {
 		lift: fallen(0.03, 0.1, 2),
 		start: (root) => parted(root, PARTING),
 		gravity: 0.32,
-		// shortcut: grown on the head alone, so with the neck on it goes through the body, as Long does; ticket 04 of head-look pushes it out of the neck too
 		cut: 0
 	},
 	long: {
@@ -150,13 +161,53 @@ function scalp(count: number): Vec3[] {
 	}).filter((root) => root[1] > hairlineAt(root) + 0.015);
 }
 
-// The hair of this style on this head. The same order gives the same hair.
-export function hairOf(style: Hairstyle, shape: Shape): LockOfHair[] {
+const gapOf = (a: Vec3, b: Vec3) => size(...plus(a, b, -1));
+const lengthOf = ({ points }: Pick<LockOfHair, 'points'>) =>
+	points.slice(1).reduce((sum, at, i) => sum + gapOf(at, points[i]!), 0);
+
+// The same order gives the same hair, in the frame of the head. Without a bend the head stands alone. With
+// `straight`, the hair of the lined-up figure, each lock of hair is as long as there.
+function grownOn(
+	style: Hairstyle,
+	shape: Shape,
+	bend?: Bend,
+	straight?: readonly LockOfHair[]
+): LockOfHair[] {
 	const head = headOf(hairOnly(shape));
-	const skin = head.fieldOf('ears-inside');
+	const scalpSkin = head.fieldOf('ears-inside');
+	const body = bend && neckOf(hairOnNeck(shape), bend).whole;
+	const { toHead, toBody } = framesOf(bend ?? LINED_UP);
+	const skin: Field = body ? (p) => Math.min(scalpSkin(p), body(toBody(p))) : scalpSkin;
+	// the neck and the torso cover some of the scalp; the way out of a crease takes more than one step
+	const uncovered = (root: Vec3) => {
+		let at = root;
+		for (let i = 0; body && i < 3; i++) {
+			const inside = -skin(at);
+			if (inside <= 0) break;
+			at = plus(at, normal(skin, at), inside);
+		}
+		return at;
+	};
+	// hair hangs along the body
+	const down = plus(toHead([0, -1, 0]), toHead([0, 0, 0]), -1);
+	// 1 when the head leans or nods far: then long hair hangs along the body sooner, and below the ear nothing holds it
+	const tilted = Math.min(1, gapOf(down, [0, -1, 0]) / 0.5);
 	const next = seeded(7);
 
-	function falling({ wide, length, lift, start, gravity, cut, to }: Style, root: Vec3): LockOfHair {
+	// adds this place, or the end of the lock of hair if that comes first
+	function addTo(points: Vec3[], at: Vec3, soFar: number, whole: number) {
+		const last = points.at(-1);
+		const step = last ? gapOf(at, last) : 0;
+		const isEnd = soFar + step > whole - NEAR_CUT;
+		points.push(last && isEnd ? plus(last, unit(plus(at, last, -1)), whole - soFar) : at);
+		return { isEnd, soFar: soFar + step };
+	}
+
+	function falling(
+		{ wide, length, lift, start, gravity, cut, to }: Style,
+		root: Vec3,
+		whole: number
+	): LockOfHair {
 		const jitter = () => (next() - 0.5) * 0.16;
 		const tone = mixed(0.78, 1.22, next());
 		const half = wide * mixed(0.75, 1.25, next());
@@ -166,10 +217,12 @@ export function hairOf(style: Hairstyle, shape: Shape): LockOfHair[] {
 		const spare = lift(root, 0.5) * 0.5 * next();
 		const points: Vec3[] = [];
 		const out: Vec3[] = [];
-		let at = root;
-		const level = cut === undefined ? -Infinity : head.LEVELS.chin - cut - 0.02 * next();
-		// a cut one goes on until it is cut
-		const most = cut === undefined ? PIECES : 2 * PIECES;
+		let at = uncovered(root);
+		let soFar = 0;
+		const chance = cut === undefined ? 0 : 0.02 * next();
+		const level = cut === undefined || straight ? -Infinity : head.LEVELS.chin - cut - chance;
+		// a cut one goes on until it is cut, and in another pose each one until it is long enough
+		const most = cut === undefined && !straight ? PIECES : 3 * PIECES;
 		for (let i = 0; i <= most; i++) {
 			// beside the ear every cut lock of hair lies equally far out, or the furthest one hangs alone
 			const own = cut === undefined ? spare : spare * between(0, 0.5, at[1]);
@@ -178,33 +231,51 @@ export function hairOf(style: Hairstyle, shape: Shape): LockOfHair[] {
 				const [x, y, z] = at;
 				const ear =
 					head.EAR.corner[0] + LIFTED.more + want - LIFTED.falls * (z - LIFTED.middle) ** 2;
+				const held = 1 - tilted * between(-0.3, -0.6, y);
 				const aside =
+					held *
 					Math.max(0, ear - Math.abs(x)) *
 					between(0.15, -0.1, y) *
 					between(LIFTED.from - 0.1, LIFTED.from + 0.1, Math.abs(x));
-				at = [x + Math.sign(x) * aside, y, z - 0.5 * Math.max(0, z - beside(y))];
+				at = [x + Math.sign(x) * aside, y, z - 0.5 * held * Math.max(0, z - beside(y))];
 			}
 			const off = normal(skin, at);
 			const far = skin(at);
 			// out of the skin at once, and back to it softly, down to the ears; below them it hangs
-			if (far < want) at = plus(at, off, Math.min(want - far, 0.12));
-			else if (!to) at = plus(at, off, (want - far) * 0.6 * between(-0.45, 0.1, at[1]));
-			points.push(at);
+			if (far < want) {
+				at = plus(at, off, Math.min(want - far, 0.12));
+				if (far < 0) at = uncovered(at);
+			} else if (!to) at = plus(at, off, (want - far) * 0.6 * between(-0.45, 0.1, at[1]));
+			const end = addTo(points, at, soFar, whole);
+			soFar = end.soFar;
 			out.push(off);
-			if (at[1] <= level + NEAR_CUT) break;
+			if (end.isEnd || at[1] <= level + NEAR_CUT) break;
 			if (to) {
 				const under = at[1] < OVER_EAR.from && at[2] > OVER_EAR.back;
 				way = plus(under ? [at[0], OVER_EAR.high, OVER_EAR.back] : to, at, -1);
-				if (!under && size(...way) < 0.06) break;
+				if (!under && size(...way) < 0.06) {
+					// what is left of it goes into the bun
+					if (straight && whole > soFar) {
+						points.push(plus(at, unit(plus(BUN.middle, at, -1)), whole - soFar));
+						out.push(off);
+					}
+					break;
+				}
 				way = unit(way);
-			} else way = unit(plus(way, [0, -1, 0], gravity));
+			} else {
+				// on the head itself the parting holds it, or it falls over the face
+				const sooner = cut === undefined ? 0 : 2 * tilted * between(0, -0.4, at[1]);
+				way = unit(plus(way, down, gravity * (1 + sooner)));
+			}
 			if (cut !== undefined) {
 				const hang = 0.55 * between(0.1, -0.4, at[1]);
-				way = unit([
-					way[0] * (1 - hang) - 0.06 * hang * Math.sign(at[0]),
-					way[1],
-					way[2] * (1 - hang)
-				]);
+				const [x, y, z] = way;
+				const falls: Vec3 = [
+					x * (1 - hang) - 0.06 * hang * Math.sign(at[0]),
+					y * (1 - hang),
+					z * (1 - hang)
+				];
+				way = unit(plus(falls, down, hang * dot(way, down)));
 			}
 			// over the head, never into it
 			const into = dot(way, off);
@@ -229,41 +300,58 @@ export function hairOf(style: Hairstyle, shape: Shape): LockOfHair[] {
 		};
 	}
 
-	function curl(root: Vec3): LockOfHair {
+	function curl(onHead: Vec3, whole: number): LockOfHair {
 		const { wide, length, round, winding, droop, under } = CURLS;
+		const root = uncovered(onHead);
 		const up = normal(skin, root);
 		const a = unit(cross(up, [0.3, 0.5, 0.8]));
 		const across = unit(cross(up, a));
 		const tone = mixed(0.78, 1.22, next());
 		const half = wide * mixed(0.75, 1.25, next());
-		const long = length(root) * mixed(0.85, 1.15, next());
+		const long = length(onHead) * mixed(0.85, 1.15, next());
 		const phase = next() * 2 * Math.PI;
 		const points: Vec3[] = [];
 		const out: Vec3[] = [];
-		for (let i = 0; i <= PIECES; i++) {
+		let soFar = 0;
+		for (let i = 0; i <= (straight ? 2 : 1) * PIECES; i++) {
 			const part = i / PIECES;
 			const angle = phase + part * long * winding;
 			const aside = plus(plus([0, 0, 0], a, Math.cos(angle)), across, Math.sin(angle));
-			const hung: Vec3 = [root[0], root[1] - droop * part ** 2, root[2]];
+			const hung = plus(root, down, droop * part ** 2);
 			const along = plus(hung, up, part * long - under);
 			const at = plus(along, aside, round * Math.min(1, part * 4));
 			// an ear can stand in its way
 			const inside = Math.min(1, part * 4) * CLEAR - skin(at);
-			points.push(i > 0 && inside > 0 ? plus(at, normal(skin, at), inside) : at);
+			const clear = i > 0 && inside > 0 ? plus(at, normal(skin, at), inside) : at;
+			const end = addTo(points, clear, soFar, whole);
+			soFar = end.soFar;
 			out.push(unit(plus(up, aside, 0.7)));
+			if (end.isEnd) break;
 		}
 		return { points, out, tone, wide: half };
 	}
 
-	if (style === 'curls') return scalp(CURLS.count).map(curl);
+	const wholeOf = (n: number) => (straight ? lengthOf(straight[n]!) : Infinity);
+	if (style === 'curls') return scalp(CURLS.count).map((root, n) => curl(root, wholeOf(n)));
 	const chosen = FALLING[style];
 	if (!chosen) return [];
-	const hairs = scalp(chosen.count).map((root) => falling(chosen, root));
+	const hairs = scalp(chosen.count).map((root, n) => falling(chosen, root, wholeOf(n)));
+	return style === 'tied-back' ? [...hairs, ...Array.from({ length: BUN.count }, wound)] : hairs;
+}
+
+// that of the lined-up figure, kept because a drag asks for the same one in each pose
+let lastStraight: { key: string; hairs: LockOfHair[] } | undefined;
+function straightHair(style: Hairstyle, shape: Shape) {
+	const key = `${style} ${shapeKey(hairOnNeck(shape))}`;
+	if (lastStraight?.key !== key) lastStraight = { key, hairs: grownOn(style, shape, LINED_UP) };
+	return lastStraight.hairs;
+}
+
+// The hair of this style on this head, in the frame of the head, with the neck and the torso when it has a bend
+// against them. The same order gives the same hair.
+export function hairOf(style: Hairstyle, shape: Shape, bend?: Bend): LockOfHair[] {
+	const straight = bend ? straightHair(style, shape) : grownOn(style, shape);
+	const hairs = !bend || isLinedUp(bend) ? straight : grownOn(style, shape, bend, straight);
 	// a root at the place where the hair is tied has no lock of hair
-	if (style === 'tied-back')
-		return [
-			...hairs.filter(({ points }) => points.length > 2),
-			...Array.from({ length: BUN.count }, wound)
-		];
-	return hairs;
+	return hairs.filter((_, n) => straight[n]!.points.length > 2);
 }

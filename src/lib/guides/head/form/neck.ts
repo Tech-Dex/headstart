@@ -7,7 +7,7 @@ import { clamp, type Field } from './maths.ts';
 import { neckPoseOf, type NeckPose } from './neck-bend.ts';
 import { FINISHED_NECK, type NeckForm } from './neck-forms.ts';
 import { FLOOR, grownOn } from './neck-grown.ts';
-import { BACK_AT_JAW, SINK, tubeOn } from './neck-tube.ts';
+import { BACK_AT_JAW, JOIN, SINK, tubeOn } from './neck-tube.ts';
 import { torsoAt } from './torso.ts';
 
 export const PLAIN_NECK: NeckPose = { width: NECK_WIDTH, ...LINED_UP };
@@ -79,6 +79,12 @@ export function neckOn(head: Head, pose: NeckPose) {
 			}
 		},
 		formsOf,
+		// The neck and the torso as one, for hair. Away from the skin the join with the head gives less than the distance,
+		// and the neck alone does not.
+		whole: ((p) => {
+			const own = grown[FINISHED_NECK](p);
+			return own < JOIN ? joinedTo(() => own)(p) : own;
+		}) as Field,
 		awayFromHead: faceAt,
 		// for straightenedNeck(): the other forms rest where the trapezius lies over the shoulder
 		restsOf: (form: NeckForm) => (form === 'tube' ? aloneRests : undefined),

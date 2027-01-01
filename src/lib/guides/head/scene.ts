@@ -63,6 +63,7 @@ import {
 	browsAndEyesOnly,
 	faceOnly,
 	hairOnly,
+	hairOnNeck,
 	headOnly,
 	NEUTRAL,
 	shapeKey,
@@ -621,10 +622,14 @@ function createHair(token: (name: string) => string, onShown: () => void) {
 
 	return {
 		group,
-		want(style: Hairstyle, shape: Shape) {
+		// with the neck on, hair has the bend of the head against the body
+		want(style: Hairstyle, shape: Shape, bend?: Bend) {
 			face.want({ form: 'face', shape: browsAndEyesOnly(shape), rough: false });
 			if (style === 'none') scalp.hide();
-			else scalp.want({ form: style, shape: hairOnly(shape), rough: false });
+			else {
+				const followed = bend ? hairOnNeck(shape) : hairOnly(shape);
+				scalp.want({ form: style, shape: followed, bend, rough: false });
+			}
 			shine();
 		},
 		hide() {
@@ -2149,6 +2154,7 @@ export function createStage(
 		if (bent) {
 			bend = against;
 			askNeck();
+			if (neckWanted) askHair();
 		}
 		if (next !== highlight) setHighlight(next);
 		if (view !== drawn) {
@@ -2213,7 +2219,7 @@ export function createStage(
 	}
 
 	function askHair() {
-		if (look && wished) hair.want(look.hairstyle, wished.shape);
+		if (look && wished) hair.want(look.hairstyle, wished.shape, neckWanted && bend);
 		else hair.hide();
 		tellHair();
 	}
@@ -2236,7 +2242,9 @@ export function createStage(
 	}
 
 	function showNeck(form: NeckForm | undefined) {
+		const changed = !form !== !neckWanted;
 		neckWanted = form;
+		if (changed) askHair();
 		if (form) {
 			askNeck();
 			// one that is kept shows at once
