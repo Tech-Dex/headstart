@@ -1186,7 +1186,7 @@
 	.drawer-sample,
 	.compare-sample {
 		position: relative;
-		height: calc(1.25 * var(--size-card-min));
+		height: calc(1.5 * var(--size-card-min));
 		background: var(--canvas-paper);
 		border: 1px solid var(--rule);
 		border-radius: var(--radius-md);
