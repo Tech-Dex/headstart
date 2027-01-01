@@ -352,7 +352,7 @@
 			loading: true
 		},
 		{
-			label: 'Layers, Finished look on, another hairstyle and hair colour',
+			label: 'Layers, Finished look on, Side part in Red',
 			settings: demoSettings(onTab('layers'), dressed('light', haired)),
 			loading: true
 		},

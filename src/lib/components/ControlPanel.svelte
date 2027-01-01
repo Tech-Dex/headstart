@@ -839,6 +839,7 @@
 		flex: 1;
 		padding: var(--space-1) var(--space-2);
 		text-align: center;
+		white-space: nowrap;
 		border-radius: var(--radius-sm);
 	}
 
