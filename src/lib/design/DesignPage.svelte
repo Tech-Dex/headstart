@@ -45,6 +45,7 @@
 	} from '#lib/state/head.svelte.ts';
 	import { GUIDES, readyGuides } from '#lib/guides/index.ts';
 	import css from '#lib/styles/tokens.css?raw';
+	import { ImageStore } from '#lib/state/image-store.svelte.ts';
 	import testImage from './test-image.png';
 	import StageSample from './StageSample.svelte';
 	import { groupTokens } from './tokens.ts';
@@ -105,14 +106,23 @@
 		return { label, index, moved: lesson.steps[index]! };
 	});
 
-	const demoSettings = (...changes: ((settings: HeadSettings) => void)[]) => {
-		const settings = new HeadSettings({
-			storage: { getItem: () => null, setItem: () => {} },
-			target: new EventTarget()
-		});
+	// a control tried out here must not change the kept image of this browser
+	const noStore = () => new ImageStore(() => Promise.reject(new Error('blocked')));
+	const settingsWith = (images: ImageStore, ...changes: ((settings: HeadSettings) => void)[]) => {
+		const settings = new HeadSettings(
+			{
+				storage: { getItem: () => null, setItem: () => {} },
+				target: new EventTarget()
+			},
+			images
+		);
 		for (const change of changes) change(settings);
 		return settings;
 	};
+	const demoSettings = (...changes: ((settings: HeadSettings) => void)[]) =>
+		settingsWith(noStore(), ...changes);
+	const blockedStore = noStore();
+	void blockedStore.keep(new File([], 'image'));
 	const onTab = (tab: Tab) => (settings: HeadSettings) => void (settings.tab = tab);
 	const change = (settings: HeadSettings) => {
 		settings.adjust({ yaw: -50, lens: 50 });
@@ -356,6 +366,14 @@
 		{
 			label: 'Reference, the image at 0%',
 			settings: demoSettings(onTab('reference'), hiddenImage)
+		},
+		{
+			label: 'Reference, an image that the browser does not store',
+			settings: settingsWith(blockedStore, onTab('reference'), withImage)
+		},
+		{
+			label: 'Reference, an image that is not stored, then a file that cannot be shown',
+			settings: settingsWith(blockedStore, onTab('reference'), withImage, badFile)
 		},
 		{
 			label: 'Reference, a file that cannot be shown',

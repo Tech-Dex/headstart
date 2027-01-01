@@ -19,16 +19,11 @@
 		picker.value = '';
 		if (!file) return;
 		await settings.chooseImage(file);
-		await keepFocus();
 	}
 
-	function remove() {
+	async function remove() {
 		settings.removeImage();
-		return keepFocus();
-	}
-
-	// the button that was pressed can go away with the focus on it
-	async function keepFocus() {
+		// the button goes away with the focus on it
 		await tick();
 		if (document.activeElement === document.body) tab.focus();
 	}
@@ -36,17 +31,24 @@
 
 <div class="reference" bind:this={tab} role="group" aria-label="Reference image" tabindex="-1">
 	<input type="file" accept="image/*" hidden bind:this={picker} onchange={choose} />
-	<div>
+	<div class="buttons">
+		<!-- one button with two names, so the focus stays on it -->
+		<Button class={forced && `is-${forced}`} onclick={() => picker.click()}>
+			{settings.image ? 'Replace' : 'Choose image'}
+		</Button>
 		{#if settings.image}
 			<Button class={forced && `is-${forced}`} onclick={remove}>Remove</Button>
-		{:else}
-			<Button class={forced && `is-${forced}`} onclick={() => picker.click()}>Choose image</Button>
 		{/if}
 	</div>
-	<div role="alert">
+	<div class="messages" role="alert">
 		{#if settings.imageRefused}
-			<p class="small refused">
+			<p class="small message">
 				This browser cannot show that file. Choose a JPEG, PNG or WebP image.
+			</p>
+		{/if}
+		{#if settings.imageNotStored}
+			<p class="small message">
+				This browser does not store the image. It is gone when you close the page.
 			</p>
 		{/if}
 	</div>
@@ -84,7 +86,17 @@
 		gap: var(--space-2);
 	}
 
-	.refused {
+	.buttons {
+		display: flex;
+		gap: var(--space-2);
+	}
+
+	.messages {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.message {
 		padding: var(--space-2);
 		background: var(--tint-alert);
 		border-radius: var(--radius-sm);

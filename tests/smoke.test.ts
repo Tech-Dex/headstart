@@ -3208,6 +3208,188 @@ test('a phone photo stands upright behind the head, and a Step has the image too
 	await expect(pictureBehind(page)).toBeVisible();
 });
 
+const NOT_STORED = 'This browser does not store the image. It is gone when you close the page.';
+const naturalSize = (page: Page) =>
+	pictureBehind(page).evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight]);
+const plainImage = async (page: Page, width: number, height: number) => ({
+	name: 'plain.png',
+	mimeType: 'image/png',
+	buffer: Buffer.from(
+		await page.evaluate(
+			([width, height]) => {
+				const sheet = document.createElement('canvas');
+				[sheet.width, sheet.height] = [width!, height!];
+				sheet.getContext('2d')!.fillRect(0, 0, width!, height!);
+				return sheet.toDataURL('image/png').split(',')[1]!;
+			},
+			[width, height]
+		),
+		'base64'
+	)
+});
+// how large the kept file is, or 0 without one
+const storedBytes = (page: Page) =>
+	page.evaluate(async () => {
+		// opening a store that is not there would make an empty one
+		if (!(await indexedDB.databases()).some(({ name }) => name === 'headstart')) return 0;
+		return new Promise<number>((done, fail) => {
+			const opening = indexedDB.open('headstart');
+			opening.onerror = () => fail(opening.error!);
+			opening.onsuccess = () => {
+				const database = opening.result;
+				const [name] = database.objectStoreNames;
+				const all = database.transaction(name!).objectStore(name!).getAll();
+				all.onsuccess = () => {
+					database.close();
+					done((all.result as File[]).reduce((sum, { size }) => sum + size, 0));
+				};
+			};
+		});
+	});
+const countStoreOpens = (page: Page) =>
+	page.addInitScript(() => {
+		const open = indexedDB.open.bind(indexedDB);
+		const counted = window as unknown as { storeOpens: number };
+		counted.storeOpens = 0;
+		indexedDB.open = (...given) => {
+			counted.storeOpens++;
+			return open(...given);
+		};
+	});
+const storeOpens = (page: Page) =>
+	page.evaluate(() => (window as unknown as { storeOpens: number }).storeOpens);
+
+test('a Reference image and its settings stay after a reload, until it is replaced or removed', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	await countStoreOpens(page);
+	await page.goto('/head/');
+	await stageInk(page);
+	expect(await storeOpens(page)).toBe(0);
+	await rail(page).getByRole('tab', { name: 'Reference' }).click();
+	const opacity = rail(page).getByRole('slider', { name: 'Image opacity' });
+	const seeThrough = rail(page).getByRole('slider', { name: 'Head see-through' });
+	const reloaded = async () => {
+		await page.reload();
+		await stageInk(page);
+	};
+
+	await rail(page).getByRole('button', { name: 'Choose image' }).focus();
+	await choose(page, TEST_IMAGE);
+	await expect(pictureBehind(page)).toBeVisible();
+	await expect(rail(page).getByRole('button', { name: 'Replace' })).toBeFocused();
+	await opacity.fill('60');
+	await seeThrough.fill('40');
+	const size = await naturalSize(page);
+	await expect.poll(() => storedBytes(page)).toBe(readFileSync(TEST_IMAGE).length);
+	await reloaded();
+	await expect(pictureBehind(page)).toBeVisible();
+	expect(await naturalSize(page)).toEqual(size);
+	await expect(opacity).toHaveValue('60');
+	await expect(seeThrough).toHaveValue('40');
+	await expect(rail(page).getByRole('alert')).toBeEmpty();
+	const original = readFileSync(TEST_IMAGE).toString('base64');
+	const shown = await pictureBehind(page).evaluate(async (el: HTMLImageElement) => {
+		const bytes = new Uint8Array(await (await fetch(el.src)).arrayBuffer());
+		return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''));
+	});
+	expect(shown).toBe(original);
+
+	const plain = await plainImage(page, 30, 20);
+	await choose(page, plain);
+	await expect.poll(() => naturalSize(page)).toEqual([30, 20]);
+	await choose(page, { name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('no image') });
+	await expect(rail(page).getByRole('alert')).toContainText('cannot show that file');
+	await expect.poll(() => storedBytes(page)).toBe(plain.buffer.length);
+	await reloaded();
+	await expect(pictureBehind(page)).toBeVisible();
+	expect(await naturalSize(page)).toEqual([30, 20]);
+	await expect(opacity).toHaveValue('60');
+	await expect(seeThrough).toHaveValue('40');
+
+	await rail(page).getByRole('button', { name: 'Remove' }).click();
+	await expect(pictureBehind(page)).toHaveCount(0);
+	await expect.poll(() => storedBytes(page)).toBe(0);
+	await reloaded();
+	await expect(rail(page).getByRole('button', { name: 'Choose image' })).toBeVisible();
+	await expect(pictureBehind(page)).toHaveCount(0);
+	expect(await storeOpens(page)).toBe(0);
+	await choose(page, TEST_IMAGE);
+	await expect(opacity).toHaveValue('100');
+	await expect(seeThrough).toHaveValue('70');
+});
+
+test('with the settings of an image but no file the tab has no image', async ({ page }) => {
+	await page.addInitScript(
+		([key, value]) => localStorage.setItem(key!, value!),
+		[HEAD_SETTINGS, JSON.stringify({ tab: 'reference', layers: {}, image: true, imageOpacity: 0 })]
+	);
+	await page.goto('/head/');
+	await stageInk(page);
+	await expect(rail(page).getByRole('button', { name: 'Choose image' })).toBeVisible();
+	await expect(rail(page).getByRole('slider')).toHaveCount(0);
+	await expect(rail(page).getByRole('alert')).toBeEmpty();
+});
+
+for (const { storage, block } of [
+	{
+		storage: 'all storage blocked',
+		block: () => {
+			const blocked = {
+				get() {
+					throw new DOMException('blocked', 'SecurityError');
+				}
+			};
+			Object.defineProperty(window, 'indexedDB', blocked);
+			Object.defineProperty(window, 'localStorage', blocked);
+		}
+	},
+	{
+		storage: 'no room for the settings',
+		block: () => {
+			Storage.prototype.setItem = () => {
+				throw new DOMException('full', 'QuotaExceededError');
+			};
+		}
+	},
+	{
+		storage: 'a full store',
+		block: () => {
+			IDBObjectStore.prototype.put = () => {
+				throw new DOMException('full', 'QuotaExceededError');
+			};
+		}
+	}
+]) {
+	test(`with ${storage} a Reference image stays until the page closes, and the tab says so`, async ({
+		page
+	}) => {
+		await page.addInitScript(block);
+		await page.goto('/head/');
+		await stageInk(page);
+		const openTab = () => rail(page).getByRole('tab', { name: 'Reference' }).click();
+		await openTab();
+		await choose(page, TEST_IMAGE);
+		await expect(pictureBehind(page)).toBeVisible();
+		await expect(rail(page).getByRole('alert')).toHaveText(NOT_STORED);
+
+		await page.getByRole('link', { name: 'headstart' }).click();
+		await expect(pictureBehind(page)).toHaveCount(0);
+		await page.getByRole('main').getByRole('link', { name: 'Head' }).first().click();
+		await stageInk(page);
+		await openTab();
+		await expect(pictureBehind(page)).toBeVisible();
+		await expect(rail(page).getByRole('alert')).toHaveText(NOT_STORED);
+
+		await page.reload();
+		await stageInk(page);
+		await openTab();
+		await expect(rail(page).getByRole('button', { name: 'Choose image' })).toBeVisible();
+		await expect(pictureBehind(page)).toHaveCount(0);
+	});
+}
+
 test('the four tab names fit in the Rail with every dot showing', async ({ page }) => {
 	await page.addInitScript(
 		([key, value]) => localStorage.setItem(key!, value!),

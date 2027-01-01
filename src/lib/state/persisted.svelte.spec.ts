@@ -84,3 +84,16 @@ describe('persisted across tabs', () => {
 		stop();
 	});
 });
+
+describe('persisted with storage blocked', () => {
+	it('starts with the initial value and keeps a new one for the page', () => {
+		const blocked = () => {
+			throw new DOMException('blocked', 'SecurityError');
+		};
+		const storage = { getItem: blocked, setItem: blocked };
+		const saved = persisted('head', 1, 'a', { storage, target: new EventTarget() });
+		expect(saved.value).toBe('a');
+		saved.value = 'b';
+		expect(saved.value).toBe('b');
+	});
+});

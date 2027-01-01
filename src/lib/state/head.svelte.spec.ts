@@ -6,6 +6,7 @@ import { project, type Pose } from '#lib/guides/head/projection.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import { MAX_SHIFT } from '#lib/guides/head/framing.ts';
 import { HeadSettings, type Tab } from './head.svelte.ts';
+import { ImageStore } from './image-store.svelte.ts';
 
 function memoryBackend() {
 	const items = new Map<string, string>();
@@ -1683,6 +1684,128 @@ describe('HeadSettings Reference image', () => {
 			await reading;
 			expect(settings.image).toBeUndefined();
 			expect(settings.imageRefused).toBe(false);
+		});
+	});
+
+	describe('kept with the other settings', () => {
+		const face = new File(['face'], 'face.png');
+		const reads = (url: string) => () => Promise.resolve({ ...image, url });
+
+		it('opens older settings with no image and everything else as it was', () => {
+			const settings = new HeadSettings(savedAs({ yaw: 10, tab: 'layers' }));
+			expect(settings.image).toBeUndefined();
+			expect([settings.imageOpacity, settings.seeThrough]).toEqual([100, 70]);
+			expect([settings.view.yaw, settings.tab]).toEqual([10, 'layers']);
+		});
+
+		it('keeps opacity and see-through after a reload', () => {
+			const backend = memoryBackend();
+			const settings = withImage(backend);
+			settings.imageOpacity = 60;
+			settings.seeThrough = 0;
+			const again = new HeadSettings(backend);
+			expect([again.imageOpacity, again.seeThrough]).toEqual([60, 0]);
+		});
+
+		it.each([
+			[{ imageOpacity: 140, seeThrough: -5 }, [100, 0]],
+			[{ imageOpacity: '60', seeThrough: null }, [100, 70]]
+		])('brings %j to %j', (saved, expected) => {
+			const settings = new HeadSettings(savedAs(saved));
+			expect([settings.imageOpacity, settings.seeThrough]).toEqual(expected);
+		});
+
+		// Node has no IndexedDB, so here the browser does not store the file
+		it('without a store lasts from one visit of the Guide to the next, and says so', async () => {
+			const [backend, images] = [memoryBackend(), new ImageStore()];
+			const settings = new HeadSettings(backend, images);
+			expect(settings.imageNotStored).toBe(false);
+			await settings.chooseImage(face, reads('blob:first'));
+			expect(settings.imageNotStored).toBe(true);
+			settings.imageOpacity = 60;
+
+			const back = new HeadSettings(backend, images);
+			await back.restoreImage(reads('blob:again'));
+			expect(back.image?.url).toBe('blob:again');
+			expect(back.imageOpacity).toBe(60);
+			expect(back.imageNotStored).toBe(true);
+
+			back.removeImage();
+			expect(back.imageNotStored).toBe(false);
+			const last = new HeadSettings(backend, images);
+			await last.restoreImage(reads('blob:gone'));
+			expect(last.image).toBeUndefined();
+		});
+
+		it('lasts as long when the settings cannot be saved either', async () => {
+			const images = new ImageStore();
+			await new HeadSettings(memoryBackend(), images).chooseImage(face, reads('blob:first'));
+			const back = new HeadSettings(memoryBackend(), images);
+			await back.restoreImage(reads('blob:again'));
+			expect(back.image?.url).toBe('blob:again');
+		});
+
+		it('shows no image when its file is gone, and the next one starts with the defaults', async () => {
+			const settings = new HeadSettings(savedAs({ image: true, imageOpacity: 0, seeThrough: 20 }));
+			await settings.restoreImage(reads('blob:gone'));
+			expect(settings.image).toBeUndefined();
+			expect(settings.imageNotStored).toBe(false);
+			await settings.chooseImage(face, reads('blob:next'));
+			expect([settings.imageOpacity, settings.seeThrough]).toEqual([100, 70]);
+		});
+
+		it('keeps opacity and see-through when another image takes its place', async () => {
+			const settings = withImage();
+			settings.imageOpacity = 60;
+			settings.seeThrough = 20;
+			await settings.chooseImage(face, reads('blob:next'));
+			expect(settings.image?.url).toBe('blob:next');
+			expect([settings.imageOpacity, settings.seeThrough]).toEqual([60, 20]);
+		});
+
+		it('waits for the image before it when a file is chosen while that one is still read', async () => {
+			const [backend, images] = [memoryBackend(), new ImageStore()];
+			const first = new HeadSettings(backend, images);
+			await first.chooseImage(face, reads('blob:first'));
+			first.imageOpacity = 60;
+
+			const back = new HeadSettings(backend, images);
+			const late = Promise.withResolvers<typeof image>();
+			const restoring = back.restoreImage(() => late.promise);
+			const choosing = back.chooseImage(new File([], 'bad'), () => Promise.resolve(undefined));
+			late.resolve(image);
+			await Promise.all([restoring, choosing]);
+			expect(back.image).toEqual(image);
+			expect(back.imageRefused).toBe(true);
+			expect(back.imageOpacity).toBe(60);
+		});
+
+		it('drops a file that is still read when the learner leaves the Guide', async () => {
+			const [backend, images] = [memoryBackend(), new ImageStore()];
+			const settings = new HeadSettings(backend, images);
+			const late = Promise.withResolvers<typeof image>();
+			const choosing = settings.chooseImage(face, () => late.promise);
+			settings.leave();
+			new HeadSettings(backend, images).skin = 'dark';
+			const saved = backend.items.get('headstart:v2:head');
+			late.resolve(image);
+			await choosing;
+			expect(settings.image).toBeUndefined();
+			expect(images.hasUnstored).toBe(false);
+			expect(backend.items.get('headstart:v2:head')).toBe(saved);
+		});
+
+		it('comes back as it was after a file that cannot be shown', async () => {
+			const [backend, images] = [memoryBackend(), new ImageStore()];
+			const settings = new HeadSettings(backend, images);
+			await settings.chooseImage(face, reads('blob:first'));
+			await settings.chooseImage(new File(['bad'], 'bad'), () => Promise.resolve(undefined));
+			const names: string[] = [];
+			await new HeadSettings(backend, images).restoreImage((file) => {
+				names.push(file.name);
+				return Promise.resolve(image);
+			});
+			expect(names).toEqual(['face.png']);
 		});
 	});
 

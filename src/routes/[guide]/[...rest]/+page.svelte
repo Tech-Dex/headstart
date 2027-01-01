@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -24,11 +25,12 @@
 	import { learnerView, shapeNotes, type ResolvedLesson } from '#lib/guides/lesson.ts';
 	import { firstStep, stepAt } from '#lib/guides/route.ts';
 	import { HeadSettings, setHeadSettings } from '#lib/state/head.svelte.ts';
+	import { getImageStore } from '#lib/state/image-store.svelte.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	const settings = setHeadSettings(new HeadSettings());
+	const settings = setHeadSettings(new HeadSettings(undefined, getImageStore()));
 	let stage = $state<{ savePng: (name: string) => Promise<void> }>();
 	let ready = $state(false);
 	let drawing = $state(false);
@@ -73,6 +75,11 @@
 	);
 
 	const highlight = $derived(highlightOf(view, highlighted));
+
+	onMount(() => {
+		void settings.restoreImage();
+		return () => settings.leave();
+	});
 
 	$effect(() => {
 		const url = settings.image?.url;
