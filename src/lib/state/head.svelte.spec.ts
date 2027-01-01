@@ -1033,6 +1033,73 @@ describe('HeadSettings cone of vision', () => {
 	});
 });
 
+describe('HeadSettings Finished look', () => {
+	it('is off with the Light skin, and keeps the switch and the tone for the next visit', () => {
+		const backend = memoryBackend();
+		const settings = new HeadSettings(backend);
+		expect(settings.look).toBe(false);
+		expect(settings.skin).toBe('light');
+		settings.look = true;
+		settings.skin = 'deep';
+
+		const later = new HeadSettings(backend);
+		expect(later.look).toBe(true);
+		expect(later.skin).toBe('deep');
+	});
+
+	it('is off and Light, with the saved view kept, for settings saved before it existed', () => {
+		const settings = new HeadSettings(savedAs({ yaw: 10, layers: {} }));
+		expect(settings.look).toBe(false);
+		expect(settings.skin).toBe('light');
+		expect(settings.view.yaw).toBe(10);
+	});
+
+	it.each(['green', 'constructor', '', 3, null])('takes Light for the unknown tone %j', (skin) => {
+		expect(new HeadSettings(savedAs({ look: true, skin })).skin).toBe('light');
+	});
+
+	it('shows, and so sets the dot of Layers, only where it can, and the choice stays', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.canLook = true;
+		expect(settings.lookShown).toBe(false);
+		settings.look = true;
+		expect(settings.lookShown).toBe(true);
+		settings.canLook = false;
+		expect(settings.lookShown).toBe(false);
+		expect(settings.look).toBe(true);
+	});
+
+	it('stays through Starting points, Undo, Reset sliders and Reset view', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.look = true;
+		settings.skin = 'brown';
+		settings.startFrom('man');
+		settings.undoStart();
+		settings.startFrom('woman');
+		settings.reshape({ earLength: 0.1 });
+		settings.resetSliders();
+		settings.resetView();
+		expect([settings.look, settings.skin]).toEqual([true, 'brown']);
+	});
+
+	it('leaves the layers, the boxes, the face chords and the hover switch as they were', () => {
+		const settings = new HeadSettings(memoryBackend());
+		settings.setLayer('chord', false, true);
+		settings.chords = 'straight';
+		settings.box = settings.torsoBox = settings.hover = true;
+		const chosen = () => [
+			settings.layers,
+			settings.chords,
+			[settings.box, settings.neckBox, settings.torsoBox, settings.hover]
+		];
+		const before = chosen();
+		settings.canLook = settings.look = true;
+		expect(chosen()).toEqual(before);
+		settings.look = false;
+		expect(chosen()).toEqual(before);
+	});
+});
+
 describe('HeadSettings layers', () => {
 	it('keeps layer overrides, chord display and the box for the next visit', () => {
 		const backend = memoryBackend();

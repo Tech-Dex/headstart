@@ -47,6 +47,8 @@ import { SLICE_OUT } from '#lib/guides/head/form/ball.ts';
 import { normal } from '#lib/guides/head/form/maths.ts';
 import { DOT as SMALL_DOT, isPupil, isStraight, pupilsAt, STRAIGHT, type Gaze } from './gaze.ts';
 import { CONE_STROKE, type Cone } from './cone.ts';
+import { paintOf, type SkinTone } from './look.ts';
+import { paintedSkin } from './painted-skin.ts';
 import { grow, slid } from './grow.ts';
 import { neckPoseOf, rebent, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
 import { keepSolved, type SolvedLines } from '#lib/guides/head/form/skin-lines.ts';
@@ -521,18 +523,20 @@ export function createStage(
 	light.position.set(-1, 2, 3);
 	scene.add(new AmbientLight(undefined, 1.4), light, head);
 
-	const form = new Mesh(
-		new BufferGeometry(),
-		new MeshLambertMaterial({
-			color: token('--canvas-form'),
-			polygonOffset: true,
-			polygonOffsetFactor: 1,
-			polygonOffsetUnits: 1
-		})
-	);
+	const solid = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
+	// of the head without the Finished look, and always of the neck and the torso
+	const plain = new MeshLambertMaterial({ ...solid, color: token('--canvas-form') });
+	const form = new Mesh(new BufferGeometry(), plain);
+	// the skin of the head with the Finished look, made when it is first switched on
+	let painted: ReturnType<typeof paintedSkin> | undefined;
+	let tone: SkinTone | undefined;
+	// the tone on the form now: it waits for the form of this view, because an earlier one has no mouth or eyes
+	let worn: SkinTone | undefined;
+	// the head whose form is on the Stage; while a shape is being built it is the one before
+	let formHead: Head | undefined;
 	// a new neck waits for the next frame, and a drag that draws before that takes it along
 	let neckFrame = 0;
-	const neck = createNeck(form.material, token('--line-neck'), () => {
+	const neck = createNeck(plain, token('--line-neck'), () => {
 		if (drawn) neck.keepLines(drawn.values as Shape);
 		neckFrame ||= requestAnimationFrame(() => {
 			if (takeNeck()) render();
@@ -684,10 +688,9 @@ export function createStage(
 	}
 
 	function fade(t: number) {
-		const material = form.material;
-		if (material.transparent !== t < 1) material.needsUpdate = true;
-		material.transparent = t < 1;
-		material.opacity = t;
+		if (plain.transparent !== t < 1) plain.needsUpdate = true;
+		plain.transparent = t < 1;
+		plain.opacity = t;
 	}
 
 	function stop() {
@@ -763,6 +766,7 @@ export function createStage(
 		form.geometry = next.geometry;
 		form.visible = true;
 		shown = keyOf(next.form, next.shape);
+		formHead = headIn(drawn);
 		next = undefined;
 		if (old !== form.geometry && !queue.keeps(old)) old.dispose();
 	}
@@ -1889,6 +1893,8 @@ export function createStage(
 			for (const pale of dot.children) pale.visible = isStraight(gaze);
 		}
 		for (const { turn } of turning) turn(pose, camera);
+		wear();
+		if (worn) painted!.paint(paintOf(formHead!, gaze));
 		head.updateMatrixWorld();
 		const seen: Seen = [pose, camera, size, zoom];
 		if (neck.shown) neck.follow();
@@ -2007,6 +2013,25 @@ export function createStage(
 		}
 	}
 
+	// the Finished look in this tone, or the grey form with its lines
+	function dress(skin: SkinTone | undefined) {
+		if (skin === tone) return;
+		tone = skin;
+		render();
+	}
+
+	function wear() {
+		const next = worn || (formHead && inStep()) ? tone : undefined;
+		if (next === worn) return;
+		worn = next;
+		plain.color.set(token(worn ? `--skin-${worn}` : '--canvas-form'));
+		if (worn) {
+			painted ??= paintedSkin(token, solid, paintOf(formHead!, STRAIGHT));
+			painted.material.color.copy(plain.color);
+		}
+		form.material = worn ? painted!.material : plain;
+	}
+
 	function reshape(shape: Shape, rough: boolean) {
 		wished = { shape, rough };
 		askForm();
@@ -2084,6 +2109,7 @@ export function createStage(
 
 	return {
 		draw,
+		dress,
 		reshape,
 		showNeck,
 		play,
@@ -2106,7 +2132,8 @@ export function createStage(
 			form.geometry.dispose();
 			next?.geometry.dispose();
 			queue.clear();
-			form.material.dispose();
+			plain.dispose();
+			painted?.material.dispose();
 			for (const part of [dashes, vanishing]) {
 				part.geometry.dispose();
 				part.material.dispose();

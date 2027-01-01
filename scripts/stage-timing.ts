@@ -8,7 +8,10 @@ import { settingNamed } from './settings.ts';
 
 const { values: options, positionals } = parseArgs({
 	allowPositionals: true,
-	options: { slider: { type: 'string', default: 'earLength' } }
+	options: {
+		slider: { type: 'string', default: 'earLength' },
+		look: { type: 'boolean', default: false }
+	}
 });
 const base = positionals[0] ?? 'http://localhost:4173';
 const { part, label: sliderName } = settingNamed(options.slider);
@@ -67,6 +70,14 @@ if (SLOWS_WORKER) {
 	});
 }
 
+if (options.look)
+	await page.addInitScript(() => {
+		if (localStorage.getItem('headstart:v2:head')) return;
+		localStorage.setItem(
+			'headstart:v2:head',
+			JSON.stringify({ stored: null, chords: 'wrap', box: false, layers: {}, look: true })
+		);
+	});
 const stage = page.getByRole('region', { name: 'Stage' });
 await page.goto(`${base}/head/`);
 await stage.and(page.locator('[aria-busy="false"]')).waitFor();
