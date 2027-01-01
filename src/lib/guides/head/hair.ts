@@ -162,7 +162,7 @@ function scalp(count: number): Vec3[] {
 }
 
 const gapOf = (a: Vec3, b: Vec3) => size(...plus(a, b, -1));
-export const lengthOf = ({ points }: Pick<LockOfHair, 'points'>) =>
+const lengthOf = ({ points }: Pick<LockOfHair, 'points'>) =>
 	points.slice(1).reduce((sum, at, i) => sum + gapOf(at, points[i]!), 0);
 
 // The same order gives the same hair, in the frame of the head. Without a bend the head stands alone. With
@@ -174,10 +174,10 @@ function grownOn(
 	straight?: readonly LockOfHair[]
 ): LockOfHair[] {
 	const head = headOf(hairOnly(shape));
-	const own = head.fieldOf('ears-inside');
+	const scalpSkin = head.fieldOf('ears-inside');
 	const body = bend && neckOf(hairOnNeck(shape), bend).whole;
 	const { toHead, toBody } = framesOf(bend ?? LINED_UP);
-	const skin: Field = body ? (p) => Math.min(own(p), body(toBody(p))) : own;
+	const skin: Field = body ? (p) => Math.min(scalpSkin(p), body(toBody(p))) : scalpSkin;
 	// the neck and the torso cover some of the scalp; the way out of a crease takes more than one step
 	const uncovered = (root: Vec3) => {
 		let at = root;
@@ -191,18 +191,18 @@ function grownOn(
 	const next = seeded(7);
 
 	// adds this place, or the end of the lock of hair if that comes first
-	function addTo(points: Vec3[], at: Vec3, soFar: number, long: number) {
+	function addTo(points: Vec3[], at: Vec3, soFar: number, whole: number) {
 		const last = points.at(-1);
 		const step = last ? gapOf(at, last) : 0;
-		const isEnd = soFar + step > long - NEAR_CUT;
-		points.push(last && isEnd ? plus(last, unit(plus(at, last, -1)), long - soFar) : at);
+		const isEnd = soFar + step > whole - NEAR_CUT;
+		points.push(last && isEnd ? plus(last, unit(plus(at, last, -1)), whole - soFar) : at);
 		return { isEnd, soFar: soFar + step };
 	}
 
 	function falling(
 		{ wide, length, lift, start, gravity, cut, to }: Style,
 		root: Vec3,
-		long: number
+		whole: number
 	): LockOfHair {
 		const jitter = () => (next() - 0.5) * 0.16;
 		const tone = mixed(0.78, 1.22, next());
@@ -240,7 +240,7 @@ function grownOn(
 			// out of the skin at once, and back to it softly, down to the ears; below them it hangs
 			if (far < want) at = plus(at, off, Math.min(want - far, 0.12));
 			else if (!to) at = plus(at, off, (want - far) * 0.6 * between(-0.45, 0.1, at[1]));
-			const end = addTo(points, at, soFar, long);
+			const end = addTo(points, at, soFar, whole);
 			soFar = end.soFar;
 			out.push(off);
 			if (end.isEnd || at[1] <= level + NEAR_CUT) break;
@@ -249,8 +249,8 @@ function grownOn(
 				way = plus(under ? [at[0], OVER_EAR.high, OVER_EAR.back] : to, at, -1);
 				if (!under && size(...way) < 0.06) {
 					// what is left of it goes into the bun
-					if (straight && long > soFar) {
-						points.push(plus(at, unit(plus(BUN.middle, at, -1)), long - soFar));
+					if (straight && whole > soFar) {
+						points.push(plus(at, unit(plus(BUN.middle, at, -1)), whole - soFar));
 						out.push(off);
 					}
 					break;

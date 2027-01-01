@@ -30,7 +30,7 @@ All amounts and colours are set by eye, on the prototype that the user accepted 
 - "Lock" alone means the lock of an angle on this page. Code and docs say "lock of hair"; the page never uses the word for hair.
 - `hairOf(style, shape, bend)` in `hair.ts` is the one function that grows hair, in the frame of the head. Without a bend the head stands alone. Its random numbers have a fixed seed, so the same order gives the same hair.
 - **Hairline**: `HAIRLINE` in `look.ts`, a height for each angle round the head. In front it is at 0.68 R, just above the hairline of the Lessons (0.66 R). The roots stand above it, spread evenly, moved onto the learner's own skin.
-- **Growth**: a lock of hair takes at most 14 steps, and a cut one goes on until it is cut, at most 28. It starts in the direction of its style, bends down with its gravity, and is pushed out of the head by the distance field of the finished form wherever it comes nearer than its lift. So another jaw, cheek or ear moves the hair.
+- **Growth**: a lock of hair takes at most 14 steps, and a cut one goes on until it is cut. In another pose than the lined-up one, each goes on until it is long enough. It starts in the direction of its style, bends down with its gravity, and is pushed out of the head by the distance field of the finished form wherever it comes nearer than its lift. So another jaw, cheek or ear moves the hair.
 - **Styles** are data: number of locks of hair, width, length, lift, first direction and gravity. Chin length and Long have a level where they are cut, measured from the learner's own chin: 0 and 0.28 R under it, with 0.02 R of chance. Tied back has a place to go to in place of gravity. Curls are separate: a spiral straight out from the scalp, whose end hangs down 0.22 R and is pushed out by an ear.
 - **Chin length and Long** fall down both sides of a parting, at 0.26 R to the left side of the head and in the middle. Hair in front of the ear is moved back to one line from the temple to the ear, so no lock of hair hangs alone beside the face, and hair at the front edge lies closer, so no skin shows behind it. An ear also lifts the hair beside it, so ears that stand out push out the whole side and not a few locks of hair. It reaches 0.09 R further out than the ear: with less, single locks of hair hung alone outside the rest. Each lock of hair stops at the cut, at most 0.02 R above it, and keeps 0.7 of its width there; Curls keep 0.5, and the others end in a tip of 0.15.
 - **Tied back** goes over the head to one place at the back, and hair from in front of the ear goes over the top of the ear first, or it would stick out through it. The bun is 34 more locks of hair, wound round a ball of 0.2 R. They start on no scalp.
@@ -45,7 +45,7 @@ All amounts and colours are set by eye, on the prototype that the user accepted 
 - **Length**: the hair of the lined-up figure is grown first, and only there Chin length and Long are cut level. In another pose each lock of hair ends where it is as long as there. That hair is kept for the last style and shape, so a drag grows it once. What is left of a tied lock of hair goes into the bun.
 - **Head tilted**: on a lean or a nod, the two rules that hold long hair out beside the ear and back from the face fade out below the ear, and hair there turns down three times as fast. Above the ear the parting still holds it, or it falls over the face.
 - **Between two builds** the last hair moves with the head as one piece, because it is in the frame of the head.
-- **Limits**, tested in the `hair-<style>-on-neck.spec.ts` and `hair-<style>-on-bent-neck.spec.ts` files: the same ones as on the head alone, for every shape on the lined-up figure and for Neutral at the limits of turn, lean and nod, to both sides. Every lock of hair keeps its length, Long ends above the shoulder points, and on the lined-up figure Chin length and Long reach at most 0.08 R further out than on the head alone.
+- **Limits**, tested in the `hair-<style>-on-neck.spec.ts` and `hair-<style>-on-bent-neck.spec.ts` files: the same ones as on the head alone, for every shape on the lined-up figure and for Neutral at the limits of turn, lean and nod, to both sides. Every lock of hair keeps its length. On the lined-up figure Long ends above the shoulder points, and Chin length and Long reach at most 0.08 R further out than on the head alone.
 
 ## Brow hairs and lashes
 
@@ -63,7 +63,7 @@ Hair has a worker of its own, which starts with the first switch to the look. It
 | Hair | Face without Neck width, Ears, and the style; with the neck on also Neck width, the Adam's apple, and the turn, lean and nod |
 | Brow hairs and lashes | Face without Neck width, Eyes, Nose |
 
-A colour builds nothing. The queue keeps the styles that were built for this shape. None takes the hair away at once; otherwise the old hair stays until the new one is ready.
+A colour builds nothing. The queue keeps the styles that were built for this shape and, with the neck on, this pose. None takes the hair away at once; otherwise the old hair stays until the new one is ready.
 
 ## Pitfalls
 

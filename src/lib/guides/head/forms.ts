@@ -1,7 +1,7 @@
 import type { Bend } from './bend.ts';
 import { shapeKey, type Shape } from './shape.ts';
 
-// the neck has the pose of the head on it too
+// the neck, and hair on it, have the pose of the head too
 export type Order = { form: string; shape: Shape; bend?: Bend; rough: boolean };
 
 // two orders with the same key are for the same head or neck
