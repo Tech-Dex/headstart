@@ -178,6 +178,9 @@
 			settings.hairColour = 'black';
 		})
 	);
+	const lookWithChinLength = demoSettings(
+		dressed('brown', (settings) => void (settings.hairstyle = 'chin-length'))
+	);
 	const lookWithTiedHair = demoSettings(
 		dressed('light', (settings) => void (settings.hairstyle = 'tied-back'))
 	);
@@ -520,6 +523,10 @@
 		<p class="small muted">Finished look on, Long in Black, skin tone Tan</p>
 		<StageSample>
 			<Stage view={bareView(free, records)} settings={lookWithLongHair} />
+		</StageSample>
+		<p class="small muted">Finished look on, Chin length in Brown, skin tone Brown</p>
+		<StageSample>
+			<Stage view={bareView(free, records)} settings={lookWithChinLength} />
 		</StageSample>
 		<p class="small muted">Finished look on, Tied back in Brown</p>
 		<StageSample>

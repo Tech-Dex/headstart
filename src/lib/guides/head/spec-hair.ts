@@ -37,13 +37,18 @@ function faults(style: Hairstyle, shape: Shape) {
 				deepest = Math.max(deepest, depth);
 			}
 	}
-	return { share: under / places, deepest, gap };
+	const ends = hairs.map(({ points }) => points.at(-1)![1] - headOf(shape).LEVELS.chin);
+	return { share: under / places, deepest, gap, ends };
 }
 
 export const expectOutOfHead = (style: Hairstyle) =>
 	it.each(shapes)(`${style} stays out of the head: %s`, (_, shape) => {
-		const { share, deepest, gap } = faults(style, shape);
+		const { share, deepest, gap, ends } = faults(style, shape);
 		expect(share).toBeLessThanOrEqual(style === 'curls' ? 0.03 : 0.003);
 		if (style === 'curls') expect(deepest).toBeLessThanOrEqual(0.018);
 		expect(gap).toBeLessThanOrEqual(0.03);
+		if (style !== 'chin-length' && style !== 'long') return;
+		// cut level
+		expect(Math.max(...ends)).toBeLessThanOrEqual(0.03);
+		expect(Math.max(...ends) - Math.min(...ends)).toBeLessThanOrEqual(0.05);
 	});

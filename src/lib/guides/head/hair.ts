@@ -26,8 +26,9 @@ type Style = {
 	to?: Vec3;
 };
 
-// hair over the ear lifts the hair beside it: how soon that ends before and behind the ear, and where it starts
-const LIFTED = { middle: -0.15, sooner: 1.6, from: 0.6 };
+// hair over the ear also lifts the hair before and behind it, less the further from the middle of the ear;
+// hair nearer to the middle of the head than `from` stays
+const LIFTED = { middle: -0.15, falls: 1.6, from: 0.6 };
 const PARTING = 0.26;
 // how far forward hair that falls beside the face comes, at this height: from the temple to in front of the ear
 const beside = (y: number) => mixed(0.12, 0.72, between(-0.3, 0.75, y));
@@ -74,6 +75,7 @@ const FALLING: Partial<Record<Hairstyle, Style>> = {
 		lift: fallen(0.03, 0.1, 2),
 		start: (root) => parted(root, PARTING),
 		gravity: 0.32,
+		// shortcut: grown on the head alone, so with the neck on it goes through the body, as Long does; ticket 04 of head-look pushes it out of the neck too
 		cut: 0
 	},
 	long: {
@@ -161,11 +163,13 @@ export function hairOf(style: Hairstyle, shape: Shape): LockOfHair[] {
 		const out: Vec3[] = [];
 		let at = root;
 		const level = cut === undefined ? -Infinity : head.LEVELS.chin - cut - 0.02 * next();
-		for (let i = 0; i <= PIECES; i++) {
-			const want = i === 0 ? 0.004 : lift(root, i / PIECES) + spare;
+		// a cut one goes on until it is cut
+		const most = cut === undefined ? PIECES : 2 * PIECES;
+		for (let i = 0; i <= most; i++) {
+			const want = i === 0 ? 0.004 : lift(root, Math.min(1, i / PIECES)) + spare;
 			if (cut !== undefined && i > 0) {
 				const [x, y, z] = at;
-				const ear = head.EAR.corner[0] + want - LIFTED.sooner * (z - LIFTED.middle) ** 2;
+				const ear = head.EAR.corner[0] + want - LIFTED.falls * (z - LIFTED.middle) ** 2;
 				const aside =
 					Math.max(0, ear - Math.abs(x)) *
 					between(0.15, -0.1, y) *
