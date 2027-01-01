@@ -133,7 +133,8 @@ const OVER_EAR = { high: 0.1, from: 0.07, back: -0.12 };
 const NEAR_CUT = 0.02;
 const PIECES = 14;
 // How much faster than a place moves its distance to the body can change, and how much further off than the other one
-// a skin must be to play no part close by. Both are wide enough to change no lock of hair.
+// a skin must be to play no part close by.
+// shortcut: checked and not proven, raise them when a new part of the neck makes its field steeper
 const STEEPEST = 1.5;
 const APART = 0.2;
 // how far a curl stays from an ear
@@ -179,12 +180,12 @@ function grownOn(
 ): LockOfHair[] {
 	const head = headOf(hairOnly(shape));
 	const scalpSkin = head.fieldOf('ears-inside');
-	const whole = bend && neckOf(hairOnNeck(shape), bend).whole;
+	const bodyField = bend && neckOf(hairOnNeck(shape), bend).whole;
 	const { toHead, toBody } = framesOf(bend ?? LINED_UP);
-	const bodySkin: Field = whole ? (p) => whole(toBody(p)) : () => Infinity;
-	const skin: Field = whole ? (p) => Math.min(scalpSkin(p), bodySkin(p)) : scalpSkin;
+	const bodySkin: Field = bodyField ? (p) => bodyField(toBody(p)) : () => Infinity;
+	const skin: Field = bodyField ? (p) => Math.min(scalpSkin(p), bodySkin(p)) : scalpSkin;
 	// where the body was last asked for, and how far it was
-	let [bodyAt, bodyFar]: [Vec3, number] = [[0, 0, 0], whole ? -Infinity : Infinity];
+	let [bodyAt, bodyFar]: [Vec3, number] = [[0, 0, 0], bodyField ? -Infinity : Infinity];
 	// How far the skin is, and the field that gives the way out of it. The body costs twice as much as the head, so it is
 	// left out where it cannot be the nearer one.
 	function skinAt(p: Vec3) {
@@ -199,7 +200,7 @@ function grownOn(
 	// the neck and the torso cover some of the scalp; the way out of a crease takes more than one step
 	const uncovered = (root: Vec3) => {
 		let at = root;
-		for (let i = 0; whole && i < 3; i++) {
+		for (let i = 0; bodyField && i < 3; i++) {
 			const inside = -skin(at);
 			if (inside <= 0) break;
 			at = plus(at, normal(skin, at), inside);
