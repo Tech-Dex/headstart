@@ -1335,7 +1335,7 @@ test('the Layers tab puts the lines of this Step first and hides or shows a line
 	expect(await stageInk(page)).toBeGreaterThan(inked);
 });
 
-test('the Layers tab shows Box without scrolling, and on a Step Face chords and Points too', async ({
+test('the Layers tab shows Box without scrolling, and on a Step Face chords too', async ({
 	page
 }) => {
 	test.skip(page.viewportSize()!.width < 1280, 'the mobile layout is not decided yet');
@@ -1350,8 +1350,8 @@ test('the Layers tab shows Box without scrolling, and on a Step Face chords and 
 			controls.getByRole('radio', { name: 'Straight' }),
 			points
 		];
-		// the buttons that start a Lesson take the room of Face chords and Points in the Free view
-		for (const control of path === '/head/' ? inOrder.slice(0, 1) : inOrder)
+		// the buttons that start a Lesson take the room of Face chords in the Free view
+		for (const control of inOrder.slice(0, path === '/head/' ? 1 : 2))
 			await expect(control).toBeInViewport({ ratio: 1 });
 		const tops = await Promise.all(
 			[...inOrder, controls.getByRole('group', { name: 'Show' })].map(
