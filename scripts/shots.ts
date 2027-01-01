@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
@@ -32,6 +32,10 @@ const USAGE = `usage: pnpm shots [options] <lesson>/<step> | ${FREE} ...
   --hair <style>     its hairstyle: ${HAIRSTYLES.map(({ id }) => id).join(', ')}; give it again to compare styles
   --hair-colour <c>  its hair colour: ${HAIR_COLOURS.map(({ id }) => id).join(', ')}; give it again to compare colours
   --gaze <r>,<u>     the eyes this many degrees to the right and up, or "viewer"
+  --image <file>     this Reference image behind the head
+  --image-opacity <n>  how strong the image is, 0 to 100
+  --see-through <n>  how see-through the figure is, 0 to 100
+  --back             the view from the back too
   --mild, --strong   these lenses too
   --shape <shape>    low, neutral, high, man, woman or <setting>=<value>,...; give it again to compare shapes
   --zoom <part>      a close-up of this part of the head
@@ -84,6 +88,10 @@ const { values, positionals } = parseArgs({
 		hair: { type: 'string', multiple: true },
 		'hair-colour': { type: 'string', multiple: true },
 		gaze: { type: 'string', default: '0,0' },
+		image: { type: 'string' },
+		'image-opacity': { type: 'string' },
+		'see-through': { type: 'string' },
+		back: { type: 'boolean' },
 		mild: { type: 'boolean' },
 		strong: { type: 'boolean' },
 		shape: { type: 'string', multiple: true, default: ['neutral'] },
@@ -158,9 +166,27 @@ if (!atViewer && !(Math.hypot(right, up) <= GAZE_REACH))
 	stop(
 		`shots: --gaze is "viewer" or <right>,<up>, at most ${GAZE_REACH}° together, not "${values.gaze}"`
 	);
+if (values.image && !existsSync(values.image)) stop(`shots: no file ${values.image}`);
+const imageSliders = (
+	[
+		['image-opacity', 'Image opacity'],
+		['see-through', 'Head see-through']
+	] as const
+).flatMap(([option, label]) => {
+	const value = values[option];
+	if (value === undefined) return [];
+	if (!values.image) stop(`shots: --${option} needs --image <file>`);
+	if (!/^\d+$/.test(value) || Number(value) > 100)
+		stop(`shots: --${option} goes from 0 to 100, not "${value}"`);
+	return [{ label, value }];
+});
 // hair has a back too
 const views =
-	values.zoom === 'nape' ? FROM_BEHIND : look ? { ...VIEWS, back: { yaw: 180, up: 0 } } : VIEWS;
+	values.zoom === 'nape'
+		? FROM_BEHIND
+		: look || values.back
+			? { ...VIEWS, back: { yaw: 180, up: 0 } }
+			: VIEWS;
 const shapes = values.shape.map((name) => ({ name, shape: shapeNamed(name) }));
 
 const lenses = LENSES.filter(
@@ -259,6 +285,19 @@ try {
 		await page.goto(address === FREE ? `${base}head/` : `${base}head/${address}/`);
 		const stage = page.getByRole('region', { name: 'Stage' });
 		await stage.and(page.locator('[aria-busy="false"]')).waitFor();
+		if (values.image) {
+			await page.getByRole('tab', { name: 'Reference' }).click();
+			await page.locator('input[type="file"]').setInputFiles(values.image);
+			await page
+				.getByRole('button', { name: 'Remove' })
+				.or(page.getByRole('alert').filter({ hasText: /./ }))
+				.waitFor();
+			const refused = await page.getByRole('alert').textContent();
+			if (refused?.trim()) throw new Error(`${values.image}: ${refused.trim()}`);
+			// see-through first: at 0% opacity it is disabled
+			for (const { label, value } of imageSliders.toReversed())
+				await page.getByRole('slider', { name: label }).fill(value);
+		}
 		const png = values.pages
 			? await page.screenshot({ fullPage: true })
 			: await stage.screenshot({

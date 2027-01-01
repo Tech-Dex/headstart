@@ -47,11 +47,20 @@ export type HeadView = Pose & {
 	shiftUp: number;
 };
 
-const TABS = ['pose', 'shape', 'layers'] as const;
+const TABS = ['pose', 'shape', 'layers', 'reference'] as const;
 export type Tab = (typeof TABS)[number];
 
 const MOVES = ['both', 'head', 'body'] as const;
 export type Moves = (typeof MOVES)[number];
+
+// the picture that the learner loaded behind the head, in its own pixels
+export type ReferenceImage = { url: string; width: number; height: number };
+
+// in percent
+export const IMAGE_RANGES = {
+	imageOpacity: { min: 0, max: 100, step: 1, default: 100 },
+	seeThrough: { min: 0, max: 100, step: 1, default: 70 }
+} as const;
 
 // where the body faces against the head, as the learner sees both from the front; a drag to that side turns it so
 export const BODY_WAYS = [
@@ -178,6 +187,13 @@ export class HeadSettings {
 	bodyShown = $state(false);
 	// the Free view and some Steps can show the Finished look, see showsLook()
 	canLook = $state(false);
+	// shortcut: the image and its settings last until the learner leaves the Guide, store them when it must survive a reload
+	#image = $state.raw<ReferenceImage>();
+	imageOpacity = $state<number>(IMAGE_RANGES.imageOpacity.default);
+	// how see-through the figure is while the image shows
+	seeThrough = $state<number>(IMAGE_RANGES.seeThrough.default);
+	// the last file that the learner chose is not an image that this browser can show
+	#imageRefused = $state(false);
 	#saved: ReturnType<typeof persisted<Values>>;
 	// $derived, so a turn of the head does not make readers rebuild the lines
 	#layers: Layers;
@@ -655,6 +671,39 @@ export class HeadSettings {
 
 	set hairColour(hairColour: HairColour) {
 		this.#save({ hairColour });
+	}
+
+	get image() {
+		return this.#image;
+	}
+
+	get imageRefused() {
+		return this.#imageRefused;
+	}
+
+	useImage(image: ReferenceImage) {
+		this.#image = image;
+		this.#imageRefused = false;
+	}
+
+	refuseImage() {
+		this.#imageRefused = true;
+	}
+
+	removeImage() {
+		this.#image = undefined;
+		this.#imageRefused = false;
+		this.imageOpacity = IMAGE_RANGES.imageOpacity.default;
+		this.seeThrough = IMAGE_RANGES.seeThrough.default;
+	}
+
+	get imageShown() {
+		return !!this.#image && this.imageOpacity > 0;
+	}
+
+	// 1 is solid
+	get figureStrength() {
+		return this.imageShown ? 1 - this.seeThrough / 100 : 1;
 	}
 
 	get box() {

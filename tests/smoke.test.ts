@@ -706,7 +706,7 @@ test('the Rail settings survive a reload and no Step changes them', async ({ pag
 	await page.goto('/head/');
 	await stageInk(page);
 	const controls = rail(page);
-	await expect(controls.getByRole('tab')).toHaveText(['Pose', 'Shape', 'Layers']);
+	await expect(controls.getByRole('tab')).toHaveText(['Pose', 'Shape', 'Layers', 'Reference']);
 	await controls.getByRole('slider', { name: 'Yaw' }).fill('-50');
 	await controls.getByRole('slider', { name: 'Roll' }).fill('15');
 	await controls.getByRole('slider', { name: 'Zoom' }).fill('1.5');
@@ -3082,4 +3082,141 @@ test('pointing at a tick lights its level and the gap above it', async ({ page }
 	const card = rail(page).getByRole('region', { name: 'Highlighted point' });
 	await expect(card.getByRole('heading')).toHaveText('Nose base, bottoms of the side slices');
 	await expect(card).toContainText('Nose base level, Gap from brow to nose base');
+});
+
+const TEST_IMAGE = 'src/lib/design/test-image.png';
+const pictureBehind = (page: Page) =>
+	page.getByRole('region', { name: 'Stage' }).getByRole('img', { name: 'behind the head' });
+const choose = (page: Page, file: Parameters<Locator['setInputFiles']>[0]) =>
+	rail(page).locator('input[type="file"]').setInputFiles(file);
+
+// the colour of the Stage at a place of the image, from 0 to 1 across it and down it
+async function colourAt(page: Page, across: number, down: number) {
+	const box = (await pictureBehind(page).boundingBox())!;
+	const clip = {
+		x: Math.round(box.x + across * box.width),
+		y: Math.round(box.y + down * box.height),
+		width: 1,
+		height: 1
+	};
+	const png = (await page.screenshot({ clip })).toString('base64');
+	return page.evaluate(async (data) => {
+		const image = new Image();
+		image.src = `data:image/png;base64,${data}`;
+		await image.decode();
+		const context = new OffscreenCanvas(1, 1).getContext('2d')!;
+		context.drawImage(image, 0, 0);
+		return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+	}, png);
+}
+
+test('a Reference image lies behind a see-through head, stays through a bad file, and goes without a trace', async ({
+	page
+}) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const sent: string[] = [];
+	page.on('request', (request) => {
+		if (!/^(blob|data):/.test(request.url())) sent.push(`${request.method()} ${request.url()}`);
+	});
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	const saved = await savedPng(page);
+	const tab = rail(page).getByRole('tab', { name: 'Reference' });
+	await tab.click();
+	const start = await canvas.screenshot();
+	await expect(rail(page).getByRole('slider')).toHaveCount(0);
+
+	await choose(page, TEST_IMAGE);
+	await expect(pictureBehind(page)).toBeVisible();
+	await expect(tab).toHaveAccessibleName('Reference changed');
+	// red corner, and the paper through the hole in the middle of the top edge
+	expect(await colourAt(page, 0.03, 0.03)).toEqual([214, 40, 40]);
+	expect(await colourAt(page, 0.5, 0.03)).toEqual([255, 255, 255]);
+	// the grey head over the blue-grey of the image
+	const [red, , blue] = await colourAt(page, 0.53, 0.47);
+	expect(blue! - red!).toBeGreaterThan(8);
+
+	expect((await savedPng(page)).equals(saved)).toBe(true);
+	await expect(pictureBehind(page)).toBeVisible();
+
+	const withImage = await canvas.screenshot();
+	await choose(page, { name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('no image') });
+	await expect(rail(page).getByRole('alert')).toHaveText(
+		'This browser cannot show that file. Choose a JPEG, PNG or WebP image.'
+	);
+	expect((await canvas.screenshot()).equals(withImage)).toBe(true);
+
+	const opacity = rail(page).getByRole('slider', { name: 'Image opacity' });
+	const seeThrough = rail(page).getByRole('slider', { name: 'Head see-through' });
+	await opacity.fill('0');
+	await expect(pictureBehind(page)).toHaveCount(0);
+	await expect(seeThrough).toBeDisabled();
+	await expect(seeThrough).toHaveAccessibleDescription(
+		'The image is at 0%. Raise Image opacity to use this.'
+	);
+	expect((await canvas.screenshot()).equals(start)).toBe(true);
+	await rail(page).getByRole('button', { name: 'Reset Image opacity' }).click();
+	await expect(pictureBehind(page)).toBeVisible();
+
+	await rail(page).getByRole('button', { name: 'Remove' }).press('Enter');
+	await expect(pictureBehind(page)).toHaveCount(0);
+	await expect(rail(page).getByRole('button', { name: 'Choose image' })).toBeVisible();
+	await expect(rail(page).getByRole('alert')).toBeEmpty();
+	// the focus stays in the tab when its button goes
+	await page.keyboard.press('Tab');
+	await expect(rail(page).getByRole('button', { name: 'Choose image' })).toBeFocused();
+	await canvas.hover({ position: { x: 1, y: 1 } });
+	await canvas.evaluate((el) => el.blur());
+	expect((await canvas.screenshot()).equals(start)).toBe(true);
+	expect(sent).toEqual([]);
+});
+
+test('a phone photo stands upright behind the head, and a Step has the image too', async ({
+	page
+}) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const level = await page.evaluate(() => {
+		const sheet = document.createElement('canvas');
+		[sheet.width, sheet.height] = [400, 200];
+		sheet.getContext('2d')!.fillRect(0, 0, 400, 200);
+		return sheet.toDataURL('image/jpeg').split(',')[1]!;
+	});
+	const jpeg = Buffer.from(level, 'base64');
+	// an Exif block that says: turn a quarter to the right
+	const turned = Buffer.from(
+		'ffe1002245786966000049492a0008000000010012010300010000000600000000000000',
+		'hex'
+	);
+	const photo = Buffer.concat([jpeg.subarray(0, 2), turned, jpeg.subarray(2)]);
+	await rail(page).getByRole('tab', { name: 'Reference' }).click();
+	await choose(page, { name: 'phone.jpg', mimeType: 'image/jpeg', buffer: photo });
+	await expect(pictureBehind(page)).toBeVisible();
+	const sides = (await pictureBehind(page).boundingBox())!;
+	expect(sides.height / sides.width).toBeCloseTo(2, 1);
+
+	await page.getByRole('button', { name: 'Start lesson' }).click();
+	await expect(page.getByText(/^Step 1 of \d+$/)).toBeVisible();
+	await expect(pictureBehind(page)).toBeVisible();
+});
+
+test('the four tab names fit in the Rail with every dot showing', async ({ page }) => {
+	await page.addInitScript(
+		([key, value]) => localStorage.setItem(key!, value!),
+		[
+			HEAD_SETTINGS,
+			JSON.stringify({
+				...{ stored: null, chords: 'straight', box: false, layers: {}, tab: 'reference' },
+				...{ headLocked: true, shape: { earLength: 0.1 } }
+			})
+		]
+	);
+	await page.goto('/head/');
+	await stageInk(page);
+	await choose(page, TEST_IMAGE);
+	const tabs = rail(page).getByRole('tab');
+	await expect(tabs).toHaveText(['Pose', 'Shape', 'Layers', 'Reference']);
+	await expect(rail(page).getByRole('tab', { name: 'changed' })).toHaveCount(4);
+	const list = rail(page).getByRole('tablist');
+	expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 });

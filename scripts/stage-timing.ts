@@ -308,9 +308,23 @@ for (const name of ['Neck width', 'Chin length'])
 		})
 	);
 
+// the usual drag over an image: first with all that the figure can have, then with less
+await page.getByRole('tab', { name: 'Pose' }).click();
+await move.getByRole('radio', { name: 'Both' }).check();
+await page.getByRole('tab', { name: 'Reference' }).click();
+await page.locator('input[type="file"]').setInputFiles('src/lib/design/test-image.png');
+await page.getByRole('slider', { name: 'Head see-through' }).waitFor();
+const imageDrags = [{ on: `neck and ${HAIRSTYLE}`, fps: await turnHead() }];
 await page.getByRole('tab', { name: 'Layers' }).click();
 await page.getByRole('combobox', { name: 'Hairstyle' }).selectOption('None');
 if (!options.look) await lookSwitch.uncheck();
+imageDrags.push({ on: 'neck', fps: await turnHead() });
+const neckSwitch = page.getByRole('checkbox', { name: 'Neck and shoulders' });
+await neckSwitch.uncheck();
+imageDrags.push({ on: 'head alone', fps: await turnHead() });
+await neckSwitch.check();
+await page.getByRole('tab', { name: 'Pose' }).click();
+await move.getByRole('radio', { name: 'Head' }).check();
 
 // the Steps with lines on the skin of the neck
 const NECK_STEPS = [
@@ -389,6 +403,8 @@ for (const { slug, drag, made } of onSteps) {
 	console.log(`${slug}, bend: ${spread('neck bend', made)}`);
 	console.log(`${slug}, rough neck: ${spread('neck rough', made)}`);
 }
+for (const { on, fps } of imageDrags)
+	console.log(`drag, image behind a see-through figure, ${on}: ${fps}`);
 console.log(`drag, eyes on the viewer: ${gazeDrag}, ${built} forms or lines built`);
 
 console.log(`${sliderName}, rough mesh: ${spread('rough ', whileHeld)}`);
