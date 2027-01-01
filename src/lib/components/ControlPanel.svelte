@@ -167,8 +167,7 @@
 	chosen,
 	onchoose,
 	changed,
-	disabled = () => false,
-	twoRows = false
+	disabled = () => false
 }: {
 	id: string;
 	describedby?: string;
@@ -177,9 +176,8 @@
 	onchoose: (id: Id) => void;
 	changed?: (id: Id) => boolean;
 	disabled?: (id: Id) => boolean;
-	twoRows?: boolean;
 })}
-	<div class="segments" class:two-rows={twoRows}>
+	<div class="segments">
 		{#each options as option (option.id)}
 			<label class="ui">
 				<input
@@ -515,18 +513,17 @@
 							{#if settings.lookShown}
 								<Field
 									label="Hairstyle"
-									role="radiogroup"
 									changed={settings.hairstyle !== NO_HAIR}
 									onreset={() => (settings.hairstyle = NO_HAIR)}
 								>
 									{#snippet children({ id }: { id: string })}
-										{@render segments({
-											id,
-											options: HAIRSTYLES,
-											twoRows: true,
-											chosen: settings.hairstyle,
-											onchoose: (style) => (settings.hairstyle = style)
-										})}
+										<div class="choice">
+											<select class="ui" {id} bind:value={settings.hairstyle}>
+												{#each HAIRSTYLES as { id: style, label } (style)}
+													<option value={style}>{label}</option>
+												{/each}
+											</select>
+										</div>
 									{/snippet}
 								</Field>
 								<Field
@@ -846,18 +843,34 @@
 		border-radius: var(--radius-sm);
 	}
 
-	/* as wide as the names of the hairstyles need; equal columns are too narrow for Chin length */
-	.segments.two-rows {
+	.choice {
+		position: relative;
+	}
+
+	.choice::after {
+		position: absolute;
+		inset-block: 0;
+		right: var(--space-3);
 		display: grid;
-		grid-template-columns: minmax(0, 47fr) minmax(0, 62fr) minmax(0, 67fr) minmax(0, 82fr);
+		place-items: center;
+		pointer-events: none;
+		content: '▾' / '';
 	}
 
-	.segments.two-rows label {
-		padding-inline: var(--space-1);
+	select {
+		width: 100%;
+		min-height: var(--size-control);
+		padding: var(--space-1) var(--space-6) var(--space-1) var(--space-3);
+		color: inherit;
+		appearance: none;
+		cursor: pointer;
+		background: var(--raised);
+		border: 1px solid var(--rule-strong);
+		border-radius: var(--radius-sm);
 	}
 
-	.segments.two-rows label:last-child {
-		grid-column: 3 / -1;
+	select:hover {
+		background: var(--sunk);
 	}
 
 	.segments label:not(:has(:disabled)) {

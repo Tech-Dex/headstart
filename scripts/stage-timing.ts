@@ -203,7 +203,7 @@ const lookSwitch = page.getByRole('checkbox', { name: 'Finished look' });
 await lookSwitch.check();
 await stage.and(page.locator('[aria-busy="false"]')).waitFor();
 const askedHair = Date.now();
-await page.getByRole('radio', { name: HAIRSTYLE }).check();
+await page.getByRole('combobox', { name: 'Hairstyle' }).selectOption(HAIRSTYLE);
 await page.waitForFunction(() => performance.getEntriesByName('hair').length > 0);
 await stage.and(page.locator('[aria-busy="false"]')).waitFor();
 const hairWait = Date.now() - askedHair;
@@ -225,7 +225,7 @@ const hairAfter = await page.evaluate(() => {
 	return { build: last.duration, wait: last.startTime + last.duration - release.startTime };
 });
 await page.getByRole('tab', { name: 'Layers' }).click();
-await page.getByRole('radio', { name: 'None' }).check();
+await page.getByRole('combobox', { name: 'Hairstyle' }).selectOption('None');
 if (!options.look) await lookSwitch.uncheck();
 const beforeNeck = (await measured()).length;
 const asked = Date.now();
