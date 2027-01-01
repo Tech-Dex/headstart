@@ -2216,6 +2216,29 @@ test('the Finished look grows hair in a worker of its own, keeps each style, and
 	await stageInk(page);
 	expect(await builds('hair')).toBe(2);
 
+	// with the neck on, the hair follows the head against the body, and the whole figure turns without new hair
+	await hairstyle.selectOption('Long');
+	await stageInk(page);
+	const alone = await builds('hair');
+	await controls.getByRole('checkbox', { name: 'Neck and shoulders' }).check();
+	await stageInk(page);
+	expect(await builds('hair')).toBe(alone + 1);
+	await controls.getByRole('tab', { name: 'Pose' }).click();
+	await controls.getByRole('slider', { name: 'Yaw' }).fill('90');
+	await stageInk(page);
+	expect(await builds('hair')).toBe(alone + 1);
+	await controls
+		.getByRole('radiogroup', { name: 'Drag moves' })
+		.getByRole('radio', { name: 'Head' })
+		.check();
+	await controls.getByRole('slider', { name: 'Turn' }).fill('40');
+	await expect.poll(() => builds('hair')).toBeGreaterThan(alone + 1);
+	await stageInk(page);
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	await controls.getByRole('checkbox', { name: 'Neck and shoulders' }).uncheck();
+	await hairstyle.selectOption('Cropped');
+	await stageInk(page);
+
 	// the hair follows the ears, and the brow hairs and the lashes do not
 	await controls.getByRole('tab', { name: 'Shape' }).click();
 	await openPart(page, 'Ears');

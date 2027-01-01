@@ -72,6 +72,8 @@ export const expectOutOfHead = (style: Hairstyle) =>
 		expectCutLevel(style, found);
 	});
 
+const widest = (hairs: readonly LockOfHair[]) =>
+	Math.max(...hairs.flatMap(({ points }) => points.map(([x]) => Math.abs(x))));
 const lengthsOf = (hairs: readonly LockOfHair[]) =>
 	hairs.map(({ points }) =>
 		points.slice(1).reduce((sum, at, i) => sum + Math.hypot(...sub(at, points[i]!)), 0)
@@ -86,6 +88,9 @@ export const expectOnNeck = (style: Hairstyle) =>
 			expectCutLevel(style, found);
 			const shoulder = neckOf(shape).places.SHOULDER[1] - headOf(shape).LEVELS.chin;
 			expect(Math.min(...found.ends)).toBeGreaterThan(shoulder);
+			// no loose lock of hair beside the rest: it hangs no wider than on the head alone
+			if (style === 'chin-length' || style === 'long')
+				expect(widest(found.hairs)).toBeLessThanOrEqual(widest(hairOf(style, shape)) + 0.08);
 		},
 		SLOW
 	);

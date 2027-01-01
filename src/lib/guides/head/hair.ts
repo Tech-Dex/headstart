@@ -13,7 +13,6 @@ import {
 	unit,
 	type Field
 } from '#lib/guides/head/form/maths.ts';
-import { FINISHED_NECK } from '#lib/guides/head/form/neck-forms.ts';
 import { neckOf } from '#lib/guides/head/form/neck.ts';
 import { hairlineAt, type Hairstyle } from './look.ts';
 import { hairOnly, hairOnNeck, shapeKey, type Shape } from './shape.ts';
@@ -133,8 +132,6 @@ const OVER_EAR = { high: 0.1, from: 0.07, back: -0.12 };
 // a last piece shorter than this would turn its end aside
 const NEAR_CUT = 0.02;
 const PIECES = 14;
-// in the frame of the head
-const NECK_TOP = 0;
 // how far a curl stays from an ear
 const CLEAR = 0.02;
 
@@ -178,16 +175,9 @@ function grownOn(
 ): LockOfHair[] {
 	const head = headOf(hairOnly(shape));
 	const own = head.fieldOf('ears-inside');
-	const body = bend && neckOf(hairOnNeck(shape), bend).formsOf(FINISHED_NECK);
+	const body = bend && neckOf(hairOnNeck(shape), bend).whole;
 	const { toHead, toBody } = framesOf(bend ?? LINED_UP);
-	const skin: Field = body
-		? (p) => {
-				const place = toBody(p);
-				const near = Math.min(own(p), body.torso(place));
-				// higher up the neck is inside the head, and its distance is less than the way to the skin
-				return p[1] > NECK_TOP ? near : Math.min(near, body.neck(place));
-			}
-		: own;
+	const skin: Field = body ? (p) => Math.min(own(p), body(toBody(p))) : own;
 	// the neck and the torso cover some of the scalp; the way out of a crease takes more than one step
 	const uncovered = (root: Vec3) => {
 		let at = root;
@@ -196,6 +186,8 @@ function grownOn(
 	};
 	// hair hangs along the body
 	const down = plus(toHead([0, -1, 0]), toHead([0, 0, 0]), -1);
+	// 1 when the head leans or nods far: then long hair hangs along the body sooner, and below the ear nothing holds it
+	const tilted = Math.min(1, gapOf(down, [0, -1, 0]) / 0.5);
 	const next = seeded(7);
 
 	// adds this place, or the end of the lock of hair if that comes first
@@ -235,11 +227,13 @@ function grownOn(
 				const [x, y, z] = at;
 				const ear =
 					head.EAR.corner[0] + LIFTED.more + want - LIFTED.falls * (z - LIFTED.middle) ** 2;
+				const held = 1 - tilted * between(-0.3, -0.6, y);
 				const aside =
+					held *
 					Math.max(0, ear - Math.abs(x)) *
 					between(0.15, -0.1, y) *
 					between(LIFTED.from - 0.1, LIFTED.from + 0.1, Math.abs(x));
-				at = [x + Math.sign(x) * aside, y, z - 0.5 * Math.max(0, z - beside(y))];
+				at = [x + Math.sign(x) * aside, y, z - 0.5 * held * Math.max(0, z - beside(y))];
 			}
 			const off = normal(skin, at);
 			const far = skin(at);
@@ -262,7 +256,11 @@ function grownOn(
 					break;
 				}
 				way = unit(way);
-			} else way = unit(plus(way, down, gravity));
+			} else {
+				// on the head itself the parting holds it, or it falls over the face
+				const sooner = cut === undefined ? 0 : 2 * tilted * between(0, -0.4, at[1]);
+				way = unit(plus(way, down, gravity * (1 + sooner)));
+			}
 			if (cut !== undefined) {
 				const hang = 0.55 * between(0.1, -0.4, at[1]);
 				const [x, y, z] = way;
