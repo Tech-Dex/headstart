@@ -2203,11 +2203,11 @@ test('the Finished look grows hair in a worker of its own, keeps each style, and
 	await choose('Cropped');
 	const cropped = await picture();
 	expect(cropped.equals(bald)).toBe(false);
-	await choose('Side part');
-	const parted = await picture();
-	expect(parted.equals(cropped)).toBe(false);
+	await choose('Long');
+	const long = await picture();
+	expect(long.equals(cropped)).toBe(false);
 	await choose('Grey');
-	expect((await picture()).equals(parted)).toBe(false);
+	expect((await picture()).equals(long)).toBe(false);
 	await choose('None');
 	await choose('Cropped');
 	await stageInk(page);

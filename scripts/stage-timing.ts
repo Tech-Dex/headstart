@@ -17,7 +17,7 @@ const base = positionals[0] ?? 'http://localhost:4173';
 const { part, label: sliderName } = settingNamed(options.slider);
 const partName = SHAPE_PARTS.find(({ id }) => id === part)!.label;
 const CPU_SLOWDOWN = 4;
-const HAIRSTYLE = 'Curls';
+const HAIRSTYLE = 'Long';
 
 // shortcut: slows the worker on Linux only, pin threads another way when the timing machine is not Linux
 const SLOWS_WORKER = platform() === 'linux';

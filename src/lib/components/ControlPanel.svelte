@@ -829,6 +829,7 @@
 
 	.segments {
 		display: flex;
+		flex-wrap: wrap;
 		background: var(--raised);
 		border: 1px solid var(--rule-strong);
 		border-radius: var(--radius-sm);
