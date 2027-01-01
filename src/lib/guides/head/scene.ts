@@ -867,17 +867,16 @@ export function createStage(
 		paintFigure(strength);
 	}
 
-	function paintFigure(strong: number) {
+	function paintFigure(wanted: number) {
 		// a figure that is see-through also fades in as one surface
-		const alone = strong < 1 ? 1 : faded;
-		figure.set(strong < 1 ? strong * faded : 1);
-		if (plain.transparent !== alone < 1) plain.needsUpdate = true;
-		plain.transparent = alone < 1;
-		plain.opacity = alone;
+		const plainOpacity = wanted < 1 ? 1 : faded;
+		figure.set(wanted < 1 ? wanted * faded : 1);
+		if (plain.transparent !== plainOpacity < 1) plain.needsUpdate = true;
+		plain.transparent = plainOpacity < 1;
+		plain.opacity = plainOpacity;
 	}
 
-	// 1 is solid
-	function strengthen(next: number) {
+	function setStrength(next: number) {
 		if (next === strength) return;
 		strength = next;
 		paintFigure(strength);
@@ -2336,7 +2335,7 @@ export function createStage(
 		dress,
 		reshape,
 		showNeck,
-		strengthen,
+		setStrength,
 		play,
 		png,
 		resize(width: number, height: number) {

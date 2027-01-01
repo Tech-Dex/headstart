@@ -340,6 +340,16 @@
 		},
 		{ label: 'Reference, an image', settings: demoSettings(onTab('reference'), withImage) },
 		{
+			label: 'Reference, an image, buttons hover',
+			settings: demoSettings(onTab('reference'), withImage),
+			forced: 'hover'
+		},
+		{
+			label: 'Reference, an image, buttons focus',
+			settings: demoSettings(onTab('reference'), withImage),
+			forced: 'focus'
+		},
+		{
 			label: 'Reference, an image, changed',
 			settings: demoSettings(onTab('reference'), faintImage)
 		},

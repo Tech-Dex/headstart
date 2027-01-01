@@ -221,7 +221,7 @@
 
 	$effect(() => stage?.showNeck(neck));
 
-	$effect(() => stage?.strengthen(settings.figureStrength));
+	$effect(() => stage?.setStrength(settings.figureStrength));
 
 	$effect(() => {
 		if (!stage) return;

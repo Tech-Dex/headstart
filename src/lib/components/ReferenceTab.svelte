@@ -2,7 +2,6 @@
 	// shortcut: head-only (head settings); split per guide when a second guide gets a Rail.
 	import { tick } from 'svelte';
 	import { IMAGE_RANGES, type HeadSettings } from '#lib/state/head.svelte.ts';
-	import { readImage } from '#lib/state/read-image.ts';
 	import Button from './Button.svelte';
 	import RangeField from './RangeField.svelte';
 
@@ -13,31 +12,25 @@
 
 	let tab: HTMLDivElement;
 	let picker: HTMLInputElement;
-	let latest: File | undefined;
 
 	async function choose() {
 		const file = picker.files?.[0];
 		// the same file can be chosen again
 		picker.value = '';
 		if (!file) return;
-		latest = file;
-		const image = await readImage(file);
-		// a later choice, or Remove, came first
-		if (latest !== file) return image && URL.revokeObjectURL(image.url);
-		await keepFocus(() => (image ? settings.useImage(image) : settings.refuseImage()));
+		await settings.chooseImage(file);
+		await keepFocus();
 	}
 
 	function remove() {
-		latest = undefined;
-		return keepFocus(() => settings.removeImage());
+		settings.removeImage();
+		return keepFocus();
 	}
 
 	// the button that was pressed can go away with the focus on it
-	async function keepFocus(change: () => void) {
-		const focused = document.activeElement;
-		change();
+	async function keepFocus() {
 		await tick();
-		if (focused && !focused.isConnected) tab.focus();
+		if (document.activeElement === document.body) tab.focus();
 	}
 </script>
 

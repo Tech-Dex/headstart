@@ -39,6 +39,7 @@ import {
 } from '#lib/guides/head/shape.ts';
 import type { ChordDisplay, Layers } from '#lib/guides/lesson.ts';
 import { persisted, type Backend } from './persisted.svelte.ts';
+import { readImage } from './read-image.ts';
 
 export type HeadView = Pose & {
 	lens: number;
@@ -190,10 +191,10 @@ export class HeadSettings {
 	// shortcut: the image and its settings last until the learner leaves the Guide, store them when it must survive a reload
 	#image = $state.raw<ReferenceImage>();
 	imageOpacity = $state<number>(IMAGE_RANGES.imageOpacity.default);
-	// how see-through the figure is while the image shows
 	seeThrough = $state<number>(IMAGE_RANGES.seeThrough.default);
 	// the last file that the learner chose is not an image that this browser can show
 	#imageRefused = $state(false);
+	#reading: File | undefined;
 	#saved: ReturnType<typeof persisted<Values>>;
 	// $derived, so a turn of the head does not make readers rebuild the lines
 	#layers: Layers;
@@ -686,11 +687,25 @@ export class HeadSettings {
 		this.#imageRefused = false;
 	}
 
+	// a later choice, or removing the image, wins over a file that is still being read
+	async chooseImage(file: File, read = readImage) {
+		this.#reading = file;
+		this.#imageRefused = false;
+		const image = await read(file);
+		if (this.#reading !== file) {
+			if (image) URL.revokeObjectURL(image.url);
+			return;
+		}
+		if (image) this.useImage(image);
+		else this.refuseImage();
+	}
+
 	refuseImage() {
 		this.#imageRefused = true;
 	}
 
 	removeImage() {
+		this.#reading = undefined;
 		this.#image = undefined;
 		this.#imageRefused = false;
 		this.imageOpacity = IMAGE_RANGES.imageOpacity.default;
@@ -701,7 +716,7 @@ export class HeadSettings {
 		return !!this.#image && this.imageOpacity > 0;
 	}
 
-	// 1 is solid
+	// from 0, not to be seen, to 1, solid
 	get figureStrength() {
 		return this.imageShown ? 1 - this.seeThrough / 100 : 1;
 	}

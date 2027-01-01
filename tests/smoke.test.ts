@@ -3214,8 +3214,13 @@ test('the four tab names fit in the Rail with every dot showing', async ({ page 
 		[
 			HEAD_SETTINGS,
 			JSON.stringify({
-				...{ stored: null, chords: 'straight', box: false, layers: {}, tab: 'reference' },
-				...{ headLocked: true, shape: { earLength: 0.1 } }
+				stored: null,
+				chords: 'straight',
+				box: false,
+				layers: {},
+				tab: 'reference',
+				headLocked: true,
+				shape: { earLength: 0.1 }
 			})
 		]
 	);

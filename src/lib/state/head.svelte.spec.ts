@@ -1,3 +1,4 @@
+import { resolveObjectURL } from 'node:buffer';
 import { describe, expect, it } from 'vitest';
 import { flushSync } from 'svelte';
 import { NEUTRAL, STARTING_POINTS, type ShapePart } from '#lib/guides/head/shape.ts';
@@ -1635,6 +1636,54 @@ describe('HeadSettings Reference image', () => {
 		settings.refuseImage();
 		settings.removeImage();
 		expect(settings.imageRefused).toBe(false);
+	});
+
+	describe('chosen from a file', () => {
+		const file = (name: string) => new File([], name);
+		const made = (name: string) => ({ ...image, url: URL.createObjectURL(file(name)) });
+		const isGone = (url: string) => resolveObjectURL(url) === undefined;
+
+		it('shows it, or says that it cannot be shown and keeps the one before', async () => {
+			const settings = new HeadSettings(memoryBackend());
+			const first = made('first');
+			await settings.chooseImage(file('first'), async () => first);
+			expect(settings.image).toEqual(first);
+			await settings.chooseImage(file('bad'), async () => undefined);
+			expect(settings.image).toEqual(first);
+			expect(settings.imageRefused).toBe(true);
+		});
+
+		it('takes the message away while the next file is read, so it is said again', async () => {
+			const settings = new HeadSettings(memoryBackend());
+			settings.refuseImage();
+			const reading = settings.chooseImage(file('bad'), async () => undefined);
+			expect(settings.imageRefused).toBe(false);
+			await reading;
+			expect(settings.imageRefused).toBe(true);
+		});
+
+		it('keeps the last choice when an earlier file takes longer', async () => {
+			const settings = new HeadSettings(memoryBackend());
+			const [slow, quick] = [made('slow'), made('quick')];
+			const late = Promise.withResolvers<typeof slow>();
+			const first = settings.chooseImage(file('slow'), () => late.promise);
+			await settings.chooseImage(file('quick'), async () => quick);
+			late.resolve(slow);
+			await first;
+			expect(settings.image).toEqual(quick);
+			expect([slow, quick].map(({ url }) => isGone(url))).toEqual([true, false]);
+		});
+
+		it('stays away when it is removed while the file is read', async () => {
+			const settings = withImage();
+			const late = Promise.withResolvers<undefined>();
+			const reading = settings.chooseImage(file('bad'), () => late.promise);
+			settings.removeImage();
+			late.resolve(undefined);
+			await reading;
+			expect(settings.image).toBeUndefined();
+			expect(settings.imageRefused).toBe(false);
+		});
 	});
 
 	it('is left alone by every reset and stored position', () => {
