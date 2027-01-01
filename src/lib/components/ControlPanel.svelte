@@ -513,17 +513,17 @@
 							{#if settings.lookShown}
 								<Field
 									label="Hairstyle"
-									role="radiogroup"
 									changed={settings.hairstyle !== NO_HAIR}
 									onreset={() => (settings.hairstyle = NO_HAIR)}
 								>
 									{#snippet children({ id }: { id: string })}
-										{@render segments({
-											id,
-											options: HAIRSTYLES,
-											chosen: settings.hairstyle,
-											onchoose: (style) => (settings.hairstyle = style)
-										})}
+										<div class="choice">
+											<select class="ui" {id} bind:value={settings.hairstyle}>
+												{#each HAIRSTYLES as { id: style, label } (style)}
+													<option value={style}>{label}</option>
+												{/each}
+											</select>
+										</div>
 									{/snippet}
 								</Field>
 								<Field
@@ -841,6 +841,36 @@
 		text-align: center;
 		white-space: nowrap;
 		border-radius: var(--radius-sm);
+	}
+
+	.choice {
+		position: relative;
+	}
+
+	.choice::after {
+		position: absolute;
+		inset-block: 0;
+		right: var(--space-3);
+		display: grid;
+		place-items: center;
+		pointer-events: none;
+		content: '▾' / '';
+	}
+
+	select {
+		width: 100%;
+		min-height: var(--size-control);
+		padding: var(--space-1) var(--space-6) var(--space-1) var(--space-3);
+		color: inherit;
+		appearance: none;
+		cursor: pointer;
+		background: var(--raised);
+		border: 1px solid var(--rule-strong);
+		border-radius: var(--radius-sm);
+	}
+
+	select:hover {
+		background: var(--sunk);
 	}
 
 	.segments label:not(:has(:disabled)) {

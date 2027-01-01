@@ -1844,8 +1844,11 @@ test('with the neck on, 100% shows and saves the whole figure, and Move view rea
 	const whole = await inkIn(page, await savedPng(page));
 	expect(whole.low).toBeGreaterThan((await inkIn(page, alone)).low + 0.05);
 	expect(whole.left).toBeGreaterThan(0.01);
-	// the edge of the Stage would cut this name in half
-	await expect(stage.getByText('Top', { exact: true })).toBeHidden();
+	// the room for hair leaves room for this name too
+	await expect(stage.getByText('Top', { exact: true })).toBeVisible();
+	expect(
+		(await coveredLabels(page, (id) => id === 'tick-top')).filter((found) => /leaves/.test(found))
+	).toEqual([]);
 	await expect(stage.getByText('Hairline', { exact: true })).toBeVisible();
 	expect(whole.right).toBeLessThan(0.99);
 	expect(whole.bottom).toBeLessThan(0.99);
@@ -2180,7 +2183,7 @@ test('the Finished look grows hair in a worker of its own, keeps each style, and
 	const hairLoaded = () => loaded.filter((url) => /hair\.worker/.test(url)).length;
 	const builds = (name: string) =>
 		page.evaluate((name) => performance.getEntriesByName(name, 'measure').length, name);
-	const choose = (name: string) => controls.getByRole('radio', { name, exact: true }).check();
+	const hairstyle = controls.getByRole('combobox', { name: 'Hairstyle' });
 	const picture = async () => {
 		await stageInk(page);
 		return savedPng(page);
@@ -2196,20 +2199,20 @@ test('the Finished look grows hair in a worker of its own, keeps each style, and
 	expect(hairLoaded()).toBe(1);
 	expect(await builds('brow hairs and lashes')).toBe(1);
 	expect(await builds('hair')).toBe(0);
-	await expect(controls.getByRole('radio', { name: 'None' })).toBeChecked();
+	await expect(hairstyle).toHaveValue('none');
 	const colours = controls.getByRole('radiogroup', { name: 'Hair colour' });
 	await expect(colours.getByRole('radio', { name: 'Brown', exact: true })).toBeChecked();
 
-	await choose('Cropped');
+	await hairstyle.selectOption('Cropped');
 	const cropped = await picture();
 	expect(cropped.equals(bald)).toBe(false);
-	await choose('Side part');
-	const parted = await picture();
-	expect(parted.equals(cropped)).toBe(false);
-	await choose('Grey');
-	expect((await picture()).equals(parted)).toBe(false);
-	await choose('None');
-	await choose('Cropped');
+	await hairstyle.selectOption('Long');
+	const long = await picture();
+	expect(long.equals(cropped)).toBe(false);
+	await controls.getByRole('radio', { name: 'Grey' }).check();
+	expect((await picture()).equals(long)).toBe(false);
+	await hairstyle.selectOption('None');
+	await hairstyle.selectOption('Cropped');
 	await stageInk(page);
 	expect(await builds('hair')).toBe(2);
 
@@ -2224,11 +2227,11 @@ test('the Finished look grows hair in a worker of its own, keeps each style, and
 	await page.reload();
 	await stageInk(page);
 	await controls.getByRole('tab', { name: 'Layers' }).click();
-	await expect(controls.getByRole('radio', { name: 'Cropped' })).toBeChecked();
+	await expect(hairstyle).toHaveValue('cropped');
 	await expect(controls.getByRole('radio', { name: 'Grey' })).toBeChecked();
 	expect(await builds('hair')).toBe(1);
 	await controls.getByRole('button', { name: 'Reset Hairstyle' }).click();
-	await expect(controls.getByRole('radio', { name: 'None' })).toBeChecked();
+	await expect(hairstyle).toHaveValue('none');
 });
 
 test('the Finished look waits for a form that has a mouth and eyes', async ({ page }) => {

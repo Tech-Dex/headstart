@@ -14,6 +14,10 @@ import {
 	type StageSize
 } from './projection.ts';
 import { FURTHEST, HIGH, head, LOW, neutral } from './spec-helpers.ts';
+import { hairMesh } from './hair-mesh.ts';
+import { hairOf, tipOf } from './hair.ts';
+import { HAIRSTYLES, NO_HAIR, type Hairstyle } from './look.ts';
+import { NEUTRAL } from './shape.ts';
 import type { Mesh } from './mesher.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
@@ -44,6 +48,15 @@ const figureOf = ({ head: made, bend }: OnBody): Vec3[] => {
 	return [...some(formMesh(made, 'ears', GRID.rough)), ...ofBody.map(framesOf(bend).toHead)];
 };
 const FIGURE = figureOf(STRAIGHT);
+const STYLES = HAIRSTYLES.map(({ id }) => id).filter((id) => id !== NO_HAIR);
+const hairPoints = (style: Hairstyle): Vec3[] => {
+	const { positions } = hairMesh(hairOf(style, NEUTRAL), tipOf(style));
+	return Array.from({ length: Math.floor(positions.length / 12) }, (_, i): Vec3 => [
+		positions[12 * i]!,
+		positions[12 * i + 1]!,
+		positions[12 * i + 2]!
+	]);
+};
 
 type Seeing = { pose: Pose; camera: Camera; size: StageSize; zoom?: number; shift?: Shift };
 function placeOn(made: OnBody, { pose, camera, size, zoom = 1, shift = none }: Seeing) {
@@ -123,6 +136,27 @@ describe('the picture with the neck on, at 100% zoom', () => {
 					}
 	});
 
+	it.each(STYLES)('has room for the hair, Flat and Mild: %s', (style) => {
+		const points = hairPoints(style);
+		for (const size of [WIDE, SQUARE])
+			for (const camera of [flat, lens(28)])
+				for (const pose of POSES)
+					expect(
+						offStage(points, STRAIGHT, { pose, camera, size }),
+						JSON.stringify([pose, camera, size])
+					).toBeLessThan(0);
+	});
+
+	it.each(FURTHEST)('has room for it when the head turns and leans: %s', (_, bend) => {
+		const points = hairPoints('curls');
+		for (const camera of [flat, lens(28)])
+			for (const pose of POSES)
+				expect(
+					offStage(points, bentTo(bend), { pose, camera, size: WIDE }),
+					JSON.stringify([pose, camera])
+				).toBeLessThan(0);
+	});
+
 	it('puts the middle of the figure in the middle of the Stage', () => {
 		for (const camera of [flat, lens(28)])
 			for (const pose of POSES) {
@@ -137,10 +171,10 @@ describe('the picture with the neck on, at 100% zoom', () => {
 			}
 	});
 
-	it('fills the Stage in the flat view, and a turn hardly changes the size', () => {
+	it('fills the Stage with hair in the flat view, and a turn hardly changes the size', () => {
 		const sizes = POSES.map((pose) => framed(STRAIGHT, pose, flat, WIDE, 1, none).zoom);
-		expect(Math.min(...sizes)).toBeGreaterThan(0.85 * Math.max(...sizes));
-		const { top, bottom } = edgesOf(FIGURE, STRAIGHT, {
+		expect(Math.min(...sizes)).toBeGreaterThan(0.78 * Math.max(...sizes));
+		const { top, bottom } = edgesOf([...FIGURE, ...hairPoints('curls')], STRAIGHT, {
 			pose: { yaw: 35, up: -12, roll: 0 },
 			camera: flat,
 			size: WIDE

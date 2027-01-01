@@ -23,11 +23,17 @@ describe('hair', () => {
 			expect(points[0]![1]).toBeGreaterThan(hairlineAt(points[0]!) - 0.03);
 	});
 
-	it.each(STYLES)('is pushed out by ears that stand out: %s', (style) => {
-		const [near, far] = [-0.5, 0.5].map((earsOut) => hairOf(style, { ...NEUTRAL, earsOut }));
-		const moved = far!.flatMap(({ points }, n) =>
-			points.map(([x], i) => Math.abs(x) - Math.abs(near![n]!.points[i]![0]))
-		);
-		expect(Math.max(...moved)).toBeGreaterThan(0.01);
-	});
+	// tied hair goes over the top of the ears
+	it.each(STYLES.filter((id) => id !== 'tied-back'))(
+		'is pushed out by ears that stand out: %s',
+		(style) => {
+			const [near, far] = [-0.5, 0.5].map((earsOut) => hairOf(style, { ...NEUTRAL, earsOut }));
+			const moved = far!.flatMap(({ points }, n) =>
+				points
+					.slice(0, near![n]!.points.length)
+					.map(([x], i) => Math.abs(x) - Math.abs(near![n]!.points[i]![0]))
+			);
+			expect(Math.max(...moved)).toBeGreaterThan(0.01);
+		}
+	);
 });

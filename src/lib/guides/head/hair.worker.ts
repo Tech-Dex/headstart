@@ -1,7 +1,7 @@
 import { browHairsOf, lashesOf } from './face-hairs.ts';
 import type { Order } from './forms.ts';
 import { hairMesh, type HairMesh } from './hair-mesh.ts';
-import { hairOf } from './hair.ts';
+import { hairOf, tipOf } from './hair.ts';
 import type { Hairstyle } from './look.ts';
 
 // 'face' is that of the brow hairs and the lashes
@@ -11,12 +11,12 @@ export type BuiltHair = { form: HairOrder['form'] } & (
 	{ parts: HairMesh[] } | { parts?: undefined; error: string }
 );
 
-const TIP = { hair: 0.15, face: 0.05 };
+const FACE_TIP = 0.05;
 
 const partsOf = ({ form, shape }: HairOrder) =>
 	form === 'face'
-		? [browHairsOf(shape), lashesOf(shape)].map((hairs) => hairMesh(hairs, TIP.face))
-		: [hairMesh(hairOf(form, shape), TIP.hair)];
+		? [browHairsOf(shape), lashesOf(shape)].map((hairs) => hairMesh(hairs, FACE_TIP))
+		: [hairMesh(hairOf(form, shape), tipOf(form))];
 
 onmessage = ({ data }: MessageEvent<HairOrder>) => {
 	const { form } = data;

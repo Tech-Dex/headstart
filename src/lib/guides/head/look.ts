@@ -17,7 +17,10 @@ export const HAIRSTYLES = [
 	{ id: 'none', label: 'None' },
 	{ id: 'cropped', label: 'Cropped' },
 	{ id: 'side-part', label: 'Side part' },
-	{ id: 'curls', label: 'Curls' }
+	{ id: 'chin-length', label: 'Chin length' },
+	{ id: 'long', label: 'Long' },
+	{ id: 'curls', label: 'Curls' },
+	{ id: 'tied-back', label: 'Tied back' }
 ] as const;
 export type Hairstyle = (typeof HAIRSTYLES)[number]['id'];
 export const NO_HAIR: Hairstyle = 'none';

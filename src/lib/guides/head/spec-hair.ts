@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { headOf } from '#lib/guides/head/field.ts';
-import { hairOf } from '#lib/guides/head/hair.ts';
+import { BUN, hairOf } from '#lib/guides/head/hair.ts';
 import type { Hairstyle } from '#lib/guides/head/look.ts';
 import { NEUTRAL, SHAPE_SETTINGS, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
 import { LEARNER_SHAPES, mix } from '#lib/guides/head/spec-helpers.ts';
@@ -23,8 +23,11 @@ const shapes: readonly (readonly [string, Shape])[] = [
 function faults(style: Hairstyle, shape: Shape) {
 	const skin = headOf(shape).fieldOf('ears-inside');
 	let [places, under, deepest, gap] = [0, 0, 0, 0];
-	for (const { points } of hairOf(style, shape)) {
-		gap = Math.max(gap, Math.abs(skin(points[0]!)));
+	const hairs = hairOf(style, shape);
+	// the bun starts on no scalp
+	const rooted = hairs.length - (style === 'tied-back' ? BUN.count : 0);
+	for (const [n, { points }] of hairs.entries()) {
+		if (n < rooted) gap = Math.max(gap, Math.abs(skin(points[0]!)));
 		for (const [i, p] of points.entries())
 			for (const at of points[i + 1] ? [p, mix(p, points[i + 1]!, 0.5)] : [p]) {
 				places++;
@@ -34,13 +37,18 @@ function faults(style: Hairstyle, shape: Shape) {
 				deepest = Math.max(deepest, depth);
 			}
 	}
-	return { share: under / places, deepest, gap };
+	const ends = hairs.map(({ points }) => points.at(-1)![1] - headOf(shape).LEVELS.chin);
+	return { share: under / places, deepest, gap, ends };
 }
 
 export const expectOutOfHead = (style: Hairstyle) =>
 	it.each(shapes)(`${style} stays out of the head: %s`, (_, shape) => {
-		const { share, deepest, gap } = faults(style, shape);
+		const { share, deepest, gap, ends } = faults(style, shape);
 		expect(share).toBeLessThanOrEqual(style === 'curls' ? 0.03 : 0.003);
 		if (style === 'curls') expect(deepest).toBeLessThanOrEqual(0.018);
 		expect(gap).toBeLessThanOrEqual(0.03);
+		if (style !== 'chin-length' && style !== 'long') return;
+		// cut level
+		expect(Math.max(...ends)).toBeLessThanOrEqual(0.03);
+		expect(Math.max(...ends) - Math.min(...ends)).toBeLessThanOrEqual(0.05);
 	});

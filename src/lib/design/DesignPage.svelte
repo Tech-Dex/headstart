@@ -172,6 +172,18 @@
 	};
 	const lookAlone = demoSettings(dressed('light'));
 	const lookWithHair = demoSettings(dressed('fair', haired));
+	const lookWithLongHair = demoSettings(
+		dressed('tan', (settings) => {
+			settings.hairstyle = 'long';
+			settings.hairColour = 'black';
+		})
+	);
+	const lookWithChinLength = demoSettings(
+		dressed('brown', (settings) => void (settings.hairstyle = 'chin-length'))
+	);
+	const lookWithTiedHair = demoSettings(
+		dressed('light', (settings) => void (settings.hairstyle = 'tied-back'))
+	);
 	const lookOnFigure = demoSettings(
 		dressed('deep', neckOn, (settings) => void (settings.lookAtViewer = true))
 	);
@@ -507,6 +519,18 @@
 		<p class="small muted">Finished look on, Side part in Red, skin tone Fair</p>
 		<StageSample>
 			<Stage view={bareView(free, records)} settings={lookWithHair} />
+		</StageSample>
+		<p class="small muted">Finished look on, Long in Black, skin tone Tan</p>
+		<StageSample>
+			<Stage view={bareView(free, records)} settings={lookWithLongHair} />
+		</StageSample>
+		<p class="small muted">Finished look on, Chin length in Brown, skin tone Brown</p>
+		<StageSample>
+			<Stage view={bareView(free, records)} settings={lookWithChinLength} />
+		</StageSample>
+		<p class="small muted">Finished look on, Tied back in Brown</p>
+		<StageSample>
+			<Stage view={bareView(free, records)} settings={lookWithTiedHair} />
 		</StageSample>
 		<p class="small muted">
 			Finished look on, skin tone Deep, with neck and shoulders, looking at the viewer

@@ -111,7 +111,7 @@ const LIT_HIDDEN = 0.75;
 const DIM = 0.2;
 const DASH = { width: 1.5, on: 8, off: 6 };
 const DOT: Record<Show, number> = { bold: 5, normal: 4, faint: 3 };
-const ARROW = { size: 0.07, onMember: 0.96, onReference: 0.4 };
+const ARROW = { size: 0.07, onMember: 0.96, onReference: 0.35 };
 const TICK = { half: 0.07, gap: 0.035 };
 // from just inside the proportion line to just past the bars
 const LEVEL_TICK = [-0.04, 0.09];
@@ -2120,7 +2120,7 @@ export function createStage(
 			const place = onSheet(p);
 			el.style.left = `${place.x}px`;
 			el.style.top = `${place.y}px`;
-			// the whole figure fills the Stage up to the top, which would cut the name in half
+			// zoomed in or moved, the upper edge of the Stage would cut the name in half
 			if (onTick && neck.group.visible && place.y + by[1] < NAME_PX) el.hidden = true;
 			if (keepWith) {
 				el.style.margin = '';

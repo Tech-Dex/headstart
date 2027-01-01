@@ -231,7 +231,7 @@ The cosmetic surface of the head that the learner can switch on: skin colour, li
 _Avoid_: skin, realistic mode
 
 **Lock of hair**:
-One strand of the hair of the Finished look, drawn as a strip that narrows to a tip. The page never shows the word.
+One strand of the hair of the Finished look, drawn as a strip that is narrower at its end. The page never shows the word.
 _Avoid_: lock (that is the lock of an angle), strand, ribbon
 
 **Starting point**:
