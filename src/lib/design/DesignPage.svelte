@@ -26,6 +26,7 @@
 	import Stage from '#lib/components/Stage.svelte';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import TurnNote from '#lib/components/TurnNote.svelte';
+	import { coneOf } from '#lib/guides/head/cone.ts';
 	import { headOf } from '#lib/guides/head/field.ts';
 	import { atViewer } from '#lib/guides/head/gaze.ts';
 	import { resolveHead } from '#lib/guides/head/model.ts';
@@ -133,6 +134,10 @@
 	const coneOn = (settings: HeadSettings) => void (settings.cone = true);
 	const strong = (settings: HeadSettings) => settings.adjust({ lens: 50 });
 	const withCone = demoSettings(strong, coneOn, (settings) => settings.adjust({ zoom: 0.6 }));
+	const coneNear = demoSettings(strong, coneOn, (settings) => settings.adjust({ zoom: 1.2 }));
+	const coneInside = demoSettings(strong, coneOn, (settings) => settings.adjust({ zoom: 3 }));
+	const sentenceOf = ({ camera, view, shift, cone }: HeadSettings) =>
+		cone ? coneOf(camera, demoStage, view.zoom, shift)?.sentence : undefined;
 	const coneAndNeck = demoSettings(neckOn, strong, coneOn);
 	const bothLocked = demoSettings(turned, storeBody, lockBoth);
 	const lockedHead = demoSettings((settings) => void (settings.headLocked = true));
@@ -513,11 +518,16 @@
 
 {#snippet lensDrawerStates()}
 	<div class="cards">
-		{#each [{ label: 'Open, flat view', settings: asFound }, { label: 'Open, Strong', settings: changed }, { label: 'Open, the eye beyond the drawing', settings: between }, { label: 'Hidden', settings: asFound, open: false }, { label: 'Hidden, hover', settings: asFound, open: false, forced: 'hover' }, { label: 'Hidden, focus', settings: asFound, open: false, forced: 'focus' }, { label: 'Buttons hover', settings: asFound, forced: 'hover' }, { label: 'Buttons focus', settings: asFound, forced: 'focus' }] as const as { label, ...rest } (label)}
+		{#each [{ label: 'Open, flat view', settings: asFound }, { label: 'Open, Strong', settings: changed }, { label: 'Open, the eye beyond the drawing', settings: between }, { label: 'Cone of vision on, no sentence', settings: withCone }, { label: 'Cone of vision on, the 90° circle outside', settings: coneNear }, { label: 'Cone of vision on, the whole picture inside the 60° cone', settings: coneInside }, { label: 'Hidden', settings: asFound, open: false }, { label: 'Hidden, hover', settings: asFound, open: false, forced: 'hover' }, { label: 'Hidden, focus', settings: asFound, open: false, forced: 'focus' }, { label: 'Buttons hover', settings: asFound, forced: 'hover' }, { label: 'Buttons focus', settings: asFound, forced: 'focus' }] as const as { label, ...rest } (label)}
 			<div class="states">
 				<p class="small muted">{label}</p>
 				<div class="drawer-sample">
-					<LensDrawer stage={demoStage} oncompare={() => {}} {...rest} />
+					<LensDrawer
+						stage={demoStage}
+						coneSentence={sentenceOf(rest.settings)}
+						oncompare={() => {}}
+						{...rest}
+					/>
 				</div>
 			</div>
 		{/each}
@@ -526,7 +536,7 @@
 
 {#snippet lensCompareStates()}
 	<div class="states">
-		{#each [{ label: 'Flat view', settings: asFound }, { label: 'Strong', settings: changed }, { label: 'Buttons hover', settings: asFound, forced: 'hover' }, { label: 'Buttons focus', settings: asFound, forced: 'focus' }] as const as { label, ...rest } (label)}
+		{#each [{ label: 'Flat view', settings: asFound }, { label: 'Strong', settings: changed }, { label: 'Cone of vision on', settings: withCone }, { label: 'Buttons hover', settings: asFound, forced: 'hover' }, { label: 'Buttons focus', settings: asFound, forced: 'focus' }] as const as { label, ...rest } (label)}
 			<p class="small muted">{label}</p>
 			<div class="compare-sample">
 				<LensCompare stage={demoStage} onclose={() => {}} {...rest} />
@@ -963,10 +973,13 @@
 		<h3 class="heading">LensDrawer</h3>
 		<p class="body muted">
 			At the right edge of the Stage: a side view of the ball, the eye and its lines of sight. The
-			eye moves with the lens. It hides behind its button and comes back when the lens changes.
+			eye moves with the lens. It hides behind its button and comes back when the lens changes. With
+			the cone of vision on, the side view has its lines and a sentence says which circle lies
+			outside the picture.
 			<span class="readout">
-				raised sunk rule rule-strong ink ink-muted shadow-float radius-sm radius-md space-2 space-3
-				space-4 space-5 size-card-min size-control size-hit type-label type-small type-ui-strong
+				raised sunk rule rule-strong ink ink-muted line-perspective shadow-float radius-sm radius-md
+				space-2 space-3 space-4 space-5 size-card-min size-control size-hit type-label type-small
+				type-ui-strong
 			</span>
 		</p>
 		{@render themes(lensDrawerStates)}
@@ -976,9 +989,9 @@
 			eye sees it, the side view and words for choosing. Pressing a lens sets it and closes the
 			panel.
 			<span class="readout">
-				raised sunk rule ink ink-muted canvas-paper line-ink line-brow line-centre rule-strong
-				radius-sm radius-md space-3 space-4 space-5 size-control type-heading type-small type-ui
-				type-ui-strong
+				raised sunk rule ink ink-muted canvas-paper line-ink line-brow line-centre line-perspective
+				rule-strong radius-sm radius-md space-3 space-4 space-5 size-control type-heading type-small
+				type-ui type-ui-strong
 			</span>
 		</p>
 		{@render themes(lensCompareStates)}
@@ -1173,7 +1186,7 @@
 	.drawer-sample,
 	.compare-sample {
 		position: relative;
-		height: calc(1.25 * var(--size-card-min));
+		height: calc(1.5 * var(--size-card-min));
 		background: var(--canvas-paper);
 		border: 1px solid var(--rule);
 		border-radius: var(--radius-md);

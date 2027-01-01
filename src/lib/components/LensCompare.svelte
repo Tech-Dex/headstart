@@ -42,7 +42,7 @@
 		{#each LENSES as { label, fov, words } (label)}
 			<div class="column">
 				<LensEyeView {fov} pose={settings.pose} {stage} size={130} />
-				<LensSideView {fov} {stage} width={200} height={70} unit={18} />
+				<LensSideView {fov} {stage} cone={settings.cone} width={200} height={70} unit={18} />
 				<p class="ui">{words}</p>
 				<Button
 					class={forced && `is-${forced}`}

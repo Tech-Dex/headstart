@@ -29,6 +29,7 @@
 		ready = $bindable(false),
 		drawing = $bindable(false),
 		neckReady = $bindable(false),
+		coneSentence = $bindable(),
 		onshape = () => {},
 		settings = getHeadSettings()
 	}: {
@@ -44,6 +45,7 @@
 		ready?: boolean;
 		drawing?: boolean;
 		neckReady?: boolean;
+		coneSentence?: string;
 		// the Stage has the form of this shape ready and needs its lines
 		onshape?: (shape: Shape) => void;
 		settings?: HeadSettings;
@@ -144,6 +146,10 @@
 			? coneOf(settings.camera, size, picture.zoom, picture.shift, besideSide(settings.pose))
 			: undefined
 	);
+
+	$effect(() => {
+		coneSentence = cone?.sentence;
+	});
 
 	$effect.pre(() => {
 		settings.bodyShown = withBody;

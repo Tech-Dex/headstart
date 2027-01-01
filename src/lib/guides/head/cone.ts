@@ -18,13 +18,24 @@ export type Cone = {
 		// the middle of its name, or none when no place for it is free
 		name?: ScreenPoint;
 	}[];
+	// which circle lies outside the picture, if one does
+	sentence?: string;
 };
 
 export const CONE_STROKE = 2;
 
-const CIRCLES = [
+export const CONES = [
 	{ angle: 60, dash: [] },
 	{ angle: 90, dash: [10, 8] }
+] as const;
+
+const SENTENCES = [
+	{
+		angle: 60,
+		words:
+			'The whole picture lies inside the 60° cone. Zoom out or use a stronger lens to see its edge.'
+	},
+	{ angle: 90, words: 'The 90° circle lies outside the picture.' }
 ] as const;
 
 // where on its circle a name may stand, the first choice first: upper left, clear of the proportion line;
@@ -45,10 +56,13 @@ export function coneOf(
 	if (camera.kind === 'orthographic') return undefined;
 	const [right, down] = slideOf(shift, camera, size, zoom);
 	const [x, y] = [size.width / 2 + right, size.height / 2 + down];
+	const radiusOf = (angle: number) => focal(camera.fov, size, zoom) * Math.tan(rad(angle / 2));
+	const corner = Math.hypot(Math.max(x, size.width - x), Math.max(y, size.height - y));
 	return {
 		middle: [x, y],
-		circles: CIRCLES.map(({ angle, dash }) => {
-			const radius = focal(camera.fov, size, zoom) * Math.tan(rad(angle / 2));
+		sentence: SENTENCES.find(({ angle }) => corner <= radiusOf(angle))?.words,
+		circles: CONES.map(({ angle, dash }) => {
+			const radius = radiusOf(angle);
 			const name = NAME_TURNS.map((turn): ScreenPoint => [
 				x + lineSide * radius * Math.cos(rad(turn)),
 				y + radius * Math.sin(rad(turn))
