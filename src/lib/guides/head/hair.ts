@@ -43,8 +43,13 @@ const parted = ([x, y, z]: Vec3, parting: number): Vec3 => {
 		-1.3 * between(-0.3, 0.6, z)
 	];
 };
+// the hair at the front edge lies closer, or the skin shows behind it
 const fallen = (from: number, high: number, faster: number) => (root: Vec3, part: number) =>
-	from + high * Math.sin((Math.min(1, part * faster) * Math.PI) / 2) * between(-0.8, 0.5, root[1]);
+	from +
+	high *
+		Math.sin((Math.min(1, part * faster) * Math.PI) / 2) *
+		between(-0.8, 0.5, root[1]) *
+		mixed(1, 0.3, between(0.45, 0.7, root[2]));
 
 const FALLING: Partial<Record<Hairstyle, Style>> = {
 	cropped: {
@@ -69,7 +74,7 @@ const FALLING: Partial<Record<Hairstyle, Style>> = {
 		gravity: 0.2
 	},
 	'chin-length': {
-		count: 1100,
+		count: 1500,
 		wide: 0.075,
 		length: () => 2.8,
 		lift: fallen(0.03, 0.1, 2),
@@ -79,7 +84,7 @@ const FALLING: Partial<Record<Hairstyle, Style>> = {
 		cut: 0
 	},
 	long: {
-		count: 1100,
+		count: 1500,
 		wide: 0.075,
 		length: () => 3.6,
 		lift: fallen(0.025, 0.07, 2.5),
