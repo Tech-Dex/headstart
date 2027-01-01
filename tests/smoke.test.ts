@@ -833,6 +833,7 @@ test('a hollow cheek has its line in the Shape note of the cheekbone Step, and s
 	const cheeks = rail(page).getByRole('slider', { name: 'Cheeks' });
 	const note = page.getByRole('complementary', { name: 'Shape note' });
 	await page.goto('/head/');
+	await stageInk(page);
 	await openPart(page, 'Face');
 	await cheeks.press('Home');
 	await expect(cheeks).toHaveAttribute('aria-valuetext', '-0.14 R');
@@ -1334,7 +1335,9 @@ test('the Layers tab puts the lines of this Step first and hides or shows a line
 	expect(await stageInk(page)).toBeGreaterThan(inked);
 });
 
-test('the Layers tab shows Box, Face chords and Points without scrolling', async ({ page }) => {
+test('the Layers tab shows Box without scrolling, and on a Step Face chords and Points too', async ({
+	page
+}) => {
 	test.skip(page.viewportSize()!.width < 1280, 'the mobile layout is not decided yet');
 	for (const path of ['/head/', '/head/construction/circle/', '/head/construction/centre-line/']) {
 		await page.goto(path);
@@ -1347,7 +1350,9 @@ test('the Layers tab shows Box, Face chords and Points without scrolling', async
 			controls.getByRole('radio', { name: 'Straight' }),
 			points
 		];
-		for (const control of inOrder) await expect(control).toBeInViewport({ ratio: 1 });
+		// the buttons that start a Lesson take the room of Face chords and Points in the Free view
+		for (const control of path === '/head/' ? inOrder.slice(0, 1) : inOrder)
+			await expect(control).toBeInViewport({ ratio: 1 });
 		const tops = await Promise.all(
 			[...inOrder, controls.getByRole('group', { name: 'Show' })].map(
 				async (control) => (await control.boundingBox())!.y
