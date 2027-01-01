@@ -1646,9 +1646,9 @@ describe('HeadSettings Reference image', () => {
 		it('shows it, or says that it cannot be shown and keeps the one before', async () => {
 			const settings = new HeadSettings(memoryBackend());
 			const first = made('first');
-			await settings.chooseImage(file('first'), async () => first);
+			await settings.chooseImage(file('first'), () => Promise.resolve(first));
 			expect(settings.image).toEqual(first);
-			await settings.chooseImage(file('bad'), async () => undefined);
+			await settings.chooseImage(file('bad'), () => Promise.resolve(undefined));
 			expect(settings.image).toEqual(first);
 			expect(settings.imageRefused).toBe(true);
 		});
@@ -1656,7 +1656,7 @@ describe('HeadSettings Reference image', () => {
 		it('takes the message away while the next file is read, so it is said again', async () => {
 			const settings = new HeadSettings(memoryBackend());
 			settings.refuseImage();
-			const reading = settings.chooseImage(file('bad'), async () => undefined);
+			const reading = settings.chooseImage(file('bad'), () => Promise.resolve(undefined));
 			expect(settings.imageRefused).toBe(false);
 			await reading;
 			expect(settings.imageRefused).toBe(true);
@@ -1667,7 +1667,7 @@ describe('HeadSettings Reference image', () => {
 			const [slow, quick] = [made('slow'), made('quick')];
 			const late = Promise.withResolvers<typeof slow>();
 			const first = settings.chooseImage(file('slow'), () => late.promise);
-			await settings.chooseImage(file('quick'), async () => quick);
+			await settings.chooseImage(file('quick'), () => Promise.resolve(quick));
 			late.resolve(slow);
 			await first;
 			expect(settings.image).toEqual(quick);

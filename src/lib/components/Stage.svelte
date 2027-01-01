@@ -340,7 +340,7 @@
 	{#if image && imageAt}
 		<img
 			src={image.url}
-			alt="The picture you chose, behind the head"
+			alt="The file you chose, behind the head"
 			draggable="false"
 			style:left="{imageAt.left}px"
 			style:top="{imageAt.top}px"
