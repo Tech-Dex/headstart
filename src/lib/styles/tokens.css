@@ -82,6 +82,23 @@
 	--shadow-float: 0 1px 0 #00000066, 0 12px 28px -14px #000000cc;
 }
 :root {
+	--skin-light: #f3d3bd;
+	--skin-fair: #e6b894;
+	--skin-tan: #cd9669;
+	--skin-brown: #a36b45;
+	--skin-deep: #74452b;
+	--skin-dark: #4a2b1d;
+	--hair-black: #1d1917;
+	--hair-dark-brown: #3f281c;
+	--hair-brown: #6d4529;
+	--hair-red: #97431f;
+	--hair-blond: #c79c58;
+	--hair-grey: #a3a19d;
+	--hair-lash: #1f1410;
+	--eye-white: #efedeb;
+	--eye-iris: #6f4d30;
+	--eye-iris-rim: #352419;
+	--eye-pupil: #0d0d0d;
 	--space-1: 4px;
 	--space-2: 8px;
 	--space-3: 12px;
@@ -103,6 +120,7 @@
 	--size-measure: 62ch;
 	--size-page: 1100px;
 	--size-dial: 104px;
+	--size-skin: 28px;
 	--size-swatch: 14px;
 	--size-card-min: 240px;
 	--font-sans: 'Atkinson Hyperlegible', system-ui, 'Segoe UI', sans-serif;

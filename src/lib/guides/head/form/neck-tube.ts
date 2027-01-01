@@ -8,7 +8,7 @@ import { between, strandThrough } from './strand.ts';
 
 // What the neck is without the torso, so that the lines on it need no grid of distances.
 
-const JOIN = 0.2;
+export const JOIN = 0.2;
 // how far one skin sinks under another one that it meets
 export const SINK = 0.003;
 // the steps to the skin where a nod folds it, because it is less even there

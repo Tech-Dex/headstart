@@ -29,6 +29,7 @@
 		ready = $bindable(false),
 		drawing = $bindable(false),
 		neckReady = $bindable(false),
+		hairReady = $bindable(false),
 		coneSentence = $bindable(),
 		onshape = () => {},
 		settings = getHeadSettings()
@@ -45,6 +46,7 @@
 		ready?: boolean;
 		drawing?: boolean;
 		neckReady?: boolean;
+		hairReady?: boolean;
 		coneSentence?: string;
 		// the Stage has the form of this shape ready and needs its lines
 		onshape?: (shape: Shape) => void;
@@ -116,7 +118,8 @@
 					() => (ready = true),
 					(on) => (drawing = on),
 					(shape) => onshape(shape),
-					(shown) => (neckReady = shown)
+					(shown) => (neckReady = shown),
+					(shown) => (hairReady = shown)
 				);
 				measure();
 				resize.observe(frame);
@@ -180,6 +183,11 @@
 		return `${highlight.family?.label} lines: ${WORDS[read.kind]}`;
 	});
 
+	// a line that is kept lit would come back with the lines
+	$effect(() => {
+		if (settings.lookShown) focusOn(undefined, undefined);
+	});
+
 	$effect(() =>
 		stage?.draw(
 			view,
@@ -191,6 +199,15 @@
 			read,
 			gaze,
 			settings.bend
+		)
+	);
+
+	// after the view, so that the look never goes on the form of the Step before
+	$effect(() =>
+		stage?.dress(
+			settings.lookShown
+				? { skin: settings.skin, hairstyle: settings.hairstyle, hairColour: settings.hairColour }
+				: undefined
 		)
 	);
 
@@ -361,7 +378,7 @@
 		>
 			Move view
 		</Button>
-		{#if at !== undefined}
+		{#if at !== undefined && !settings.lookShown}
 			<Button variant="quiet" onclick={replay}>Replay</Button>
 		{/if}
 	</StageToolbar>

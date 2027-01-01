@@ -47,14 +47,28 @@ import { SLICE_OUT } from '#lib/guides/head/form/ball.ts';
 import { normal } from '#lib/guides/head/form/maths.ts';
 import { DOT as SMALL_DOT, isPupil, isStraight, pupilsAt, STRAIGHT, type Gaze } from './gaze.ts';
 import { CONE_STROKE, type Cone } from './cone.ts';
+import { HAIR_COLOURS, paintOf, type Hairstyle, SKIN_TONES, type Look } from './look.ts';
+import { paintedSkin } from './painted-skin.ts';
+import { strandMaterial } from './strand-material.ts';
 import { grow, slid } from './grow.ts';
 import { neckPoseOf, rebent, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
 import { keepSolved, type SolvedLines } from '#lib/guides/head/form/skin-lines.ts';
-import { formQueue, type Order } from './forms.ts';
+import { formQueue, orderKey, type Order } from './forms.ts';
+import type { HairMesh } from './hair-mesh.ts';
+import type { BuiltHair, HairOrder } from './hair.worker.ts';
 import type { Mesh as Built } from './mesher.ts';
 import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 import type { BuiltNeck, NeckOrder } from './neck.worker.ts';
-import { faceOnly, headOnly, NEUTRAL, shapeKey, type Shape } from './shape.ts';
+import {
+	browsAndEyesOnly,
+	faceOnly,
+	hairOnly,
+	hairOnNeck,
+	headOnly,
+	NEUTRAL,
+	shapeKey,
+	type Shape
+} from './shape.ts';
 import {
 	carryBars,
 	contour,
@@ -98,7 +112,7 @@ const LIT_HIDDEN = 0.75;
 const DIM = 0.2;
 const DASH = { width: 1.5, on: 8, off: 6 };
 const DOT: Record<Show, number> = { bold: 5, normal: 4, faint: 3 };
-const ARROW = { size: 0.07, onMember: 0.96, onReference: 0.4 };
+const ARROW = { size: 0.07, onMember: 0.96, onReference: 0.35 };
 const TICK = { half: 0.07, gap: 0.035 };
 // from just inside the proportion line to just past the bars
 const LEVEL_TICK = [-0.04, 0.09];
@@ -449,6 +463,9 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 		get unfinished() {
 			return !!onStage?.rough && !asked?.rough;
 		},
+		wear(skin: MeshLambertMaterial) {
+			neck.material = torso.material = skin;
+		},
 		shade(part: number, strength: number) {
 			shade.opacity = BAND.tone * part * strength;
 			placeShades();
@@ -487,6 +504,155 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 	};
 }
 
+// The hair, the brow hairs and the lashes of the Finished look. Their worker starts when the look is first shown.
+function createHair(token: (name: string) => string, onShown: () => void) {
+	type Made = { order: HairOrder; geometries: BufferGeometry[] };
+	const group = new Group();
+	group.visible = false;
+	const hair = strandMaterial(token('--hair-brown'), 1);
+	const brows = strandMaterial(token('--hair-brown'), 1);
+	const lashes = strandMaterial(token('--hair-lash'), 0);
+	const meshesOf = (...materials: MeshLambertMaterial[]) =>
+		materials.map((material) => {
+			const mesh = new Mesh(new BufferGeometry(), material);
+			mesh.visible = false;
+			mesh.frustumCulled = false;
+			group.add(mesh);
+			return mesh;
+		});
+	let worker: Worker | undefined;
+
+	const same = (a?: HairOrder, b?: HairOrder) =>
+		!!a && !!b && a.form === b.form && orderKey(a) === orderKey(b);
+
+	// what one order of the worker puts on the Stage
+	function part(name: string, meshes: Mesh[]) {
+		let start = 0;
+		let running: HairOrder | undefined;
+		let asked: HairOrder | undefined;
+		let onStage: Made | undefined;
+		const dispose = ({ geometries }: Made) => geometries.forEach((each) => each.dispose());
+		const queue = formQueue<Made>(
+			(order) => {
+				start = performance.now();
+				running = order as HairOrder;
+				worker ??= startWorker();
+				worker.postMessage(order);
+			},
+			(made) => made !== onStage && dispose(made)
+		);
+		function show(made: Made) {
+			const old = onStage;
+			onStage = made;
+			if (old && old !== made && !queue.keeps(old)) dispose(old);
+			for (const [i, mesh] of meshes.entries()) {
+				mesh.geometry = made.geometries[i]!;
+				mesh.visible = true;
+			}
+		}
+		return {
+			want(order: HairOrder) {
+				asked = order;
+				const made = queue.want(order);
+				if (made) show(made);
+			},
+			built(parts: readonly HairMesh[]) {
+				// the queue may start the next build right away
+				const [from, order] = [start, running!];
+				const geometries = parts.map((made) => {
+					const geometry = geometryOf(made);
+					geometry.setAttribute('strand', new BufferAttribute(made.strand, 3));
+					geometry.setAttribute('along', new BufferAttribute(made.along, 3));
+					return geometry;
+				});
+				const made: Made = { order, geometries };
+				const news = queue.built(made);
+				performance.measure(name, { start: from });
+				if (news) show(made);
+				else if (!queue.keeps(made)) dispose(made);
+			},
+			failed() {
+				// nothing comes for this order, so nobody waits for it; a newer one still does
+				if (same(asked, running)) asked = undefined;
+				queue.failed();
+			},
+			hide() {
+				asked = undefined;
+				queue.forget();
+				for (const mesh of meshes) mesh.visible = false;
+			},
+			get shown() {
+				return meshes[0]!.visible ? onStage?.order.form : undefined;
+			},
+			// it is the one that was asked for, or none was
+			get done() {
+				return !asked || (!!this.shown && same(asked, onStage?.order));
+			},
+			dispose() {
+				queue.clear();
+				if (onStage) dispose(onStage);
+			}
+		};
+	}
+	const scalp = part('hair', meshesOf(hair.material));
+	const face = part('brow hairs and lashes', meshesOf(brows.material, lashes.material));
+
+	function startWorker() {
+		const started = new Worker(new URL('./hair.worker.ts', import.meta.url), { type: 'module' });
+		started.onerror = (event) => {
+			console.error(`hair: ${event.message}`);
+			for (const each of [scalp, face]) each.failed();
+			onShown();
+		};
+		started.onmessage = ({ data }: MessageEvent<BuiltHair>) => {
+			const made = data.form === 'face' ? face : scalp;
+			if (data.parts) made.built(data.parts);
+			else {
+				console.error(`hair: ${data.error}`);
+				made.failed();
+			}
+			shine();
+			onShown();
+		};
+		return started;
+	}
+
+	// curls scatter the light
+	const shine = () => (hair.shine.value = scalp.shown === 'curls' ? 0.3 : 1);
+
+	return {
+		group,
+		// with the neck on, hair has the bend of the head against the body
+		want(style: Hairstyle, shape: Shape, bend?: Bend) {
+			face.want({ form: 'face', shape: browsAndEyesOnly(shape), rough: false });
+			if (style === 'none') scalp.hide();
+			else {
+				const followed = bend ? hairOnNeck(shape) : hairOnly(shape);
+				scalp.want({ form: style, shape: followed, bend, rough: false });
+			}
+			shine();
+		},
+		hide() {
+			for (const each of [scalp, face]) each.hide();
+		},
+		colour(colour: string) {
+			for (const { material } of [hair, brows]) material.color.set(colour);
+		},
+		// there is hair on the scalp
+		get onScalp() {
+			return !!scalp.shown;
+		},
+		get done() {
+			return scalp.done && face.done;
+		},
+		dispose() {
+			worker?.terminate();
+			for (const each of [scalp, face]) each.dispose();
+			for (const { material } of [hair, brows, lashes]) material.dispose();
+		}
+	};
+}
+
 type Strokes = readonly (readonly [number[], Show])[];
 
 export type Stage3D = ReturnType<typeof createStage>;
@@ -498,7 +664,8 @@ export function createStage(
 	onDrawing: (drawing: boolean) => void,
 	// a form of another shape is ready: draw the lines of that shape with it
 	onShape: (shape: Shape) => void,
-	onNeck: (shown: boolean) => void
+	onNeck: (shown: boolean) => void,
+	onHair: (shown: boolean) => void
 ) {
 	// the colours read while lines are made: a drag makes many lines in the same few colours
 	let colours: Map<string, string> | undefined;
@@ -521,18 +688,26 @@ export function createStage(
 	light.position.set(-1, 2, 3);
 	scene.add(new AmbientLight(undefined, 1.4), light, head);
 
-	const form = new Mesh(
-		new BufferGeometry(),
-		new MeshLambertMaterial({
-			color: token('--canvas-form'),
-			polygonOffset: true,
-			polygonOffsetFactor: 1,
-			polygonOffsetUnits: 1
-		})
-	);
+	const solid = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
+	// of the head, the neck and the torso without the Finished look
+	const plain = new MeshLambertMaterial({ ...solid, color: token('--canvas-form') });
+	const form = new Mesh(new BufferGeometry(), plain);
+	// the skin of the head with the Finished look, made when it is first switched on
+	let painted: ReturnType<typeof paintedSkin> | undefined;
+	let look: Look | undefined;
+	// the look on the form now: it waits for the form of this view, because an earlier one has no mouth or eyes
+	let worn: Look | undefined;
+	// what the materials were last set for
+	let setFor: { look: Look; scalp: boolean } | undefined;
+	const hair = createHair(token, () => {
+		tellHair();
+		render();
+	});
+	// the head whose form is on the Stage; while a shape is being built it is the one before
+	let formHead: Head | undefined;
 	// a new neck waits for the next frame, and a drag that draws before that takes it along
 	let neckFrame = 0;
-	const neck = createNeck(form.material, token('--line-neck'), () => {
+	const neck = createNeck(plain, token('--line-neck'), () => {
 		if (drawn) neck.keepLines(drawn.values as Shape);
 		neckFrame ||= requestAnimationFrame(() => {
 			if (takeNeck()) render();
@@ -548,7 +723,7 @@ export function createStage(
 		if (!neck.unfinished) onNeck(true);
 		return true;
 	}
-	head.add(form, neck.group, lines, near, beside);
+	head.add(form, hair.group, neck.group, lines, near, beside);
 	const homeOf = (line?: Pick<LineBase, 'facing' | 'beside'>) =>
 		line?.facing ? near : line?.beside ? beside : lines;
 
@@ -684,10 +859,9 @@ export function createStage(
 	}
 
 	function fade(t: number) {
-		const material = form.material;
-		if (material.transparent !== t < 1) material.needsUpdate = true;
-		material.transparent = t < 1;
-		material.opacity = t;
+		if (plain.transparent !== t < 1) plain.needsUpdate = true;
+		plain.transparent = t < 1;
+		plain.opacity = t;
 	}
 
 	function stop() {
@@ -763,6 +937,7 @@ export function createStage(
 		form.geometry = next.geometry;
 		form.visible = true;
 		shown = keyOf(next.form, next.shape);
+		formHead = headIn(drawn);
 		next = undefined;
 		if (old !== form.geometry && !queue.keeps(old)) old.dispose();
 	}
@@ -1889,6 +2064,8 @@ export function createStage(
 			for (const pale of dot.children) pale.visible = isStraight(gaze);
 		}
 		for (const { turn } of turning) turn(pose, camera);
+		wear();
+		if (worn) painted!.paint(paintOf(formHead!, gaze));
 		head.updateMatrixWorld();
 		const seen: Seen = [pose, camera, size, zoom];
 		if (neck.shown) neck.follow();
@@ -1948,7 +2125,7 @@ export function createStage(
 			const place = onSheet(p);
 			el.style.left = `${place.x}px`;
 			el.style.top = `${place.y}px`;
-			// the whole figure fills the Stage up to the top, which would cut the name in half
+			// zoomed in or moved, the upper edge of the Stage would cut the name in half
 			if (onTick && neck.group.visible && place.y + by[1] < NAME_PX) el.hidden = true;
 			if (keepWith) {
 				el.style.margin = '';
@@ -1977,6 +2154,7 @@ export function createStage(
 		if (bent) {
 			bend = against;
 			askNeck();
+			if (neckWanted) askHair();
 		}
 		if (next !== highlight) setHighlight(next);
 		if (view !== drawn) {
@@ -2007,10 +2185,53 @@ export function createStage(
 		}
 	}
 
+	// the Finished look, or the grey form with its lines
+	function dress(next: Look | undefined) {
+		if (
+			next?.skin === look?.skin &&
+			next?.hairstyle === look?.hairstyle &&
+			next?.hairColour === look?.hairColour
+		)
+			return;
+		look = next;
+		askHair();
+		render();
+	}
+
+	function wear() {
+		worn = worn || (formHead && inStep()) ? look : undefined;
+		hair.group.visible = !!worn;
+		const scalp = hair.onScalp;
+		if (worn === setFor?.look && (!worn || scalp === setFor?.scalp)) return;
+		setFor = worn && { look: worn, scalp };
+		if (!worn) {
+			form.material = plain;
+			neck.wear(plain);
+			return;
+		}
+		painted ??= paintedSkin(token, solid, paintOf(formHead!, STRAIGHT), neck.group.matrix);
+		painted.tint(token(SKIN_TONES.find(({ id }) => id === worn!.skin)!.colour));
+		const colour = token(HAIR_COLOURS.find(({ id }) => id === worn!.hairColour)!.colour);
+		hair.colour(colour);
+		painted.paintScalp(scalp ? colour : undefined);
+		form.material = painted.head;
+		neck.wear(painted.body);
+	}
+
+	function askHair() {
+		if (look && wished) hair.want(look.hairstyle, wished.shape, neckWanted && bend);
+		else hair.hide();
+		tellHair();
+	}
+
+	// behind a slider or a drag the hair of an older shape will do
+	const tellHair = () => onHair(!!look && (hair.done || !!wished?.rough));
+
 	function reshape(shape: Shape, rough: boolean) {
 		wished = { shape, rough };
 		askForm();
 		askNeck();
+		askHair();
 	}
 
 	function askNeck() {
@@ -2021,7 +2242,9 @@ export function createStage(
 	}
 
 	function showNeck(form: NeckForm | undefined) {
+		const changed = !form !== !neckWanted;
 		neckWanted = form;
+		if (changed) askHair();
 		if (form) {
 			askNeck();
 			// one that is kept shows at once
@@ -2084,6 +2307,7 @@ export function createStage(
 
 	return {
 		draw,
+		dress,
 		reshape,
 		showNeck,
 		play,
@@ -2106,7 +2330,9 @@ export function createStage(
 			form.geometry.dispose();
 			next?.geometry.dispose();
 			queue.clear();
-			form.material.dispose();
+			plain.dispose();
+			painted?.dispose();
+			hair.dispose();
 			for (const part of [dashes, vanishing]) {
 				part.geometry.dispose();
 				part.material.dispose();

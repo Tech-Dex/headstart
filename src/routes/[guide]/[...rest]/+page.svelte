@@ -17,6 +17,7 @@
 	import { headOf } from '#lib/guides/head/field.ts';
 	import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 	import { atViewer, showsGaze, STRAIGHT } from '#lib/guides/head/gaze.ts';
+	import { bareView, showsLook } from '#lib/guides/head/look.ts';
 	import { headOnly, type Shape } from '#lib/guides/head/shape.ts';
 	import { highlightOf } from '#lib/guides/highlight.ts';
 	import { groupOf, type Source } from '#lib/guides/index.ts';
@@ -32,6 +33,7 @@
 	let ready = $state(false);
 	let drawing = $state(false);
 	let neckReady = $state(false);
+	let hairReady = $state(false);
 	let highlighted = $state<string>();
 	let comparing = $state(false);
 	let coneSentence = $state<string>();
@@ -54,7 +56,13 @@
 	const shown = $derived(settings.neck ? figure : alone);
 	const records = $derived(lesson ?? shown.records);
 	const base = $derived(step ?? shown.free);
-	const view = $derived(learnerView(base, records, settings));
+	$effect.pre(() => {
+		settings.canLook = showsLook(step);
+	});
+	const view = $derived(
+		settings.lookShown ? bareView(base, records) : learnerView(base, records, settings)
+	);
+	const hairBusy = $derived(settings.lookShown && !hairReady);
 	const neck = $derived(base.body as NeckForm | undefined);
 	const withBody = $derived(!!neck || !!lesson?.withBody);
 
@@ -114,7 +122,7 @@
 			{gaze}
 			{highlight}
 			{top}
-			onsave={ready ? () => stage?.savePng(`${data.guide.id}.png`) : undefined}
+			onsave={ready && !hairBusy ? () => stage?.savePng(`${data.guide.id}.png`) : undefined}
 		/>
 	</div>
 
@@ -123,7 +131,7 @@
 			<section
 				class="stage"
 				aria-label="Stage"
-				aria-busy={!ready || drawing || (!!neck && !neckReady)}
+				aria-busy={!ready || drawing || (!!neck && !neckReady) || hairBusy}
 				bind:clientWidth={width}
 				bind:clientHeight={height}
 			>
@@ -139,6 +147,7 @@
 					bind:ready
 					bind:drawing
 					bind:neckReady
+					bind:hairReady
 					bind:coneSentence
 					onshape={drawShape}
 				/>

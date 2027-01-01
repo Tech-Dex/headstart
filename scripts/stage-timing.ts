@@ -8,12 +8,16 @@ import { settingNamed } from './settings.ts';
 
 const { values: options, positionals } = parseArgs({
 	allowPositionals: true,
-	options: { slider: { type: 'string', default: 'earLength' } }
+	options: {
+		slider: { type: 'string', default: 'earLength' },
+		look: { type: 'boolean', default: false }
+	}
 });
 const base = positionals[0] ?? 'http://localhost:4173';
 const { part, label: sliderName } = settingNamed(options.slider);
 const partName = SHAPE_PARTS.find(({ id }) => id === part)!.label;
 const CPU_SLOWDOWN = 4;
+const HAIRSTYLE = 'Long';
 
 // shortcut: slows the worker on Linux only, pin threads another way when the timing machine is not Linux
 const SLOWS_WORKER = platform() === 'linux';
@@ -34,12 +38,24 @@ function workerThreads(): string[] {
 // CDP throttles pages only, so the worker shares one CPU with busy loops.
 // shortcut: only the worker thread is slowed, not V8's helper threads, so a cold first mesh is slowed less than a warm one; pin those too when that number must be exact
 let workerSlowed = false;
-function slowWorker() {
+const pinned = new Set<string>();
+let started = 0;
+async function slowWorker() {
+	started++;
 	const cpu = String(cpus().length - 1);
-	const threads = workerThreads();
-	if (threads.length === 0) throw new Error('found no worker thread');
-	for (const thread of threads) execFileSync('taskset', ['-cp', cpu, thread]);
-	// the neck has a worker of its own, which shares that CPU
+	const newThreads = () => workerThreads().filter((thread) => !pinned.has(thread));
+	// the browser tells of a worker a moment before its thread has its name
+	let threads = newThreads();
+	for (let tries = 0; pinned.size + threads.length < started && tries < 100; tries++) {
+		await new Promise((done) => setTimeout(done, 20));
+		threads = newThreads();
+	}
+	if (workerThreads().length === 0) throw new Error('found no worker thread');
+	for (const thread of threads) {
+		execFileSync('taskset', ['-cp', cpu, thread]);
+		pinned.add(thread);
+	}
+	// the neck and the hair have workers of their own, which share that CPU
 	if (workerSlowed) return;
 	const untilWeExit = `while kill -0 ${process.pid} 2>/dev/null; do :; done`;
 	for (let i = 1; i < CPU_SLOWDOWN; i++)
@@ -55,11 +71,15 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const cdp = await page.context().newCDPSession(page);
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN });
 if (SLOWS_WORKER) {
-	cdp.on('Target.attachedToTarget', ({ sessionId, targetInfo }) => {
-		if (targetInfo.type === 'worker') slowWorker();
+	const slowThenRun = async (sessionId: string, type: string) => {
+		if (type === 'worker') await slowWorker();
 		const message = JSON.stringify({ id: 1, method: 'Runtime.runIfWaitingForDebugger' });
-		void cdp.send('Target.sendMessageToTarget', { sessionId, message });
-	});
+		await cdp.send('Target.sendMessageToTarget', { sessionId, message });
+	};
+	cdp.on(
+		'Target.attachedToTarget',
+		({ sessionId, targetInfo }) => void slowThenRun(sessionId, targetInfo.type)
+	);
 	await cdp.send('Target.setAutoAttach', {
 		autoAttach: true,
 		waitForDebuggerOnStart: true,
@@ -67,6 +87,14 @@ if (SLOWS_WORKER) {
 	});
 }
 
+if (options.look)
+	await page.addInitScript(() => {
+		if (localStorage.getItem('headstart:v2:head')) return;
+		localStorage.setItem(
+			'headstart:v2:head',
+			JSON.stringify({ stored: null, chords: 'wrap', box: false, layers: {}, look: true })
+		);
+	});
 const stage = page.getByRole('region', { name: 'Stage' });
 await page.goto(`${base}/head/`);
 await stage.and(page.locator('[aria-busy="false"]')).waitFor();
@@ -187,6 +215,37 @@ const full = await fullAfterRelease('mesh ');
 
 await page.getByRole('button', { name: 'Close' }).click();
 await page.getByRole('tab', { name: 'Layers' }).click();
+const lookSwitch = page.getByRole('checkbox', { name: 'Finished look' });
+await lookSwitch.check();
+await stage.and(page.locator('[aria-busy="false"]')).waitFor();
+const askedHair = Date.now();
+await page.getByRole('combobox', { name: 'Hairstyle' }).selectOption(HAIRSTYLE);
+await page.waitForFunction(() => performance.getEntriesByName('hair').length > 0);
+await stage.and(page.locator('[aria-busy="false"]')).waitFor();
+const hairWait = Date.now() - askedHair;
+const firstHair = (await measured()).filter(([name]) => /hair/.test(name));
+const hairDrag = await turnHead();
+await page.getByRole('tab', { name: 'Shape' }).click();
+await page.getByRole('radio', { name: partName }).check();
+const beforeHair = (await measured()).length;
+await holdSlider(sliderName);
+const hairHeld = (await measured()).slice(beforeHair);
+await page.mouse.up();
+// hair has no rough form, so the last one can be under way at the release
+async function hairAfterRelease() {
+	await stage.and(page.locator('[aria-busy="false"]')).waitFor();
+	return page.evaluate(() => {
+		const release = performance.getEntriesByName('release').at(-1)!;
+		const last = performance.getEntriesByName('hair').at(-1)!;
+		// the hair does not follow every slider
+		if (last.startTime + last.duration < release.startTime) return undefined;
+		return { build: last.duration, wait: last.startTime + last.duration - release.startTime };
+	});
+}
+const hairAfter = await hairAfterRelease();
+await page.getByRole('tab', { name: 'Layers' }).click();
+await page.getByRole('combobox', { name: 'Hairstyle' }).selectOption('None');
+if (!options.look) await lookSwitch.uncheck();
 const beforeNeck = (await measured()).length;
 const asked = Date.now();
 await page.getByRole('checkbox', { name: 'Neck and shoulders' }).check();
@@ -221,6 +280,38 @@ const settled = await page.waitForFunction(
 await settled.dispose();
 const widthBuilds = (await measured()).slice(beforeWidth);
 
+await page.getByRole('tab', { name: 'Layers' }).click();
+await lookSwitch.check();
+await page.getByRole('combobox', { name: 'Hairstyle' }).selectOption(HAIRSTYLE);
+await stage.and(page.locator('[aria-busy="false"]')).waitFor();
+// the hair of one drag with the neck on, next to the neck of the same drag
+async function hairOnNeck(dragged: string, drag: () => Promise<string | void>) {
+	const before = (await measured()).length;
+	const fps = await drag();
+	const made = (await measured()).slice(before);
+	return {
+		dragged,
+		fps,
+		made,
+		hair: await hairAfterRelease(),
+		// the Stage does not wait for the full neck
+		neck: await fullAfterRelease('neck full')
+	};
+}
+const hairsOnNeck = [await hairOnNeck('head against the body', turnHead)];
+await page.getByRole('tab', { name: 'Shape' }).click();
+for (const name of ['Neck width', 'Chin length'])
+	hairsOnNeck.push(
+		await hairOnNeck(name, async () => {
+			await holdSlider(name);
+			await page.mouse.up();
+		})
+	);
+
+await page.getByRole('tab', { name: 'Layers' }).click();
+await page.getByRole('combobox', { name: 'Hairstyle' }).selectOption('None');
+if (!options.look) await lookSwitch.uncheck();
+
 // the Steps with lines on the skin of the neck
 const NECK_STEPS = [
 	...[
@@ -254,6 +345,17 @@ const spread = (name: string, from: typeof measures) => {
 
 for (const [name, ms] of measures) console.log(`${name}: ${ms.toFixed(0)} ms`);
 console.log(`drag: ${drag}`);
+for (const [name, ms] of firstHair) console.log(`first ${name}: ${ms.toFixed(0)} ms`);
+console.log(`${HAIRSTYLE} chosen to hair on the Stage: ${hairWait} ms`);
+console.log(`drag, ${HAIRSTYLE}: ${hairDrag}`);
+console.log(`${sliderName}, hair while dragging: ${spread('hair', hairHeld)}`);
+console.log(
+	`${sliderName}, new shape on the Stage beside the hair: ${spread('shape on the Stage', hairHeld)}`
+);
+if (hairAfter)
+	console.log(
+		`${sliderName}, last hair: ${hairAfter.build.toFixed(0)} ms, on the Stage ${hairAfter.wait.toFixed(0)} ms after release`
+	);
 console.log(`drag, Strong lens: ${strongDrag}`);
 console.log(`drag, Strong lens, cone of vision on: ${coneDrag}`);
 for (const [name, ms] of neckBuilds) console.log(`${name}, with the torso: ${ms.toFixed(0)} ms`);
@@ -269,6 +371,18 @@ console.log(
 );
 console.log(`Neck width, rough neck and torso: ${spread('neck rough', widthBuilds)}`);
 console.log(`Neck width, full neck and torso: ${spread('neck full', widthBuilds)}`);
+for (const { dragged, fps, made, neck, hair } of hairsOnNeck) {
+	const label = `${dragged}, ${HAIRSTYLE}`;
+	const after = (last: typeof hair) =>
+		last
+			? `${last.build.toFixed(0)} ms, ${last.wait.toFixed(0)} ms from release`
+			: 'not built after the release';
+	if (fps) console.log(`${label}, drag: ${fps}`);
+	console.log(`${label}, hair while dragging: ${spread('hair', made)}`);
+	console.log(`${label}, rough neck while dragging: ${spread('neck rough', made)}`);
+	console.log(`${label}, last hair: ${after(hair)}`);
+	console.log(`${label}, full neck after release: ${after(neck)}`);
+}
 for (const { slug, drag, made } of onSteps) {
 	console.log(`${slug}, head against the body, drag: ${drag}`);
 	console.log(`${slug}, neck lines: ${spread('neck lines', made)}`);

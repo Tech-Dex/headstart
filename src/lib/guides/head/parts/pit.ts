@@ -91,7 +91,7 @@ export function pitRecords(
 			line(under, pit, {
 				id: 'pit-back',
 				markParallel: true,
-				parallelAt: 0.5,
+				parallelAt: 0.4,
 				helper: true,
 				label: 'Back to the pit',
 				why: 'Straight back on the body to the pit of the neck. With the head straight above the body it starts straight below C, because the pit lies further back than the chin. It is parallel to the line at the top in every pose.'

@@ -25,10 +25,12 @@
 	import RangeField from '#lib/components/RangeField.svelte';
 	import Stage from '#lib/components/Stage.svelte';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
+	import Swatches from '#lib/components/Swatches.svelte';
 	import TurnNote from '#lib/components/TurnNote.svelte';
 	import { coneOf } from '#lib/guides/head/cone.ts';
 	import { headOf } from '#lib/guides/head/field.ts';
 	import { atViewer } from '#lib/guides/head/gaze.ts';
+	import { bareView, HAIR_COLOURS, SKIN_TONES, type SkinTone } from '#lib/guides/head/look.ts';
 	import { resolveHead } from '#lib/guides/head/model.ts';
 	import { NEUTRAL } from '#lib/guides/head/shape.ts';
 	import { FINISHED_NECK } from '#lib/guides/head/form/neck-forms.ts';
@@ -50,6 +52,9 @@
 		chrome: 'Chrome and state',
 		tint: 'Guide group tints',
 		line: 'Drawing lines',
+		skin: 'Skin tones of the Finished look',
+		hair: 'Hair colours of the Finished look',
+		eye: 'Eyes of the Finished look',
 		shadow: 'Shadow',
 		type: 'Type ramp',
 		font: 'Font',
@@ -64,6 +69,9 @@
 		chrome: (token) => `background: var(--${token})`,
 		tint: (token) => `background: var(--${token})`,
 		line: (token) => `background: var(--${token})`,
+		skin: (token) => `background: var(--${token})`,
+		hair: (token) => `background: var(--${token})`,
+		eye: (token) => `background: var(--${token})`,
 		shadow: (token) => `box-shadow: var(--${token}); background: var(--raised)`,
 		space: (token) => `width: var(--${token}); background: var(--ink); border: 0`,
 		radius: (token) => `border-radius: var(--${token}); border: 2px solid var(--ink)`
@@ -150,6 +158,35 @@
 	const lockedLeft = demoSettings(onFigure, face('left'), (settings) => {
 		settings.bodyLocked = true;
 	});
+	const canLook = (settings: HeadSettings) => void (settings.canLook = true);
+	const dressed =
+		(skin: SkinTone, ...changes: ((settings: HeadSettings) => void)[]) =>
+		(settings: HeadSettings) => {
+			settings.canLook = settings.look = true;
+			settings.skin = skin;
+			for (const change of changes) change(settings);
+		};
+	const haired = (settings: HeadSettings) => {
+		settings.hairstyle = 'side-part';
+		settings.hairColour = 'red';
+	};
+	const lookAlone = demoSettings(dressed('light'));
+	const lookWithHair = demoSettings(dressed('fair', haired));
+	const lookWithLongHair = demoSettings(
+		dressed('tan', (settings) => {
+			settings.hairstyle = 'long';
+			settings.hairColour = 'black';
+		})
+	);
+	const lookWithChinLength = demoSettings(
+		dressed('brown', (settings) => void (settings.hairstyle = 'chin-length'))
+	);
+	const lookWithTiedHair = demoSettings(
+		dressed('light', (settings) => void (settings.hairstyle = 'tied-back'))
+	);
+	const lookOnFigure = demoSettings(
+		dressed('deep', neckOn, (settings) => void (settings.lookAtViewer = true))
+	);
 	const boxOn = (settings: HeadSettings) => void (settings.box = true);
 	const longerEar = (settings: HeadSettings) => {
 		settings.part = 'ears';
@@ -316,6 +353,31 @@
 			from: ofNeck,
 			lesson: ofNeck
 		},
+		{
+			label: 'Layers, Finished look off, in the Free view',
+			settings: demoSettings(onTab('layers'), canLook),
+			loading: true
+		},
+		{
+			label: 'Layers, Finished look on, with the line in place of the lines',
+			settings: demoSettings(onTab('layers'), dressed('light')),
+			loading: true
+		},
+		{
+			label: 'Layers, Finished look on, Side part in Red',
+			settings: demoSettings(onTab('layers'), dressed('light', haired)),
+			loading: true
+		},
+		{
+			label: 'Layers, Finished look on, another tone, with the neck',
+			settings: demoSettings(onTab('layers'), dressed('tan', neckOn)),
+			from: figure.records,
+			loading: true
+		},
+		{
+			label: 'Layers, Finished look on, but on a Step that needs its lines',
+			settings: demoSettings(onTab('layers'), (settings) => void (settings.look = true))
+		},
 		{ label: 'Pose, with a line lit', settings: demoSettings(), lit: 'radius-to-f' },
 		{ label: 'Tabs hover', settings: demoSettings(), forced: 'hover' },
 		{ label: 'Tabs focus', settings: demoSettings(), forced: 'focus' },
@@ -449,6 +511,38 @@
 		<p class="small muted">Cone of vision on, Strong lens, with neck and shoulders</p>
 		<StageSample>
 			<Stage view={figure.free} withBody neck={FINISHED_NECK} settings={coneAndNeck} />
+		</StageSample>
+		<p class="small muted">Finished look on: no line, mark or name; a click lights nothing</p>
+		<StageSample>
+			<Stage view={bareView(free, records)} settings={lookAlone} />
+		</StageSample>
+		<p class="small muted">Finished look on, Side part in Red, skin tone Fair</p>
+		<StageSample>
+			<Stage view={bareView(free, records)} settings={lookWithHair} />
+		</StageSample>
+		<p class="small muted">Finished look on, Long in Black, skin tone Tan</p>
+		<StageSample>
+			<Stage view={bareView(free, records)} settings={lookWithLongHair} />
+		</StageSample>
+		<p class="small muted">Finished look on, Chin length in Brown, skin tone Brown</p>
+		<StageSample>
+			<Stage view={bareView(free, records)} settings={lookWithChinLength} />
+		</StageSample>
+		<p class="small muted">Finished look on, Tied back in Brown</p>
+		<StageSample>
+			<Stage view={bareView(free, records)} settings={lookWithTiedHair} />
+		</StageSample>
+		<p class="small muted">
+			Finished look on, skin tone Deep, with neck and shoulders, looking at the viewer
+		</p>
+		<StageSample>
+			<Stage
+				view={bareView(figure.free, figure.records)}
+				withBody
+				neck={FINISHED_NECK}
+				gaze={atViewer(headOf(NEUTRAL), lookOnFigure.pose, lookOnFigure.camera, demoStage)}
+				settings={lookOnFigure}
+			/>
 		</StageSample>
 	</div>
 {/snippet}
@@ -612,6 +706,31 @@
 	</div>
 {/snippet}
 
+{#snippet swatchesStates()}
+	<div class="states narrow">
+		{#each [{ label: 'Default' }, { label: 'Changed: dot and reset arrow', chosen: 'brown' }, { label: 'The darkest chosen', chosen: 'dark' }, { label: 'Hover', forced: 'hover' }, { label: 'Focus', forced: 'focus' }] as { label: string; chosen?: SkinTone; forced?: 'hover' | 'focus' }[] as { label, chosen = 'light', ...rest } (label)}
+			<p class="small muted">{label}</p>
+			<Field
+				label="Skin tone"
+				role="radiogroup"
+				readout={SKIN_TONES.find(({ id }) => id === chosen)!.label}
+				changed={chosen !== 'light'}
+				onreset={() => {}}
+			>
+				{#snippet children({ id }: { id: string })}
+					<Swatches name={id} options={SKIN_TONES} {chosen} onchoose={() => {}} {...rest} />
+				{/snippet}
+			</Field>
+		{/each}
+		<p class="small muted">Hair colours</p>
+		<Field label="Hair colour" role="radiogroup" readout="Brown">
+			{#snippet children({ id }: { id: string })}
+				<Swatches name={id} options={HAIR_COLOURS} chosen="brown" onchoose={() => {}} />
+			{/snippet}
+		</Field>
+	</div>
+{/snippet}
+
 {#snippet panelStates()}
 	<div class="cards">
 		{#each panels as { label, settings, forced, from = records, lesson = full, loading, lit } (label)}
@@ -628,7 +747,7 @@
 					<ControlPanel
 						records={from}
 						{base}
-						view={learnerView(base, from, settings)}
+						view={settings.lookShown ? bareView(base, from) : learnerView(base, from, settings)}
 						lesson={loading ? undefined : lesson}
 						gaze={settings.lookAtViewer
 							? atViewer(headOf(settings.shape), settings.pose, settings.camera, demoStage)
@@ -850,6 +969,15 @@
 			</span>
 		</p>
 		{@render themes(dialStates)}
+		<h3 class="heading">Swatches</h3>
+		<p class="body muted">
+			One choice among a few colours, each with its name for the keyboard, the pointer and the
+			screen reader. A ring marks the chosen one, and the readout of the Field names it.
+			<span class="readout">
+				skin-* hair-* ink sunk rule-strong focus radius-round size-skin space-1 space-3
+			</span>
+		</p>
+		{@render themes(swatchesStates)}
 		<h3 class="heading">ControlPanel</h3>
 		<p class="body muted">
 			The Rail. Lesson buttons on top, one tab open at a time, Reset view and Save PNG at the foot.

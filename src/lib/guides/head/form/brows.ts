@@ -21,6 +21,10 @@ export function browLineOf(shape: Shape, EYE: Eye, LEVELS: Levels) {
 		peak: [EYE.centre[0] + EYE.radius / 2, BROW_PEAK],
 		tail: [INNER_X + (OUTER_X - INNER_X) * TAIL_SHARE, BROW_END]
 	} as const;
+	const BROW_THICK = {
+		start: 0.04 * (1 + shape.browThickness),
+		tail: 0.02 * (1 + shape.browThickness)
+	};
 	// level past the two ends
 	const archOver = (at: number, end: number, peak: number) => {
 		const x = clamp(at, BROW.start[0], BROW.tail[0]);
@@ -28,12 +32,15 @@ export function browLineOf(shape: Shape, EYE: Eye, LEVELS: Levels) {
 		return peak + (end - peak) * ((x - BROW.peak[0]) / (endX - BROW.peak[0])) ** 2;
 	};
 	const browHeight = (x: number) => archOver(x, BROW_END, BROW_PEAK);
+	// how far the ridge reaches from its middle, at this part of its length
+	const browThick = (part: number) =>
+		BROW_THICK.start + part * (BROW_THICK.tail - BROW_THICK.start);
 	// The hollow and the lids stop at the brow: at its standard height until it is drawn, and from then on at the
 	// lower one of that and the learner's brow.
 	const standardBrow = (x: number) => archOver(x, STANDARD_BROW.end, STANDARD_BROW.peak);
 	const lowerBrow = (x: number) => Math.min(standardBrow(x), browHeight(x));
 
-	return { places: { BROW, browHeight }, standardBrow, lowerBrow };
+	return { places: { BROW, browHeight, browThick }, standardBrow, lowerBrow };
 }
 
 // round, because the mesh grid cannot follow a sharp edge
@@ -43,19 +50,14 @@ const BROW_PIECES = 6;
 export function browsOn(
 	lidsField: Field,
 	faceField: Field,
-	shape: Shape,
-	{ places: { BROW, browHeight } }: BrowLine
+	{ places: { BROW, browHeight, browThick } }: BrowLine
 ) {
-	const BROW_THICK = {
-		start: 0.04 * (1 + shape.browThickness),
-		tail: 0.02 * (1 + shape.browThickness)
-	};
 	const ridge = Array.from({ length: BROW_PIECES + 1 }, (_, i) => {
 		const t = i / BROW_PIECES;
 		const x = BROW.start[0] + t * (BROW.tail[0] - BROW.start[0]);
 		const y = browHeight(x);
 		const at: Vec3 = [x, y, surfaceDistance(faceField, [x, y, 0], [0, 0, 1])];
-		return { at, thick: BROW_THICK.start + t * (BROW_THICK.tail - BROW_THICK.start) };
+		return { at, thick: browThick(t) };
 	});
 	const ridgeMiddle = ridge[BROW_PIECES / 2]!.at;
 	const ridgeReach = Math.max(

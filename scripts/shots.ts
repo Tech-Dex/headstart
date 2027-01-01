@@ -8,8 +8,10 @@ import { headOf } from '#lib/guides/head/field.ts';
 import { FIGURE_ZOOM, framed } from '#lib/guides/head/framing.ts';
 import { neckOf, type Neck } from '#lib/guides/head/form/neck.ts';
 import { HEAD_MODEL } from '#lib/guides/head/model.ts';
+import { GAZE_REACH } from '#lib/guides/head/gaze.ts';
 import { cameraOf, LENSES } from '#lib/guides/head/lens.ts';
 import { facingSide, shiftTo } from '#lib/guides/head/projection.ts';
+import { HAIR_COLOURS, HAIRSTYLES, SKIN_TONES, showsLook } from '#lib/guides/head/look.ts';
 import { NEUTRAL, STARTING_POINTS } from '#lib/guides/head/shape.ts';
 import { defaultValues, type SettingValues, type Vec3 } from '#lib/guides/lesson.ts';
 import { addressesOf } from '#lib/guides/route.ts';
@@ -25,6 +27,11 @@ const USAGE = `usage: pnpm shots [options] <lesson>/<step> | ${FREE} ...
   --lean <degrees>   the head leaned against the body, -30 to 30, in the same places
   --nod <degrees>    the head nodded against the body, -45 (down) to 45 (back), in the same places
                      write a negative number as --lean=-30
+  --look             the Finished look, in the Free view or on the Step Outline
+  --skin <tone>      its skin tone: ${SKIN_TONES.map(({ id }) => id).join(', ')}; give it again to compare tones
+  --hair <style>     its hairstyle: ${HAIRSTYLES.map(({ id }) => id).join(', ')}; give it again to compare styles
+  --hair-colour <c>  its hair colour: ${HAIR_COLOURS.map(({ id }) => id).join(', ')}; give it again to compare colours
+  --gaze <r>,<u>     the eyes this many degrees to the right and up, or "viewer"
   --mild, --strong   these lenses too
   --shape <shape>    low, neutral, high, man, woman or <setting>=<value>,...; give it again to compare shapes
   --zoom <part>      a close-up of this part of the head
@@ -72,6 +79,11 @@ const { values, positionals } = parseArgs({
 		turn: { type: 'string', default: '0' },
 		lean: { type: 'string', default: '0' },
 		nod: { type: 'string', default: '0' },
+		look: { type: 'boolean' },
+		skin: { type: 'string', multiple: true },
+		hair: { type: 'string', multiple: true },
+		'hair-colour': { type: 'string', multiple: true },
+		gaze: { type: 'string', default: '0,0' },
 		mild: { type: 'boolean' },
 		strong: { type: 'boolean' },
 		shape: { type: 'string', multiple: true, default: ['neutral'] },
@@ -106,6 +118,8 @@ if (!sameBend(bend, withinLimits(bend)))
 	stop(
 		`shots: turned and leaned like that, the head nods from ${withinLimits({ ...bend, nod: -90 }).nod} to ${withinLimits({ ...bend, nod: 90 }).nod}`
 	);
+const stepOf = (address: string) =>
+	address === FREE ? undefined : { slug: address.split('/')[1]! };
 const onFigure = (address: string) => address === FREE || address.startsWith('neck/');
 const neck =
 	values.neck ||
@@ -116,7 +130,37 @@ if (neck && !addresses.every(onFigure))
 	stop(
 		`shots: the body is in the Free view and the Neck Lesson only, so ask for ${FREE} or neck/<Step>`
 	);
-const views = values.zoom === 'nape' ? FROM_BEHIND : VIEWS;
+const chosen = <Option extends { id: string }>(
+	what: string,
+	options: readonly Option[],
+	names: readonly string[]
+) =>
+	names.map(
+		(name) =>
+			options.find(({ id }) => id === name) ??
+			stop(`shots: no ${what} "${name}"; choose from ${options.map(({ id }) => id).join(', ')}`)
+	);
+const looks = chosen('skin tone', SKIN_TONES, values.skin ?? ['light']).flatMap((tone) =>
+	chosen('hairstyle', HAIRSTYLES, values.hair ?? ['none']).flatMap((style) =>
+		chosen('hair colour', HAIR_COLOURS, values['hair-colour'] ?? ['brown']).map((colour) => ({
+			tone,
+			style,
+			colour
+		}))
+	)
+);
+const look = values.look || !!(values.skin ?? values.hair ?? values['hair-colour']);
+if (look && !addresses.every((address) => showsLook(stepOf(address))))
+	stop(`shots: the Finished look shows on ${FREE} and the Step outline only`);
+const [right = NaN, up = NaN] = values.gaze.split(',').map(Number);
+const atViewer = values.gaze === 'viewer';
+if (!atViewer && !(Math.hypot(right, up) <= GAZE_REACH))
+	stop(
+		`shots: --gaze is "viewer" or <right>,<up>, at most ${GAZE_REACH}° together, not "${values.gaze}"`
+	);
+// hair has a back too
+const views =
+	values.zoom === 'nape' ? FROM_BEHIND : look ? { ...VIEWS, back: { yaw: 180, up: 0 } } : VIEWS;
 const shapes = values.shape.map((name) => ({ name, shape: shapeNamed(name) }));
 
 const lenses = LENSES.filter(
@@ -127,13 +171,26 @@ const shots = lenses.flatMap(({ label, fov }) =>
 	Object.entries(values.pages ? { 'default pose': {} } : views).flatMap(([name, view]) =>
 		(values.pages ? Object.entries(PAGES) : [['', [1280, 1200]] as const]).flatMap(
 			([size, [width, height]]) =>
-				shapes.map(({ name: shapeName, shape }) => ({
-					start: STARTING_POINTS.find(({ id }) => id === shapeName)?.id ?? 'neutral',
-					label: [name, `${label} lens`, size, shapeName].filter(Boolean).join(', '),
-					view: { ...view, lens: fov },
-					viewport: { width, height },
-					shape
-				}))
+				looks.flatMap(({ tone, style, colour }) =>
+					shapes.map(({ name: shapeName, shape }) => ({
+						skin: tone.id,
+						hairstyle: style.id,
+						hairColour: colour.id,
+						start: STARTING_POINTS.find(({ id }) => id === shapeName)?.id ?? 'neutral',
+						label: [
+							name,
+							`${label} lens`,
+							size,
+							shapeName,
+							...(look ? [tone.label, style.label, colour.label] : [])
+						]
+							.filter(Boolean)
+							.join(', '),
+						view: { ...view, lens: fov },
+						viewport: { width, height },
+						shape
+					}))
+				)
 		)
 	)
 );
@@ -168,7 +225,7 @@ try {
 		};
 	};
 
-	const stored = ({ view, shape, start }: Shot) => {
+	const stored = ({ view, shape, start, skin, hairstyle, hairColour }: Shot) => {
 		const items: [string, string][] = [];
 		const storage = {
 			getItem: () => null,
@@ -182,6 +239,10 @@ try {
 		if (settings.bodyShown) settings.bendTo(bend);
 		settings.adjust(view);
 		settings.neck = neck;
+		settings.look = look;
+		Object.assign(settings, { skin, hairstyle, hairColour });
+		if (atViewer) settings.lookAtViewer = true;
+		else settings.gaze = { right, up };
 		if (values.zoom) {
 			settings.adjust({ zoom: VIEW_RANGES.zoom.max / (neck ? FIGURE_ZOOM : 1) });
 			const { right, up } = partShift(values.zoom, settings.view, shape);
@@ -216,7 +277,8 @@ try {
 		})
 	);
 
-	const columns = shapes.length > 1 ? shapes.length : values.pages ? 2 : 3;
+	const compared = shapes.length * looks.length;
+	const columns = compared > 1 ? compared : values.pages ? 2 : 3;
 	const sheet = await browser.newPage({ viewport: { width: 1920, height: 800 } });
 	for (const address of addresses) {
 		const figures = jobs
