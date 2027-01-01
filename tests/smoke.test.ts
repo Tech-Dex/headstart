@@ -1844,8 +1844,11 @@ test('with the neck on, 100% shows and saves the whole figure, and Move view rea
 	const whole = await inkIn(page, await savedPng(page));
 	expect(whole.low).toBeGreaterThan((await inkIn(page, alone)).low + 0.05);
 	expect(whole.left).toBeGreaterThan(0.01);
-	// the edge of the Stage would cut this name in half
-	await expect(stage.getByText('Top', { exact: true })).toBeHidden();
+	// the room for hair leaves room for this name too
+	await expect(stage.getByText('Top', { exact: true })).toBeVisible();
+	expect(
+		(await coveredLabels(page, (id) => id === 'tick-top')).filter((found) => /leaves/.test(found))
+	).toEqual([]);
 	await expect(stage.getByText('Hairline', { exact: true })).toBeVisible();
 	expect(whole.right).toBeLessThan(0.99);
 	expect(whole.bottom).toBeLessThan(0.99);

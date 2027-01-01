@@ -57,7 +57,7 @@ export function shoulderRecords(
 		ends: true,
 		across: [wayOf([0, 1, 0]), wayOf([0, 0, 1])],
 		tag: `4 × ${inR(R)}`,
-		tagAt: 0.62,
+		tagAt: 0.64,
 		tagBelow: true,
 		why: 'A straight line through the pit of the neck, from one shoulder point to the other. It belongs to the body: it is parallel to the ear-to-ear axis only while the head is not turned or leaned. Real shoulders are wider or narrower, and many slope down.'
 	};
