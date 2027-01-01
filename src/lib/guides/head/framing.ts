@@ -1,6 +1,6 @@
 import { framesOf, type Bend } from './bend.ts';
 import type { Head } from './field.ts';
-import { BALL_RADIUS as R, pitLevelUnder } from '#lib/guides/head/form/ball.ts';
+import { pitLevelUnder } from '#lib/guides/head/form/ball.ts';
 import {
 	eyeDistance,
 	pixelsPerR,
@@ -46,6 +46,8 @@ const TORSO: readonly Vec3[] = [
 	[0.99, 0.1, -0.97],
 	[1.1, -0.95, -1.33]
 ];
+// the ball that holds the hair of every style; measure it again when a style stands out further
+const HAIR = { middle: [0, 0.05, -0.12] as Vec3, round: 1.32 };
 const NOSE: Vec3 = [0, -0.35, 1.25];
 
 // the head, and how it turns and leans against the body
@@ -73,9 +75,15 @@ export function framed(
 	const scale = pixelsPerR(camera, size, 1);
 	if (!onBody) return { zoom, shift, pixelsPerShift: scale * zoom };
 	const eye = camera.kind === 'perspective' ? eyeDistance(camera.fov, size) : undefined;
-	// the edge of the ball, which a lens shows a little larger
-	const ball = eye ? (R * eye) / Math.sqrt(eye ** 2 - R ** 2) : R;
-	let [left, bottom, right, top] = [-ball, -ball, ball, ball];
+	// with room for hair, also without it, so the picture keeps its size when the Finished look goes on;
+	// a lens shows the edge of the ball a little larger
+	const [hairX, hairY, hairZ] = rotated(HAIR.middle, pose);
+	const near = eye ? eye / (eye - hairZ) : 1;
+	const round = eye
+		? (HAIR.round * eye) / Math.sqrt((eye - hairZ) ** 2 - HAIR.round ** 2)
+		: HAIR.round;
+	let [left, right] = [near * hairX - round, near * hairX + round];
+	let [bottom, top] = [near * hairY - round, near * hairY + round];
 	for (const place of figureOf(onBody)) {
 		const [x, y, z] = rotated(place, pose);
 		const larger = eye ? eye / Math.max(NEAREST, eye - z) : 1;
