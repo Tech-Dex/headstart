@@ -152,10 +152,17 @@
 	};
 	const withImage = (settings: HeadSettings) =>
 		settings.useImage({ url: testImage, width: 600, height: 800 });
+	const moveImage = (settings: HeadSettings) => {
+		settings.moveImage(0.4, -0.2);
+		settings.imageSize = 140;
+		settings.imageFlipped = true;
+	};
+	const lockImage = (settings: HeadSettings) => void (settings.drags = 'head');
 	const faintImage = (settings: HeadSettings) => {
 		withImage(settings);
 		settings.imageOpacity = 60;
 		settings.seeThrough = 40;
+		moveImage(settings);
 	};
 	const hiddenImage = (settings: HeadSettings) => {
 		withImage(settings);
@@ -164,6 +171,7 @@
 	const badFile = (settings: HeadSettings) => settings.refuseImage();
 	const imageAlone = demoSettings(withImage);
 	const imageAndNeck = demoSettings(neckOn, withImage);
+	const movedImage = demoSettings(onTab('reference'), withImage, moveImage);
 	const coneOn = (settings: HeadSettings) => void (settings.cone = true);
 	const strong = (settings: HeadSettings) => settings.adjust({ lens: 50 });
 	const withCone = demoSettings(strong, coneOn, (settings) => settings.adjust({ zoom: 0.6 }));
@@ -348,7 +356,19 @@
 			settings: demoSettings(onTab('reference')),
 			forced: 'focus'
 		},
-		{ label: 'Reference, an image', settings: demoSettings(onTab('reference'), withImage) },
+		{
+			label: 'Reference, an image, Move image on',
+			settings: demoSettings(onTab('reference'), withImage)
+		},
+		{
+			label: 'Reference, an image, locked',
+			settings: demoSettings(onTab('reference'), withImage, lockImage)
+		},
+		{
+			label: 'Reference, an image, locked, buttons hover',
+			settings: demoSettings(onTab('reference'), withImage, moveImage, lockImage),
+			forced: 'hover'
+		},
 		{
 			label: 'Reference, an image, buttons hover',
 			settings: demoSettings(onTab('reference'), withImage),
@@ -586,6 +606,13 @@
 		<p class="small muted">A Reference image behind the see-through head</p>
 		<StageSample>
 			<Stage view={free} settings={imageAlone} />
+		</StageSample>
+		<p class="small muted">
+			Move image on: a drag moves the Reference image and the wheel sizes it; it is moved, larger
+			and flipped
+		</p>
+		<StageSample>
+			<Stage view={free} settings={movedImage} />
 		</StageSample>
 		<p class="small muted">A Reference image, with neck and shoulders: it stays with the head</p>
 		<StageSample>

@@ -123,7 +123,7 @@ for (let n = 2; n <= count; n++) {
 
 const box = (await stage.boundingBox())!;
 const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-async function turnHead() {
+async function dragStage() {
 	await page.evaluate(() => {
 		const w = window as unknown as { stageFrames: number; counting: boolean };
 		w.stageFrames = 0;
@@ -148,13 +148,13 @@ async function turnHead() {
 	});
 	return `${(frames / seconds).toFixed(0)} fps over ${seconds.toFixed(1)} s`;
 }
-const drag = await turnHead();
+const drag = await dragStage();
 
 await page.getByRole('button', { name: 'Strong' }).click();
-const strongDrag = await turnHead();
+const strongDrag = await dragStage();
 const cone = page.getByRole('checkbox', { name: 'Cone of vision' });
 await cone.check();
-const coneDrag = await turnHead();
+const coneDrag = await dragStage();
 await cone.uncheck();
 await page.getByRole('button', { name: 'Flat' }).click();
 
@@ -168,7 +168,7 @@ await page.getByRole('tab', { name: 'Shape' }).click();
 await page.getByRole('radio', { name: 'Eyes' }).check();
 const atViewer = page.getByRole('checkbox', { name: 'Look at the viewer' });
 await atViewer.check();
-const gazeDrag = await turnHead();
+const gazeDrag = await dragStage();
 await atViewer.uncheck();
 const built = (await measured()).length - measures.length;
 
@@ -224,7 +224,7 @@ await page.waitForFunction(() => performance.getEntriesByName('hair').length > 0
 await stage.and(page.locator('[aria-busy="false"]')).waitFor();
 const hairWait = Date.now() - askedHair;
 const firstHair = (await measured()).filter(([name]) => /hair/.test(name));
-const hairDrag = await turnHead();
+const hairDrag = await dragStage();
 await page.getByRole('tab', { name: 'Shape' }).click();
 await page.getByRole('radio', { name: partName }).check();
 const beforeHair = (await measured()).length;
@@ -254,13 +254,13 @@ const neckWait = Date.now() - asked;
 await stage.and(page.locator('[aria-busy="false"]')).waitFor();
 const fullNeckWait = Date.now() - asked;
 const neckBuilds = (await measured()).slice(beforeNeck).filter(([name]) => name !== 'torso');
-const neckDrag = await turnHead();
+const neckDrag = await dragStage();
 
 await page.getByRole('tab', { name: 'Pose' }).click();
 const move = page.getByRole('radiogroup', { name: 'Drag moves' });
 await move.getByRole('radio', { name: 'Head' }).check();
 const beforeBend = (await measured()).length;
-const bendDrag = await turnHead();
+const bendDrag = await dragStage();
 const whileBent = (await measured()).slice(beforeBend);
 const fullNeck = await fullAfterRelease('neck full');
 
@@ -298,7 +298,7 @@ async function hairOnNeck(dragged: string, drag: () => Promise<string | void>) {
 		neck: await fullAfterRelease('neck full')
 	};
 }
-const hairsOnNeck = [await hairOnNeck('head against the body', turnHead)];
+const hairsOnNeck = [await hairOnNeck('head against the body', dragStage)];
 await page.getByRole('tab', { name: 'Shape' }).click();
 for (const name of ['Neck width', 'Chin length'])
 	hairsOnNeck.push(
@@ -314,14 +314,17 @@ await move.getByRole('radio', { name: 'Both' }).check();
 await page.getByRole('tab', { name: 'Reference' }).click();
 await page.locator('input[type="file"]').setInputFiles('src/lib/design/test-image.png');
 await page.getByRole('slider', { name: 'Head see-through' }).waitFor();
-const imageDrags = [{ on: `neck and ${HAIRSTYLE}`, fps: await turnHead() }];
+// Move image is on after the choice, so the first drag moves the image
+const imageMoved = await dragStage();
+await page.getByRole('button', { name: 'Lock image' }).click();
+const imageDrags = [{ on: `neck and ${HAIRSTYLE}`, fps: await dragStage() }];
 await page.getByRole('tab', { name: 'Layers' }).click();
 await page.getByRole('combobox', { name: 'Hairstyle' }).selectOption('None');
 if (!options.look) await lookSwitch.uncheck();
-imageDrags.push({ on: 'neck', fps: await turnHead() });
+imageDrags.push({ on: 'neck', fps: await dragStage() });
 const neckSwitch = page.getByRole('checkbox', { name: 'Neck and shoulders' });
 await neckSwitch.uncheck();
-imageDrags.push({ on: 'head alone', fps: await turnHead() });
+imageDrags.push({ on: 'head alone', fps: await dragStage() });
 await neckSwitch.check();
 await page.getByRole('tab', { name: 'Pose' }).click();
 await move.getByRole('radio', { name: 'Head' }).check();
@@ -345,7 +348,7 @@ for (const slug of NECK_STEPS) {
 	await page.goto(`${base}/head/neck/${slug}/`);
 	await stage.and(page.locator('[aria-busy="false"]')).waitFor();
 	const before = (await measured()).length;
-	onSteps.push({ slug, drag: await turnHead(), made: (await measured()).slice(before) });
+	onSteps.push({ slug, drag: await dragStage(), made: (await measured()).slice(before) });
 }
 
 const spread = (name: string, from: typeof measures) => {
@@ -403,6 +406,7 @@ for (const { slug, drag, made } of onSteps) {
 	console.log(`${slug}, bend: ${spread('neck bend', made)}`);
 	console.log(`${slug}, rough neck: ${spread('neck rough', made)}`);
 }
+console.log(`image moved, neck and ${HAIRSTYLE}: ${imageMoved}`);
 for (const { on, fps } of imageDrags)
 	console.log(`drag, image behind a see-through figure, ${on}: ${fps}`);
 console.log(`drag, eyes on the viewer: ${gazeDrag}, ${built} forms or lines built`);

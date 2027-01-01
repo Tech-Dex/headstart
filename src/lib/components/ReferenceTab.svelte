@@ -3,12 +3,15 @@
 	import { tick } from 'svelte';
 	import { IMAGE_RANGES, type HeadSettings } from '#lib/state/head.svelte.ts';
 	import Button from './Button.svelte';
+	import Field from './Field.svelte';
 	import RangeField from './RangeField.svelte';
 
 	let { settings, forced }: { settings: HeadSettings; forced?: 'hover' | 'focus' } = $props();
 
 	const AT_ZERO = 'The image is at 0%. Raise Image opacity to use this.';
-	const percent = (value: number) => `${value}%`;
+	const percent = (value: number) => `${Math.round(value)}%`;
+	const movesImage = $derived(settings.drags === 'image');
+	const uid = $props.id();
 
 	let tab: HTMLDivElement;
 	let picker: HTMLInputElement;
@@ -53,6 +56,30 @@
 		{/if}
 	</div>
 	{#if settings.image}
+		<div class="move">
+			<!-- the name says what a press does, so it has no pressed state of its own for a screen reader -->
+			<Button
+				class={forced && `is-${forced}`}
+				variant={movesImage ? 'primary' : 'plain'}
+				disabled={!settings.canMoveImage}
+				aria-describedby={settings.imageShown ? undefined : `${uid}-zero`}
+				onclick={() => (settings.drags = movesImage ? 'head' : 'image')}
+			>
+				{movesImage ? 'Lock image' : 'Move image'}
+			</Button>
+			{#if !settings.imageShown}
+				<p class="small muted" id="{uid}-zero">{AT_ZERO}</p>
+			{/if}
+		</div>
+		<RangeField
+			label="Image size"
+			readout={percent(settings.imageSize)}
+			range={IMAGE_RANGES.imageSize}
+			value={settings.imageSize}
+			changed={settings.imageSize !== IMAGE_RANGES.imageSize.default}
+			onvalue={(value: number) => (settings.imageSize = value)}
+			onreset={() => (settings.imageSize = IMAGE_RANGES.imageSize.default)}
+		/>
 		<RangeField
 			label="Image opacity"
 			readout={percent(settings.imageOpacity)}
@@ -75,6 +102,30 @@
 				? () => (settings.seeThrough = IMAGE_RANGES.seeThrough.default)
 				: undefined}
 		/>
+		<Field
+			label="Flip"
+			role="group"
+			changed={settings.imageFlipped}
+			onreset={() => (settings.imageFlipped = false)}
+		>
+			<label class="check ui">
+				<input
+					type="checkbox"
+					checked={settings.imageFlipped}
+					onchange={(event) => (settings.imageFlipped = event.currentTarget.checked)}
+				/>
+				Flip the image
+			</label>
+		</Field>
+		<div>
+			<Button
+				class={forced && `is-${forced}`}
+				disabled={settings.imageCentred}
+				onclick={() => settings.centreImage()}
+			>
+				Centre on the head
+			</Button>
+		</div>
 	{/if}
 	<p class="small muted">The image stays in this browser. It is never uploaded.</p>
 </div>
@@ -89,6 +140,30 @@
 	.buttons {
 		display: flex;
 		gap: var(--space-2);
+	}
+
+	.move {
+		display: grid;
+		justify-items: start;
+		gap: var(--space-1);
+	}
+
+	.check {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		cursor: pointer;
+	}
+
+	.check:hover {
+		background: var(--sunk);
+	}
+
+	.check input {
+		width: var(--space-4);
+		height: var(--space-4);
+		margin: 0;
+		accent-color: var(--ink);
 	}
 
 	.messages {

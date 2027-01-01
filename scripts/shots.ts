@@ -1,12 +1,13 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium } from '@playwright/test';
+import { chromium, type Page } from '@playwright/test';
 import { createServer } from 'vite';
 import { framesOf, isLinedUp, sameBend, withinLimits, BEND_LIMITS } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import { FIGURE_ZOOM, framed } from '#lib/guides/head/framing.ts';
 import { neckOf, type Neck } from '#lib/guides/head/form/neck.ts';
+import { LONGER_SIDE } from '#lib/guides/head/reference-image.ts';
 import { HEAD_MODEL } from '#lib/guides/head/model.ts';
 import { GAZE_REACH } from '#lib/guides/head/gaze.ts';
 import { cameraOf, LENSES } from '#lib/guides/head/lens.ts';
@@ -33,6 +34,9 @@ const USAGE = `usage: pnpm shots [options] <lesson>/<step> | ${FREE} ...
   --hair-colour <c>  its hair colour: ${HAIR_COLOURS.map(({ id }) => id).join(', ')}; give it again to compare colours
   --gaze <r>,<u>     the eyes this many degrees to the right and up, or "viewer"
   --image <file>     this Reference image behind the head
+  --image-size <n>   its size, 20 to 400
+  --image-at <r>,<u>  its middle this many R to the right and up from the middle of the ball, as far as it can go
+  --image-flip       it is flipped
   --image-opacity <n>  how strong the image is, 0 to 100
   --see-through <n>  how see-through the figure is, 0 to 100
   --back             the view from the back too
@@ -89,6 +93,9 @@ const { values, positionals } = parseArgs({
 		'hair-colour': { type: 'string', multiple: true },
 		gaze: { type: 'string', default: '0,0' },
 		image: { type: 'string' },
+		'image-size': { type: 'string' },
+		'image-at': { type: 'string' },
+		'image-flip': { type: 'boolean' },
 		'image-opacity': { type: 'string' },
 		'see-through': { type: 'string' },
 		back: { type: 'boolean' },
@@ -169,17 +176,25 @@ if (!atViewer && !(Math.hypot(right, up) <= GAZE_REACH))
 if (values.image && !existsSync(values.image)) stop(`shots: no file ${values.image}`);
 const imageSliders = (
 	[
-		['image-opacity', 'Image opacity'],
-		['see-through', 'Head see-through']
+		['image-size', 'Image size', 20, 400],
+		// see-through first: at 0% opacity it is disabled
+		['see-through', 'Head see-through', 0, 100],
+		['image-opacity', 'Image opacity', 0, 100]
 	] as const
-).flatMap(([option, label]) => {
+).flatMap(([option, label, min, max]) => {
 	const value = values[option];
 	if (value === undefined) return [];
 	if (!values.image) stop(`shots: --${option} needs --image <file>`);
-	if (!/^\d+$/.test(value) || Number(value) > 100)
-		stop(`shots: --${option} goes from 0 to 100, not "${value}"`);
+	if (!/^\d+$/.test(value) || Number(value) < min || Number(value) > max)
+		stop(`shots: --${option} goes from ${min} to ${max}, not "${value}"`);
 	return [{ label, value }];
 });
+for (const option of ['image-at', 'image-flip'] as const)
+	if (values[option] !== undefined && !values.image)
+		stop(`shots: --${option} needs --image <file>`);
+const imageAt = values['image-at']?.split(',').map(Number);
+if (imageAt && !(imageAt.length === 2 && imageAt.every(Number.isFinite)))
+	stop(`shots: --image-at is <right>,<up>, not "${values['image-at']}"`);
 // hair has a back too
 const views =
 	values.zoom === 'nape'
@@ -277,6 +292,20 @@ try {
 		return items;
 	};
 
+	// Move image is on after a choice
+	const moveImage = async (page: Page, right: number, up: number) => {
+		const stage = page.getByRole('region', { name: 'Stage' });
+		await stage.scrollIntoViewIfNeeded();
+		const image = (await stage.getByRole('img', { name: 'behind the head' }).boundingBox())!;
+		const canvas = (await stage.locator('canvas').boundingBox())!;
+		const scale = Math.max(image.width, image.height) / LONGER_SIDE;
+		const [x, y] = [canvas.x + canvas.width / 2, canvas.y + canvas.height / 2];
+		await page.mouse.move(x, y);
+		await page.mouse.down();
+		await page.mouse.move(x + right * scale, y - up * scale);
+		await page.mouse.up();
+	};
+
 	const shoot = async (address: string, shot: Shot) => {
 		const page = await browser.newPage({ viewport: shot.viewport });
 		await page.addInitScript((items) => {
@@ -290,12 +319,16 @@ try {
 			await page.locator('input[type="file"]').setInputFiles(values.image);
 			await page
 				.getByRole('button', { name: 'Remove' })
-				.or(page.getByRole('alert').filter({ hasText: /./ }))
+				.or(page.getByRole('alert').filter({ hasText: /\S/ }))
+				.first()
 				.waitFor();
 			const refused = await page.getByRole('alert').textContent();
 			if (refused?.trim()) throw new Error(`${values.image}: ${refused.trim()}`);
-			// see-through first: at 0% opacity it is disabled
-			for (const { label, value } of imageSliders.toReversed())
+			if (values['image-flip'])
+				await page.getByRole('checkbox', { name: 'Flip the image' }).check();
+			// before the sliders: at 0% opacity it cannot be moved
+			if (imageAt) await moveImage(page, imageAt[0]!, imageAt[1]!);
+			for (const { label, value } of imageSliders)
 				await page.getByRole('slider', { name: label }).fill(value);
 		}
 		const png = values.pages
