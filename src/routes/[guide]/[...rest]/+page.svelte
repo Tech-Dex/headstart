@@ -154,11 +154,7 @@
 					<LongLessonNote shows={data.longNote.shows} href={urlOf(data.longNote.start)} />
 				</div>
 			{/if}
-			<LensDrawer
-				stage={{ width, height }}
-				{coneSentence}
-				oncompare={() => (comparing = true)}
-			/>
+			<LensDrawer stage={{ width, height }} {coneSentence} oncompare={() => (comparing = true)} />
 		</div>
 		{#if comparing}
 			<LensCompare
