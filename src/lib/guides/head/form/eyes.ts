@@ -22,6 +22,15 @@ export function eyeOf(shape: Shape) {
 	} as const satisfies { centre: Vec3; radius: number };
 }
 
+// A place on the edge of a lid that rises this far over the eyeball, moved this far out from the middle of the ball:
+// from -1 at the inner corner to 1 at the outer one.
+export function onLid({ centre, radius }: Eye, rise: number, out: number, across: number): Vec3 {
+	const grown = (radius + out) / radius;
+	const [x, y] = [radius * across, rise * (1 - across ** 2)];
+	const z = Math.sqrt(Math.max(0, radius ** 2 - x ** 2 - y ** 2));
+	return [centre[0] + grown * x, centre[1] + grown * y, centre[2] + grown * z];
+}
+
 // a hollow with an eyeball and lids on each side of the face
 export function eyesOn(
 	faceField: Field,

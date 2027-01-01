@@ -1,5 +1,6 @@
 import { FACE_FORM, type Head } from '#lib/guides/head/field.ts';
 import { EYE_LEVEL, SLICE_OUT } from '#lib/guides/head/form/ball.ts';
+import { onLid } from '#lib/guides/head/form/eyes.ts';
 import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import type { Line, NumberRecord, Point, StandardMark, Vec3 } from '#lib/guides/lesson.ts';
 import { dotPercent } from './face-rules.ts';
@@ -34,13 +35,9 @@ const LID_PIECES = 32;
 
 // the edge of a lid on the eyeball, moved this far out from the middle of the ball
 function lid({ EYE }: Head, rise: number, out: number): Vec3[] {
-	const grown = (EYE.radius + out) / EYE.radius;
-	return Array.from({ length: LID_PIECES + 1 }, (_, i): Vec3 => {
-		const u = (2 * i) / LID_PIECES - 1;
-		const [x, y] = [EYE.radius * u, rise * (1 - u ** 2)];
-		const z = Math.sqrt(Math.max(0, EYE.radius ** 2 - x ** 2 - y ** 2));
-		return [EYE.centre[0] + grown * x, EYE.centre[1] + grown * y, EYE.centre[2] + grown * z];
-	});
+	return Array.from({ length: LID_PIECES + 1 }, (_, i) =>
+		onLid(EYE, rise, out, (2 * i) / LID_PIECES - 1)
+	);
 }
 
 const RIM_PIECES = 48;

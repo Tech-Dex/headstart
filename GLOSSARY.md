@@ -227,8 +227,12 @@ The straight line through all four eye corners, parallel to the ear-to-ear axis,
 The straight line that touches the front of the eyeball, parallel to the up-down axis, from the height of the Brow line to as far below the eyes, in eight equal parts.
 
 **Finished look**:
-The cosmetic surface of the head that the learner can switch on: skin colour, lip redness, eye white and iris, brow hairs and hair. While it is on, the construction lines are hidden. It is never part of a Step's teaching and carries no Claim.
+The cosmetic surface of the head that the learner can switch on: skin colour, lip redness, eye white and iris, brow hairs, lashes and hair. While it is on, the construction lines are hidden. It is never part of a Step's teaching and carries no Claim.
 _Avoid_: skin, realistic mode
+
+**Lock of hair**:
+One strand of the hair of the Finished look, drawn as a strip that narrows to a tip. The page never shows the word.
+_Avoid_: lock (that is the lock of an angle), strand, ribbon
 
 **Starting point**:
 A named set of values for all shape settings: Neutral, Man or Woman. It also decides whether the neck has an Adam's apple. Neutral uses standard drawing proportions and is not an average.

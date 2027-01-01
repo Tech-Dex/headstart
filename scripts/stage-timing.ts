@@ -17,6 +17,7 @@ const base = positionals[0] ?? 'http://localhost:4173';
 const { part, label: sliderName } = settingNamed(options.slider);
 const partName = SHAPE_PARTS.find(({ id }) => id === part)!.label;
 const CPU_SLOWDOWN = 4;
+const HAIRSTYLE = 'Curls';
 
 // shortcut: slows the worker on Linux only, pin threads another way when the timing machine is not Linux
 const SLOWS_WORKER = platform() === 'linux';
@@ -198,6 +199,34 @@ const full = await fullAfterRelease('mesh ');
 
 await page.getByRole('button', { name: 'Close' }).click();
 await page.getByRole('tab', { name: 'Layers' }).click();
+const lookSwitch = page.getByRole('checkbox', { name: 'Finished look' });
+await lookSwitch.check();
+await stage.and(page.locator('[aria-busy="false"]')).waitFor();
+const askedHair = Date.now();
+await page.getByRole('radio', { name: HAIRSTYLE }).check();
+await page.waitForFunction(() => performance.getEntriesByName('hair').length > 0);
+await stage.and(page.locator('[aria-busy="false"]')).waitFor();
+const hairWait = Date.now() - askedHair;
+const firstHair = (await measured()).filter(([name]) => /hair/.test(name));
+const hairDrag = await turnHead();
+await page.getByRole('tab', { name: 'Shape' }).click();
+await page.getByRole('radio', { name: partName }).check();
+const beforeHair = (await measured()).length;
+await holdSlider(sliderName);
+const hairHeld = (await measured()).slice(beforeHair);
+await page.mouse.up();
+await stage.and(page.locator('[aria-busy="false"]')).waitFor();
+// hair has no rough form, so the last one can be under way at the release
+const hairAfter = await page.evaluate(() => {
+	const release = performance.getEntriesByName('release').at(-1)!;
+	const last = performance.getEntriesByName('hair').at(-1)!;
+	// the hair does not follow every slider
+	if (last.startTime + last.duration < release.startTime) return undefined;
+	return { build: last.duration, wait: last.startTime + last.duration - release.startTime };
+});
+await page.getByRole('tab', { name: 'Layers' }).click();
+await page.getByRole('radio', { name: 'None' }).check();
+if (!options.look) await lookSwitch.uncheck();
 const beforeNeck = (await measured()).length;
 const asked = Date.now();
 await page.getByRole('checkbox', { name: 'Neck and shoulders' }).check();
@@ -265,6 +294,17 @@ const spread = (name: string, from: typeof measures) => {
 
 for (const [name, ms] of measures) console.log(`${name}: ${ms.toFixed(0)} ms`);
 console.log(`drag: ${drag}`);
+for (const [name, ms] of firstHair) console.log(`first ${name}: ${ms.toFixed(0)} ms`);
+console.log(`${HAIRSTYLE} chosen to hair on the Stage: ${hairWait} ms`);
+console.log(`drag, ${HAIRSTYLE}: ${hairDrag}`);
+console.log(`${sliderName}, hair while dragging: ${spread('hair', hairHeld)}`);
+console.log(
+	`${sliderName}, new shape on the Stage beside the hair: ${spread('shape on the Stage', hairHeld)}`
+);
+if (hairAfter)
+	console.log(
+		`${sliderName}, last hair: ${hairAfter.build.toFixed(0)} ms, on the Stage ${hairAfter.wait.toFixed(0)} ms after release`
+	);
 console.log(`drag, Strong lens: ${strongDrag}`);
 console.log(`drag, Strong lens, cone of vision on: ${coneDrag}`);
 for (const [name, ms] of neckBuilds) console.log(`${name}, with the torso: ${ms.toFixed(0)} ms`);

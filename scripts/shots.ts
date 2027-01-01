@@ -11,7 +11,7 @@ import { HEAD_MODEL } from '#lib/guides/head/model.ts';
 import { GAZE_REACH } from '#lib/guides/head/gaze.ts';
 import { cameraOf, LENSES } from '#lib/guides/head/lens.ts';
 import { facingSide, shiftTo } from '#lib/guides/head/projection.ts';
-import { SKIN_TONES, showsLook } from '#lib/guides/head/look.ts';
+import { HAIR_COLOURS, HAIRSTYLES, SKIN_TONES, showsLook } from '#lib/guides/head/look.ts';
 import { NEUTRAL, STARTING_POINTS } from '#lib/guides/head/shape.ts';
 import { defaultValues, type SettingValues, type Vec3 } from '#lib/guides/lesson.ts';
 import { addressesOf } from '#lib/guides/route.ts';
@@ -29,6 +29,8 @@ const USAGE = `usage: pnpm shots [options] <lesson>/<step> | ${FREE} ...
                      write a negative number as --lean=-30
   --look             the Finished look, in the Free view or on the Step Outline
   --skin <tone>      its skin tone: ${SKIN_TONES.map(({ id }) => id).join(', ')}; give it again to compare tones
+  --hair <style>     its hairstyle: ${HAIRSTYLES.map(({ id }) => id).join(', ')}; give it again to compare styles
+  --hair-colour <c>  its hair colour: ${HAIR_COLOURS.map(({ id }) => id).join(', ')}; give it again to compare colours
   --gaze <r>,<u>     the eyes this many degrees to the right and up, or "viewer"
   --mild, --strong   these lenses too
   --shape <shape>    low, neutral, high, man, woman or <setting>=<value>,...; give it again to compare shapes
@@ -79,6 +81,8 @@ const { values, positionals } = parseArgs({
 		nod: { type: 'string', default: '0' },
 		look: { type: 'boolean' },
 		skin: { type: 'string', multiple: true },
+		hair: { type: 'string', multiple: true },
+		'hair-colour': { type: 'string', multiple: true },
 		gaze: { type: 'string', default: '0,0' },
 		mild: { type: 'boolean' },
 		strong: { type: 'boolean' },
@@ -126,14 +130,26 @@ if (neck && !addresses.every(onFigure))
 	stop(
 		`shots: the body is in the Free view and the Neck Lesson only, so ask for ${FREE} or neck/<Step>`
 	);
-const tones = (values.skin ?? ['light']).map(
-	(name) =>
-		SKIN_TONES.find(({ id }) => id === name) ??
-		stop(
-			`shots: no skin tone "${name}"; the tones are ${SKIN_TONES.map(({ id }) => id).join(', ')}`
-		)
+const chosen = <Option extends { id: string }>(
+	what: string,
+	options: readonly Option[],
+	names: readonly string[]
+) =>
+	names.map(
+		(name) =>
+			options.find(({ id }) => id === name) ??
+			stop(`shots: no ${what} "${name}"; choose from ${options.map(({ id }) => id).join(', ')}`)
+	);
+const looks = chosen('skin tone', SKIN_TONES, values.skin ?? ['light']).flatMap((tone) =>
+	chosen('hairstyle', HAIRSTYLES, values.hair ?? ['none']).flatMap((style) =>
+		chosen('hair colour', HAIR_COLOURS, values['hair-colour'] ?? ['brown']).map((colour) => ({
+			tone,
+			style,
+			colour
+		}))
+	)
 );
-const look = values.look || !!values.skin;
+const look = values.look || !!(values.skin ?? values.hair ?? values['hair-colour']);
 if (look && !addresses.every((address) => showsLook(stepOf(address))))
 	stop(`shots: the Finished look shows on ${FREE} and the Step outline only`);
 const [right = NaN, up = NaN] = values.gaze.split(',').map(Number);
@@ -142,7 +158,9 @@ if (!atViewer && !(Math.hypot(right, up) <= GAZE_REACH))
 	stop(
 		`shots: --gaze is "viewer" or <right>,<up>, at most ${GAZE_REACH}° together, not "${values.gaze}"`
 	);
-const views = values.zoom === 'nape' ? FROM_BEHIND : VIEWS;
+// hair has a back too
+const views =
+	values.zoom === 'nape' ? FROM_BEHIND : look ? { ...VIEWS, back: { yaw: 180, up: 0 } } : VIEWS;
 const shapes = values.shape.map((name) => ({ name, shape: shapeNamed(name) }));
 
 const lenses = LENSES.filter(
@@ -153,11 +171,19 @@ const shots = lenses.flatMap(({ label, fov }) =>
 	Object.entries(values.pages ? { 'default pose': {} } : views).flatMap(([name, view]) =>
 		(values.pages ? Object.entries(PAGES) : [['', [1280, 1200]] as const]).flatMap(
 			([size, [width, height]]) =>
-				tones.flatMap((tone) =>
+				looks.flatMap(({ tone, style, colour }) =>
 					shapes.map(({ name: shapeName, shape }) => ({
 						skin: tone.id,
+						hairstyle: style.id,
+						hairColour: colour.id,
 						start: STARTING_POINTS.find(({ id }) => id === shapeName)?.id ?? 'neutral',
-						label: [name, `${label} lens`, size, shapeName, look && tone.label]
+						label: [
+							name,
+							`${label} lens`,
+							size,
+							shapeName,
+							...(look ? [tone.label, style.label, colour.label] : [])
+						]
 							.filter(Boolean)
 							.join(', '),
 						view: { ...view, lens: fov },
@@ -199,7 +225,7 @@ try {
 		};
 	};
 
-	const stored = ({ view, shape, start, skin }: Shot) => {
+	const stored = ({ view, shape, start, skin, hairstyle, hairColour }: Shot) => {
 		const items: [string, string][] = [];
 		const storage = {
 			getItem: () => null,
@@ -214,7 +240,7 @@ try {
 		settings.adjust(view);
 		settings.neck = neck;
 		settings.look = look;
-		settings.skin = skin;
+		Object.assign(settings, { skin, hairstyle, hairColour });
 		if (atViewer) settings.lookAtViewer = true;
 		else settings.gaze = { right, up };
 		if (values.zoom) {
@@ -251,7 +277,7 @@ try {
 		})
 	);
 
-	const compared = shapes.length * tones.length;
+	const compared = shapes.length * looks.length;
 	const columns = compared > 1 ? compared : values.pages ? 2 : 3;
 	const sheet = await browser.newPage({ viewport: { width: 1920, height: 800 } });
 	for (const address of addresses) {

@@ -63,7 +63,7 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const EYE = eyeOf(shape);
 	const browLine = browLineOf(shape, EYE, LEVELS);
 	const eyes = eyesOn(face, shape, EYE, browLine);
-	const brows = browsOn(eyes.lidsUnderBrow, face, shape, browLine);
+	const brows = browsOn(eyes.lidsUnderBrow, face, browLine);
 	const nose = noseOn(brows.forms.brows, face, shape, LEVELS);
 	const mouth = mouthOn(nose.forms['nose-shape'], face, shape, jaw, neutralMouth);
 	const ears = earsOn(mouth.forms.mouth, shape, LEVELS);
