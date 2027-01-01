@@ -30,7 +30,9 @@ const COLOUR = (places: number) => /* glsl */ `
 	vec3 middle = vec3(vPlace.x < 0.0 ? -eye.x : eye.x, eye.yz);
 	vec3 out_ = vPlace - middle;
 	// the lids stand a quarter further out than the eyeball
-	float ball = step(length(out_), 1.06 * eyeRadius) * step(0.0, out_.z);
+	float far = length(out_) / eyeRadius;
+	float soft = clamp(fwidth(far), 0.001, 0.05);
+	float ball = (1.0 - smoothstep(1.06 - soft, 1.06 + soft, far)) * step(0.0, out_.z);
 	vec3 aim = (vPlace.x < 0.0 ? irises[1] : irises[0]) - middle;
 	float away = distance(normalize(out_), aim / eyeRadius);
 	vec3 round_ = mix(iris, irisRim, smoothstep(0.38, 0.5, away));

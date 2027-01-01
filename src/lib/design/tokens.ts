@@ -1,4 +1,15 @@
-const prefixes = ['tint', 'line', 'shadow', 'space', 'radius', 'size', 'font', 'type'];
+const prefixes = [
+	'tint',
+	'line',
+	'skin',
+	'eye',
+	'shadow',
+	'space',
+	'radius',
+	'size',
+	'font',
+	'type'
+];
 
 export function groupTokens(css: string): { group: string; tokens: string[] }[] {
 	const groups = new Map<string, Set<string>>();

@@ -2057,6 +2057,150 @@ test('the head turns and nods alone against the body, stops at a locked one, and
 	expect((await stored()).yaw).toBe(bothLocked.yaw);
 });
 
+test('the Finished look hides every line in the Free view and on Outline, and stays after a reload', async ({
+	page
+}) => {
+	test.setTimeout(90_000);
+	// counts the shader programs that the Stage compiles
+	await page.addInitScript(() => {
+		const { prototype } = WebGL2RenderingContext;
+		const link = Reflect.get(prototype, 'linkProgram') as (
+			this: WebGL2RenderingContext,
+			program: WebGLProgram
+		) => void;
+		prototype.linkProgram = function (program) {
+			performance.mark('compiled');
+			link.call(this, program);
+		};
+	});
+	const count = (name: string) =>
+		page.evaluate((name) => performance.getEntriesByName(name).length, name);
+	const meshes = () =>
+		page.evaluate(
+			() =>
+				performance.getEntriesByType('measure').filter(({ name }) => /^(mesh|rough)/.test(name))
+					.length
+		);
+	const controls = rail(page);
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const labels = stage.locator('[data-mark]:visible');
+	const layers = controls.getByRole('tab', { name: 'Layers' });
+	const look = controls.getByRole('checkbox', { name: 'Finished look' });
+	const hover = controls.getByRole('checkbox', { name: 'Light a line when I point at it' });
+	const hint = 'Switch off Finished look to see the construction lines.';
+	const line = controls.getByRole('tabpanel').getByText(hint);
+	const lines = controls.getByRole('checkbox', { name: 'Centre line' });
+
+	await page.goto('/head/');
+	await stageInk(page);
+	const plain = await savedPng(page);
+	expect(await labels.count()).toBeGreaterThan(3);
+	await layers.click();
+	await expect(look).not.toBeChecked();
+	await expect(controls.getByRole('radio', { name: 'Light' })).toHaveCount(0);
+	await look.check();
+	await expect(labels).toHaveCount(0);
+	await expect(line).toBeVisible();
+	await expect(lines).toHaveCount(0);
+	await expect(hover).toBeDisabled();
+	await expect(hover).toHaveAccessibleDescription(hint);
+	await expect(layers).toHaveAccessibleName('Layers changed');
+	await expect(controls.getByRole('radio', { name: 'Light' })).toBeChecked();
+	await controls.getByRole('radio', { name: 'Light' }).press('ArrowRight');
+	await expect(controls.getByRole('radio', { name: 'Fair' })).toBeChecked();
+	await controls.getByRole('radio', { name: 'Deep' }).check();
+	await expect(controls.getByRole('radiogroup', { name: 'Skin tone' })).toContainText('Deep');
+
+	// turning the head and dragging a Shape slider change values of the skin and compile nothing
+	await controls.getByRole('tab', { name: 'Shape' }).click();
+	await openPart(page, 'Eyes');
+	await controls.getByRole('checkbox', { name: 'Look at the viewer' }).check();
+	await stageInk(page);
+	const [compiled, built] = [await count('compiled'), await meshes()];
+	for (const key of ['ArrowLeft', 'ArrowLeft', 'ArrowRight'])
+		await stage.locator('canvas').press(key);
+	expect(await meshes()).toBe(built);
+	await openPart(page, 'Mouth');
+	const wide = controls.getByRole('slider', { name: 'Mouth width' });
+	for (const width of ['0.05', '0.1', '0.15']) await wide.fill(width);
+	await expect.poll(meshes).toBeGreaterThan(built);
+	await stageInk(page);
+	expect(await count('compiled')).toBe(compiled);
+	await controls.getByRole('button', { name: 'Reset Mouth width' }).click();
+	await layers.click();
+
+	await controls.getByRole('checkbox', { name: 'Neck and shoulders' }).check();
+	await stageInk(page);
+	await expect(labels).toHaveCount(0);
+	await page.reload();
+	await stageInk(page);
+	await expect(look).toBeChecked();
+	await expect(controls.getByRole('radio', { name: 'Deep' })).toBeChecked();
+	await expect(controls.getByRole('checkbox', { name: 'Neck and shoulders' })).toBeChecked();
+	await controls.getByRole('button', { name: 'Reset Neck' }).click();
+	expect((await savedPng(page)).equals(plain)).toBe(false);
+
+	await page.goto('/head/simple/mouth/');
+	await stageInk(page);
+	await expect(look).toBeDisabled();
+	await expect(look).toBeChecked();
+	await expect(look).toHaveAccessibleDescription(
+		'The Finished look hides every line, and this Step needs them. Use it in the Free view or on the Step Outline.'
+	);
+	await expect(controls.getByRole('button', { name: 'Reset Look' })).toHaveCount(0);
+	await expect(layers).toHaveAccessibleName('Layers');
+	await expect(line).toHaveCount(0);
+	expect(await labels.count()).toBeGreaterThan(0);
+
+	for (const lesson of ['simple', 'construction', 'neck']) {
+		await page.goto(`/head/${lesson}/outline/`);
+		await stageInk(page);
+		await expect(labels).toHaveCount(0);
+		await expect(line).toBeVisible();
+		await expect(stage.getByRole('button', { name: 'Replay' })).toHaveCount(0);
+	}
+	const dressed = await stage.locator('canvas').screenshot();
+	await controls.getByRole('button', { name: 'Reset Look' }).click();
+	await expect(line).toHaveCount(0);
+	expect(await changedPixels(page, dressed)).toBeGreaterThan(1000);
+	await expect(stage.getByRole('button', { name: 'Replay' })).toBeVisible();
+	await page.goto('/head/neck/turn-body/');
+	await expect(look).toBeDisabled();
+});
+
+test('the Finished look clears a kept highlight, lights nothing, and gives the lines back as they were', async ({
+	page
+}) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const controls = rail(page);
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	const look = controls.getByRole('checkbox', { name: 'Finished look' });
+	const card = controls.getByRole('region', { name: /^Highlighted/ });
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	await controls.getByRole('checkbox', { name: 'Box round the head' }).check();
+	await controls.getByRole('radio', { name: 'Straight' }).check();
+	await page.evaluate(() => document.fonts.ready);
+	const before = await canvas.screenshot();
+	const clickLine = async () => {
+		await canvas.scrollIntoViewIfNeeded();
+		await page.mouse.click(...(await onStage(page, [Math.SQRT1_2, 0, Math.SQRT1_2])));
+	};
+	await clickLine();
+	await expect(card).toBeVisible();
+	await look.check();
+	await expect(card).toHaveCount(0);
+	expect(await changedPixels(page, before)).toBeGreaterThan(1000);
+	await clickLine();
+	await expect(card).toHaveCount(0);
+
+	await look.uncheck();
+	await expect(card).toHaveCount(0);
+	await expect(controls.getByRole('checkbox', { name: 'Box round the head' })).toBeChecked();
+	await expect(controls.getByRole('radio', { name: 'Straight' })).toBeChecked();
+	expect(await changedPixels(page, before)).toBe(0);
+});
+
 test('Box and Face chords each show a dot on the Layers tab and reset', async ({ page }) => {
 	await page.goto('/head/');
 	await stageInk(page);
