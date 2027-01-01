@@ -192,7 +192,7 @@ const imageSliders = (
 for (const option of ['image-at', 'image-flip'] as const)
 	if (values[option] !== undefined && !values.image)
 		stop(`shots: --${option} needs --image <file>`);
-const imageAt = values['image-at']?.split(',').map(Number);
+const imageAt = values['image-at']?.split(',').map((each) => (each.trim() ? Number(each) : NaN));
 if (imageAt && !(imageAt.length === 2 && imageAt.every(Number.isFinite)))
 	stop(`shots: --image-at is <right>,<up>, not "${values['image-at']}"`);
 // hair has a back too
@@ -298,7 +298,8 @@ try {
 		await stage.scrollIntoViewIfNeeded();
 		const image = (await stage.getByRole('img', { name: 'behind the head' }).boundingBox())!;
 		const canvas = (await stage.locator('canvas').boundingBox())!;
-		const scale = Math.max(image.width, image.height) / LONGER_SIDE;
+		const sized = Number(values['image-size'] ?? 100) / 100;
+		const scale = Math.max(image.width, image.height) / (LONGER_SIDE * sized);
 		const [x, y] = [canvas.x + canvas.width / 2, canvas.y + canvas.height / 2];
 		await page.mouse.move(x, y);
 		await page.mouse.down();
@@ -326,10 +327,14 @@ try {
 			if (refused?.trim()) throw new Error(`${values.image}: ${refused.trim()}`);
 			if (values['image-flip'])
 				await page.getByRole('checkbox', { name: 'Flip the image' }).check();
-			// before the sliders: at 0% opacity it cannot be moved
+			const fill = async (sliders: typeof imageSliders) => {
+				for (const { label, value } of sliders)
+					await page.getByRole('slider', { name: label }).fill(value);
+			};
+			// the size sets how far the image can go, and at 0% opacity it cannot be moved
+			await fill(imageSliders.filter(({ label }) => label === 'Image size'));
 			if (imageAt) await moveImage(page, imageAt[0]!, imageAt[1]!);
-			for (const { label, value } of imageSliders)
-				await page.getByRole('slider', { name: label }).fill(value);
+			await fill(imageSliders.filter(({ label }) => label !== 'Image size'));
 		}
 		const png = values.pages
 			? await page.screenshot({ fullPage: true })

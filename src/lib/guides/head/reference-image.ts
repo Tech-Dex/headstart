@@ -24,7 +24,7 @@ const towardsZero = (value: number, by: number) =>
 	Math.sign(value) * Math.max(0, Math.abs(value) - by);
 
 // the image goes no further than where its edge touches the ball, so it cannot be lost
-export function onBall(place: ImagePlace, image: StageSize): ImagePlace {
+export function keptOnBall(place: ImagePlace, image: StageSize): ImagePlace {
 	const { width, height } = sidesInR(image, place.size);
 	// from the ball to the nearest place of the image
 	const [right, up] = [towardsZero(place.right, width / 2), towardsZero(place.up, height / 2)];

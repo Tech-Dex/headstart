@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { framed } from './framing.ts';
 import { project, slideOf, type Camera, type Pose, type StageSize } from './projection.ts';
-import { imageOnStage, onBall, type ImagePlace } from './reference-image.ts';
+import { imageOnStage, keptOnBall, type ImagePlace } from './reference-image.ts';
 import { neutral } from './spec-helpers.ts';
 import type { Bend } from './bend.ts';
 
@@ -91,6 +91,14 @@ describe('imageOnStage with the head', () => {
 					const [x, y] = project([0, 0, 0], pose, camera, WIDE, zoom);
 					const [right, down] = slideOf(shift, camera, WIDE, zoom);
 					expect(middleOf(at)).toEqual([expect.closeTo(x + right), expect.closeTo(y + down)]);
+					// R is 148.148 px on this Stage at 100% zoom
+					const place = { right: 0.5, up: -0.25, size: 200 };
+					const moved = imageOnStage(UPRIGHT, place, camera, WIDE, zoom, shift);
+					expect(moved.width / alone.width).toBeCloseTo(2 * zoom);
+					expect(middleOf(moved)).toEqual([
+						expect.closeTo(x + right + 74.074 * zoom, 1),
+						expect.closeTo(y + down + 37.037 * zoom, 1)
+					]);
 				}
 	});
 });
@@ -136,13 +144,13 @@ describe('imageOnStage of a moved and sized image', () => {
 	});
 });
 
-describe('onBall', () => {
+describe('keptOnBall', () => {
 	// at 100% the longer side is 2 * 1.35 / 0.8 R
 	const LONGER = 3.375;
 
 	it('leaves an image that covers a part of the ball where it is', () => {
 		const place = { right: 1.5, up: -2, size: 100 };
-		expect(onBall(place, UPRIGHT)).toEqual(place);
+		expect(keptOnBall(place, UPRIGHT)).toEqual(place);
 	});
 
 	it.each([
@@ -150,19 +158,19 @@ describe('onBall', () => {
 		['wide', { width: 4000, height: 3000 }, LONGER, LONGER * 0.75],
 		['very long', { width: 5000, height: 100 }, LONGER, LONGER / 50]
 	])('stops an %s image with its edge on the ball', (_, image, width, height) => {
-		const right = onBall({ right: 50, up: 0, size: 100 }, image);
+		const right = keptOnBall({ right: 50, up: 0, size: 100 }, image);
 		expect([right.right, right.up]).toEqual([expect.closeTo(1 + width / 2), 0]);
-		const down = onBall({ right: 0, up: -50, size: 100 }, image);
+		const down = keptOnBall({ right: 0, up: -50, size: 100 }, image);
 		expect([down.right, down.up]).toEqual([0, expect.closeTo(-1 - height / 2)]);
 	});
 
 	it('stops a corner on the ball', () => {
-		const { right, up } = onBall({ right: 50, up: 50, size: 200 }, UPRIGHT);
+		const { right, up } = keptOnBall({ right: 50, up: 50, size: 200 }, UPRIGHT);
 		expect(Math.hypot(right - 0.75 * LONGER, up - LONGER)).toBeCloseTo(1);
 	});
 
 	it('brings an image that got smaller back to the ball', () => {
-		const place = onBall({ right: 3, up: 0, size: 20 }, { width: 100, height: 100 });
+		const place = keptOnBall({ right: 3, up: 0, size: 20 }, { width: 100, height: 100 });
 		expect(place.right).toBeCloseTo(1 + LONGER / 10);
 		expect(place.size).toBe(20);
 	});

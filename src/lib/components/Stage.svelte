@@ -88,7 +88,8 @@
 	}>();
 	const movesView = $derived(settings.drags === 'view' || !!drag?.middle);
 	const movesImage = $derived(settings.drags === 'image' && !movesView);
-	const locked = $derived(!movesView && !movesImage && !settings.canTurn);
+	const turns = $derived(!movesView && !movesImage);
+	const locked = $derived(turns && !settings.canTurn);
 	const label = $derived.by(() => {
 		if (movesView) return 'Head: drag or use the arrow keys to move the picture';
 		if (movesImage) return 'Reference image: drag or use the arrow keys to move it';
@@ -248,8 +249,8 @@
 		if (!turn) return;
 		event.preventDefault();
 		focusOn(undefined, pinned);
-		if (movesView || movesImage) moveOnStage(turn[0] * PIXELS_PER_KEY, -turn[1] * PIXELS_PER_KEY);
-		else settings.rotate(turn[0] * DEGREES_PER_KEY, turn[1] * DEGREES_PER_KEY);
+		if (turns) settings.rotate(turn[0] * DEGREES_PER_KEY, turn[1] * DEGREES_PER_KEY);
+		else moveOnStage(turn[0] * PIXELS_PER_KEY, -turn[1] * PIXELS_PER_KEY);
 	}
 
 	function moveOnStage(right: number, down: number) {
@@ -337,7 +338,7 @@
 			focusOn(undefined, pinned);
 		}
 		drag = { ...drag, x: event.clientX, y: event.clientY, moving: true };
-		if (movesView || movesImage) moveOnStage(right, down);
+		if (!turns) moveOnStage(right, down);
 		else {
 			// on every move, because another finger that lets go ends the hold for the whole page
 			settings.held = true;
@@ -367,7 +368,7 @@
 		onkeydown={key}
 		class:locked
 		class:hovered
-		class:held={(movesView || movesImage) && drag?.moving}
+		class:held={!turns && drag?.moving}
 		onwheel={wheel}
 		onmousedown={(event) => {
 			// no scroll mark of the browser under the middle button

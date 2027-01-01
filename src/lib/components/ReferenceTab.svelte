@@ -24,6 +24,12 @@
 		await settings.chooseImage(file);
 	}
 
+	function centre() {
+		settings.centreImage();
+		// the button is disabled with the focus on it
+		tab.focus({ preventScroll: true });
+	}
+
 	async function remove() {
 		settings.removeImage();
 		// the button goes away with the focus on it
@@ -118,11 +124,7 @@
 			</label>
 		</Field>
 		<div>
-			<Button
-				class={forced && `is-${forced}`}
-				disabled={settings.imageCentred}
-				onclick={() => settings.centreImage()}
-			>
+			<Button class={forced && `is-${forced}`} disabled={settings.imageCentred} onclick={centre}>
 				Centre on the head
 			</Button>
 		</div>

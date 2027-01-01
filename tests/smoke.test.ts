@@ -3426,8 +3426,9 @@ test('Move image moves and sizes the Reference image, Lock image holds it still,
 	await expect(flip).toBeChecked();
 	await expectColour(0.95, red);
 
-	await centre.click();
+	await centre.press('Enter');
 	await expect(centre).toBeDisabled();
+	await expect(controls.getByRole('group', { name: 'Reference image' })).toBeFocused();
 	await expectAt({ ...sized, x: start.x, y: start.y });
 	await expect(flip).toBeChecked();
 	await controls.getByRole('button', { name: 'Reset Image size' }).click();

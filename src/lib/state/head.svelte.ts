@@ -28,7 +28,7 @@ import {
 } from '#lib/guides/head/look.ts';
 import { cameraOf } from '#lib/guides/head/lens.ts';
 import type { Camera, Pose, Shift } from '#lib/guides/head/projection.ts';
-import { onBall, type ImagePlace } from '#lib/guides/head/reference-image.ts';
+import { keptOnBall, type ImagePlace } from '#lib/guides/head/reference-image.ts';
 import {
 	NEUTRAL,
 	SHAPE_PARTS,
@@ -273,6 +273,7 @@ export class HeadSettings {
 	}
 
 	// Move image that had to go off does not come back by itself
+	// shortcut: when another window of the browser takes the tab or the image away and gives it back, it does; settle it there too when learners use two windows
 	#settleDrags() {
 		this.#drags = this.drags;
 	}
@@ -813,13 +814,13 @@ export class HeadSettings {
 	get imagePlace(): ImagePlace {
 		const { imageRight, imageUp } = this.#saved.value;
 		const place = { right: finite(imageRight), up: finite(imageUp), size: this.imageSize };
-		return this.#image ? onBall(place, this.#image) : place;
+		return this.#image ? keptOnBall(place, this.#image) : place;
 	}
 
 	moveImage(right: number, up: number) {
 		if (!this.#image) return;
 		const now = this.imagePlace;
-		const to = onBall({ ...now, right: now.right + right, up: now.up + up }, this.#image);
+		const to = keptOnBall({ ...now, right: now.right + right, up: now.up + up }, this.#image);
 		this.#save({ imageRight: to.right, imageUp: to.up });
 	}
 
