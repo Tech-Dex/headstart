@@ -132,6 +132,10 @@ const OVER_EAR = { high: 0.1, from: 0.07, back: -0.12 };
 // a last piece shorter than this would turn its end aside
 const NEAR_CUT = 0.02;
 const PIECES = 14;
+// How much faster than a place moves its distance to the body can change, and how much further off than the other one
+// a skin must be to play no part close by. Both are wide enough to change no lock of hair.
+const STEEPEST = 1.5;
+const APART = 0.2;
 // how far a curl stays from an ear
 const CLEAR = 0.02;
 
@@ -175,13 +179,27 @@ function grownOn(
 ): LockOfHair[] {
 	const head = headOf(hairOnly(shape));
 	const scalpSkin = head.fieldOf('ears-inside');
-	const body = bend && neckOf(hairOnNeck(shape), bend).whole;
+	const whole = bend && neckOf(hairOnNeck(shape), bend).whole;
 	const { toHead, toBody } = framesOf(bend ?? LINED_UP);
-	const skin: Field = body ? (p) => Math.min(scalpSkin(p), body(toBody(p))) : scalpSkin;
+	const bodySkin: Field = whole ? (p) => whole(toBody(p)) : () => Infinity;
+	const skin: Field = whole ? (p) => Math.min(scalpSkin(p), bodySkin(p)) : scalpSkin;
+	// where the body was last asked for, and how far it was
+	let [bodyAt, bodyFar]: [Vec3, number] = [[0, 0, 0], whole ? -Infinity : Infinity];
+	// How far the skin is, and the field that gives the way out of it. The body costs twice as much as the head, so it is
+	// left out where it cannot be the nearer one.
+	function skinAt(p: Vec3) {
+		const headFar = scalpSkin(p);
+		if (bodyFar - STEEPEST * gapOf(p, bodyAt) >= headFar + APART)
+			return { far: headFar, nearest: scalpSkin };
+		[bodyAt, bodyFar] = [p, bodySkin(p)];
+		const nearest =
+			bodyFar > headFar + APART ? scalpSkin : headFar > bodyFar + APART ? bodySkin : skin;
+		return { far: Math.min(headFar, bodyFar), nearest };
+	}
 	// the neck and the torso cover some of the scalp; the way out of a crease takes more than one step
 	const uncovered = (root: Vec3) => {
 		let at = root;
-		for (let i = 0; body && i < 3; i++) {
+		for (let i = 0; whole && i < 3; i++) {
 			const inside = -skin(at);
 			if (inside <= 0) break;
 			at = plus(at, normal(skin, at), inside);
@@ -239,8 +257,8 @@ function grownOn(
 					between(LIFTED.from - 0.1, LIFTED.from + 0.1, Math.abs(x));
 				at = [x + Math.sign(x) * aside, y, z - 0.5 * held * Math.max(0, z - beside(y))];
 			}
-			const off = normal(skin, at);
-			const far = skin(at);
+			const { far, nearest } = skinAt(at);
+			const off = normal(nearest, at);
 			// out of the skin at once, and back to it softly, down to the ears; below them it hangs
 			if (far < want) {
 				at = plus(at, off, Math.min(want - far, 0.12));
@@ -321,8 +339,9 @@ function grownOn(
 			const along = plus(hung, up, part * long - under);
 			const at = plus(along, aside, round * Math.min(1, part * 4));
 			// an ear can stand in its way
-			const inside = Math.min(1, part * 4) * CLEAR - skin(at);
-			const clear = i > 0 && inside > 0 ? plus(at, normal(skin, at), inside) : at;
+			const { far, nearest } = skinAt(at);
+			const inside = Math.min(1, part * 4) * CLEAR - far;
+			const clear = i > 0 && inside > 0 ? plus(at, normal(nearest, at), inside) : at;
 			const end = addTo(points, clear, soFar, whole);
 			soFar = end.soFar;
 			out.push(unit(plus(up, aside, 0.7)));
