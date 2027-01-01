@@ -189,6 +189,12 @@ export const headOnly = (shape: Shape): Shape => ({ ...shape, neckWidth: 0, adam
 
 // the settings that the hair follows, and those that the brow hairs and the lashes follow
 export const hairOnly = (shape: Shape): Shape => headOnly(partsOnly(shape, ['face', 'ears']));
+// with the neck on, hair lies on that too
+export const hairOnNeck = (shape: Shape): Shape => ({
+	...hairOnly(shape),
+	neckWidth: shape.neckWidth,
+	adamsApple: shape.adamsApple
+});
 export const browsAndEyesOnly = (shape: Shape): Shape =>
 	headOnly(partsOnly(shape, ['face', 'eyes', 'nose']));
 
