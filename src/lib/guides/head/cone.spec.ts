@@ -115,4 +115,28 @@ describe('cone of vision', () => {
 			expect(name![1]).toBeLessThan(middle[1]);
 		}
 	});
+
+	describe('sentence', () => {
+		const INSIDE =
+			'The whole picture lies inside the 60° cone. Zoom out or use a stronger lens to see its edge.';
+		const NO_DASHED = 'The 90° circle lies outside the picture.';
+		const strong: Camera = { kind: 'perspective', fov: 50 };
+		const wide = { width: 800, height: 600 };
+		const tall = { width: 400, height: 700 };
+		const middle = { right: 0, up: 0 };
+
+		it.each([
+			['a wide Stage', wide, middle, [0.96, 0.98, 1.67, 1.7]],
+			['a tall Stage', tall, middle, [0.66, 0.68, 1.15, 1.18]],
+			['a picture moved to the right', wide, { right: 0.5, up: 0 }, [1.1, 1.13, 2.16, 2.21]],
+			['a picture moved to the left', wide, { right: -0.5, up: 0 }, [1.1, 1.13, 2.16, 2.21]]
+		] as const)('changes where a circle leaves the picture, on %s', (_, size, shift, zooms) => {
+			expect(zooms.map((zoom) => coneOf(strong, size, zoom, shift)!.sentence)).toEqual([
+				undefined,
+				NO_DASHED,
+				NO_DASHED,
+				INSIDE
+			]);
+		});
+	});
 });

@@ -34,6 +34,7 @@
 	let neckReady = $state(false);
 	let highlighted = $state<string>();
 	let comparing = $state(false);
+	let coneSentence = $state<string>();
 	let [width, height] = $state([1, 1]);
 
 	// the shape of the form on the Stage: it follows the sliders as fast as the forms are built
@@ -138,6 +139,7 @@
 					bind:ready
 					bind:drawing
 					bind:neckReady
+					bind:coneSentence
 					onshape={drawShape}
 				/>
 			</section>
@@ -152,7 +154,11 @@
 					<LongLessonNote shows={data.longNote.shows} href={urlOf(data.longNote.start)} />
 				</div>
 			{/if}
-			<LensDrawer stage={{ width, height }} oncompare={() => (comparing = true)} />
+			<LensDrawer
+				stage={{ width, height }}
+				sentence={coneSentence}
+				oncompare={() => (comparing = true)}
+			/>
 		</div>
 		{#if comparing}
 			<LensCompare

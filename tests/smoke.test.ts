@@ -2170,6 +2170,43 @@ test('the cone of vision waits for a lens, lets a drag through, stays after a re
 	expect((await savedPng(page)).equals(withCone)).toBe(false);
 });
 
+test('the cone of vision is in the Lens drawer, with its sentences, and in Compare lenses', async ({
+	page
+}) => {
+	const box = rail(page).getByRole('checkbox', { name: 'Cone of vision' });
+	const zoom = rail(page).getByRole('slider', { name: 'Zoom' });
+	const sentence = drawer(page).getByRole('status');
+	const withCone = { name: /with its 60° and 90° cones of vision$/ };
+	await page.goto('/head/');
+	await stageInk(page);
+	const height = (await drawer(page).boundingBox())!.height;
+	await rail(page).getByRole('button', { name: 'Strong' }).click();
+	await zoom.fill('3');
+	await expect(drawer(page).getByRole('img', withCone)).toHaveCount(0);
+	await expect(sentence).toBeEmpty();
+
+	await box.check();
+	await expect(drawer(page).getByRole('img', withCone)).toBeVisible();
+	await expect(sentence).toHaveText(
+		'The whole picture lies inside the 60° cone. Zoom out or use a stronger lens to see its edge.'
+	);
+	expect((await drawer(page).boundingBox())!.height).toBe(height);
+	await zoom.fill('1.35');
+	await expect(sentence).toHaveText('The 90° circle lies outside the picture.');
+	expect((await drawer(page).boundingBox())!.height).toBe(height);
+	await zoom.fill('0.6');
+	await expect(sentence).toBeEmpty();
+	expect((await drawer(page).boundingBox())!.height).toBe(height);
+
+	await page.getByRole('button', { name: 'Compare lenses' }).click();
+	const panel = page.getByRole('dialog', { name: 'Compare lenses' });
+	await expect(panel.getByRole('img')).toHaveCount(3);
+	await expect(panel.getByRole('img', withCone)).toHaveCount(2);
+	await panel.getByRole('button', { name: 'Flat' }).click();
+	await expect(drawer(page).getByRole('img', withCone)).toHaveCount(0);
+	await expect(sentence).toBeEmpty();
+});
+
 test("Save PNG saves the head with the learner's shape", async ({ page }) => {
 	await page.goto('/head/');
 	await stageInk(page);

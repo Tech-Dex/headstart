@@ -8,14 +8,23 @@
 		stage,
 		width,
 		height,
-		unit
-	}: { fov: number; stage: StageSize; width: number; height: number; unit: number } = $props();
+		unit,
+		cone = false
+	}: {
+		fov: number;
+		stage: StageSize;
+		width: number;
+		height: number;
+		unit: number;
+		cone?: boolean;
+	} = $props();
 
 	const side = $derived(sideView(fov, stage, { width, height, unit }));
 	const [cx, cy] = $derived(side.centre);
 	const [tx, ty] = $derived(side.touch);
 	const bar = $derived(height - 14);
 	const distance = $derived(`${side.distance.toFixed(1)} R`);
+	const cones = $derived(cone ? side.cones : []);
 </script>
 
 <svg
@@ -25,7 +34,7 @@
 	role="img"
 	aria-label={fov === 0
 		? 'Side view: the lines of sight to the ball are parallel, the eye is endlessly far away'
-		: `Side view: the eye is ${distance} from the middle of the ball`}
+		: `Side view: the eye is ${distance} from the middle of the ball${cones.length ? ', with its 60° and 90° cones of vision' : ''}`}
 >
 	<circle class="ball" {cx} {cy} r={unit} />
 	<path class="seen" d="M{tx} {ty}A{unit} {unit} 0 0 1 {tx} {2 * cy - ty}" />
@@ -34,6 +43,12 @@
 		d="M{tx} {ty}L{side.end} {cy - side.spread}M{cx + unit} {cy}H{side.end}M{tx} {2 * cy -
 			ty}L{side.end} {cy + side.spread}"
 	/>
+	{#each cones as { angle, dash, line } (angle)}
+		<polyline
+			points={line.join(' ')}
+			stroke-dasharray={dash.map((length) => length / 2).join(' ') || undefined}
+		/>
+	{/each}
 	{#if side.eye !== undefined}
 		<circle class="eye" cx={side.eye + 7} {cy} r="7" />
 		<circle class="pupil" cx={side.eye + 2.5} {cy} r="2.5" />
@@ -62,6 +77,7 @@
 	}
 
 	path,
+	polyline,
 	circle {
 		fill: none;
 		stroke: var(--ink);
@@ -78,6 +94,11 @@
 
 	.thin {
 		stroke: var(--ink-muted);
+	}
+
+	polyline {
+		stroke: var(--line-perspective);
+		stroke-width: 1.5;
 	}
 
 	.eye {

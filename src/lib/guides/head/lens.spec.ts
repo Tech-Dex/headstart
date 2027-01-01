@@ -44,6 +44,32 @@ describe('side view of the lens', () => {
 		expect(weak.eye).toBeUndefined();
 		expect(weak.end).toBe(frame.width);
 	});
+
+	it('draws each cone from the eye, open by its whole angle, inside the drawing and clear of the bar', () => {
+		for (const fov of [28, 50, 60])
+			for (const stage of [landscape, { width: 400, height: 700 }]) {
+				const { centre, distance, cones } = sideView(fov, stage, frame);
+				expect(cones.map(({ angle }) => angle)).toEqual([60, 90]);
+				for (const { angle, line } of cones) {
+					const [above, tip, below] = [line[0]!, line[1]!, line[2]!];
+					expect(tip).toEqual([centre[0] + distance * frame.unit, centre[1]]);
+					const [a, b] = [above, below].map(
+						([x, y]) => (Math.atan2(y - tip[1], tip[0] - x) * 180) / Math.PI
+					);
+					expect(b! - a!).toBeCloseTo(angle, 6);
+					expect(a).toBeCloseTo(-b!, 6);
+					for (const [x, y] of [above, below]) {
+						expect(x).toBeGreaterThanOrEqual(0);
+						expect(y).toBeGreaterThanOrEqual(-1e-9);
+						expect(y).toBeLessThanOrEqual(64 + 1e-9);
+					}
+				}
+			}
+	});
+
+	it('has no cone in the flat view', () => {
+		expect(sideView(0, landscape, frame).cones).toEqual([]);
+	});
 });
 
 describe('curve on the ball as the eye sees it', () => {
