@@ -3092,6 +3092,7 @@ const choose = (page: Page, file: Parameters<Locator['setInputFiles']>[0]) =>
 
 // the colour of the Stage at a place of the image, from 0 to 1 across it and down it
 async function colourAt(page: Page, across: number, down: number) {
+	await pictureBehind(page).scrollIntoViewIfNeeded();
 	const box = (await pictureBehind(page).boundingBox())!;
 	const clip = {
 		x: Math.round(box.x + across * box.width),
@@ -3132,9 +3133,20 @@ test('a Reference image lies behind a see-through head, stays through a bad file
 	// red corner, and the paper through the hole in the middle of the top edge
 	expect(await colourAt(page, 0.03, 0.03)).toEqual([214, 40, 40]);
 	expect(await colourAt(page, 0.5, 0.03)).toEqual([255, 255, 255]);
-	// the grey head over the blue-grey of the image
-	const [red, , blue] = await colourAt(page, 0.53, 0.47);
-	expect(blue! - red!).toBeGreaterThan(8);
+	// on the bare skin of the forehead: the image alone, then mixed with the grey head, then the head alone
+	const opacity = rail(page).getByRole('slider', { name: 'Image opacity' });
+	const seeThrough = rail(page).getByRole('slider', { name: 'Head see-through' });
+	const bluer = async (percent: string) => {
+		await seeThrough.fill(percent);
+		const [red, , blue] = await colourAt(page, 0.79, 0.4);
+		return blue! - red!;
+	};
+	expect(await bluer('100')).toBe(20);
+	const solid = await bluer('0');
+	expect(solid).toBeLessThan(12);
+	const mixed = await bluer('70');
+	expect(mixed).toBeGreaterThan(solid + 4);
+	expect(mixed).toBeLessThan(19);
 
 	expect((await savedPng(page)).equals(saved)).toBe(true);
 	await expect(pictureBehind(page)).toBeVisible();
@@ -3146,8 +3158,6 @@ test('a Reference image lies behind a see-through head, stays through a bad file
 	);
 	expect((await canvas.screenshot()).equals(withImage)).toBe(true);
 
-	const opacity = rail(page).getByRole('slider', { name: 'Image opacity' });
-	const seeThrough = rail(page).getByRole('slider', { name: 'Head see-through' });
 	await opacity.fill('0');
 	await expect(pictureBehind(page)).toHaveCount(0);
 	await expect(seeThrough).toBeDisabled();
@@ -3165,8 +3175,6 @@ test('a Reference image lies behind a see-through head, stays through a bad file
 	// the focus stays in the tab when its button goes
 	await page.keyboard.press('Tab');
 	await expect(rail(page).getByRole('button', { name: 'Choose image' })).toBeFocused();
-	await canvas.hover({ position: { x: 1, y: 1 } });
-	await canvas.evaluate((el) => el.blur());
 	expect((await canvas.screenshot()).equals(start)).toBe(true);
 	expect(sent).toEqual([]);
 });
