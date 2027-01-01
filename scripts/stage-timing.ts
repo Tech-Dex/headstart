@@ -215,9 +215,13 @@ const beforeHair = (await measured()).length;
 await holdSlider(sliderName);
 const hairHeld = (await measured()).slice(beforeHair);
 await page.mouse.up();
-// a slider that the hair does not follow builds none
-const hairFollows = ['face', 'ears'].includes(part);
-const hairAfter = hairFollows ? await fullAfterRelease('hair') : undefined;
+await stage.and(page.locator('[aria-busy="false"]')).waitFor();
+// hair has no rough form, so the last one can be under way at the release
+const hairAfter = await page.evaluate(() => {
+	const release = performance.getEntriesByName('release').at(-1)!;
+	const last = performance.getEntriesByName('hair').at(-1)!;
+	return { build: last.duration, wait: last.startTime + last.duration - release.startTime };
+});
 await page.getByRole('tab', { name: 'Layers' }).click();
 await page.getByRole('radio', { name: 'None' }).check();
 if (!options.look) await lookSwitch.uncheck();
@@ -295,10 +299,9 @@ console.log(`${sliderName}, hair while dragging: ${spread('hair', hairHeld)}`);
 console.log(
 	`${sliderName}, new shape on the Stage beside the hair: ${spread('shape on the Stage', hairHeld)}`
 );
-if (hairAfter)
-	console.log(
-		`${sliderName}, hair after release: ${hairAfter.build.toFixed(0)} ms, ${hairAfter.wait.toFixed(0)} ms from release`
-	);
+console.log(
+	`${sliderName}, last hair: ${hairAfter.build.toFixed(0)} ms, on the Stage ${hairAfter.wait.toFixed(0)} ms after release`
+);
 console.log(`drag, Strong lens: ${strongDrag}`);
 console.log(`drag, Strong lens, cone of vision on: ${coneDrag}`);
 for (const [name, ms] of neckBuilds) console.log(`${name}, with the torso: ${ms.toFixed(0)} ms`);
