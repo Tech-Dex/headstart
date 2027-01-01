@@ -9,12 +9,14 @@
 	let {
 		stage,
 		oncompare,
+		coneSentence,
 		open = true,
 		forced,
 		settings = getHeadSettings()
 	}: {
 		stage: StageSize;
 		oncompare: () => void;
+		coneSentence?: string;
 		open?: boolean;
 		forced?: 'hover' | 'focus';
 		settings?: HeadSettings;
@@ -43,8 +45,11 @@
 		<aside aria-label="Where the eye is">
 			<p class="label">{name}: side view</p>
 			<div class="body">
-				<LensSideView fov={lens} {stage} width={214} height={84} unit={24} />
-				<p class="small words">{words}</p>
+				<LensSideView fov={lens} {stage} cone={settings.cone} width={214} height={84} unit={24} />
+				<div class="small words">
+					<p>{words}</p>
+					<p role="status">{coneSentence}</p>
+				</div>
 				<Button class={forced && `is-${forced}`} onclick={oncompare}>Compare lenses</Button>
 			</div>
 		</aside>
@@ -113,7 +118,11 @@
 	}
 
 	.words {
-		min-height: 3lh;
+		display: grid;
+		align-content: start;
+		gap: var(--space-2);
+		/* the longest words of a lens and the longest sentence of the cone, so the drawer keeps one size */
+		min-height: calc(5lh + var(--space-2));
 	}
 
 	@media (width >= 720px) {

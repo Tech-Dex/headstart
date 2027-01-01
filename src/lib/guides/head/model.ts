@@ -62,7 +62,12 @@ import {
 	slicePoints,
 	sliceNumbers
 } from '#lib/guides/head/parts/slices.ts';
-import { SOFT_AXES, softSideLines, softSidePoints } from '#lib/guides/head/parts/soft-side.ts';
+import {
+	heldMarks,
+	SOFT_AXES,
+	softSideLines,
+	softSidePoints
+} from '#lib/guides/head/parts/soft-side.ts';
 import {
 	headOnly,
 	NEUTRAL,
@@ -151,7 +156,8 @@ function records(shape: Shape): Records {
 			...noseStandards(head),
 			...mouthStandards(head),
 			...earStandards(head)
-		]
+		],
+		held: heldMarks(shape)
 	};
 }
 

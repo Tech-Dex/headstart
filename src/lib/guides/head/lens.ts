@@ -1,8 +1,10 @@
 import { BALL_RADIUS as R } from '#lib/guides/head/form/ball.ts';
+import { CONES } from '#lib/guides/head/cone.ts';
 import {
 	eyeDistance,
 	facesEye,
 	project,
+	rad,
 	type Camera,
 	type Pose,
 	type ScreenPoint,
@@ -61,6 +63,8 @@ export type SideView = {
 	touch: ScreenPoint;
 	end: number;
 	spread: number;
+	/** each cone of vision that reaches the drawing, as a line from above over the eye to below */
+	cones: { angle: number; dash: readonly number[]; line: ScreenPoint[] }[];
 };
 
 const LEFT = 6;
@@ -81,5 +85,16 @@ export function sideView(
 	const touch = [centre[0] + across, centre[1] - up] as const;
 	const end = inside ? eye : width;
 	const spread = fov === 0 ? up : (up * (eye - end)) / (eye - touch[0]);
-	return { distance, centre, eye: inside ? eye : undefined, touch, end, spread };
+	const cones = (fov === 0 ? [] : CONES).flatMap(({ angle, dash }) => {
+		const slope = Math.tan(rad(angle / 2));
+		const back = Math.min(eye, centre[1] / slope);
+		if (eye - back >= width) return [];
+		const line: ScreenPoint[] = [
+			[eye - back, centre[1] - back * slope],
+			[eye, centre[1]],
+			[eye - back, centre[1] + back * slope]
+		];
+		return { angle, dash, line };
+	});
+	return { distance, centre, eye: inside ? eye : undefined, touch, end, spread, cones };
 }

@@ -4,13 +4,14 @@
 	import Button from '#lib/components/Button.svelte';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import type { Bend } from '#lib/guides/head/bend.ts';
+	import { CONE_STROKE, coneOf } from '#lib/guides/head/cone.ts';
 	import { aimed, STRAIGHT, type Gaze } from '#lib/guides/head/gaze.ts';
 	import { headIn } from '#lib/guides/head/field.ts';
 	import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 	import type { Field } from '#lib/guides/head/form/maths.ts';
 	import { framed } from '#lib/guides/head/framing.ts';
 	import { pick } from '#lib/guides/head/pick.ts';
-	import { readout, slideOf } from '#lib/guides/head/projection.ts';
+	import { besideSide, readout, slideOf } from '#lib/guides/head/projection.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
 	import type { View } from '#lib/guides/lesson.ts';
 	import type { Stage3D } from '#lib/guides/head/scene.ts';
@@ -28,6 +29,7 @@
 		ready = $bindable(false),
 		drawing = $bindable(false),
 		neckReady = $bindable(false),
+		coneSentence = $bindable(),
 		onshape = () => {},
 		settings = getHeadSettings()
 	}: {
@@ -43,6 +45,7 @@
 		ready?: boolean;
 		drawing?: boolean;
 		neckReady?: boolean;
+		coneSentence?: string;
 		// the Stage has the form of this shape ready and needs its lines
 		onshape?: (shape: Shape) => void;
 		settings?: HeadSettings;
@@ -138,6 +141,16 @@
 		)
 	);
 
+	const cone = $derived(
+		stage && settings.cone
+			? coneOf(settings.camera, size, picture.zoom, picture.shift, besideSide(settings.pose))
+			: undefined
+	);
+
+	$effect(() => {
+		coneSentence = cone?.sentence;
+	});
+
 	$effect.pre(() => {
 		settings.bodyShown = withBody;
 	});
@@ -194,7 +207,7 @@
 	});
 
 	export async function savePng(name: string) {
-		const png = await stage?.png();
+		const png = await stage?.png(cone);
 		if (!png) return;
 		const url = URL.createObjectURL(png);
 		Object.assign(document.createElement('a'), { href: url, download: name }).click();
@@ -320,6 +333,19 @@
 			if (pointerId === drag?.finger) letGo();
 		}}
 	></canvas>
+	{#if cone}
+		{@const [cx, cy] = cone.middle}
+		<svg class="cone" role="group" aria-label="Cone of vision" stroke-width={CONE_STROKE}>
+			{#each cone.circles as { angle, radius, dash } (angle)}
+				<circle {cx} {cy} r={radius} stroke-dasharray={dash.join(' ') || undefined} />
+			{/each}
+			{#each cone.circles as { angle, name } (angle)}
+				{#if name}
+					<text x={name[0]} y={name[1]}>{angle}°</text>
+				{/if}
+			{/each}
+		</svg>
+	{/if}
 	<div class="labels" bind:this={labels}></div>
 	{#if words}
 		<p class="reading ui" role="status">{words}</p>
@@ -385,6 +411,29 @@
 
 	canvas:focus-visible {
 		outline-offset: -2px;
+	}
+
+	.cone {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+	}
+
+	.cone circle {
+		fill: none;
+		stroke: var(--line-perspective);
+	}
+
+	.cone text {
+		font: var(--type-label);
+		text-anchor: middle;
+		dominant-baseline: central;
+		fill: var(--line-perspective);
+		stroke: var(--canvas-paper);
+		stroke-width: var(--space-2);
+		paint-order: stroke;
 	}
 
 	.labels {

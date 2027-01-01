@@ -26,6 +26,7 @@
 	import Stage from '#lib/components/Stage.svelte';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import TurnNote from '#lib/components/TurnNote.svelte';
+	import { coneOf } from '#lib/guides/head/cone.ts';
 	import { headOf } from '#lib/guides/head/field.ts';
 	import { atViewer } from '#lib/guides/head/gaze.ts';
 	import { resolveHead } from '#lib/guides/head/model.ts';
@@ -42,6 +43,7 @@
 	} from '#lib/state/head.svelte.ts';
 	import { GUIDES, readyGuides } from '#lib/guides/index.ts';
 	import css from '#lib/styles/tokens.css?raw';
+	import StageSample from './StageSample.svelte';
 	import { groupTokens } from './tokens.ts';
 
 	const labels: Record<string, string> = {
@@ -82,7 +84,9 @@
 		[
 			['Shape note, one line', 'ears', { earLength: 0.15 }],
 			['Shape note, two lines', 'ears', { earLength: 0.15, earsOut: 0.5 }],
-			['Shape note, three lines, the most a Step has', 'eye-hollows', { hollowSize: 0.1 }]
+			['Shape note, three lines, the most a Step has', 'eye-hollows', { hollowSize: 0.1 }],
+			['Shape note for a hollow cheek', 'cheekbone', { cheeks: -0.14 }],
+			['Shape note for a full cheek', 'cheekbone', { cheeks: 0.18 }]
 		] as const
 	).map(([label, slug, change]) => {
 		const lesson = resolveHead({ ...NEUTRAL, ...change }).lessons.find(
@@ -106,6 +110,7 @@
 		settings.storeView();
 		settings.setLayer('brow-line', false, true);
 	};
+	const neckOn = (settings: HeadSettings) => void (settings.neck = true);
 	const movedView = demoSettings((settings) => {
 		settings.adjust({ zoom: 3 });
 		settings.move(-0.6, 0.2);
@@ -126,9 +131,16 @@
 	const lockBoth = (settings: HeadSettings) => {
 		settings.headLocked = settings.bodyLocked = true;
 	};
+	const coneOn = (settings: HeadSettings) => void (settings.cone = true);
+	const strong = (settings: HeadSettings) => settings.adjust({ lens: 50 });
+	const withCone = demoSettings(strong, coneOn, (settings) => settings.adjust({ zoom: 0.6 }));
+	const coneNear = demoSettings(strong, coneOn, (settings) => settings.adjust({ zoom: 1.2 }));
+	const coneInside = demoSettings(strong, coneOn, (settings) => settings.adjust({ zoom: 3 }));
+	const sentenceOf = ({ camera, view, shift, cone }: HeadSettings) =>
+		cone ? coneOf(camera, demoStage, view.zoom, shift)?.sentence : undefined;
+	const coneAndNeck = demoSettings(neckOn, strong, coneOn);
 	const bothLocked = demoSettings(turned, storeBody, lockBoth);
 	const lockedHead = demoSettings((settings) => void (settings.headLocked = true));
-	const neckOn = (settings: HeadSettings) => void (settings.neck = true);
 	const onFigure = (settings: HeadSettings) => void (settings.bodyShown = true);
 	const straightBody = demoSettings(onFigure);
 	const face = (way: BodyWay) => (settings: HeadSettings) => settings.faceBody(way);
@@ -203,16 +215,19 @@
 			label: 'Pose, both locked, no stored body position',
 			settings: demoSettings(turned, lockBoth)
 		},
+		{ label: 'Pose, Strong lens, cone of vision off', settings: demoSettings(strong) },
+		{ label: 'Pose, Strong lens, cone of vision on', settings: demoSettings(strong, coneOn) },
+		{ label: 'Pose, Flat, cone of vision on but disabled', settings: demoSettings(coneOn) },
 		{ label: 'Shape, Neutral', settings: demoSettings(onTab('shape')) },
 		{
 			label: 'Shape, Neutral, with the neck on the Stage',
 			settings: demoSettings(onTab('shape'), onFigure)
 		},
 		{
-			label: 'Shape, Man, with a thinner neck',
+			label: 'Shape, Man, with a thinner neck and fuller cheeks',
 			settings: demoSettings(onTab('shape'), onFigure, (settings) => {
 				settings.startFrom('man');
-				settings.reshape({ neckWidth: -0.05 });
+				settings.reshape({ neckWidth: -0.05, cheeks: 0.1 });
 			})
 		},
 		{
@@ -390,41 +405,51 @@
 {#snippet stageStates()}
 	<div class="states">
 		<p class="small muted">Empty frame while the 3D loads</p>
-		<div class="stage-sample"></div>
+		<StageSample />
 		<p class="small muted">Ready: the Free view; drag to turn the head, click a line to light it</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={free} highlight={highlightOf(free, highlighted)} bind:highlighted />
-		</div>
+		</StageSample>
 		{#each [{ label: 'A family lit, flat view', settings: asFound }, { label: 'A family lit, with a lens', settings: changed }] as const as { label, settings } (label)}
 			<p class="small muted">{label}</p>
-			<div class="stage-sample">
+			<StageSample>
 				<Stage view={steps[5]!} highlight={cardOf(steps[5]!, 'chord')} {settings} />
-			</div>
+			</StageSample>
 		{/each}
 		<p class="small muted">Move view on: zoomed in and moved; a drag moves the picture</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={free} settings={movedView} />
-		</div>
+		</StageSample>
 		<p class="small muted">Neck and shoulders on, at 100% zoom: the whole figure, in the middle</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={figure.free} neck={FINISHED_NECK} settings={withNeck} />
-		</div>
+		</StageSample>
 		<p class="small muted">Neck and shoulders on, zoomed in and moved to a shoulder</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={figure.free} neck={FINISHED_NECK} settings={toShoulder} />
-		</div>
+		</StageSample>
 		<p class="small muted">The body turned and leaned against the head; a drag turns the body</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={turnedFigure} neck={FINISHED_NECK} settings={turnedBody} />
-		</div>
+		</StageSample>
 		<p class="small muted">Head and body locked: a drag turns nothing</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={turnedFigure} neck={FINISHED_NECK} settings={bothLocked} />
-		</div>
+		</StageSample>
 		<p class="small muted">Head locked: a drag turns nothing, a click still lights a line</p>
-		<div class="stage-sample">
+		<StageSample>
 			<Stage view={free} settings={lockedHead} />
-		</div>
+		</StageSample>
+		<p class="small muted">
+			Cone of vision on, Strong lens, zoomed out: both circles, each with its name
+		</p>
+		<StageSample>
+			<Stage view={free} settings={withCone} />
+		</StageSample>
+		<p class="small muted">Cone of vision on, Strong lens, with neck and shoulders</p>
+		<StageSample>
+			<Stage view={figure.free} withBody neck={FINISHED_NECK} settings={coneAndNeck} />
+		</StageSample>
 	</div>
 {/snippet}
 
@@ -493,11 +518,16 @@
 
 {#snippet lensDrawerStates()}
 	<div class="cards">
-		{#each [{ label: 'Open, flat view', settings: asFound }, { label: 'Open, Strong', settings: changed }, { label: 'Open, the eye beyond the drawing', settings: between }, { label: 'Hidden', settings: asFound, open: false }, { label: 'Hidden, hover', settings: asFound, open: false, forced: 'hover' }, { label: 'Hidden, focus', settings: asFound, open: false, forced: 'focus' }, { label: 'Buttons hover', settings: asFound, forced: 'hover' }, { label: 'Buttons focus', settings: asFound, forced: 'focus' }] as const as { label, ...rest } (label)}
+		{#each [{ label: 'Open, flat view', settings: asFound }, { label: 'Open, Strong', settings: changed }, { label: 'Open, the eye beyond the drawing', settings: between }, { label: 'Cone of vision on, no sentence', settings: withCone }, { label: 'Cone of vision on, the 90° circle outside', settings: coneNear }, { label: 'Cone of vision on, the whole picture inside the 60° cone', settings: coneInside }, { label: 'Hidden', settings: asFound, open: false }, { label: 'Hidden, hover', settings: asFound, open: false, forced: 'hover' }, { label: 'Hidden, focus', settings: asFound, open: false, forced: 'focus' }, { label: 'Buttons hover', settings: asFound, forced: 'hover' }, { label: 'Buttons focus', settings: asFound, forced: 'focus' }] as const as { label, ...rest } (label)}
 			<div class="states">
 				<p class="small muted">{label}</p>
 				<div class="drawer-sample">
-					<LensDrawer stage={demoStage} oncompare={() => {}} {...rest} />
+					<LensDrawer
+						stage={demoStage}
+						coneSentence={sentenceOf(rest.settings)}
+						oncompare={() => {}}
+						{...rest}
+					/>
 				</div>
 			</div>
 		{/each}
@@ -506,7 +536,7 @@
 
 {#snippet lensCompareStates()}
 	<div class="states">
-		{#each [{ label: 'Flat view', settings: asFound }, { label: 'Strong', settings: changed }, { label: 'Buttons hover', settings: asFound, forced: 'hover' }, { label: 'Buttons focus', settings: asFound, forced: 'focus' }] as const as { label, ...rest } (label)}
+		{#each [{ label: 'Flat view', settings: asFound }, { label: 'Strong', settings: changed }, { label: 'Cone of vision on', settings: withCone }, { label: 'Buttons hover', settings: asFound, forced: 'hover' }, { label: 'Buttons focus', settings: asFound, forced: 'focus' }] as const as { label, ...rest } (label)}
 			<p class="small muted">{label}</p>
 			<div class="compare-sample">
 				<LensCompare stage={demoStage} onclose={() => {}} {...rest} />
@@ -656,7 +686,7 @@
 				title={moved.title}
 				caption={moved.caption}
 				onPaper={moved.onPaper}
-				notes={shapeNotes(moved.moved)}
+				notes={shapeNotes(moved)}
 				pastel="--tint-face"
 			/>
 		{/each}
@@ -943,10 +973,13 @@
 		<h3 class="heading">LensDrawer</h3>
 		<p class="body muted">
 			At the right edge of the Stage: a side view of the ball, the eye and its lines of sight. The
-			eye moves with the lens. It hides behind its button and comes back when the lens changes.
+			eye moves with the lens. It hides behind its button and comes back when the lens changes. With
+			the cone of vision on, the side view has its lines and a sentence says which circle lies
+			outside the picture.
 			<span class="readout">
-				raised sunk rule rule-strong ink ink-muted shadow-float radius-sm radius-md space-2 space-3
-				space-4 space-5 size-card-min size-control size-hit type-label type-small type-ui-strong
+				raised sunk rule rule-strong ink ink-muted line-perspective shadow-float radius-sm radius-md
+				space-2 space-3 space-4 space-5 size-card-min size-control size-hit type-label type-small
+				type-ui-strong
 			</span>
 		</p>
 		{@render themes(lensDrawerStates)}
@@ -956,9 +989,9 @@
 			eye sees it, the side view and words for choosing. Pressing a lens sets it and closes the
 			panel.
 			<span class="readout">
-				raised sunk rule ink ink-muted canvas-paper line-ink line-brow line-centre rule-strong
-				radius-sm radius-md space-3 space-4 space-5 size-control type-heading type-small type-ui
-				type-ui-strong
+				raised sunk rule ink ink-muted canvas-paper line-ink line-brow line-centre line-perspective
+				rule-strong radius-sm radius-md space-3 space-4 space-5 size-control type-heading type-small
+				type-ui type-ui-strong
 			</span>
 		</p>
 		{@render themes(lensCompareStates)}
@@ -1150,18 +1183,10 @@
 		border: 1px solid var(--rule);
 	}
 
-	.stage-sample {
-		aspect-ratio: 4 / 3;
-		background: var(--canvas-paper);
-		border: 1px solid var(--rule);
-		border-radius: var(--radius-md);
-		overflow: hidden;
-	}
-
 	.drawer-sample,
 	.compare-sample {
 		position: relative;
-		height: calc(1.25 * var(--size-card-min));
+		height: calc(1.5 * var(--size-card-min));
 		background: var(--canvas-paper);
 		border: 1px solid var(--rule);
 		border-radius: var(--radius-md);

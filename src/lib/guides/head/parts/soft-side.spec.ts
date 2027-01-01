@@ -1,7 +1,10 @@
 import { expect, describe, it } from 'vitest';
-import type { Vec3 } from '#lib/guides/lesson.ts';
+import { resolveHead } from '#lib/guides/head/model.ts';
+import { NEUTRAL, type Shape } from '#lib/guides/head/shape.ts';
+import { drawnPoints, type SpaceLine, type Vec3 } from '#lib/guides/lesson.ts';
 import {
 	fieldOf,
+	head,
 	lesson,
 	line,
 	point,
@@ -12,7 +15,8 @@ import {
 	ends,
 	distanceToPolyline,
 	close,
-	both
+	both,
+	CHEEK_ENDS
 } from '#lib/guides/head/spec-helpers.ts';
 
 describe('soft side', () => {
@@ -217,6 +221,57 @@ describe('cheekbone', () => {
 				expect(Math.abs(x - was[i]!), id).toBeLessThan(tolerance);
 		expect(before(point('mouth-end'))).toBe(form(point('mouth-end')));
 	});
+});
+
+describe('the cheekbone under a hollow and a full cheek', () => {
+	// the lines are lifted 0.006 R off the skin, and the field is a little steeper on the soft cheek
+	const ON_FORM = 0.007;
+	const cases = CHEEK_ENDS.flatMap((cheeks) =>
+		[-1, 0, 1].map((cheekbones) => [cheeks, cheekbones] as const)
+	);
+	const placesOf = (shape: Partial<Shape>, id: string) => {
+		const { lines, points } = resolveHead({ ...NEUTRAL, ...shape }).records;
+		const drawn = lines.find((each) => each.id === id);
+		return drawn
+			? drawnPoints(drawn as SpaceLine & { kind: 'curve' }, 'wrap')
+			: [points.find((each) => each.id === id)!.at];
+	};
+
+	it.each(cases)(
+		'keeps the lower mark and its two lines where the bone puts them: Cheeks %d, Cheekbones %d',
+		(cheeks, cheekbones) => {
+			const bone = head({ cheekbones }).fieldOf('cheekbone');
+			for (const [id] of ['cheek-low-mark', 'cheek-down', 'cheek-under'].flatMap(both)) {
+				const places = placesOf({ cheeks, cheekbones }, id);
+				expect(places, id).toEqual(placesOf({ cheekbones }, id));
+				for (const p of places) expect(Math.abs(bone(p)), id).toBeLessThan(ON_FORM);
+			}
+		}
+	);
+
+	it.each(cases)(
+		'lays the lines on the skin on this cheek: Cheeks %d, Cheekbones %d',
+		(cheeks, cheekbones) => {
+			const [skin, bone] = [head({ cheeks, cheekbones }), head({ cheekbones })].map(({ fieldOf }) =>
+				fieldOf('cheekbone')
+			);
+			for (const [id] of ['cheek-line', 'side-slice-on-skin'].flatMap(both))
+				for (const p of placesOf({ cheeks, cheekbones }, id))
+					expect(Math.abs(skin!(p)), id).toBeLessThan(ON_FORM);
+			for (const id of ['cheek-line', 'nose-rule', 'mouth-rule', 'side-slice-on-skin'])
+				expect(
+					Math.max(...placesOf({ cheeks, cheekbones }, id).map((p) => Math.abs(bone!(p)))),
+					id
+				).toBeGreaterThan(0.02);
+			for (const id of ['nose-rule', 'mouth-rule'])
+				for (const p of placesOf({ cheeks, cheekbones }, id))
+					expect(Math.abs(skin!(p)), id).toBeLessThan(ON_FORM);
+			// K and the back mark are off the soft cheek
+			for (const id of ['cheek-point', 'cheek-back-mark'])
+				for (const p of placesOf({ cheeks, cheekbones }, id))
+					expect(Math.abs(bone!(p)), id).toBeLessThan(ON_FORM);
+		}
+	);
 });
 
 describe('cheek line', () => {

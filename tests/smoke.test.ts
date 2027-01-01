@@ -827,6 +827,29 @@ test('a longer ear stays through the Lesson and a reload, with the Shape tab ope
 	await expect.poll(() => changedPixels(page, longer), settled).toBeLessThan(SAME);
 });
 
+test('a hollow cheek has its line in the Shape note of the cheekbone Step, and stays after a reload', async ({
+	page
+}) => {
+	const cheeks = rail(page).getByRole('slider', { name: 'Cheeks' });
+	const note = page.getByRole('complementary', { name: 'Shape note' });
+	await page.goto('/head/');
+	await openPart(page, 'Face');
+	await cheeks.press('Home');
+	await expect(cheeks).toHaveAttribute('aria-valuetext', '-0.14 R');
+	await page.goto('/head/construction/cheekbone/');
+	await stageInk(page);
+	const line =
+		'Lower mark and its two lines: they keep their standard place. Your cheek is hollow, so they stand off the skin.';
+	await expect(note.getByRole('listitem')).toHaveText([line]);
+	await page.reload();
+	await stageInk(page);
+	await expect(cheeks).toHaveAttribute('aria-valuetext', '-0.14 R');
+	await expect(note.getByRole('listitem')).toHaveText([line]);
+	await page.getByRole('button', { name: 'Next' }).click();
+	await expect(page).toHaveURL('/head/construction/cheek-line/');
+	await expect(note).toHaveCount(0);
+});
+
 test('the dial and the box aim the eyes in the Free view, on no earlier Step, and stay after a reload', async ({
 	page
 }) => {
@@ -1571,14 +1594,14 @@ test('Neck width shows with the neck, changes the neck and never the head, and s
 	await page.goto('/head/');
 	await stageInk(page);
 	await openPart(page, 'Face');
-	await expect(controls.getByRole('slider')).toHaveCount(5);
+	await expect(controls.getByRole('slider')).toHaveCount(6);
 	await expect(width).toHaveCount(0);
 	await controls.getByRole('tab', { name: 'Layers' }).click();
 	await box.check();
 	await stageInk(page);
 
 	await openPart(page, 'Face');
-	await expect(controls.getByRole('slider')).toHaveCount(6);
+	await expect(controls.getByRole('slider')).toHaveCount(7);
 	const built = await headBuilds();
 	const plain = await picture();
 	await width.press('End');
@@ -2091,6 +2114,97 @@ test('Save PNG saves the picture where the learner moved it', async ({ page }) =
 	expect((await savedPng(page)).equals(middle)).toBe(false);
 	await stage.locator('canvas').press('ArrowLeft');
 	expect((await savedPng(page)).equals(middle)).toBe(true);
+});
+
+test('the cone of vision waits for a lens, lets a drag through, stays after a reload and is in the saved PNG', async ({
+	page
+}) => {
+	const box = rail(page).getByRole('checkbox', { name: 'Cone of vision' });
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const cone = stage.getByRole('group', { name: 'Cone of vision' });
+	const yaw = rail(page).getByRole('slider', { name: 'Yaw' });
+	await page.goto('/head/');
+	await stageInk(page);
+	await expect(box).toBeDisabled();
+	await expect(box).toHaveAccessibleDescription(
+		'The Flat view has no cone: the eye is endlessly far away.'
+	);
+	await rail(page).getByRole('button', { name: 'Strong' }).click();
+	await rail(page).getByRole('slider', { name: 'Zoom' }).fill('0.6');
+	await box.check();
+	await expect(box).toHaveAccessibleDescription(/^Solid circle: 60°\. Dashed circle: 90°\./);
+	for (const name of ['60°', '90°']) await expect(cone.getByText(name)).toBeVisible();
+
+	const before = Number(await yaw.inputValue());
+	await stage.scrollIntoViewIfNeeded();
+	const circle = () =>
+		cone
+			.locator('circle')
+			.first()
+			.evaluate((el) => ['cx', 'cy', 'r'].map((name) => Number(el.getAttribute(name))));
+	const still = await circle();
+	const { x, y } = (await cone.getByText('60°').boundingBox())!;
+	await page.mouse.move(x + 4, y + 4);
+	await page.mouse.down();
+	await page.mouse.move(x + 24, y + 4, { steps: 2 });
+	await page.mouse.move(x + 64, y + 4, { steps: 4 });
+	await page.mouse.up();
+	expect(Number(await yaw.inputValue())).toBeGreaterThan(before);
+	expect(await circle()).toEqual(still);
+
+	await rail(page).getByRole('tab', { name: 'Layers' }).click();
+	const neck = rail(page).getByRole('checkbox', { name: 'Neck and shoulders' });
+	await neck.check();
+	await expect.poll(async () => (await circle())[2]! / still[2]!).toBeLessThan(0.73);
+	await neck.uncheck();
+	await expect.poll(circle).toEqual(still);
+	await rail(page).getByRole('tab', { name: 'Pose' }).click();
+
+	await page.reload();
+	await stageInk(page);
+	await expect(box).toBeChecked();
+	await expect(cone.getByText('60°')).toBeVisible();
+	const withCone = await savedPng(page);
+	await rail(page).getByRole('button', { name: 'Reset Cone' }).click();
+	await expect(cone).toHaveCount(0);
+	expect((await savedPng(page)).equals(withCone)).toBe(false);
+});
+
+test('the cone of vision is in the Lens drawer, with its sentences, and in Compare lenses', async ({
+	page
+}) => {
+	const box = rail(page).getByRole('checkbox', { name: 'Cone of vision' });
+	const zoom = rail(page).getByRole('slider', { name: 'Zoom' });
+	const sentence = drawer(page).getByRole('status');
+	const withCone = { name: /with the cone of vision at 60° and 90°$/ };
+	await page.goto('/head/');
+	await stageInk(page);
+	const height = (await drawer(page).boundingBox())!.height;
+	await rail(page).getByRole('button', { name: 'Strong' }).click();
+	await zoom.fill('3');
+	await expect(drawer(page).getByRole('img', withCone)).toHaveCount(0);
+	await expect(sentence).toBeEmpty();
+
+	await box.check();
+	await expect(drawer(page).getByRole('img', withCone)).toBeVisible();
+	await expect(sentence).toHaveText(
+		'The whole picture lies inside the 60° cone. Zoom out or use a stronger lens to see its edge.'
+	);
+	expect((await drawer(page).boundingBox())!.height).toBe(height);
+	await zoom.fill('1.35');
+	await expect(sentence).toHaveText('The 90° circle lies outside the picture.');
+	expect((await drawer(page).boundingBox())!.height).toBe(height);
+	await zoom.fill('0.6');
+	await expect(sentence).toBeEmpty();
+	expect((await drawer(page).boundingBox())!.height).toBe(height);
+
+	await page.getByRole('button', { name: 'Compare lenses' }).click();
+	const panel = page.getByRole('dialog', { name: 'Compare lenses' });
+	await expect(panel.getByRole('img')).toHaveCount(3);
+	await expect(panel.getByRole('img', withCone)).toHaveCount(2);
+	await panel.getByRole('button', { name: 'Flat' }).click();
+	await expect(drawer(page).getByRole('img', withCone)).toHaveCount(0);
+	await expect(sentence).toBeEmpty();
 });
 
 test("Save PNG saves the head with the learner's shape", async ({ page }) => {

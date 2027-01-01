@@ -1004,6 +1004,35 @@ describe('HeadSettings hover', () => {
 	});
 });
 
+describe('HeadSettings cone of vision', () => {
+	it('is off until the learner switches it on, then stays on for the next visit and through Reset view', () => {
+		const backend = memoryBackend();
+		const settings = new HeadSettings(backend);
+		expect(settings.cone).toBe(false);
+		settings.adjust({ lens: 50 });
+		settings.cone = true;
+		settings.resetView();
+		expect(settings.camera).toEqual({ kind: 'orthographic' });
+		expect(new HeadSettings(backend).cone).toBe(true);
+	});
+
+	it('is off, with the saved view kept, for settings saved before it existed', () => {
+		const settings = new HeadSettings(savedAs({ yaw: 10, layers: {} }));
+		expect(settings.cone).toBe(false);
+		expect(settings.view.yaw).toBe(10);
+	});
+
+	it('sets the dot of the Pose tab, also in the flat view, until it is switched off', () => {
+		const settings = new HeadSettings(memoryBackend());
+		expect(settings.poseChanged).toBe(false);
+		settings.cone = true;
+		expect(settings.poseChanged).toBe(true);
+		expect(settings.viewChanged).toBe(false);
+		settings.cone = false;
+		expect(settings.poseChanged).toBe(false);
+	});
+});
+
 describe('HeadSettings layers', () => {
 	it('keeps layer overrides, chord display and the box for the next visit', () => {
 		const backend = memoryBackend();
@@ -1218,6 +1247,17 @@ describe('HeadSettings neck width and Adam’s apple', () => {
 			expect(settings.sliderChanged('neckWidth')).toBe(false);
 			expect(settings.partChanged('face')).toBe(false);
 			expect(settings.slidersChanged).toBe(false);
+		}
+	);
+
+	it.each(STARTING_POINTS)(
+		'a shape of $label saved before Cheeks has them at 0',
+		({ id, shape }) => {
+			// JSON leaves an undefined value out
+			const old = { ...shape, chinLength: 0.1, cheeks: undefined };
+			const settings = new HeadSettings(savedAs({ start: id, shape: old }));
+			expect(settings.shape).toEqual({ ...old, cheeks: 0 });
+			expect(settings.sliderChanged('cheeks')).toBe(false);
 		}
 	);
 

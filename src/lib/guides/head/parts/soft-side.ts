@@ -1,7 +1,8 @@
 import type { Head } from '#lib/guides/head/field.ts';
 import { SLICE_OUT, SLICE_RADIUS, sliceCircle } from '#lib/guides/head/form/ball.ts';
 import { SOFT_SIDE } from '#lib/guides/head/form/soft-side.ts';
-import { kept, type Line, type Point, type Vec3 } from '#lib/guides/lesson.ts';
+import type { Shape } from '#lib/guides/head/shape.ts';
+import { kept, type HeldMark, type Line, type Point, type Vec3 } from '#lib/guides/lesson.ts';
 import { jawEdge, jawMark } from './jaw.ts';
 import {
 	R,
@@ -121,8 +122,11 @@ function softEdgeLines(head: Head): Line[] {
 }
 
 // from the up-down axis at this height, out to the skin
-const outFrom = (head: Head, y: number, turn: number) =>
-	onForm(head, 'cheekbone', [0, y, 0], [Math.sin(turn), 0, Math.cos(turn)]);
+const outFrom = (head: Head, y: number, turn: number, form = 'cheekbone') =>
+	onForm(head, form, [0, y, 0], [Math.sin(turn), 0, Math.cos(turn)]);
+
+// The lower mark belongs to the bone, so it and its two lines keep their place under every soft cheek.
+const BONE = 'cheekbone-alone';
 
 function cheekMarks(head: Head) {
 	const [side, y] = head.CHEEK_K;
@@ -130,7 +134,7 @@ function cheekMarks(head: Head) {
 		start: ahead(head, 'cheekbone', [side, 0, 0]),
 		k: ahead(head, 'cheekbone', [side, y, 0]),
 		back: outFrom(head, y, Math.PI / 2),
-		low: ahead(head, 'cheekbone', [side, head.LEVELS.nose, 0])
+		low: ahead(head, BONE, [side, head.LEVELS.nose, 0])
 	};
 }
 
@@ -181,8 +185,8 @@ function cheekLines(head: Head): Line[] {
 		}
 	});
 	const side = { colour: '--line-planes', kind: 'curve' } as const;
-	const down = (from: number, to: number) =>
-		sweep(from, to, 24, (y) => ahead(head, 'cheekbone', [k[0], y, 0]));
+	const down = (from: number, to: number, form = 'cheekbone') =>
+		sweep(from, to, 24, (y) => ahead(head, form, [k[0], y, 0]));
 	const turnOf = ([x, , z]: Vec3) => Math.atan2(x, z);
 	return [
 		...onBothSides({
@@ -233,7 +237,7 @@ function cheekLines(head: Head): Line[] {
 			id: 'cheek-down',
 			label: 'From K down the face',
 			get points() {
-				return down(k[1], head.LEVELS.nose);
+				return down(k[1], head.LEVELS.nose, BONE);
 			},
 			why: 'Follows the face down from K to the height of the nose base, no further out to the side. The face goes back a little here, so the line bends.'
 		}),
@@ -248,10 +252,11 @@ function cheekLines(head: Head): Line[] {
 						outFrom(
 							head,
 							low[1] + t * (back[1] - low[1]),
-							turnOf(low) + t * (Math.PI / 2 - turnOf(low))
+							turnOf(low) + t * (Math.PI / 2 - turnOf(low)),
+							BONE
 						)
 					).slice(1, -1),
-					back
+					outFrom(head, k[1], Math.PI / 2, BONE)
 				];
 			},
 			why: 'From the lower mark back up to the back mark. A cheekbone runs out here.'
@@ -360,6 +365,18 @@ function cheekPoints(head: Head): Point[] {
 }
 
 export const softSidePoints = (head: Head): Point[] => [...SOFT_POINTS, ...cheekPoints(head)];
+
+export const heldMarks = ({ cheeks }: Shape): HeldMark[] =>
+	cheeks === 0
+		? []
+		: [
+				{
+					point: 'cheek-low-mark',
+					said: `Lower mark and its two lines: they keep their standard place. Your cheek is ${
+						cheeks < 0 ? 'hollow, so they stand off the skin' : 'full, so they lie under the skin'
+					}.`
+				}
+			];
 
 export const SOFT_AXES: readonly Line[] = [
 	{

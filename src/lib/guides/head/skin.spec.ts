@@ -14,7 +14,8 @@ import {
 	LUMP,
 	neutral,
 	openEdges,
-	sub
+	sub,
+	CHEEK_ENDS
 } from '#lib/guides/head/spec-helpers.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
@@ -67,7 +68,13 @@ const CREASES: readonly Crease[] = [
 
 // the wings come closest together, over the longest skin between the nostrils
 const PINCHED_NOSE: Partial<Shape> = { noseWidth: -0.15, noseOut: 0.15, noseTip: 15 };
-const SHAPES = [...LEARNER_SHAPES, [JSON.stringify(PINCHED_NOSE), PINCHED_NOSE] as const];
+const CHEEKS = CHEEK_ENDS.flatMap((cheeks) =>
+	[-1, 1].map((cheekbones) => ({ cheeks, cheekbones }))
+);
+const SHAPES = [
+	...LEARNER_SHAPES,
+	...[PINCHED_NOSE, ...CHEEKS].map((values) => [JSON.stringify(values), values] as const)
+];
 
 describe('the skin of the finished head', () => {
 	it.each(SHAPES)('is closed and has no corner, ridge or kink: %s', (_, values) => {

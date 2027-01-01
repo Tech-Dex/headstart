@@ -64,6 +64,8 @@ type Values = SavedView & {
 	layers: Layers;
 	// missing in settings saved before the switch existed
 	hover?: boolean;
+	// missing in settings saved before there was a cone of vision
+	cone?: boolean;
 	// missing in settings saved before the head could be locked or had a body
 	headLocked?: boolean;
 	bodyLocked?: boolean;
@@ -234,7 +236,7 @@ export class HeadSettings {
 
 	get poseChanged() {
 		const ofBody = this.moves !== 'both' || this.bodyLocked || !isLinedUp(this.bend);
-		return this.viewChanged || this.headLocked || (this.bodyShown && ofBody);
+		return this.viewChanged || this.cone || this.headLocked || (this.bodyShown && ofBody);
 	}
 
 	changed(name: keyof HeadView) {
@@ -582,6 +584,14 @@ export class HeadSettings {
 
 	set hover(hover: boolean) {
 		this.#save({ hover });
+	}
+
+	get cone() {
+		return this.#saved.value.cone === true;
+	}
+
+	set cone(cone: boolean) {
+		this.#save({ cone });
 	}
 
 	// the learner's choice; only the Free view shows it

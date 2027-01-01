@@ -3,7 +3,7 @@ import type { Vec3 } from '#lib/guides/lesson.ts';
 import type { NeckShape } from '#lib/guides/head/shape.ts';
 import type { Mesh } from '#lib/guides/head/mesher.ts';
 import { neckWidthBy } from './ball.ts';
-import { clamp, plus } from './maths.ts';
+import { clamp, eased, plus } from './maths.ts';
 
 // the width in R
 export type NeckPose = Bend & { width: number; adamsApple?: boolean };
@@ -16,11 +16,6 @@ export const neckPoseOf = ({ neckWidth, adamsApple }: NeckShape, bend: Bend): Ne
 // The neck is laid out straight. Then the space round it nods, turns and leans, each height by its own share: not at all at
 // the base, wholly at the skull. A tube along a bent line instead has a fold on the inside of the bend.
 const SKULL = -0.5;
-// from 0 to 1, slow at both ends
-export const eased = (part: number) => {
-	const t = clamp(part, 0, 1);
-	return t * t * (3 - 2 * t);
-};
 const radians = (angle: number) => (angle * Math.PI) / 180;
 
 // from this height to the skull: the share of a bend at each height, and how fast it grows there
