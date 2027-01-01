@@ -156,7 +156,7 @@
 			{/if}
 			<LensDrawer
 				stage={{ width, height }}
-				sentence={coneSentence}
+				{coneSentence}
 				oncompare={() => (comparing = true)}
 			/>
 		</div>

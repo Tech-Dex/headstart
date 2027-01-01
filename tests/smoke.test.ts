@@ -2176,7 +2176,7 @@ test('the cone of vision is in the Lens drawer, with its sentences, and in Compa
 	const box = rail(page).getByRole('checkbox', { name: 'Cone of vision' });
 	const zoom = rail(page).getByRole('slider', { name: 'Zoom' });
 	const sentence = drawer(page).getByRole('status');
-	const withCone = { name: /with its 60° and 90° cones of vision$/ };
+	const withCone = { name: /with the cone of vision at 60° and 90°$/ };
 	await page.goto('/head/');
 	await stageInk(page);
 	const height = (await drawer(page).boundingBox())!.height;

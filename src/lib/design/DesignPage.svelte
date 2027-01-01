@@ -524,7 +524,7 @@
 				<div class="drawer-sample">
 					<LensDrawer
 						stage={demoStage}
-						sentence={sentenceOf(rest.settings)}
+						coneSentence={sentenceOf(rest.settings)}
 						oncompare={() => {}}
 						{...rest}
 					/>

@@ -63,7 +63,7 @@ export type SideView = {
 	touch: ScreenPoint;
 	end: number;
 	spread: number;
-	/** each cone of vision, as a line from above over the eye to below; an eye beyond the drawing is in it too */
+	/** each cone of vision that reaches the drawing, as a line from above over the eye to below */
 	cones: { angle: number; dash: readonly number[]; line: ScreenPoint[] }[];
 };
 
@@ -85,9 +85,10 @@ export function sideView(
 	const touch = [centre[0] + across, centre[1] - up] as const;
 	const end = inside ? eye : width;
 	const spread = fov === 0 ? up : (up * (eye - end)) / (eye - touch[0]);
-	const cones = (fov === 0 ? [] : CONES).map(({ angle, dash }) => {
+	const cones = (fov === 0 ? [] : CONES).flatMap(({ angle, dash }) => {
 		const slope = Math.tan(rad(angle / 2));
 		const back = Math.min(eye, centre[1] / slope);
+		if (eye - back >= width) return [];
 		const line: ScreenPoint[] = [
 			[eye - back, centre[1] - back * slope],
 			[eye, centre[1]],

@@ -9,15 +9,14 @@
 	let {
 		stage,
 		oncompare,
-		sentence,
+		coneSentence,
 		open = true,
 		forced,
 		settings = getHeadSettings()
 	}: {
 		stage: StageSize;
 		oncompare: () => void;
-		// where the circles of the cone of vision are, from coneOf()
-		sentence?: string;
+		coneSentence?: string;
 		open?: boolean;
 		forced?: 'hover' | 'focus';
 		settings?: HeadSettings;
@@ -49,7 +48,7 @@
 				<LensSideView fov={lens} {stage} cone={settings.cone} width={214} height={84} unit={24} />
 				<div class="small words">
 					<p>{words}</p>
-					<p role="status">{sentence}</p>
+					<p role="status">{coneSentence}</p>
 				</div>
 				<Button class={forced && `is-${forced}`} onclick={oncompare}>Compare lenses</Button>
 			</div>

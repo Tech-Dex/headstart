@@ -25,6 +25,7 @@
 	const bar = $derived(height - 14);
 	const distance = $derived(`${side.distance.toFixed(1)} R`);
 	const cones = $derived(cone ? side.cones : []);
+	const named = $derived(cones.map(({ angle }) => `${angle}°`).join(' and '));
 </script>
 
 <svg
@@ -34,7 +35,7 @@
 	role="img"
 	aria-label={fov === 0
 		? 'Side view: the lines of sight to the ball are parallel, the eye is endlessly far away'
-		: `Side view: the eye is ${distance} from the middle of the ball${cones.length ? ', with its 60° and 90° cones of vision' : ''}`}
+		: `Side view: the eye is ${distance} from the middle of the ball${named && `, with the cone of vision at ${named}`}`}
 >
 	<circle class="ball" {cx} {cy} r={unit} />
 	<path class="seen" d="M{tx} {ty}A{unit} {unit} 0 0 1 {tx} {2 * cy - ty}" />

@@ -129,7 +129,9 @@ describe('cone of vision', () => {
 			['a wide Stage', wide, middle, [0.96, 0.98, 1.67, 1.7]],
 			['a tall Stage', tall, middle, [0.66, 0.68, 1.15, 1.18]],
 			['a picture moved to the right', wide, { right: 0.5, up: 0 }, [1.1, 1.13, 2.16, 2.21]],
-			['a picture moved to the left', wide, { right: -0.5, up: 0 }, [1.1, 1.13, 2.16, 2.21]]
+			['a picture moved to the left', wide, { right: -0.5, up: 0 }, [1.1, 1.13, 2.16, 2.21]],
+			['a picture moved up', wide, { right: 0, up: 0.5 }, [1.07, 1.09, 2.05, 2.09]],
+			['a picture moved down', wide, { right: 0, up: -0.5 }, [1.07, 1.09, 2.05, 2.09]]
 		] as const)('changes where a circle leaves the picture, on %s', (_, size, shift, zooms) => {
 			expect(zooms.map((zoom) => coneOf(strong, size, zoom, shift)!.sentence)).toEqual([
 				undefined,

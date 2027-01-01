@@ -45,7 +45,6 @@
 		ready?: boolean;
 		drawing?: boolean;
 		neckReady?: boolean;
-		// which circle of the cone of vision lies outside the picture, if one does
 		coneSentence?: string;
 		// the Stage has the form of this shape ready and needs its lines
 		onshape?: (shape: Shape) => void;
