@@ -180,11 +180,9 @@
 		return `${highlight.family?.label} lines: ${WORDS[read.kind]}`;
 	});
 
-	$effect(() => stage?.dress(settings.looks ? settings.skin : undefined));
-
 	// a line that is kept lit would come back with the lines
 	$effect(() => {
-		if (settings.looks) focusOn(undefined, undefined);
+		if (settings.lookShown) focusOn(undefined, undefined);
 	});
 
 	$effect(() =>
@@ -200,6 +198,9 @@
 			settings.bend
 		)
 	);
+
+	// after the view, so that the look never goes on the form of the Step before
+	$effect(() => stage?.dress(settings.lookShown ? settings.skin : undefined));
 
 	$effect(() => stage?.reshape(settings.shape, settings.held));
 
@@ -368,7 +369,7 @@
 		>
 			Move view
 		</Button>
-		{#if at !== undefined && !settings.looks}
+		{#if at !== undefined && !settings.lookShown}
 			<Button variant="quiet" onclick={replay}>Replay</Button>
 		{/if}
 	</StageToolbar>

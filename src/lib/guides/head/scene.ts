@@ -530,6 +530,8 @@ export function createStage(
 	// the skin of the head with the Finished look, made when it is first switched on
 	let painted: ReturnType<typeof paintedSkin> | undefined;
 	let tone: SkinTone | undefined;
+	// the tone on the form now: it waits for the form of this view, because an earlier one has no mouth or eyes
+	let worn: SkinTone | undefined;
 	// the head whose form is on the Stage; while a shape is being built it is the one before
 	let formHead: Head | undefined;
 	// a new neck waits for the next frame, and a drag that draws before that takes it along
@@ -1891,7 +1893,8 @@ export function createStage(
 			for (const pale of dot.children) pale.visible = isStraight(gaze);
 		}
 		for (const { turn } of turning) turn(pose, camera);
-		if (tone && formHead) painted!.paint(paintOf(formHead, gaze));
+		wear();
+		if (worn) painted!.paint(paintOf(formHead!, gaze));
 		head.updateMatrixWorld();
 		const seen: Seen = [pose, camera, size, zoom];
 		if (neck.shown) neck.follow();
@@ -2014,13 +2017,19 @@ export function createStage(
 	function dress(skin: SkinTone | undefined) {
 		if (skin === tone) return;
 		tone = skin;
-		plain.color.set(token(skin ? `--skin-${skin}` : '--canvas-form'));
-		if (skin) {
-			painted ??= paintedSkin(token, solid, paintOf(formHead ?? headOf(NEUTRAL), STRAIGHT));
+		render();
+	}
+
+	function wear() {
+		const next = worn || (formHead && inStep()) ? tone : undefined;
+		if (next === worn) return;
+		worn = next;
+		plain.color.set(token(worn ? `--skin-${worn}` : '--canvas-form'));
+		if (worn) {
+			painted ??= paintedSkin(token, solid, paintOf(formHead!, STRAIGHT));
 			painted.material.color.copy(plain.color);
 		}
-		form.material = skin ? painted!.material : plain;
-		render();
+		form.material = worn ? painted!.material : plain;
 	}
 
 	function reshape(shape: Shape, rough: boolean) {

@@ -59,7 +59,7 @@
 		settings.canLook = showsLook(step);
 	});
 	const view = $derived(
-		settings.looks ? bareView(base, records) : learnerView(base, records, settings)
+		settings.lookShown ? bareView(base, records) : learnerView(base, records, settings)
 	);
 	const neck = $derived(base.body as NeckForm | undefined);
 	const withBody = $derived(!!neck || !!lesson?.withBody);

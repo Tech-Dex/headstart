@@ -168,11 +168,6 @@
 	const lookOnFigure = demoSettings(
 		dressed('deep', neckOn, (settings) => void (settings.lookAtViewer = true))
 	);
-	const skins = SKIN_TONES.map(({ id, label }) => ({
-		id,
-		label,
-		colour: `--skin-${id}` as const
-	}));
 	const boxOn = (settings: HeadSettings) => void (settings.box = true);
 	const longerEar = (settings: HeadSettings) => {
 		settings.part = 'ears';
@@ -673,17 +668,17 @@
 
 {#snippet swatchesStates()}
 	<div class="states narrow">
-		{#each [{ label: 'Default' }, { label: 'Changed: dot and reset arrow', chosen: 'brown' }, { label: 'The darkest chosen', chosen: 'dark' }, { label: 'Hover', forced: 'hover' }, { label: 'Focus', forced: 'focus' }, { label: 'Disabled', disabled: true }] as { label: string; chosen?: SkinTone; forced?: 'hover' | 'focus'; disabled?: boolean }[] as { label, chosen = 'light', ...rest } (label)}
+		{#each [{ label: 'Default' }, { label: 'Changed: dot and reset arrow', chosen: 'brown' }, { label: 'The darkest chosen', chosen: 'dark' }, { label: 'Hover', forced: 'hover' }, { label: 'Focus', forced: 'focus' }] as { label: string; chosen?: SkinTone; forced?: 'hover' | 'focus' }[] as { label, chosen = 'light', ...rest } (label)}
 			<p class="small muted">{label}</p>
 			<Field
 				label="Skin tone"
 				role="radiogroup"
-				readout={skins.find(({ id }) => id === chosen)!.label}
+				readout={SKIN_TONES.find(({ id }) => id === chosen)!.label}
 				changed={chosen !== 'light'}
 				onreset={() => {}}
 			>
 				{#snippet children({ id }: { id: string })}
-					<Swatches name={id} options={skins} {chosen} onchoose={() => {}} {...rest} />
+					<Swatches name={id} options={SKIN_TONES} {chosen} onchoose={() => {}} {...rest} />
 				{/snippet}
 			</Field>
 		{/each}
@@ -706,7 +701,7 @@
 					<ControlPanel
 						records={from}
 						{base}
-						view={settings.looks ? bareView(base, from) : learnerView(base, from, settings)}
+						view={settings.lookShown ? bareView(base, from) : learnerView(base, from, settings)}
 						lesson={loading ? undefined : lesson}
 						gaze={settings.lookAtViewer
 							? atViewer(headOf(settings.shape), settings.pose, settings.camera, demoStage)
@@ -933,7 +928,7 @@
 			One choice among a few colours, each with its name for the keyboard, the pointer and the
 			screen reader. A ring marks the chosen one, and the readout of the Field names it.
 			<span class="readout">
-				skin-* ink panel sunk rule-strong focus radius-round size-skin space-1 space-3
+				skin-* ink sunk rule-strong focus radius-round size-skin space-1 space-3
 			</span>
 		</p>
 		{@render themes(swatchesStates)}

@@ -2064,10 +2064,7 @@ test('the Finished look hides every line in the Free view and on Outline, and st
 	// counts the shader programs that the Stage compiles
 	await page.addInitScript(() => {
 		const { prototype } = WebGL2RenderingContext;
-		const link = Reflect.get(prototype, 'linkProgram') as (
-			this: WebGL2RenderingContext,
-			program: WebGLProgram
-		) => void;
+		const link = Reflect.get(prototype, 'linkProgram');
 		prototype.linkProgram = function (program) {
 			performance.mark('compiled');
 			link.call(this, program);
@@ -2100,6 +2097,7 @@ test('the Finished look hides every line in the Free view and on Outline, and st
 	await expect(controls.getByRole('radio', { name: 'Light' })).toHaveCount(0);
 	await look.check();
 	await expect(labels).toHaveCount(0);
+	expect((await savedPng(page)).equals(plain)).toBe(false);
 	await expect(line).toBeVisible();
 	await expect(lines).toHaveCount(0);
 	await expect(hover).toBeDisabled();
@@ -2138,7 +2136,6 @@ test('the Finished look hides every line in the Free view and on Outline, and st
 	await expect(controls.getByRole('radio', { name: 'Deep' })).toBeChecked();
 	await expect(controls.getByRole('checkbox', { name: 'Neck and shoulders' })).toBeChecked();
 	await controls.getByRole('button', { name: 'Reset Neck' }).click();
-	expect((await savedPng(page)).equals(plain)).toBe(false);
 
 	await page.goto('/head/simple/mouth/');
 	await stageInk(page);
@@ -2166,6 +2163,56 @@ test('the Finished look hides every line in the Free view and on Outline, and st
 	await expect(stage.getByRole('button', { name: 'Replay' })).toBeVisible();
 	await page.goto('/head/neck/turn-body/');
 	await expect(look).toBeDisabled();
+});
+
+test('the Finished look waits for a form that has a mouth and eyes', async ({ page }) => {
+	// holds the orders to the mesh worker while the test looks at the form of the Step before
+	await page.addInitScript((key) => {
+		localStorage.setItem(
+			key,
+			JSON.stringify({ stored: null, chords: 'wrap', box: false, layers: {}, look: true })
+		);
+		const w = window as unknown as { held?: (() => void)[] };
+		const post = Reflect.get(Worker.prototype, 'postMessage') as (
+			this: Worker,
+			message: unknown
+		) => void;
+		Worker.prototype.postMessage = function (message: unknown) {
+			const send = () => post.call(this, message);
+			if (w.held) w.held.push(send);
+			else send();
+		};
+	}, HEAD_SETTINGS);
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	// the grey form is a little blue, the skin is not
+	const skin = async () => {
+		const png = (await canvas.screenshot()).toString('base64');
+		return page.evaluate(async (data) => {
+			const image = new Image();
+			image.src = `data:image/png;base64,${data}`;
+			await image.decode();
+			const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+			context.drawImage(image, 0, 0);
+			const pixels = context.getImageData(0, 0, image.width, image.height).data;
+			let count = 0;
+			for (let i = 0; i < pixels.length; i += 4) if (pixels[i]! - pixels[i + 2]! > 25) count++;
+			return count;
+		}, png);
+	};
+	await page.goto('/head/simple/jaw/');
+	await stageInk(page);
+	await page.evaluate(() => void Object.assign(window, { held: [] }));
+	await rail(page).getByRole('button', { name: 'Close' }).click();
+	await expect(page).toHaveURL('/head/');
+	await expect(page.getByRole('button', { name: 'Start lesson' })).toBeVisible();
+	expect(await skin()).toBeLessThan(100);
+	await page.evaluate(() => {
+		const w = window as unknown as { held?: (() => void)[] };
+		const held = w.held!;
+		delete w.held;
+		for (const send of held) send();
+	});
+	await expect.poll(skin).toBeGreaterThan(5000);
 });
 
 test('the Finished look clears a kept highlight, lights nothing, and gives the lines back as they were', async ({

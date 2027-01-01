@@ -1061,11 +1061,11 @@ describe('HeadSettings Finished look', () => {
 	it('shows, and so sets the dot of Layers, only where it can, and the choice stays', () => {
 		const settings = new HeadSettings(memoryBackend());
 		settings.canLook = true;
-		expect(settings.looks).toBe(false);
+		expect(settings.lookShown).toBe(false);
 		settings.look = true;
-		expect(settings.looks).toBe(true);
+		expect(settings.lookShown).toBe(true);
 		settings.canLook = false;
-		expect(settings.looks).toBe(false);
+		expect(settings.lookShown).toBe(false);
 		expect(settings.look).toBe(true);
 	});
 

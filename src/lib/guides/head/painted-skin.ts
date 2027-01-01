@@ -39,7 +39,7 @@ const COLOUR = (places: number) => /* glsl */ `
 	round_ = mix(pupil, round_, smoothstep(0.18, 0.21, away));
 	diffuseColor.rgb = mix(diffuseColor.rgb, mix(round_, eyeWhite, smoothstep(0.48, 0.52, away)), ball);`;
 
-// The skin of the head with lips and eyes on it, in the places of paintOf(). Another head or gaze sets uniforms only.
+// The skin of the head with lips and eyes on it, in the places of paintOf().
 export function paintedSkin(
 	token: (name: string) => string,
 	options: ConstructorParameters<typeof MeshLambertMaterial>[0],

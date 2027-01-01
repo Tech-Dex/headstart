@@ -4,15 +4,12 @@
 		options,
 		chosen,
 		onchoose,
-		disabled = false,
 		forced
 	}: {
-		// shared by the swatches of one choice
 		name: string;
 		options: readonly { id: Id; label: string; colour: `--${string}` }[];
 		chosen: Id;
 		onchoose: (id: Id) => void;
-		disabled?: boolean;
 		forced?: 'hover' | 'focus';
 	} = $props();
 </script>
@@ -27,7 +24,6 @@
 			title={label}
 			aria-label={label}
 			checked={chosen === id}
-			{disabled}
 			style:background-color="var({colour})"
 			onchange={() => onchoose(id)}
 		/>
@@ -52,23 +48,19 @@
 		cursor: pointer;
 	}
 
-	/* a ring of the panel between the colour and the ink, so the mark shows on every tone */
+	/* a gap between the ink and the colour, so the mark shows on every tone */
 	input:checked {
-		border: 2px solid var(--panel);
-		box-shadow: 0 0 0 2px var(--ink);
+		padding: 2px;
+		background-clip: content-box;
+		border: 2px solid var(--ink);
 	}
 
-	input:is(:hover, .is-hover):not(:checked, :disabled) {
+	input:is(:hover, .is-hover):not(:checked) {
 		box-shadow: 0 0 0 2px var(--sunk);
 	}
 
 	input:is(:focus-visible, .is-focus) {
 		outline: 2px solid var(--focus);
-		outline-offset: 4px;
-	}
-
-	input:disabled {
-		opacity: 0.45;
-		cursor: default;
+		outline-offset: 2px;
 	}
 </style>

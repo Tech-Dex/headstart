@@ -6,7 +6,7 @@ All amounts and colours are set by eye, on the prototype that the user accepted 
 
 ## Where it shows
 
-`showsLook()` in `look.ts` is the one rule: the Free view and every Step with the slug `outline`. The page hands it to `HeadSettings.canLook`, and the Rail and the Stage both read `HeadSettings.looks`. `bareView()` is the view under the look: the same form, without a line, a mark or a shade.
+`showsLook()` in `look.ts` is the one rule: the Free view and every Step with the slug `outline`. The page hands it to `HeadSettings.canLook`, and the Rail and the Stage both read `HeadSettings.lookShown`. `bareView()` is the view under the look: the same form, without a line, a mark or a shade.
 
 ## Skin
 
@@ -15,7 +15,7 @@ All amounts and colours are set by eye, on the prototype that the user accepted 
 
 ## Lips
 
-- The red ends at the drawn edges of the lips. `paintOf()` reads `lipEdges()` of the head at 33 even places from the middle to the corner, and the shader goes straight from one to the next, so Mouth width, Upper lip and Lower lip move the red with the lips.
+- The red ends at the drawn edges of the lips, over a soft strip 0.014 R wide. `paintOf()` reads `lipEdges()` of the head at 33 even places from the middle to the corner, and the shader goes straight from one to the next, so Mouth width, Upper lip and Lower lip move the red with the lips.
 - The red is half of the full red that the prototype could show: the skin tone with 0.875 of its red, 0.61 of its green and 0.65 of its blue, in linear light.
 - A dark line, 0.45 darker, lies where the lips meet.
 

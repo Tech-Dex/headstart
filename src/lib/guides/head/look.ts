@@ -3,12 +3,12 @@ import type { Head } from './field.ts';
 import { pupilsAt, type Gaze } from './gaze.ts';
 
 export const SKIN_TONES = [
-	{ id: 'light', label: 'Light' },
-	{ id: 'fair', label: 'Fair' },
-	{ id: 'tan', label: 'Tan' },
-	{ id: 'brown', label: 'Brown' },
-	{ id: 'deep', label: 'Deep' },
-	{ id: 'dark', label: 'Dark' }
+	{ id: 'light', label: 'Light', colour: '--skin-light' },
+	{ id: 'fair', label: 'Fair', colour: '--skin-fair' },
+	{ id: 'tan', label: 'Tan', colour: '--skin-tan' },
+	{ id: 'brown', label: 'Brown', colour: '--skin-brown' },
+	{ id: 'deep', label: 'Deep', colour: '--skin-deep' },
+	{ id: 'dark', label: 'Dark', colour: '--skin-dark' }
 ] as const;
 export type SkinTone = (typeof SKIN_TONES)[number]['id'];
 export const LIGHT: SkinTone = 'light';

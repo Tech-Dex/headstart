@@ -609,7 +609,6 @@ export class HeadSettings {
 		this.#save(neck ? { neck } : { neck, bodyLocked: false });
 	}
 
-	// the learner's choice; `looks` is whether it shows here
 	get look() {
 		return this.#saved.value.look === true;
 	}
@@ -618,7 +617,7 @@ export class HeadSettings {
 		this.#save({ look });
 	}
 
-	get looks() {
+	get lookShown() {
 		return this.canLook && this.look;
 	}
 

@@ -107,11 +107,6 @@
 		{ id: 'straight', label: 'Straight' }
 	] as const;
 
-	const SKINS = SKIN_TONES.map(({ id, label }) => ({
-		id,
-		label,
-		colour: `--skin-${id}` as const
-	}));
 	const LINES_HIDDEN = 'Switch off Finished look to see the construction lines.';
 
 	const uid = $props.id();
@@ -144,7 +139,7 @@
 			value: 'layers',
 			label: 'Layers',
 			changed:
-				settings.looks ||
+				settings.lookShown ||
 				settings.layersChanged ||
 				settings.chords !== 'wrap' ||
 				boxesOn ||
@@ -253,8 +248,8 @@
 			label="Hover"
 			role="group"
 			changed={settings.hover}
-			onreset={settings.looks ? undefined : () => (settings.hover = false)}
-			hint={settings.looks
+			onreset={settings.lookShown ? undefined : () => (settings.hover = false)}
+			hint={settings.lookShown
 				? LINES_HIDDEN
 				: settings.hover
 					? undefined
@@ -265,7 +260,7 @@
 					<input
 						type="checkbox"
 						checked={settings.hover}
-						disabled={settings.looks}
+						disabled={settings.lookShown}
 						aria-describedby={describedby}
 						onchange={(event) => (settings.hover = event.currentTarget.checked)}
 					/>
@@ -506,18 +501,18 @@
 									</label>
 								{/snippet}
 							</Field>
-							{#if settings.looks}
+							{#if settings.lookShown}
 								<Field
 									label="Skin tone"
 									role="radiogroup"
-									readout={SKINS.find(({ id }) => id === settings.skin)?.label}
+									readout={SKIN_TONES.find(({ id }) => id === settings.skin)?.label}
 									changed={settings.skin !== LIGHT}
 									onreset={() => (settings.skin = LIGHT)}
 								>
 									{#snippet children({ id }: { id: string })}
 										<Swatches
 											name={id}
-											options={SKINS}
+											options={SKIN_TONES}
 											chosen={settings.skin}
 											onchoose={(skin: SkinTone) => (settings.skin = skin)}
 										/>
@@ -548,7 +543,7 @@
 									{/snippet}
 								</Field>
 							{/if}
-							{#if settings.looks}
+							{#if settings.lookShown}
 								<p class="small muted">{LINES_HIDDEN}</p>
 							{:else}
 								<Field
