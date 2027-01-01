@@ -26,9 +26,9 @@ type Style = {
 	to?: Vec3;
 };
 
-// hair over the ear also lifts the hair before and behind it, less the further from the middle of the ear;
+// beside the ear, hair stands out as far as the ear and `more`, and less the further it is from `middle`;
 // hair nearer to the middle of the head than `from` stays
-const LIFTED = { middle: -0.15, falls: 1.6, from: 0.6 };
+const LIFTED = { more: 0.09, middle: -0.15, falls: 1.6, from: 0.6 };
 const PARTING = 0.26;
 // how far forward hair that falls beside the face comes, at this height: from the temple to in front of the ear
 const beside = (y: number) => mixed(0.12, 0.72, between(-0.3, 0.75, y));
@@ -171,10 +171,13 @@ export function hairOf(style: Hairstyle, shape: Shape): LockOfHair[] {
 		// a cut one goes on until it is cut
 		const most = cut === undefined ? PIECES : 2 * PIECES;
 		for (let i = 0; i <= most; i++) {
-			const want = i === 0 ? 0.004 : lift(root, Math.min(1, i / PIECES)) + spare;
+			// beside the ear every cut lock of hair lies equally far out, or the furthest one hangs alone
+			const own = cut === undefined ? spare : spare * between(0, 0.5, at[1]);
+			const want = i === 0 ? 0.004 : lift(root, Math.min(1, i / PIECES)) + own;
 			if (cut !== undefined && i > 0) {
 				const [x, y, z] = at;
-				const ear = head.EAR.corner[0] + want - LIFTED.falls * (z - LIFTED.middle) ** 2;
+				const ear =
+					head.EAR.corner[0] + LIFTED.more + want - LIFTED.falls * (z - LIFTED.middle) ** 2;
 				const aside =
 					Math.max(0, ear - Math.abs(x)) *
 					between(0.15, -0.1, y) *
