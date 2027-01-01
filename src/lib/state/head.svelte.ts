@@ -38,6 +38,7 @@ import {
 	type StartingPoint
 } from '#lib/guides/head/shape.ts';
 import type { ChordDisplay, Layers } from '#lib/guides/lesson.ts';
+import { ImageStore } from './image-store.svelte.ts';
 import { persisted, type Backend } from './persisted.svelte.ts';
 import { readImage } from './read-image.ts';
 
@@ -113,6 +114,10 @@ type Values = SavedView & {
 	skin?: SkinTone;
 	hairstyle?: Hairstyle;
 	hairColour?: HairColour;
+	// missing without a Reference image, and in settings saved before there was one; its file is in the ImageStore
+	image?: boolean;
+	imageOpacity?: number;
+	seeThrough?: number;
 	tab?: Tab;
 	part?: ShapePart;
 };
@@ -179,6 +184,9 @@ const inRange = (
 const inReach = (saved: Partial<Record<keyof Gaze, unknown>> | null | undefined): Gaze =>
 	withinReach({ right: finite(saved?.right), up: finite(saved?.up) });
 
+const percentIn = (saved: unknown, range: { min: number; max: number; default: number }) =>
+	typeof saved === 'number' ? Math.min(range.max, Math.max(range.min, saved)) : range.default;
+
 export class HeadSettings {
 	// a slider or a part of the figure is held, so a rough form will do
 	held = $state(false);
@@ -188,13 +196,13 @@ export class HeadSettings {
 	bodyShown = $state(false);
 	// the Free view and some Steps can show the Finished look, see showsLook()
 	canLook = $state(false);
-	// shortcut: the image and its settings last until the learner leaves the Guide, store them when it must survive a reload
+	// shortcut: another tab of the browser shows a new or removed image only after a reload, follow the ImageStore there when learners use two
 	#image = $state.raw<ReferenceImage>();
-	imageOpacity = $state<number>(IMAGE_RANGES.imageOpacity.default);
-	seeThrough = $state<number>(IMAGE_RANGES.seeThrough.default);
 	// the last file that the learner chose is not an image that this browser can show
 	#imageRefused = $state(false);
-	#reading: File | undefined;
+	// goes up with each choice, so that a slow read knows that it is late
+	#choice = 0;
+	#images: ImageStore;
 	#saved: ReturnType<typeof persisted<Values>>;
 	// $derived, so a turn of the head does not make readers rebuild the lines
 	#layers: Layers;
@@ -216,7 +224,8 @@ export class HeadSettings {
 		madeShape: Partial<Shape> | undefined;
 	}>();
 
-	constructor(backend?: Backend) {
+	constructor(backend?: Backend, images = new ImageStore()) {
+		this.#images = images;
 		this.#saved = persisted('head', 2, DEFAULTS, backend);
 		this.#layers = $derived(this.#saved.value.layers);
 		this.#chords = $derived(this.#saved.value.chords);
@@ -683,21 +692,36 @@ export class HeadSettings {
 	}
 
 	useImage(image: ReferenceImage) {
+		this.#save({
+			image: true,
+			...(!this.#image && { imageOpacity: undefined, seeThrough: undefined })
+		});
 		this.#image = image;
 		this.#imageRefused = false;
 	}
 
+	// the image of an earlier visit, if the learner had one
+	async restoreImage(read = readImage) {
+		if (this.#saved.value.image !== true && !this.#images.hasUnstored) return;
+		const choice = ++this.#choice;
+		const file = await this.#images.kept();
+		const image = file && (await read(file));
+		if (this.#choice === choice) this.#image = image;
+		else if (image) URL.revokeObjectURL(image.url);
+	}
+
 	// a later choice, or removing the image, wins over a file that is still being read
 	async chooseImage(file: File, read = readImage) {
-		this.#reading = file;
+		const choice = ++this.#choice;
 		this.#imageRefused = false;
 		const image = await read(file);
-		if (this.#reading !== file) {
+		if (this.#choice !== choice) {
 			if (image) URL.revokeObjectURL(image.url);
 			return;
 		}
-		if (image) this.useImage(image);
-		else this.refuseImage();
+		if (!image) return this.refuseImage();
+		this.useImage(image);
+		await this.#images.keep(file);
 	}
 
 	refuseImage() {
@@ -705,11 +729,32 @@ export class HeadSettings {
 	}
 
 	removeImage() {
-		this.#reading = undefined;
+		this.#choice++;
 		this.#image = undefined;
 		this.#imageRefused = false;
-		this.imageOpacity = IMAGE_RANGES.imageOpacity.default;
-		this.seeThrough = IMAGE_RANGES.seeThrough.default;
+		this.#save({ image: undefined, imageOpacity: undefined, seeThrough: undefined });
+		void this.#images.forget();
+	}
+
+	// the image lasts only until the page closes
+	get imageNotStored() {
+		return !!this.#image && this.#images.refused;
+	}
+
+	get imageOpacity() {
+		return percentIn(this.#saved.value.imageOpacity, IMAGE_RANGES.imageOpacity);
+	}
+
+	set imageOpacity(imageOpacity: number) {
+		this.#save({ imageOpacity });
+	}
+
+	get seeThrough() {
+		return percentIn(this.#saved.value.seeThrough, IMAGE_RANGES.seeThrough);
+	}
+
+	set seeThrough(seeThrough: number) {
+		this.#save({ seeThrough });
 	}
 
 	get imageShown() {

@@ -6,12 +6,14 @@
 	import '#lib/styles/tokens.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import Header from '#lib/components/Header.svelte';
+	import { ImageStore, setImageStore } from '#lib/state/image-store.svelte.ts';
 	import { Theme, setTheme } from '#lib/state/theme.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 
 	setTheme(new Theme());
+	setImageStore(new ImageStore());
 </script>
 
 <svelte:head>
