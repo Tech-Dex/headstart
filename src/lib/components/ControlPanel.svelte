@@ -3,6 +3,7 @@
 	import type { Snippet } from 'svelte';
 	import { Tabs } from 'bits-ui';
 	import { describeGaze, GAZE_REACH, type Gaze } from '#lib/guides/head/gaze.ts';
+	import { LIGHT, SKIN_TONES, type SkinTone } from '#lib/guides/head/look.ts';
 	import { LENSES } from '#lib/guides/head/lens.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
 	import { fromNeutral, SHAPE_PARTS, STARTING_POINTS } from '#lib/guides/head/shape.ts';
@@ -28,6 +29,7 @@
 	import LayerList from './LayerList.svelte';
 	import RailCard from './RailCard.svelte';
 	import RangeField from './RangeField.svelte';
+	import Swatches from './Swatches.svelte';
 
 	let {
 		records,
@@ -105,6 +107,13 @@
 		{ id: 'straight', label: 'Straight' }
 	] as const;
 
+	const SKINS = SKIN_TONES.map(({ id, label }) => ({
+		id,
+		label,
+		colour: `--skin-${id}` as const
+	}));
+	const LINES_HIDDEN = 'Switch off Finished look to see the construction lines.';
+
 	const uid = $props.id();
 	const inLesson = $derived(!!lesson);
 	const withBody = $derived(!!lesson?.withBody);
@@ -135,6 +144,7 @@
 			value: 'layers',
 			label: 'Layers',
 			changed:
+				settings.looks ||
 				settings.layersChanged ||
 				settings.chords !== 'wrap' ||
 				boxesOn ||
@@ -243,16 +253,19 @@
 			label="Hover"
 			role="group"
 			changed={settings.hover}
-			onreset={() => (settings.hover = false)}
-			hint={settings.hover
-				? undefined
-				: 'Switch it on and a line lights as you point at it, and a card here says why it is there. While it is off, click a line to see the same.'}
+			onreset={settings.looks ? undefined : () => (settings.hover = false)}
+			hint={settings.looks
+				? LINES_HIDDEN
+				: settings.hover
+					? undefined
+					: 'Switch it on and a line lights as you point at it, and a card here says why it is there. While it is off, click a line to see the same.'}
 		>
 			{#snippet children({ describedby })}
 				<label class="check ui">
 					<input
 						type="checkbox"
 						checked={settings.hover}
+						disabled={settings.looks}
 						aria-describedby={describedby}
 						onchange={(event) => (settings.hover = event.currentTarget.checked)}
 					/>
@@ -441,7 +454,7 @@
 									readout={describeGaze(gaze)}
 									changed={settings.gazeChanged}
 									onreset={() => settings.resetGaze()}
-									hint="The pupils move in the Free view, in the Neck Lesson and on the last Step of the other Lessons; a lid can cover them. They turn up to 30°. All other marks are measured from eyes that look straight ahead."
+									hint="The pupils, and the irises of the Finished look, move in the Free view, in the Neck Lesson and on the last Step of the other Lessons; a lid can cover them. They turn up to 30°. All other marks are measured from eyes that look straight ahead."
 								>
 									{#snippet children({ describedby })}
 										<Dial
@@ -471,6 +484,46 @@
 				<Tabs.Content value="layers">
 					{#snippet child({ props })}
 						<div class="body" {...props}>
+							<Field
+								label="Look"
+								role="group"
+								changed={settings.look}
+								onreset={settings.canLook ? () => (settings.look = false) : undefined}
+								hint={settings.canLook
+									? undefined
+									: 'The Finished look hides every line, and this Step needs them. Use it in the Free view or on the Step Outline.'}
+							>
+								{#snippet children({ describedby })}
+									<label class="check ui">
+										<input
+											type="checkbox"
+											disabled={!settings.canLook}
+											checked={settings.look}
+											aria-describedby={describedby}
+											onchange={(event) => (settings.look = event.currentTarget.checked)}
+										/>
+										Finished look
+									</label>
+								{/snippet}
+							</Field>
+							{#if settings.looks}
+								<Field
+									label="Skin tone"
+									role="radiogroup"
+									readout={SKINS.find(({ id }) => id === settings.skin)?.label}
+									changed={settings.skin !== LIGHT}
+									onreset={() => (settings.skin = LIGHT)}
+								>
+									{#snippet children({ id }: { id: string })}
+										<Swatches
+											name={id}
+											options={SKINS}
+											chosen={settings.skin}
+											onchoose={(skin: SkinTone) => (settings.skin = skin)}
+										/>
+									{/snippet}
+								</Field>
+							{/if}
 							{#if !withBody}
 								<Field
 									label="Neck"
@@ -495,79 +548,83 @@
 									{/snippet}
 								</Field>
 							{/if}
-							<Field
-								label="Box"
-								role="group"
-								changed={boxesOn}
-								onreset={() => settings.resetBoxes()}
-								hint={canBox
-									? undefined
-									: 'The box round the head needs all three head axes: front-back, ear-to-ear and up-down. This Step does not have them all yet.'}
-							>
-								{#snippet children({ describedby })}
-									<label class="check ui">
-										<input
-											type="checkbox"
-											disabled={!canBox}
-											checked={settings.box}
-											aria-describedby={describedby}
-											onchange={(event) => (settings.box = event.currentTarget.checked)}
-										/>
-										Box round the head
-									</label>
-									{#each bodyBoxes as { id, label } (id)}
+							{#if settings.looks}
+								<p class="small muted">{LINES_HIDDEN}</p>
+							{:else}
+								<Field
+									label="Box"
+									role="group"
+									changed={boxesOn}
+									onreset={() => settings.resetBoxes()}
+									hint={canBox
+										? undefined
+										: 'The box round the head needs all three head axes: front-back, ear-to-ear and up-down. This Step does not have them all yet.'}
+								>
+									{#snippet children({ describedby })}
 										<label class="check ui">
 											<input
 												type="checkbox"
-												checked={settings[id]}
-												onchange={(event) => (settings[id] = event.currentTarget.checked)}
+												disabled={!canBox}
+												checked={settings.box}
+												aria-describedby={describedby}
+												onchange={(event) => (settings.box = event.currentTarget.checked)}
 											/>
-											{label}
+											Box round the head
 										</label>
-									{/each}
-								{/snippet}
-							</Field>
-							<Field
-								label="Face chords"
-								role="radiogroup"
-								changed={settings.chords !== 'wrap'}
-								onreset={() => (settings.chords = 'wrap')}
-								hint={hasFaceChords ? undefined : 'No line across the face is drawn here yet.'}
-							>
-								{#snippet children({ id, describedby }: { id: string; describedby?: string })}
-									{@render segments({
-										id,
-										describedby,
-										options: CHORDS,
-										chosen: settings.chords,
-										onchoose: (chords) => (settings.chords = chords),
-										disabled: () => !hasFaceChords
-									})}
-								{/snippet}
-							</Field>
-							<details>
-								<summary><h3 class="label">Points</h3></summary>
-								<dl class="ui">
-									{#each records.points as point (point.id)}
-										<dt>{point.label}</dt>
-										<dd>{point.name}</dd>
-									{/each}
-								</dl>
-							</details>
-							<Field
-								label="Show"
-								role="group"
-								changed={settings.layersChanged}
-								onreset={() => settings.resetLayers()}
-							>
-								<LayerList
-									lines={records.lines}
-									step={inLesson ? base.show : undefined}
-									show={view.show}
-									ontoggle={(id: string, shown: boolean) =>
-										settings.setLayer(id, shown, id in base.show)}
-								/>
-							</Field>
+										{#each bodyBoxes as { id, label } (id)}
+											<label class="check ui">
+												<input
+													type="checkbox"
+													checked={settings[id]}
+													onchange={(event) => (settings[id] = event.currentTarget.checked)}
+												/>
+												{label}
+											</label>
+										{/each}
+									{/snippet}
+								</Field>
+								<Field
+									label="Face chords"
+									role="radiogroup"
+									changed={settings.chords !== 'wrap'}
+									onreset={() => (settings.chords = 'wrap')}
+									hint={hasFaceChords ? undefined : 'No line across the face is drawn here yet.'}
+								>
+									{#snippet children({ id, describedby }: { id: string; describedby?: string })}
+										{@render segments({
+											id,
+											describedby,
+											options: CHORDS,
+											chosen: settings.chords,
+											onchoose: (chords) => (settings.chords = chords),
+											disabled: () => !hasFaceChords
+										})}
+									{/snippet}
+								</Field>
+								<details>
+									<summary><h3 class="label">Points</h3></summary>
+									<dl class="ui">
+										{#each records.points as point (point.id)}
+											<dt>{point.label}</dt>
+											<dd>{point.name}</dd>
+										{/each}
+									</dl>
+								</details>
+								<Field
+									label="Show"
+									role="group"
+									changed={settings.layersChanged}
+									onreset={() => settings.resetLayers()}
+								>
+									<LayerList
+										lines={records.lines}
+										step={inLesson ? base.show : undefined}
+										show={view.show}
+										ontoggle={(id: string, shown: boolean) =>
+											settings.setLayer(id, shown, id in base.show)}
+									/>
+								</Field>
+							{/if}
 						</div>
 					{/snippet}
 				</Tabs.Content>

@@ -15,6 +15,7 @@ import {
 } from '#lib/guides/head/bend.ts';
 import { MAX_SHIFT } from '#lib/guides/head/framing.ts';
 import { isStraight, STRAIGHT, withinReach, type Gaze } from '#lib/guides/head/gaze.ts';
+import { LIGHT, SKIN_TONES, type SkinTone } from '#lib/guides/head/look.ts';
 import { cameraOf } from '#lib/guides/head/lens.ts';
 import type { Camera, Pose, Shift } from '#lib/guides/head/projection.ts';
 import {
@@ -87,6 +88,9 @@ type Values = SavedView & {
 	// missing in settings saved before the eyes could be aimed
 	gaze?: Gaze;
 	lookAtViewer?: boolean;
+	// missing in settings saved before there was a Finished look
+	look?: boolean;
+	skin?: SkinTone;
 	tab?: Tab;
 	part?: ShapePart;
 };
@@ -160,6 +164,8 @@ export class HeadSettings {
 	drags = $state<'head' | 'view'>('head');
 	// the neck and the body are on the Stage; without them a turn is that of the head alone
 	bodyShown = $state(false);
+	// the Free view and some Steps can show the Finished look, see showsLook()
+	canLook = $state(false);
 	#saved: ReturnType<typeof persisted<Values>>;
 	// $derived, so a turn of the head does not make readers rebuild the lines
 	#layers: Layers;
@@ -601,6 +607,27 @@ export class HeadSettings {
 
 	set neck(neck: boolean) {
 		this.#save(neck ? { neck } : { neck, bodyLocked: false });
+	}
+
+	// the learner's choice; `looks` is whether it shows here
+	get look() {
+		return this.#saved.value.look === true;
+	}
+
+	set look(look: boolean) {
+		this.#save({ look });
+	}
+
+	get looks() {
+		return this.canLook && this.look;
+	}
+
+	get skin(): SkinTone {
+		return SKIN_TONES.find(({ id }) => id === this.#saved.value.skin)?.id ?? LIGHT;
+	}
+
+	set skin(skin: SkinTone) {
+		this.#save({ skin });
 	}
 
 	get box() {

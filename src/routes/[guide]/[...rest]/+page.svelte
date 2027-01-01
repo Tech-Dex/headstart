@@ -17,6 +17,7 @@
 	import { headOf } from '#lib/guides/head/field.ts';
 	import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 	import { atViewer, showsGaze, STRAIGHT } from '#lib/guides/head/gaze.ts';
+	import { bareView, showsLook } from '#lib/guides/head/look.ts';
 	import { headOnly, type Shape } from '#lib/guides/head/shape.ts';
 	import { highlightOf } from '#lib/guides/highlight.ts';
 	import { groupOf, type Source } from '#lib/guides/index.ts';
@@ -54,7 +55,12 @@
 	const shown = $derived(settings.neck ? figure : alone);
 	const records = $derived(lesson ?? shown.records);
 	const base = $derived(step ?? shown.free);
-	const view = $derived(learnerView(base, records, settings));
+	$effect.pre(() => {
+		settings.canLook = showsLook(step);
+	});
+	const view = $derived(
+		settings.looks ? bareView(base, records) : learnerView(base, records, settings)
+	);
 	const neck = $derived(base.body as NeckForm | undefined);
 	const withBody = $derived(!!neck || !!lesson?.withBody);
 

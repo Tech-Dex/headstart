@@ -180,6 +180,13 @@
 		return `${highlight.family?.label} lines: ${WORDS[read.kind]}`;
 	});
 
+	$effect(() => stage?.dress(settings.looks ? settings.skin : undefined));
+
+	// a line that is kept lit would come back with the lines
+	$effect(() => {
+		if (settings.looks) focusOn(undefined, undefined);
+	});
+
 	$effect(() =>
 		stage?.draw(
 			view,
@@ -361,7 +368,7 @@
 		>
 			Move view
 		</Button>
-		{#if at !== undefined}
+		{#if at !== undefined && !settings.looks}
 			<Button variant="quiet" onclick={replay}>Replay</Button>
 		{/if}
 	</StageToolbar>
