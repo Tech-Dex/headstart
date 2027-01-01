@@ -181,7 +181,11 @@ function grownOn(
 	// the neck and the torso cover some of the scalp; the way out of a crease takes more than one step
 	const uncovered = (root: Vec3) => {
 		let at = root;
-		for (let i = 0; body && i < 3; i++) at = plus(at, normal(skin, at), Math.max(0, -skin(at)));
+		for (let i = 0; body && i < 3; i++) {
+			const inside = -skin(at);
+			if (inside <= 0) break;
+			at = plus(at, normal(skin, at), inside);
+		}
 		return at;
 	};
 	// hair hangs along the body
@@ -238,8 +242,10 @@ function grownOn(
 			const off = normal(skin, at);
 			const far = skin(at);
 			// out of the skin at once, and back to it softly, down to the ears; below them it hangs
-			if (far < want) at = plus(at, off, Math.min(want - far, 0.12));
-			else if (!to) at = plus(at, off, (want - far) * 0.6 * between(-0.45, 0.1, at[1]));
+			if (far < want) {
+				at = plus(at, off, Math.min(want - far, 0.12));
+				if (far < 0) at = uncovered(at);
+			} else if (!to) at = plus(at, off, (want - far) * 0.6 * between(-0.45, 0.1, at[1]));
 			const end = addTo(points, at, soFar, whole);
 			soFar = end.soFar;
 			out.push(off);
