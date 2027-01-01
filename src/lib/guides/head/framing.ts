@@ -46,8 +46,8 @@ const TORSO: readonly Vec3[] = [
 	[0.99, 0.1, -0.97],
 	[1.1, -0.95, -1.33]
 ];
-// the ball that holds the hair of every style; measure it again when a style stands out further
-const HAIR = { middle: [0, 0.05, -0.12] as Vec3, round: 1.32 };
+// with MARGIN, the ball that holds the hair of every style; measure it again when a style stands out further
+const HAIR = { middle: [0, 0.02, -0.04] as Vec3, round: 1.37 };
 const NOSE: Vec3 = [0, -0.35, 1.25];
 
 // the head, and how it turns and leans against the body
