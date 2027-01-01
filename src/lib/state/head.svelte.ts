@@ -163,6 +163,9 @@ const DEFAULTS: Values = {
 	layers: {}
 };
 
+const clampedOr = (missing: number, saved: unknown, { min, max }: { min: number; max: number }) =>
+	typeof saved === 'number' ? Math.min(max, Math.max(min, saved)) : missing;
+
 // saved values can be older than a range, or not from this page at all
 const inRange = (
 	saved: Partial<Record<string, unknown>> | null | undefined,
@@ -173,19 +176,16 @@ const inRange = (
 	return {
 		...missing,
 		...Object.fromEntries(
-			SHAPE_SETTINGS.map(({ id, min, max }) => {
-				const value = saved?.[id];
-				return [id, typeof value === 'number' ? Math.min(max, Math.max(min, value)) : missing[id]];
-			})
+			SHAPE_SETTINGS.map(({ id, min, max }) => [
+				id,
+				clampedOr(missing[id], saved?.[id], { min, max })
+			])
 		)
 	};
 };
 
 const inReach = (saved: Partial<Record<keyof Gaze, unknown>> | null | undefined): Gaze =>
 	withinReach({ right: finite(saved?.right), up: finite(saved?.up) });
-
-const percentIn = (saved: unknown, range: { min: number; max: number; default: number }) =>
-	typeof saved === 'number' ? Math.min(range.max, Math.max(range.min, saved)) : range.default;
 
 export class HeadSettings {
 	// a slider or a part of the figure is held, so a rough form will do
@@ -202,6 +202,8 @@ export class HeadSettings {
 	#imageRefused = $state(false);
 	// goes up with each choice, so that a slow read knows that it is late
 	#choice = 0;
+	#restoring: Promise<void> | undefined;
+	#left = false;
 	#images: ImageStore;
 	#saved: ReturnType<typeof persisted<Values>>;
 	// $derived, so a turn of the head does not make readers rebuild the lines
@@ -700,20 +702,29 @@ export class HeadSettings {
 		this.#imageRefused = false;
 	}
 
-	// the image of an earlier visit, if the learner had one
-	async restoreImage(read = readImage) {
+	restoreImage(read = readImage) {
+		return (this.#restoring = this.#restore(read));
+	}
+
+	async #restore(read: typeof readImage) {
 		if (this.#saved.value.image !== true && !this.#images.hasUnstored) return;
-		const choice = ++this.#choice;
 		const file = await this.#images.kept();
 		const image = file && (await read(file));
-		if (this.#choice === choice) this.#image = image;
+		if (!this.#left) this.#image = image;
 		else if (image) URL.revokeObjectURL(image.url);
+	}
+
+	// a file that is still read must not change what the learner does on the next visit
+	leave() {
+		this.#left = true;
+		this.#choice++;
 	}
 
 	// a later choice, or removing the image, wins over a file that is still being read
 	async chooseImage(file: File, read = readImage) {
 		const choice = ++this.#choice;
 		this.#imageRefused = false;
+		await this.#restoring;
 		const image = await read(file);
 		if (this.#choice !== choice) {
 			if (image) URL.revokeObjectURL(image.url);
@@ -721,7 +732,7 @@ export class HeadSettings {
 		}
 		if (!image) return this.refuseImage();
 		this.useImage(image);
-		await this.#images.keep(file);
+		await (this.#saved.stored ? this.#images.keep(file) : this.#images.hold(file));
 	}
 
 	refuseImage() {
@@ -736,13 +747,16 @@ export class HeadSettings {
 		void this.#images.forget();
 	}
 
-	// the image lasts only until the page closes
 	get imageNotStored() {
-		return !!this.#image && this.#images.refused;
+		return !!this.#image && this.#images.notStored;
 	}
 
 	get imageOpacity() {
-		return percentIn(this.#saved.value.imageOpacity, IMAGE_RANGES.imageOpacity);
+		return clampedOr(
+			IMAGE_RANGES.imageOpacity.default,
+			this.#saved.value.imageOpacity,
+			IMAGE_RANGES.imageOpacity
+		);
 	}
 
 	set imageOpacity(imageOpacity: number) {
@@ -750,7 +764,11 @@ export class HeadSettings {
 	}
 
 	get seeThrough() {
-		return percentIn(this.#saved.value.seeThrough, IMAGE_RANGES.seeThrough);
+		return clampedOr(
+			IMAGE_RANGES.seeThrough.default,
+			this.#saved.value.seeThrough,
+			IMAGE_RANGES.seeThrough
+		);
 	}
 
 	set seeThrough(seeThrough: number) {

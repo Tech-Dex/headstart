@@ -1763,6 +1763,38 @@ describe('HeadSettings Reference image', () => {
 			expect([settings.imageOpacity, settings.seeThrough]).toEqual([60, 20]);
 		});
 
+		it('waits for the image before it when a file is chosen while that one is still read', async () => {
+			const [backend, images] = [memoryBackend(), new ImageStore()];
+			const first = new HeadSettings(backend, images);
+			await first.chooseImage(face, reads('blob:first'));
+			first.imageOpacity = 60;
+
+			const back = new HeadSettings(backend, images);
+			const late = Promise.withResolvers<typeof image>();
+			const restoring = back.restoreImage(() => late.promise);
+			const choosing = back.chooseImage(new File([], 'bad'), () => Promise.resolve(undefined));
+			late.resolve(image);
+			await Promise.all([restoring, choosing]);
+			expect(back.image).toEqual(image);
+			expect(back.imageRefused).toBe(true);
+			expect(back.imageOpacity).toBe(60);
+		});
+
+		it('drops a file that is still read when the learner leaves the Guide', async () => {
+			const [backend, images] = [memoryBackend(), new ImageStore()];
+			const settings = new HeadSettings(backend, images);
+			const late = Promise.withResolvers<typeof image>();
+			const choosing = settings.chooseImage(face, () => late.promise);
+			settings.leave();
+			new HeadSettings(backend, images).skin = 'dark';
+			const saved = backend.items.get('headstart:v2:head');
+			late.resolve(image);
+			await choosing;
+			expect(settings.image).toBeUndefined();
+			expect(images.hasUnstored).toBe(false);
+			expect(backend.items.get('headstart:v2:head')).toBe(saved);
+		});
+
 		it('comes back as it was after a file that cannot be shown', async () => {
 			const [backend, images] = [memoryBackend(), new ImageStore()];
 			const settings = new HeadSettings(backend, images);

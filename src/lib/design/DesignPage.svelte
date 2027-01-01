@@ -106,6 +106,8 @@
 		return { label, index, moved: lesson.steps[index]! };
 	});
 
+	// a control tried out here must not change the kept image of this browser
+	const noStore = () => new ImageStore(() => Promise.reject(new Error('blocked')));
 	const settingsWith = (images: ImageStore, ...changes: ((settings: HeadSettings) => void)[]) => {
 		const settings = new HeadSettings(
 			{
@@ -118,8 +120,8 @@
 		return settings;
 	};
 	const demoSettings = (...changes: ((settings: HeadSettings) => void)[]) =>
-		settingsWith(new ImageStore(), ...changes);
-	const blockedStore = new ImageStore(() => Promise.reject(new Error('blocked')));
+		settingsWith(noStore(), ...changes);
+	const blockedStore = noStore();
 	void blockedStore.keep(new File([], 'image'));
 	const onTab = (tab: Tab) => (settings: HeadSettings) => void (settings.tab = tab);
 	const change = (settings: HeadSettings) => {

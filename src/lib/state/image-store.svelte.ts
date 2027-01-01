@@ -12,7 +12,7 @@ const openDatabase = () =>
 		request.onerror = () => fail(request.error!);
 	});
 
-const asked = <T>(
+const inTransaction = <T>(
 	database: IDBDatabase,
 	mode: IDBTransactionMode,
 	ask: (files: IDBObjectStore) => IDBRequest<T>
@@ -28,7 +28,7 @@ const asked = <T>(
 // cannot be stored lasts until the page closes.
 export class ImageStore {
 	#unstored = $state.raw<File>();
-	#refused = $state(false);
+	#notStored = $state(false);
 	#last: Promise<unknown> = Promise.resolve();
 	#open: () => Promise<IDBDatabase>;
 
@@ -36,27 +36,34 @@ export class ImageStore {
 		this.#open = open;
 	}
 
-	// the browser did not store the last file
-	get refused() {
-		return this.#refused;
+	get notStored() {
+		return this.#notStored;
 	}
 
 	get hasUnstored() {
 		return !!this.#unstored;
 	}
 
+	// for the life of the page only
+	hold(file: File) {
+		const cleared = this.forget();
+		this.#unstored = file;
+		this.#notStored = true;
+		return cleared;
+	}
+
 	async keep(file: File) {
 		this.#unstored = file;
-		this.#refused = false;
+		this.#notStored = false;
 		try {
 			await this.#inTurn(async (database) => {
 				// on its own first: a file that does not fit must not leave the one before for the next visit
-				await asked(database, 'readwrite', (files) => files.clear());
-				await asked(database, 'readwrite', (files) => files.put(file, KEY));
+				await inTransaction(database, 'readwrite', (files) => files.clear());
+				await inTransaction(database, 'readwrite', (files) => files.put(file, KEY));
 			});
 			if (this.#unstored === file) this.#unstored = undefined;
 		} catch {
-			if (this.#unstored === file) this.#refused = true;
+			if (this.#unstored === file) this.#notStored = true;
 		}
 	}
 
@@ -64,7 +71,11 @@ export class ImageStore {
 		if (this.#unstored) return this.#unstored;
 		try {
 			return await this.#inTurn((database) =>
-				asked(database, 'readonly', (files) => files.get(KEY) as IDBRequest<File | undefined>)
+				inTransaction(
+					database,
+					'readonly',
+					(files) => files.get(KEY) as IDBRequest<File | undefined>
+				)
 			);
 		} catch {
 			return undefined;
@@ -73,9 +84,11 @@ export class ImageStore {
 
 	async forget() {
 		this.#unstored = undefined;
-		this.#refused = false;
+		this.#notStored = false;
 		try {
-			await this.#inTurn((database) => asked(database, 'readwrite', (files) => files.clear()));
+			await this.#inTurn((database) =>
+				inTransaction(database, 'readwrite', (files) => files.clear())
+			);
 		} catch {
 			// a browser that blocks the store has no file in it
 		}

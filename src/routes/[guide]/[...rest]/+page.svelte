@@ -76,7 +76,10 @@
 
 	const highlight = $derived(highlightOf(view, highlighted));
 
-	onMount(() => void settings.restoreImage());
+	onMount(() => {
+		void settings.restoreImage();
+		return () => settings.leave();
+	});
 
 	$effect(() => {
 		const url = settings.image?.url;

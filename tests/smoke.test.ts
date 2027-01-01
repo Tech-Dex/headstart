@@ -3346,6 +3346,14 @@ for (const { storage, block } of [
 		}
 	},
 	{
+		storage: 'no room for the settings',
+		block: () => {
+			Storage.prototype.setItem = () => {
+				throw new DOMException('full', 'QuotaExceededError');
+			};
+		}
+	},
+	{
 		storage: 'a full store',
 		block: () => {
 			IDBObjectStore.prototype.put = () => {

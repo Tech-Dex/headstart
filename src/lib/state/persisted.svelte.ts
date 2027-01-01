@@ -11,6 +11,7 @@ class Persisted<T> {
 	#key: string;
 	#backend?: Backend;
 	#subscribe: () => void;
+	#stored = true;
 
 	constructor(key: string, initial: T, backend?: Backend) {
 		this.#key = key;
@@ -26,6 +27,11 @@ class Persisted<T> {
 		);
 	}
 
+	// the last value set is there after a reload
+	get stored() {
+		return this.#stored;
+	}
+
 	get value() {
 		this.#subscribe();
 		return this.#value;
@@ -35,8 +41,10 @@ class Persisted<T> {
 		this.#value = value;
 		try {
 			this.#backend?.storage.setItem(this.#key, JSON.stringify(value));
+			this.#stored = true;
 		} catch {
-			// storage is blocked or full: the value lasts as long as this object
+			// shortcut: with storage blocked or full the value lasts as long as this object, say so on the page when learners lose settings
+			this.#stored = false;
 		}
 	}
 }
