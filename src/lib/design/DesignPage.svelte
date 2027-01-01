@@ -30,7 +30,7 @@
 	import { coneOf } from '#lib/guides/head/cone.ts';
 	import { headOf } from '#lib/guides/head/field.ts';
 	import { atViewer } from '#lib/guides/head/gaze.ts';
-	import { bareView, SKIN_TONES, type SkinTone } from '#lib/guides/head/look.ts';
+	import { bareView, HAIR_COLOURS, SKIN_TONES, type SkinTone } from '#lib/guides/head/look.ts';
 	import { resolveHead } from '#lib/guides/head/model.ts';
 	import { NEUTRAL } from '#lib/guides/head/shape.ts';
 	import { FINISHED_NECK } from '#lib/guides/head/form/neck-forms.ts';
@@ -53,6 +53,7 @@
 		tint: 'Guide group tints',
 		line: 'Drawing lines',
 		skin: 'Skin tones of the Finished look',
+		hair: 'Hair colours of the Finished look',
 		eye: 'Eyes of the Finished look',
 		shadow: 'Shadow',
 		type: 'Type ramp',
@@ -69,6 +70,7 @@
 		tint: (token) => `background: var(--${token})`,
 		line: (token) => `background: var(--${token})`,
 		skin: (token) => `background: var(--${token})`,
+		hair: (token) => `background: var(--${token})`,
 		eye: (token) => `background: var(--${token})`,
 		shadow: (token) => `box-shadow: var(--${token}); background: var(--raised)`,
 		space: (token) => `width: var(--${token}); background: var(--ink); border: 0`,
@@ -164,7 +166,12 @@
 			settings.skin = skin;
 			for (const change of changes) change(settings);
 		};
+	const haired = (settings: HeadSettings) => {
+		settings.hairstyle = 'side-part';
+		settings.hairColour = 'red';
+	};
 	const lookAlone = demoSettings(dressed('light'));
+	const lookWithHair = demoSettings(dressed('fair', haired));
 	const lookOnFigure = demoSettings(
 		dressed('deep', neckOn, (settings) => void (settings.lookAtViewer = true))
 	);
@@ -345,6 +352,11 @@
 			loading: true
 		},
 		{
+			label: 'Layers, Finished look on, another hairstyle and hair colour',
+			settings: demoSettings(onTab('layers'), dressed('light', haired)),
+			loading: true
+		},
+		{
 			label: 'Layers, Finished look on, another tone, with the neck',
 			settings: demoSettings(onTab('layers'), dressed('tan', neckOn)),
 			from: figure.records,
@@ -491,6 +503,10 @@
 		<p class="small muted">Finished look on: no line, mark or name; a click lights nothing</p>
 		<StageSample>
 			<Stage view={bareView(free, records)} settings={lookAlone} />
+		</StageSample>
+		<p class="small muted">Finished look on, Side part in Red, skin tone Fair</p>
+		<StageSample>
+			<Stage view={bareView(free, records)} settings={lookWithHair} />
 		</StageSample>
 		<p class="small muted">
 			Finished look on, skin tone Deep, with neck and shoulders, looking at the viewer
@@ -682,6 +698,12 @@
 				{/snippet}
 			</Field>
 		{/each}
+		<p class="small muted">Hair colours</p>
+		<Field label="Hair colour" role="radiogroup" readout="Brown">
+			{#snippet children({ id }: { id: string })}
+				<Swatches name={id} options={HAIR_COLOURS} chosen="brown" onchoose={() => {}} />
+			{/snippet}
+		</Field>
 	</div>
 {/snippet}
 
@@ -928,7 +950,7 @@
 			One choice among a few colours, each with its name for the keyboard, the pointer and the
 			screen reader. A ring marks the chosen one, and the readout of the Field names it.
 			<span class="readout">
-				skin-* ink sunk rule-strong focus radius-round size-skin space-1 space-3
+				skin-* hair-* ink sunk rule-strong focus radius-round size-skin space-1 space-3
 			</span>
 		</p>
 		{@render themes(swatchesStates)}

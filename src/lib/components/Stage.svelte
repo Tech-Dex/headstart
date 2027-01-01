@@ -29,6 +29,7 @@
 		ready = $bindable(false),
 		drawing = $bindable(false),
 		neckReady = $bindable(false),
+		hairReady = $bindable(false),
 		coneSentence = $bindable(),
 		onshape = () => {},
 		settings = getHeadSettings()
@@ -45,6 +46,7 @@
 		ready?: boolean;
 		drawing?: boolean;
 		neckReady?: boolean;
+		hairReady?: boolean;
 		coneSentence?: string;
 		// the Stage has the form of this shape ready and needs its lines
 		onshape?: (shape: Shape) => void;
@@ -116,7 +118,8 @@
 					() => (ready = true),
 					(on) => (drawing = on),
 					(shape) => onshape(shape),
-					(shown) => (neckReady = shown)
+					(shown) => (neckReady = shown),
+					(shown) => (hairReady = shown)
 				);
 				measure();
 				resize.observe(frame);
@@ -200,7 +203,13 @@
 	);
 
 	// after the view, so that the look never goes on the form of the Step before
-	$effect(() => stage?.dress(settings.lookShown ? settings.skin : undefined));
+	$effect(() =>
+		stage?.dress(
+			settings.lookShown
+				? { skin: settings.skin, style: settings.hairstyle, hair: settings.hairColour }
+				: undefined
+		)
+	);
 
 	$effect(() => stage?.reshape(settings.shape, settings.held));
 

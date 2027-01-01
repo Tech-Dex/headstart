@@ -1058,6 +1058,26 @@ describe('HeadSettings Finished look', () => {
 		expect(new HeadSettings(savedAs({ look: true, skin })).skin).toBe('light');
 	});
 
+	it('has no hair and the colour Brown, and keeps both choices for the next visit', () => {
+		const backend = memoryBackend();
+		const settings = new HeadSettings(backend);
+		expect([settings.hairstyle, settings.hairColour]).toEqual(['none', 'brown']);
+		settings.hairstyle = 'side-part';
+		settings.hairColour = 'grey';
+
+		const later = new HeadSettings(backend);
+		expect([later.hairstyle, later.hairColour]).toEqual(['side-part', 'grey']);
+		expect(later.skin).toBe('light');
+	});
+
+	it.each(['mohawk', 'constructor', '', 3, null])(
+		'takes None and Brown for the unknown hair %j',
+		(hair) => {
+			const settings = new HeadSettings(savedAs({ hairstyle: hair, hairColour: hair }));
+			expect([settings.hairstyle, settings.hairColour]).toEqual(['none', 'brown']);
+		}
+	);
+
 	it('shows, and so sets the dot of Layers, only where it can, and the choice stays', () => {
 		const settings = new HeadSettings(memoryBackend());
 		settings.canLook = true;
@@ -1073,6 +1093,8 @@ describe('HeadSettings Finished look', () => {
 		const settings = new HeadSettings(memoryBackend());
 		settings.look = true;
 		settings.skin = 'brown';
+		settings.hairstyle = 'curls';
+		settings.hairColour = 'red';
 		settings.startFrom('man');
 		settings.undoStart();
 		settings.startFrom('woman');
@@ -1080,6 +1102,7 @@ describe('HeadSettings Finished look', () => {
 		settings.resetSliders();
 		settings.resetView();
 		expect([settings.look, settings.skin]).toEqual([true, 'brown']);
+		expect([settings.hairstyle, settings.hairColour]).toEqual(['curls', 'red']);
 	});
 
 	it('leaves the layers, the boxes, the face chords and the hover switch as they were', () => {

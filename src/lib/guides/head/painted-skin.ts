@@ -1,5 +1,6 @@
-import { Color, MeshLambertMaterial, Vector2, Vector3 } from 'three';
-import type { paintOf } from './look.ts';
+import { Color, Matrix4, MeshLambertMaterial, Vector2, Vector3 } from 'three';
+import { SLICE_OUT } from '#lib/guides/head/form/ball.ts';
+import { HAIRLINE, type paintOf } from './look.ts';
 
 type Paint = ReturnType<typeof paintOf>;
 const EYE_COLOURS = {
@@ -9,8 +10,25 @@ const EYE_COLOURS = {
 	pupil: '--eye-pupil'
 } as const;
 
-const HEAD = (places: number) => /* glsl */ `
+const SCALP_HEAD = /* glsl */ `
 	varying vec3 vPlace;
+	uniform vec2 hairline[${HAIRLINE.length}];
+	uniform vec3 hairColour;
+	uniform float haired;
+	float hairlineAt(vec3 p) {
+		float angle = atan(abs(p.x), p.z);
+		for (int i = 1; i < ${HAIRLINE.length}; i++)
+			if (angle <= hairline[i].x)
+				return mix(hairline[i - 1].y, hairline[i].y, (angle - hairline[i - 1].x) / (hairline[i].x - hairline[i - 1].x));
+		return hairline[${HAIRLINE.length - 1}].y;
+	}`;
+// the skin between the locks of hair, a little darker than they are; the ears stand out further than the scalp
+const SCALP = /* glsl */ `
+	float scalp = haired * smoothstep(-0.03, 0.05, vPlace.y - hairlineAt(vPlace));
+	scalp *= 1.0 - step(${(SLICE_OUT + 0.04).toFixed(3)}, abs(vPlace.x));
+	diffuseColor.rgb = mix(diffuseColor.rgb, 0.8 * hairColour, scalp);`;
+
+const HEAD = (places: number) => /* glsl */ `
 	uniform vec2 mouth, lips[${places}];
 	uniform vec3 eye, irises[2], eyeWhite, iris, irisRim, pupil;
 	uniform float eyeRadius;`;
@@ -39,14 +57,45 @@ const COLOUR = (places: number) => /* glsl */ `
 	round_ = mix(pupil, round_, smoothstep(0.18, 0.21, away));
 	diffuseColor.rgb = mix(diffuseColor.rgb, mix(round_, eyeWhite, smoothstep(0.48, 0.52, away)), ball);`;
 
-// The skin of the head with lips and eyes on it, in the places of paintOf().
+type Options = ConstructorParameters<typeof MeshLambertMaterial>[0];
+type Uniforms = Record<string, { value: unknown }>;
+
+// toHead turns a place of the mesh into one of the head
+function skin(options: Options, uniforms: Uniforms, toHead: Matrix4, head: string, colour: string) {
+	const material = new MeshLambertMaterial(options);
+	material.onBeforeCompile = (shader) => {
+		Object.assign(shader.uniforms, uniforms, { toHead: { value: toHead } });
+		shader.vertexShader = shader.vertexShader
+			.replace('#include <common>', '#include <common>\nuniform mat4 toHead;\nvarying vec3 vPlace;')
+			.replace(
+				'#include <begin_vertex>',
+				'#include <begin_vertex>\nvPlace = (toHead * vec4(position, 1.0)).xyz;'
+			);
+		shader.fragmentShader = shader.fragmentShader
+			.replace('#include <common>', `#include <common>\n${SCALP_HEAD}${head}`)
+			.replace('#include <color_fragment>', SCALP + colour);
+	};
+	// one function makes two different programs
+	material.customProgramCacheKey = () => head;
+	return material;
+}
+
+// The skin of the head with lips and eyes on it, in the places of paintOf(), and that of the body. Both have a
+// painted scalp up to the hairline while there is hair.
 export function paintedSkin(
 	token: (name: string) => string,
-	options: ConstructorParameters<typeof MeshLambertMaterial>[0],
-	first: Paint
+	options: Options,
+	first: Paint,
+	bodyToHead: Matrix4
 ) {
 	const places = first.lips.length;
+	const scalp = {
+		hairline: { value: HAIRLINE.map((at) => new Vector2(...at)) },
+		hairColour: { value: new Color() },
+		haired: { value: 0 }
+	};
 	const uniforms = {
+		...scalp,
 		mouth: { value: new Vector2() },
 		lips: { value: first.lips.map(() => new Vector2()) },
 		eye: { value: new Vector3() },
@@ -59,16 +108,8 @@ export function paintedSkin(
 			])
 		)
 	};
-	const material = new MeshLambertMaterial(options);
-	material.onBeforeCompile = (shader) => {
-		Object.assign(shader.uniforms, uniforms);
-		shader.vertexShader = shader.vertexShader
-			.replace('#include <common>', '#include <common>\nvarying vec3 vPlace;')
-			.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlace = position;');
-		shader.fragmentShader = shader.fragmentShader
-			.replace('#include <common>', `#include <common>\n${HEAD(places)}`)
-			.replace('#include <color_fragment>', COLOUR(places));
-	};
+	const head = skin(options, uniforms, new Matrix4(), HEAD(places), COLOUR(places));
+	const body = skin(options, scalp, bodyToHead, '', '');
 	function paint({ mouth, lips, eye, irises }: Paint) {
 		uniforms.mouth.value.set(mouth.half, mouth.level);
 		lips.forEach((lip, i) => uniforms.lips.value[i]!.set(...lip));
@@ -77,5 +118,22 @@ export function paintedSkin(
 		irises.forEach((at, i) => uniforms.irises.value[i]!.set(...at));
 	}
 	paint(first);
-	return { material, paint };
+	return {
+		head,
+		body,
+		paint,
+		tint(colour: string) {
+			head.color.set(colour);
+			body.color.set(colour);
+		},
+		// with no colour there is no hair
+		paintScalp(colour: string | undefined) {
+			scalp.haired.value = colour ? 1 : 0;
+			if (colour) scalp.hairColour.value.set(colour);
+		},
+		dispose() {
+			head.dispose();
+			body.dispose();
+		}
+	};
 }

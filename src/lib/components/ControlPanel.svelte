@@ -3,7 +3,16 @@
 	import type { Snippet } from 'svelte';
 	import { Tabs } from 'bits-ui';
 	import { describeGaze, GAZE_REACH, type Gaze } from '#lib/guides/head/gaze.ts';
-	import { LIGHT, SKIN_TONES, type SkinTone } from '#lib/guides/head/look.ts';
+	import {
+		BROWN_HAIR,
+		HAIR_COLOURS,
+		HAIRSTYLES,
+		LIGHT,
+		NO_HAIR,
+		SKIN_TONES,
+		type HairColour,
+		type SkinTone
+	} from '#lib/guides/head/look.ts';
 	import { LENSES } from '#lib/guides/head/lens.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
 	import { fromNeutral, SHAPE_PARTS, STARTING_POINTS } from '#lib/guides/head/shape.ts';
@@ -502,6 +511,37 @@
 								{/snippet}
 							</Field>
 							{#if settings.lookShown}
+								<Field
+									label="Hairstyle"
+									role="radiogroup"
+									changed={settings.hairstyle !== NO_HAIR}
+									onreset={() => (settings.hairstyle = NO_HAIR)}
+								>
+									{#snippet children({ id }: { id: string })}
+										{@render segments({
+											id,
+											options: HAIRSTYLES,
+											chosen: settings.hairstyle,
+											onchoose: (style) => (settings.hairstyle = style)
+										})}
+									{/snippet}
+								</Field>
+								<Field
+									label="Hair colour"
+									role="radiogroup"
+									readout={HAIR_COLOURS.find(({ id }) => id === settings.hairColour)?.label}
+									changed={settings.hairColour !== BROWN_HAIR}
+									onreset={() => (settings.hairColour = BROWN_HAIR)}
+								>
+									{#snippet children({ id }: { id: string })}
+										<Swatches
+											name={id}
+											options={HAIR_COLOURS}
+											chosen={settings.hairColour}
+											onchoose={(hair: HairColour) => (settings.hairColour = hair)}
+										/>
+									{/snippet}
+								</Field>
 								<Field
 									label="Skin tone"
 									role="radiogroup"

@@ -171,17 +171,26 @@ export function fromNeutral(value: number, unit: ShapeSetting['unit']) {
 	return `${sign}${Math.round(value * 100)}%`;
 }
 
-// the settings that the neck follows: two shapes that differ elsewhere only have the same neck
-export const faceOnly = (shape: Shape): Shape => ({
+const partsOnly = (shape: Shape, parts: readonly ShapePart[]): Shape => ({
 	...NEUTRAL,
 	...Object.fromEntries(
-		SHAPE_SETTINGS.filter(({ part }) => part === 'face').map(({ id }) => [id, shape[id]])
-	),
+		SHAPE_SETTINGS.filter(({ part }) => parts.includes(part)).map(({ id }) => [id, shape[id]])
+	)
+});
+
+// the settings that the neck follows: two shapes that differ elsewhere only have the same neck
+export const faceOnly = (shape: Shape): Shape => ({
+	...partsOnly(shape, ['face']),
 	adamsApple: shape.adamsApple
 });
 
 // two shapes that differ in the neck only have the same head
 export const headOnly = (shape: Shape): Shape => ({ ...shape, neckWidth: 0, adamsApple: 0 });
+
+// the settings that the hair follows, and those that the brow hairs and the lashes follow
+export const hairOnly = (shape: Shape): Shape => headOnly(partsOnly(shape, ['face', 'ears']));
+export const browsAndEyesOnly = (shape: Shape): Shape =>
+	headOnly(partsOnly(shape, ['face', 'eyes', 'nose']));
 
 export const shapeKey = (shape: Shape) => Object.values(shape).join(' ');
 

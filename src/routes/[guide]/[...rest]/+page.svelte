@@ -33,6 +33,7 @@
 	let ready = $state(false);
 	let drawing = $state(false);
 	let neckReady = $state(false);
+	let hairReady = $state(false);
 	let highlighted = $state<string>();
 	let comparing = $state(false);
 	let coneSentence = $state<string>();
@@ -61,6 +62,7 @@
 	const view = $derived(
 		settings.lookShown ? bareView(base, records) : learnerView(base, records, settings)
 	);
+	const hairBusy = $derived(settings.lookShown && !hairReady);
 	const neck = $derived(base.body as NeckForm | undefined);
 	const withBody = $derived(!!neck || !!lesson?.withBody);
 
@@ -120,7 +122,7 @@
 			{gaze}
 			{highlight}
 			{top}
-			onsave={ready ? () => stage?.savePng(`${data.guide.id}.png`) : undefined}
+			onsave={ready && !hairBusy ? () => stage?.savePng(`${data.guide.id}.png`) : undefined}
 		/>
 	</div>
 
@@ -129,7 +131,7 @@
 			<section
 				class="stage"
 				aria-label="Stage"
-				aria-busy={!ready || drawing || (!!neck && !neckReady)}
+				aria-busy={!ready || drawing || (!!neck && !neckReady) || hairBusy}
 				bind:clientWidth={width}
 				bind:clientHeight={height}
 			>
@@ -145,6 +147,7 @@
 					bind:ready
 					bind:drawing
 					bind:neckReady
+					bind:hairReady
 					bind:coneSentence
 					onshape={drawShape}
 				/>

@@ -15,7 +15,17 @@ import {
 } from '#lib/guides/head/bend.ts';
 import { MAX_SHIFT } from '#lib/guides/head/framing.ts';
 import { isStraight, STRAIGHT, withinReach, type Gaze } from '#lib/guides/head/gaze.ts';
-import { LIGHT, SKIN_TONES, type SkinTone } from '#lib/guides/head/look.ts';
+import {
+	BROWN_HAIR,
+	HAIR_COLOURS,
+	HAIRSTYLES,
+	LIGHT,
+	NO_HAIR,
+	SKIN_TONES,
+	type HairColour,
+	type Hairstyle,
+	type SkinTone
+} from '#lib/guides/head/look.ts';
 import { cameraOf } from '#lib/guides/head/lens.ts';
 import type { Camera, Pose, Shift } from '#lib/guides/head/projection.ts';
 import {
@@ -91,6 +101,8 @@ type Values = SavedView & {
 	// missing in settings saved before there was a Finished look
 	look?: boolean;
 	skin?: SkinTone;
+	hairstyle?: Hairstyle;
+	hairColour?: HairColour;
 	tab?: Tab;
 	part?: ShapePart;
 };
@@ -627,6 +639,22 @@ export class HeadSettings {
 
 	set skin(skin: SkinTone) {
 		this.#save({ skin });
+	}
+
+	get hairstyle(): Hairstyle {
+		return HAIRSTYLES.find(({ id }) => id === this.#saved.value.hairstyle)?.id ?? NO_HAIR;
+	}
+
+	set hairstyle(hairstyle: Hairstyle) {
+		this.#save({ hairstyle });
+	}
+
+	get hairColour(): HairColour {
+		return HAIR_COLOURS.find(({ id }) => id === this.#saved.value.hairColour)?.id ?? BROWN_HAIR;
+	}
+
+	set hairColour(hairColour: HairColour) {
+		this.#save({ hairColour });
 	}
 
 	get box() {

@@ -2170,6 +2170,67 @@ test('the Finished look hides every line in the Free view and on Outline, and st
 	await expect(look).toBeDisabled();
 });
 
+test('the Finished look grows hair in a worker of its own, keeps each style, and stays after a reload', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	const controls = rail(page);
+	const loaded: string[] = [];
+	page.on('request', (request) => void loaded.push(request.url()));
+	const hairLoaded = () => loaded.filter((url) => /hair\.worker/.test(url)).length;
+	const builds = (name: string) =>
+		page.evaluate((name) => performance.getEntriesByName(name, 'measure').length, name);
+	const choose = (name: string) => controls.getByRole('radio', { name, exact: true }).check();
+	const picture = async () => {
+		await stageInk(page);
+		return savedPng(page);
+	};
+
+	await page.goto('/head/');
+	await stageInk(page);
+	expect(hairLoaded()).toBe(0);
+	expect(await builds('brow hairs and lashes')).toBe(0);
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	await controls.getByRole('checkbox', { name: 'Finished look' }).check();
+	const bald = await picture();
+	expect(hairLoaded()).toBe(1);
+	expect(await builds('brow hairs and lashes')).toBe(1);
+	expect(await builds('hair')).toBe(0);
+	await expect(controls.getByRole('radio', { name: 'None' })).toBeChecked();
+	const colours = controls.getByRole('radiogroup', { name: 'Hair colour' });
+	await expect(colours.getByRole('radio', { name: 'Brown', exact: true })).toBeChecked();
+
+	await choose('Cropped');
+	const cropped = await picture();
+	expect(cropped.equals(bald)).toBe(false);
+	await choose('Side part');
+	const parted = await picture();
+	expect(parted.equals(cropped)).toBe(false);
+	await choose('Grey');
+	expect((await picture()).equals(parted)).toBe(false);
+	await choose('None');
+	await choose('Cropped');
+	await stageInk(page);
+	expect(await builds('hair')).toBe(2);
+
+	// the hair follows the ears, and the brow hairs and the lashes do not
+	await controls.getByRole('tab', { name: 'Shape' }).click();
+	await openPart(page, 'Ears');
+	await controls.getByRole('slider', { name: 'Ears stand out' }).fill('0.5');
+	await expect.poll(() => builds('hair')).toBeGreaterThan(2);
+	await stageInk(page);
+	expect(await builds('brow hairs and lashes')).toBe(1);
+
+	await page.reload();
+	await stageInk(page);
+	await controls.getByRole('tab', { name: 'Layers' }).click();
+	await expect(controls.getByRole('radio', { name: 'Cropped' })).toBeChecked();
+	await expect(controls.getByRole('radio', { name: 'Grey' })).toBeChecked();
+	expect(await builds('hair')).toBe(1);
+	await controls.getByRole('button', { name: 'Reset Hairstyle' }).click();
+	await expect(controls.getByRole('radio', { name: 'None' })).toBeChecked();
+});
+
 test('the Finished look waits for a form that has a mouth and eyes', async ({ page }) => {
 	// holds the orders to the mesh worker while the test looks at the form of the Step before
 	await page.addInitScript((key) => {

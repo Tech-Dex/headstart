@@ -2,6 +2,7 @@ const prefixes = [
 	'tint',
 	'line',
 	'skin',
+	'hair',
 	'eye',
 	'shadow',
 	'space',
