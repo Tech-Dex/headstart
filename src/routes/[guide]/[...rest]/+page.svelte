@@ -74,6 +74,11 @@
 
 	const highlight = $derived(highlightOf(view, highlighted));
 
+	$effect(() => {
+		const url = settings.image?.url;
+		return () => url && URL.revokeObjectURL(url);
+	});
+
 	// the panel covers the Stage: the focus goes in with it and back to the button that opened it
 	const holdFocus: Attachment<HTMLElement> = (panel) => {
 		const opener = document.activeElement;

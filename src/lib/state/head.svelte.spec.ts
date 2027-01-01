@@ -1,3 +1,4 @@
+import { resolveObjectURL } from 'node:buffer';
 import { describe, expect, it } from 'vitest';
 import { flushSync } from 'svelte';
 import { NEUTRAL, STARTING_POINTS, type ShapePart } from '#lib/guides/head/shape.ts';
@@ -1565,5 +1566,154 @@ describe('HeadSettings gaze', () => {
 		const { settings } = visit();
 		settings.gaze = { right: 0, up: -45 };
 		expect(settings.gaze).toEqual({ right: 0, up: -30 });
+	});
+});
+
+describe('HeadSettings Reference image', () => {
+	const image = { url: 'blob:face', width: 300, height: 400 };
+	const withImage = (backend = memoryBackend()) => {
+		const settings = new HeadSettings(backend);
+		settings.useImage(image);
+		return settings;
+	};
+
+	it('shows none at the start, and the figure is solid', () => {
+		const settings = new HeadSettings(memoryBackend());
+		expect(settings.image).toBeUndefined();
+		expect(settings.imageShown).toBe(false);
+		expect(settings.figureStrength).toBe(1);
+	});
+
+	it('shows a chosen image at full strength behind a figure at 30%', () => {
+		const settings = withImage();
+		expect(settings.image).toEqual(image);
+		expect(settings.imageShown).toBe(true);
+		expect(settings.imageOpacity).toBe(100);
+		expect(settings.seeThrough).toBe(70);
+		expect(settings.figureStrength).toBeCloseTo(0.3);
+	});
+
+	it('makes the figure as see-through as the learner sets it', () => {
+		const settings = withImage();
+		settings.seeThrough = 100;
+		expect(settings.figureStrength).toBe(0);
+		settings.seeThrough = 0;
+		expect(settings.figureStrength).toBe(1);
+		expect(settings.imageShown).toBe(true);
+	});
+
+	it('hides the image at 0% and makes the figure solid, and keeps both for later', () => {
+		const settings = withImage();
+		settings.seeThrough = 40;
+		settings.imageOpacity = 0;
+		expect(settings.imageShown).toBe(false);
+		expect(settings.figureStrength).toBe(1);
+		expect(settings.image).toEqual(image);
+		settings.imageOpacity = 1;
+		expect(settings.imageShown).toBe(true);
+		expect(settings.figureStrength).toBeCloseTo(0.6);
+	});
+
+	it('goes with its settings when it is removed', () => {
+		const settings = withImage();
+		settings.imageOpacity = 50;
+		settings.seeThrough = 20;
+		settings.removeImage();
+		expect(settings.image).toBeUndefined();
+		expect(settings.figureStrength).toBe(1);
+		expect(settings.imageOpacity).toBe(100);
+		expect(settings.seeThrough).toBe(70);
+	});
+
+	it('stays when a file cannot be used, and the next good one clears the message', () => {
+		const settings = withImage();
+		settings.refuseImage();
+		expect(settings.imageRefused).toBe(true);
+		expect(settings.image).toEqual(image);
+		settings.useImage({ ...image, url: 'blob:other' });
+		expect(settings.imageRefused).toBe(false);
+		expect(settings.image?.url).toBe('blob:other');
+		settings.refuseImage();
+		settings.removeImage();
+		expect(settings.imageRefused).toBe(false);
+	});
+
+	describe('chosen from a file', () => {
+		const file = (name: string) => new File([], name);
+		const made = (name: string) => ({ ...image, url: URL.createObjectURL(file(name)) });
+		const isGone = (url: string) => resolveObjectURL(url) === undefined;
+
+		it('shows it, or says that it cannot be shown and keeps the one before', async () => {
+			const settings = new HeadSettings(memoryBackend());
+			const first = made('first');
+			await settings.chooseImage(file('first'), () => Promise.resolve(first));
+			expect(settings.image).toEqual(first);
+			await settings.chooseImage(file('bad'), () => Promise.resolve(undefined));
+			expect(settings.image).toEqual(first);
+			expect(settings.imageRefused).toBe(true);
+		});
+
+		it('takes the message away while the next file is read, so it is said again', async () => {
+			const settings = new HeadSettings(memoryBackend());
+			settings.refuseImage();
+			const reading = settings.chooseImage(file('bad'), () => Promise.resolve(undefined));
+			expect(settings.imageRefused).toBe(false);
+			await reading;
+			expect(settings.imageRefused).toBe(true);
+		});
+
+		it('keeps the last choice when an earlier file takes longer', async () => {
+			const settings = new HeadSettings(memoryBackend());
+			const [slow, quick] = [made('slow'), made('quick')];
+			const late = Promise.withResolvers<typeof slow>();
+			const first = settings.chooseImage(file('slow'), () => late.promise);
+			await settings.chooseImage(file('quick'), () => Promise.resolve(quick));
+			late.resolve(slow);
+			await first;
+			expect(settings.image).toEqual(quick);
+			expect([slow, quick].map(({ url }) => isGone(url))).toEqual([true, false]);
+		});
+
+		it('stays away when it is removed while the file is read', async () => {
+			const settings = withImage();
+			const late = Promise.withResolvers<undefined>();
+			const reading = settings.chooseImage(file('bad'), () => late.promise);
+			settings.removeImage();
+			late.resolve(undefined);
+			await reading;
+			expect(settings.image).toBeUndefined();
+			expect(settings.imageRefused).toBe(false);
+		});
+	});
+
+	it('is left alone by every reset and stored position', () => {
+		const settings = withImage();
+		settings.bodyShown = true;
+		settings.imageOpacity = 80;
+		settings.seeThrough = 30;
+		settings.storeView();
+		settings.storeBody();
+		settings.rotate(20, 10);
+		settings.resetView();
+		settings.restoreView();
+		settings.straighten();
+		settings.restoreBody();
+		settings.startFrom('man');
+		settings.undoStart();
+		settings.resetSliders();
+		expect(settings.image).toEqual(image);
+		expect([settings.imageOpacity, settings.seeThrough]).toEqual([80, 30]);
+	});
+
+	it('does not mark the other tabs as changed', () => {
+		const settings = withImage();
+		expect(settings.poseChanged).toBe(false);
+		expect(settings.shapeChanged).toBe(false);
+	});
+
+	it('has a tab that is remembered as the open one', () => {
+		const backend = memoryBackend();
+		new HeadSettings(backend).tab = 'reference';
+		expect(new HeadSettings(backend).tab).toBe('reference');
 	});
 });

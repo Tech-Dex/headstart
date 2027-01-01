@@ -82,7 +82,7 @@ export const ballsOf = ({ EYE, LID, NOSE_BALLS }: Head): Readonly<Record<string,
 	'far-wing-ball': { ...NOSE_BALLS.wing, centre: mirrored(NOSE_BALLS.wing.centre, -1) }
 });
 
-const FIT = 1.35;
+export const FIT = 1.35;
 
 // the drawing is this much smaller than FIT, for the chin and the proportion line; the eye stays where it was
 export const ROOM = 0.8;

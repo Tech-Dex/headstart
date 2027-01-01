@@ -45,6 +45,7 @@
 	} from '#lib/state/head.svelte.ts';
 	import { GUIDES, readyGuides } from '#lib/guides/index.ts';
 	import css from '#lib/styles/tokens.css?raw';
+	import testImage from './test-image.png';
 	import StageSample from './StageSample.svelte';
 	import { groupTokens } from './tokens.ts';
 
@@ -139,6 +140,20 @@
 	const lockBoth = (settings: HeadSettings) => {
 		settings.headLocked = settings.bodyLocked = true;
 	};
+	const withImage = (settings: HeadSettings) =>
+		settings.useImage({ url: testImage, width: 600, height: 800 });
+	const faintImage = (settings: HeadSettings) => {
+		withImage(settings);
+		settings.imageOpacity = 60;
+		settings.seeThrough = 40;
+	};
+	const hiddenImage = (settings: HeadSettings) => {
+		withImage(settings);
+		settings.imageOpacity = 0;
+	};
+	const badFile = (settings: HeadSettings) => settings.refuseImage();
+	const imageAlone = demoSettings(withImage);
+	const imageAndNeck = demoSettings(neckOn, withImage);
 	const coneOn = (settings: HeadSettings) => void (settings.cone = true);
 	const strong = (settings: HeadSettings) => settings.adjust({ lens: 50 });
 	const withCone = demoSettings(strong, coneOn, (settings) => settings.adjust({ zoom: 0.6 }));
@@ -311,6 +326,44 @@
 					mouthWidth: 0.05
 				})
 			)
+		},
+		{ label: 'Reference, no image', settings: demoSettings(onTab('reference')) },
+		{
+			label: 'Reference, no image, buttons hover',
+			settings: demoSettings(onTab('reference')),
+			forced: 'hover'
+		},
+		{
+			label: 'Reference, no image, buttons focus',
+			settings: demoSettings(onTab('reference')),
+			forced: 'focus'
+		},
+		{ label: 'Reference, an image', settings: demoSettings(onTab('reference'), withImage) },
+		{
+			label: 'Reference, an image, buttons hover',
+			settings: demoSettings(onTab('reference'), withImage),
+			forced: 'hover'
+		},
+		{
+			label: 'Reference, an image, buttons focus',
+			settings: demoSettings(onTab('reference'), withImage),
+			forced: 'focus'
+		},
+		{
+			label: 'Reference, an image, changed',
+			settings: demoSettings(onTab('reference'), faintImage)
+		},
+		{
+			label: 'Reference, the image at 0%',
+			settings: demoSettings(onTab('reference'), hiddenImage)
+		},
+		{
+			label: 'Reference, a file that cannot be shown',
+			settings: demoSettings(onTab('reference'), badFile)
+		},
+		{
+			label: 'Reference, a file that cannot be shown, with an image; every tab has its dot',
+			settings: demoSettings(onTab('reference'), change, longerEar, withImage, badFile)
 		},
 		{ label: 'Layers, defaults, in a Lesson', settings: demoSettings(onTab('layers')) },
 		{ label: 'Layers, a line hidden', settings: demoSettings(onTab('layers'), change) },
@@ -511,6 +564,14 @@
 		<p class="small muted">Cone of vision on, Strong lens, with neck and shoulders</p>
 		<StageSample>
 			<Stage view={figure.free} withBody neck={FINISHED_NECK} settings={coneAndNeck} />
+		</StageSample>
+		<p class="small muted">A Reference image behind the see-through head</p>
+		<StageSample>
+			<Stage view={free} settings={imageAlone} />
+		</StageSample>
+		<p class="small muted">A Reference image, with neck and shoulders: it stays with the head</p>
+		<StageSample>
+			<Stage view={figure.free} withBody neck={FINISHED_NECK} settings={imageAndNeck} />
 		</StageSample>
 		<p class="small muted">Finished look on: no line, mark or name; a click lights nothing</p>
 		<StageSample>

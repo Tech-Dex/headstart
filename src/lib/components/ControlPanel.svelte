@@ -38,6 +38,7 @@
 	import LayerList from './LayerList.svelte';
 	import RailCard from './RailCard.svelte';
 	import RangeField from './RangeField.svelte';
+	import ReferenceTab from './ReferenceTab.svelte';
 	import Swatches from './Swatches.svelte';
 
 	let {
@@ -153,7 +154,8 @@
 				settings.chords !== 'wrap' ||
 				boxesOn ||
 				(settings.neck && !withBody)
-		}
+		},
+		{ value: 'reference', label: 'Reference', changed: !!settings.image }
 	]);
 	const hasFaceChords = $derived(view.lines.some((line) => line.wrap));
 </script>
@@ -661,6 +663,11 @@
 								</Field>
 							{/if}
 						</div>
+					{/snippet}
+				</Tabs.Content>
+				<Tabs.Content value="reference">
+					{#snippet child({ props })}
+						<div class="body" {...props}><ReferenceTab {settings} {forced} /></div>
 					{/snippet}
 				</Tabs.Content>
 			</div>

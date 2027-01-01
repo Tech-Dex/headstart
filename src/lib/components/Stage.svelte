@@ -10,6 +10,7 @@
 	import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 	import type { Field } from '#lib/guides/head/form/maths.ts';
 	import { framed } from '#lib/guides/head/framing.ts';
+	import { imageOnStage } from '#lib/guides/head/reference-image.ts';
 	import { pick } from '#lib/guides/head/pick.ts';
 	import { besideSide, readout, slideOf } from '#lib/guides/head/projection.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
@@ -150,6 +151,11 @@
 			: undefined
 	);
 
+	const image = $derived(settings.imageShown ? settings.image : undefined);
+	const imageAt = $derived(
+		stage && image && imageOnStage(image, settings.camera, size, picture.zoom, picture.shift)
+	);
+
 	$effect(() => {
 		coneSentence = cone?.sentence;
 	});
@@ -214,6 +220,8 @@
 	$effect(() => stage?.reshape(settings.shape, settings.held));
 
 	$effect(() => stage?.showNeck(neck));
+
+	$effect(() => stage?.setStrength(settings.figureStrength));
 
 	$effect(() => {
 		if (!stage) return;
@@ -329,6 +337,18 @@
 </script>
 
 <div class="frame" bind:this={frame}>
+	{#if image && imageAt}
+		<img
+			src={image.url}
+			alt="The file you chose, behind the head"
+			draggable="false"
+			style:left="{imageAt.left}px"
+			style:top="{imageAt.top}px"
+			style:width="{imageAt.width}px"
+			style:height="{imageAt.height}px"
+			style:opacity={settings.imageOpacity / 100}
+		/>
+	{/if}
 	<canvas
 		bind:this={canvas}
 		tabindex="0"
@@ -390,6 +410,12 @@
 		width: 100%;
 		height: 100%;
 		overflow: hidden;
+	}
+
+	/* before the canvas, so under all that the Stage draws */
+	img {
+		position: absolute;
+		max-width: none;
 	}
 
 	canvas {

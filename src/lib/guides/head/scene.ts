@@ -50,6 +50,7 @@ import { CONE_STROKE, type Cone } from './cone.ts';
 import { HAIR_COLOURS, paintOf, type Hairstyle, SKIN_TONES, type Look } from './look.ts';
 import { paintedSkin } from './painted-skin.ts';
 import { strandMaterial } from './strand-material.ts';
+import { figureVeil } from './figure-veil.ts';
 import { grow, slid } from './grow.ts';
 import { neckPoseOf, rebent, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
 import { keepSolved, type SolvedLines } from '#lib/guides/head/form/skin-lines.ts';
@@ -686,7 +687,8 @@ export function createStage(
 	renderer.autoClear = false;
 	const light = new DirectionalLight(undefined, 2.2);
 	light.position.set(-1, 2, 3);
-	scene.add(new AmbientLight(undefined, 1.4), light, head);
+	const { veil, ...figure } = figureVeil();
+	scene.add(new AmbientLight(undefined, 1.4), light, head, veil);
 
 	const solid = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
 	// of the head, the neck and the torso without the Finished look
@@ -858,10 +860,27 @@ export function createStage(
 		material.opacity = opacity;
 	}
 
+	// how much of the figure is there while it fades in, and how strong the learner wants it
+	let [faded, strength] = [1, 1];
 	function fade(t: number) {
-		if (plain.transparent !== t < 1) plain.needsUpdate = true;
-		plain.transparent = t < 1;
-		plain.opacity = t;
+		faded = t;
+		paintFigure(strength);
+	}
+
+	function paintFigure(wanted: number) {
+		// a figure that is see-through also fades in as one surface
+		const plainOpacity = wanted < 1 ? 1 : faded;
+		figure.set(wanted < 1 ? wanted * faded : 1);
+		if (plain.transparent !== plainOpacity < 1) plain.needsUpdate = true;
+		plain.transparent = plainOpacity < 1;
+		plain.opacity = plainOpacity;
+	}
+
+	function setStrength(next: number) {
+		if (next === strength) return;
+		strength = next;
+		paintFigure(strength);
+		render();
 	}
 
 	function stop() {
@@ -2258,6 +2277,8 @@ export function createStage(
 
 	function png(cone?: Cone) {
 		takeNeck();
+		// shortcut: the picture is that of a page without an image, draw the image under the figure when the PNG must hold it
+		paintFigure(1);
 		render();
 		const sheet = document.createElement('canvas');
 		sheet.width = canvas.width;
@@ -2266,6 +2287,10 @@ export function createStage(
 		ink.fillStyle = token('--canvas-paper');
 		ink.fillRect(0, 0, sheet.width, sheet.height);
 		ink.drawImage(canvas, 0, 0);
+		if (strength < 1) {
+			paintFigure(strength);
+			render();
+		}
 		ink.scale(sheet.width / size.width, sheet.height / size.height);
 		ink.textBaseline = 'middle';
 		if (cone) drawCone(ink, cone);
@@ -2310,6 +2335,7 @@ export function createStage(
 		dress,
 		reshape,
 		showNeck,
+		setStrength,
 		play,
 		png,
 		resize(width: number, height: number) {
@@ -2331,6 +2357,7 @@ export function createStage(
 			next?.geometry.dispose();
 			queue.clear();
 			plain.dispose();
+			figure.dispose();
 			painted?.dispose();
 			hair.dispose();
 			for (const part of [dashes, vanishing]) {
