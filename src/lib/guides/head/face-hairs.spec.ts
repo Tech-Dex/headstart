@@ -76,16 +76,13 @@ describe('the lashes', () => {
 			const skin = head.fieldOf('ears-inside');
 			const [x, y, z] = head.EYE.centre;
 			const edges = ['upper-lid-front', 'lower-lid-front'].map((id) => lineOf(shape, id));
-			const lidRadius = head.EYE.radius + head.LID.thick + 0.004;
+			// where the fold under a low brow covers the edge, the root stands at the end of the fold
+			const covered = edges.some((edge) => edge.some((p) => skin(p) < 0));
 			for (const { points } of lashesOf(shape)) {
-				const [rootX, rootY, rootZ] = points[0]!;
-				const away: Vec3 = [Math.abs(rootX) - x, rootY - y, rootZ - z];
-				// the fold under a low brow covers the edge, and there the root stands straight in front of it
-				const covers = Math.hypot(...away) / lidRadius;
-				expect(covers).toBeLessThan(1.15);
-				const root: Vec3 = [x + away[0] / covers, y + away[1] / covers, z + away[2] / covers];
+				const [rootX, ...rest] = points[0]!;
+				const root: Vec3 = [Math.abs(rootX), ...rest];
 				expect(Math.min(...edges.map((edge) => distanceToPolyline(root, edge)))).toBeLessThan(
-					0.001
+					covered ? 0.032 : 0.001
 				);
 				expect(skin(points[0]!)).toBeLessThan(0.02);
 				for (const p of points) {

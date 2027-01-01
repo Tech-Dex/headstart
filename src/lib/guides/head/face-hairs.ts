@@ -81,6 +81,8 @@ const LASH = {
 	clear: 0.003
 };
 
+const UNDER_FOLD = unit([0, -1, 1]);
+
 export function lashesOf(shape: Shape): Lock[] {
 	const head = headOf(browsAndEyesOnly(shape));
 	const { EYE, LID } = head;
@@ -98,8 +100,11 @@ export function lashesOf(shape: Shape): Lock[] {
 			const across = mixed(LASH.inner, LASH.outer, part);
 			const edge = onLid(EYE, rise, LID.thick + LIFT, across);
 			const from = unit(plus(edge, EYE.centre, -1));
-			// the fold under a low brow can cover the edge, so the lash starts where it comes out
-			const root = skin(edge) < 0 ? plus(edge, from, surfaceDistance(skin, edge, from, 0.1)) : edge;
+			// the fold under a low brow can cover the edge, so the lash comes out just under the fold
+			const root =
+				skin(edge) < 0
+					? plus(edge, UNDER_FOLD, surfaceDistance(skin, edge, UNDER_FOLD, 0.1))
+					: edge;
 			// they fan out to both corners
 			const way = unit([from[0] + 0.35 * across, from[1], from[2]]);
 			const size = mixed(...long, eased(part)) * mixed(0.85, 1.1, next());
