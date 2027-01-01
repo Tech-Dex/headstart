@@ -17,6 +17,8 @@ export const unit = (way: Vec3): Vec3 => {
 };
 export const clamp = (t: number, low: number, high: number) => Math.min(high, Math.max(low, t));
 
+export const mixed = (a: number, b: number, part: number) => a + (b - a) * part;
+
 // from 0 to 1, slow at both ends
 export const eased = (part: number) => {
 	const t = clamp(part, 0, 1);

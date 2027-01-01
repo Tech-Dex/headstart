@@ -28,7 +28,7 @@ All amounts and colours are set by eye, on the prototype that the user accepted 
 ## Hair
 
 - "Lock" alone means the lock of an angle on this page. Code and docs say "lock of hair"; the page never uses the word for hair.
-- `locksOf(style, shape)` in `hair.ts` is the one function that grows hair. Its random numbers have a fixed seed, so the same order gives the same hair.
+- `hairOf(style, shape)` in `hair.ts` is the one function that grows hair. Its random numbers have a fixed seed, so the same order gives the same hair.
 - **Hairline**: `HAIRLINE` in `look.ts`, a height for each angle round the head. In front it is at 0.68 R, just above the hairline of the Lessons (0.66 R). The roots stand above it, spread evenly, moved onto the learner's own skin.
 - **Growth**: a lock of hair takes 14 steps. It starts in the direction of its style, bends down with its gravity, and is pushed out of the head by the distance field of the finished form wherever it comes nearer than its lift. So another jaw, cheek or ear moves the hair.
 - **Styles** are data: number of locks of hair, width, length, lift, first direction and gravity. Curls are separate: a spiral straight out from the scalp, whose end hangs down 0.22 R and is pushed out by an ear.

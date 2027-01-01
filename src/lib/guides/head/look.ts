@@ -33,7 +33,7 @@ export const HAIR_COLOURS = [
 export type HairColour = (typeof HAIR_COLOURS)[number]['id'];
 export const BROWN_HAIR: HairColour = 'brown';
 
-export type Look = { skin: SkinTone; style: Hairstyle; hair: HairColour };
+export type Look = { skin: SkinTone; hairstyle: Hairstyle; hairColour: HairColour };
 
 // Where the hair begins: how far round the head from the front, as an angle, and how high. Set by eye.
 export const HAIRLINE: readonly (readonly [number, number])[] = [

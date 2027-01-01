@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { headOf } from '#lib/guides/head/field.ts';
-import { locksOf } from '#lib/guides/head/hair.ts';
+import { hairOf } from '#lib/guides/head/hair.ts';
 import type { Hairstyle } from '#lib/guides/head/look.ts';
 import { NEUTRAL, SHAPE_SETTINGS, STARTING_POINTS, type Shape } from '#lib/guides/head/shape.ts';
 import { LEARNER_SHAPES, mix } from '#lib/guides/head/spec-helpers.ts';
@@ -19,11 +19,11 @@ const shapes: readonly (readonly [string, Shape])[] = [
 	)
 ];
 
-// how much of the hair, along the middle of each lock, lies under the skin, and the furthest root from it
+// how much of the hair, along the middle of each lock of hair, lies under the skin, and the furthest root from it
 function faults(style: Hairstyle, shape: Shape) {
 	const skin = headOf(shape).fieldOf('ears-inside');
 	let [places, under, deepest, gap] = [0, 0, 0, 0];
-	for (const { points } of locksOf(style, shape)) {
+	for (const { points } of hairOf(style, shape)) {
 		gap = Math.max(gap, Math.abs(skin(points[0]!)));
 		for (const [i, p] of points.entries())
 			for (const at of points[i + 1] ? [p, mix(p, points[i + 1]!, 0.5)] : [p]) {

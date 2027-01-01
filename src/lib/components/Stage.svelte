@@ -206,7 +206,7 @@
 	$effect(() =>
 		stage?.dress(
 			settings.lookShown
-				? { skin: settings.skin, style: settings.hairstyle, hair: settings.hairColour }
+				? { skin: settings.skin, hairstyle: settings.hairstyle, hairColour: settings.hairColour }
 				: undefined
 		)
 	);

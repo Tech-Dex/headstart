@@ -9,7 +9,7 @@ import {
 	STARTING_POINTS,
 	type Shape
 } from '#lib/guides/head/shape.ts';
-import { distanceToPolyline, HIGH, LOW } from '#lib/guides/head/spec-helpers.ts';
+import { distanceToPolyline, HIGH, LOW, sub } from '#lib/guides/head/spec-helpers.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 
 const withEndsOf = (ids: readonly string[]): (readonly [string, Shape])[] => [
@@ -38,12 +38,16 @@ describe('the brow hairs', () => {
 			// seen from the front, where the brow is drawn
 			const flat = ([x, y]: Vec3): Vec3 => [Math.abs(x), y, 0];
 			const middle = lineOf(shape, 'brow').map(flat);
-			const thickest = 0.04 * (1 + shape.browThickness);
+			const [start, tail] = [middle[0]![0], middle.at(-1)![0]];
+			// half as thick at the tail as at the start, as the Lesson draws it
+			const thick = (x: number) =>
+				(0.04 - (0.02 * (x - start)) / (tail - start)) * (1 + shape.browThickness);
 			for (const { points } of browHairsOf(shape))
 				for (const p of points) {
 					expect(skin(p)).toBeGreaterThan(0);
 					expect(skin(p)).toBeLessThan(0.015);
-					expect(distanceToPolyline(flat(p), middle)).toBeLessThan(thickest);
+					const near = middle.map((m) => Math.hypot(...sub(flat(p), m)) - thick(m[0]));
+					expect(Math.min(...near)).toBeLessThan(0.002);
 				}
 		}
 	);
@@ -69,21 +73,32 @@ describe('the lashes', () => {
 		expect(mean(upper.filter(outer))).toBeGreaterThan(mean(upper.filter((each) => !outer(each))));
 	});
 
-	it.each(withEndsOf(['eyeOpening', 'hollowSize', 'eyeSpacing', 'browHeight', 'browThickness']))(
+	it.each(
+		withEndsOf([
+			'eyeOpening',
+			'hollowSize',
+			'eyeSpacing',
+			'browHeight',
+			'browArch',
+			'browThickness'
+		])
+	)(
 		'have their roots on the edges of the lids, and stay out of the eyeball and the skin: %s',
 		(_, shape) => {
 			const head = headOf(shape);
 			const skin = head.fieldOf('ears-inside');
 			const [x, y, z] = head.EYE.centre;
 			const edges = ['upper-lid-front', 'lower-lid-front'].map((id) => lineOf(shape, id));
-			// where the fold under a low brow covers the edge, the root stands at the end of the fold
-			const covered = edges.some((edge) => edge.some((p) => skin(p) < 0));
 			for (const { points } of lashesOf(shape)) {
 				const [rootX, ...rest] = points[0]!;
 				const root: Vec3 = [Math.abs(rootX), ...rest];
-				expect(Math.min(...edges.map((edge) => distanceToPolyline(root, edge)))).toBeLessThan(
-					covered ? 0.032 : 0.001
-				);
+				const off = Math.min(...edges.map((edge) => distanceToPolyline(root, edge)));
+				// where the fold under a low brow covers the edge, the root stands at the end of the fold
+				const nearest = edges
+					.flat()
+					.toSorted((a, b) => Math.hypot(...sub(a, root)) - Math.hypot(...sub(b, root)))
+					.slice(0, 3);
+				expect(off).toBeLessThan(nearest.some((p) => skin(p) < 0) ? 0.032 : 0.001);
 				expect(skin(points[0]!)).toBeLessThan(0.02);
 				for (const p of points) {
 					const out = Math.hypot(Math.abs(p[0]) - x, p[1] - y, p[2] - z);

@@ -508,9 +508,9 @@ function createHair(token: (name: string) => string, onShown: () => void) {
 	type Made = { order: HairOrder; geometries: BufferGeometry[] };
 	const group = new Group();
 	group.visible = false;
-	const hair = strandMaterial(token('--hair-brown'));
-	const lashes = strandMaterial(token('--hair-lash'));
-	lashes.shine.value = 0;
+	const hair = strandMaterial(token('--hair-brown'), 1);
+	const brows = strandMaterial(token('--hair-brown'), 1);
+	const lashes = strandMaterial(token('--hair-lash'), 0);
 	const meshesOf = (...materials: MeshLambertMaterial[]) =>
 		materials.map((material) => {
 			const mesh = new Mesh(new BufferGeometry(), material);
@@ -521,10 +521,13 @@ function createHair(token: (name: string) => string, onShown: () => void) {
 		});
 	let worker: Worker | undefined;
 
+	const same = (a?: HairOrder, b?: HairOrder) =>
+		!!a && !!b && a.form === b.form && orderKey(a) === orderKey(b);
+
 	// what one order of the worker puts on the Stage
 	function part(name: string, meshes: Mesh[]) {
 		let start = 0;
-		let running: HairOrder;
+		let running: HairOrder | undefined;
 		let asked: HairOrder | undefined;
 		let onStage: Made | undefined;
 		const dispose = ({ geometries }: Made) => geometries.forEach((each) => each.dispose());
@@ -554,11 +557,11 @@ function createHair(token: (name: string) => string, onShown: () => void) {
 			},
 			built(parts: readonly HairMesh[]) {
 				// the queue may start the next build right away
-				const [from, order] = [start, running];
-				const geometries = parts.map((part) => {
-					const geometry = geometryOf(part);
-					geometry.setAttribute('strand', new BufferAttribute(part.strand, 3));
-					geometry.setAttribute('along', new BufferAttribute(part.along, 3));
+				const [from, order] = [start, running!];
+				const geometries = parts.map((made) => {
+					const geometry = geometryOf(made);
+					geometry.setAttribute('strand', new BufferAttribute(made.strand, 3));
+					geometry.setAttribute('along', new BufferAttribute(made.along, 3));
 					return geometry;
 				});
 				const made: Made = { order, geometries };
@@ -567,7 +570,11 @@ function createHair(token: (name: string) => string, onShown: () => void) {
 				if (news) show(made);
 				else if (!queue.keeps(made)) dispose(made);
 			},
-			failed: () => queue.failed(),
+			failed() {
+				// nothing comes for this order, so nobody waits for it; a newer one still does
+				if (same(asked, running)) asked = undefined;
+				queue.failed();
+			},
 			hide() {
 				asked = undefined;
 				queue.forget();
@@ -578,9 +585,7 @@ function createHair(token: (name: string) => string, onShown: () => void) {
 			},
 			// it is the one that was asked for, or none was
 			get done() {
-				return (
-					!asked || (this.shown === asked.form && orderKey(onStage!.order) === orderKey(asked))
-				);
+				return !asked || (!!this.shown && same(asked, onStage?.order));
 			},
 			dispose() {
 				queue.clear();
@@ -588,48 +593,57 @@ function createHair(token: (name: string) => string, onShown: () => void) {
 			}
 		};
 	}
-	const locks = part('hair', meshesOf(hair.material));
-	const face = part('brow hairs and lashes', meshesOf(hair.material, lashes.material));
+	const scalp = part('hair', meshesOf(hair.material));
+	const face = part('brow hairs and lashes', meshesOf(brows.material, lashes.material));
 
 	function startWorker() {
 		const started = new Worker(new URL('./hair.worker.ts', import.meta.url), { type: 'module' });
 		started.onerror = (event) => {
 			console.error(`hair: ${event.message}`);
-			for (const each of [locks, face]) each.failed();
+			for (const each of [scalp, face]) each.failed();
+			onShown();
 		};
 		started.onmessage = ({ data }: MessageEvent<BuiltHair>) => {
-			(data.form === 'face' ? face : locks).built(data.parts);
-			hair.shine.value = locks.shown === 'curls' ? 0.3 : 1;
+			const made = data.form === 'face' ? face : scalp;
+			if (data.parts) made.built(data.parts);
+			else {
+				console.error(`hair: ${data.error}`);
+				made.failed();
+			}
+			shine();
 			onShown();
 		};
 		return started;
 	}
 
+	// curls scatter the light
+	const shine = () => (hair.shine.value = scalp.shown === 'curls' ? 0.3 : 1);
+
 	return {
 		group,
 		want(style: Hairstyle, shape: Shape) {
 			face.want({ form: 'face', shape: browsAndEyesOnly(shape), rough: false });
-			if (style === 'none') locks.hide();
-			else locks.want({ form: style, shape: hairOnly(shape), rough: false });
-			hair.shine.value = locks.shown === 'curls' ? 0.3 : 1;
+			if (style === 'none') scalp.hide();
+			else scalp.want({ form: style, shape: hairOnly(shape), rough: false });
+			shine();
 		},
 		hide() {
-			for (const each of [locks, face]) each.hide();
+			for (const each of [scalp, face]) each.hide();
 		},
 		colour(colour: string) {
-			hair.material.color.set(colour);
+			for (const { material } of [hair, brows]) material.color.set(colour);
 		},
 		// there is hair on the scalp
 		get onScalp() {
-			return !!locks.shown;
+			return !!scalp.shown;
 		},
 		get done() {
-			return locks.done && face.done;
+			return scalp.done && face.done;
 		},
 		dispose() {
 			worker?.terminate();
-			for (const each of [locks, face]) each.dispose();
-			for (const { material } of [hair, lashes]) material.dispose();
+			for (const each of [scalp, face]) each.dispose();
+			for (const { material } of [hair, brows, lashes]) material.dispose();
 		}
 	};
 }
@@ -670,7 +684,7 @@ export function createStage(
 	scene.add(new AmbientLight(undefined, 1.4), light, head);
 
 	const solid = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
-	// of the head without the Finished look, and always of the neck and the torso
+	// of the head, the neck and the torso without the Finished look
 	const plain = new MeshLambertMaterial({ ...solid, color: token('--canvas-form') });
 	const form = new Mesh(new BufferGeometry(), plain);
 	// the skin of the head with the Finished look, made when it is first switched on
@@ -2167,7 +2181,11 @@ export function createStage(
 
 	// the Finished look, or the grey form with its lines
 	function dress(next: Look | undefined) {
-		if (next?.skin === look?.skin && next?.style === look?.style && next?.hair === look?.hair)
+		if (
+			next?.skin === look?.skin &&
+			next?.hairstyle === look?.hairstyle &&
+			next?.hairColour === look?.hairColour
+		)
 			return;
 		look = next;
 		askHair();
@@ -2178,7 +2196,7 @@ export function createStage(
 		worn = worn || (formHead && inStep()) ? look : undefined;
 		hair.group.visible = !!worn;
 		const scalp = hair.onScalp;
-		if (worn === setFor?.look && scalp === setFor?.scalp) return;
+		if (worn === setFor?.look && (!worn || scalp === setFor?.scalp)) return;
 		setFor = worn && { look: worn, scalp };
 		if (!worn) {
 			form.material = plain;
@@ -2187,7 +2205,7 @@ export function createStage(
 		}
 		painted ??= paintedSkin(token, solid, paintOf(formHead!, STRAIGHT), neck.group.matrix);
 		painted.tint(token(SKIN_TONES.find(({ id }) => id === worn!.skin)!.colour));
-		const colour = token(HAIR_COLOURS.find(({ id }) => id === worn!.hair)!.colour);
+		const colour = token(HAIR_COLOURS.find(({ id }) => id === worn!.hairColour)!.colour);
 		hair.colour(colour);
 		painted.paintScalp(scalp ? colour : undefined);
 		form.material = painted.head;
@@ -2195,7 +2213,7 @@ export function createStage(
 	}
 
 	function askHair() {
-		if (look && wished) hair.want(look.style, wished.shape);
+		if (look && wished) hair.want(look.hairstyle, wished.shape);
 		else hair.hide();
 		tellHair();
 	}

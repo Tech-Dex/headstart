@@ -1,19 +1,19 @@
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import { headOf } from './field.ts';
 import { SLICE_OUT } from '#lib/guides/head/form/ball.ts';
-import { cross, dot, eased, normal, plus, unit } from '#lib/guides/head/form/maths.ts';
+import { cross, dot, eased, mixed, normal, plus, unit } from '#lib/guides/head/form/maths.ts';
 import { hairlineAt, type Hairstyle } from './look.ts';
 import { hairOnly, type Shape } from './shape.ts';
 
 // A lock of hair, or one hair of a brow or a lid: the places along its middle, which way is out there, how light
 // it is beside the others, and half its width.
-export type Lock = { points: Vec3[]; out: Vec3[]; tone: number; wide: number };
+export type LockOfHair = { points: Vec3[]; out: Vec3[]; tone: number; wide: number };
 
 // All numbers of the styles are set by eye; docs/finished-look.md says what each one does.
 type Style = {
-	locks: number;
+	count: number;
 	wide: number;
-	// how long the lock that starts here is
+	// how long the lock of hair that starts here is
 	length: (root: Vec3) => number;
 	// how far off the skin it lies, at this part of its length
 	lift: (root: Vec3, part: number) => number;
@@ -24,11 +24,10 @@ type Style = {
 
 const PARTING = 0.26;
 const between = (from: number, to: number, x: number) => eased((x - from) / (to - from));
-const mixed = (a: number, b: number, part: number) => a + (b - a) * part;
 
 const FALLING: Partial<Record<Hairstyle, Style>> = {
 	cropped: {
-		locks: 1100,
+		count: 1100,
 		wide: 0.04,
 		length: ([, y]) => mixed(0.11, 0.26, between(0.3, 0.8, y)),
 		lift: ([, y], part) =>
@@ -37,7 +36,7 @@ const FALLING: Partial<Record<Hairstyle, Style>> = {
 		gravity: 0.1
 	},
 	'side-part': {
-		locks: 1100,
+		count: 1100,
 		wide: 0.055,
 		length: ([x, y]) => (y > 0.5 ? (x > PARTING ? 0.42 : 0.8) : 0.2),
 		lift: ([, y], part) =>
@@ -50,7 +49,7 @@ const FALLING: Partial<Record<Hairstyle, Style>> = {
 	}
 };
 const CURLS = {
-	locks: 1500,
+	count: 1500,
 	wide: 0.045,
 	length: ([, y]: Vec3) => mixed(0.2, 0.42, between(-0.6, 0.6, y)),
 	round: 0.045,
@@ -88,11 +87,11 @@ function scalp(count: number): Vec3[] {
 }
 
 // The hair of this style on this head. The same order gives the same hair.
-export function locksOf(style: Hairstyle, shape: Shape): Lock[] {
+export function hairOf(style: Hairstyle, shape: Shape): LockOfHair[] {
 	const skin = headOf(hairOnly(shape)).fieldOf('ears-inside');
 	const next = seeded(7);
 
-	function falling({ wide, length, lift, start, gravity }: Style, root: Vec3): Lock {
+	function falling({ wide, length, lift, start, gravity }: Style, root: Vec3): LockOfHair {
 		const jitter = () => (next() - 0.5) * 0.16;
 		const tone = mixed(0.78, 1.22, next());
 		const half = wide * mixed(0.75, 1.25, next());
@@ -121,7 +120,7 @@ export function locksOf(style: Hairstyle, shape: Shape): Lock[] {
 		return { points, out, tone, wide: half };
 	}
 
-	function curl(root: Vec3): Lock {
+	function curl(root: Vec3): LockOfHair {
 		const { wide, length, round, winding, droop, under } = CURLS;
 		const up = normal(skin, root);
 		const a = unit(cross(up, [0.3, 0.5, 0.8]));
@@ -147,7 +146,7 @@ export function locksOf(style: Hairstyle, shape: Shape): Lock[] {
 		return { points, out, tone, wide: half };
 	}
 
-	if (style === 'curls') return scalp(CURLS.locks).map(curl);
+	if (style === 'curls') return scalp(CURLS.count).map(curl);
 	const fallen = FALLING[style];
-	return fallen ? scalp(fallen.locks).map((root) => falling(fallen, root)) : [];
+	return fallen ? scalp(fallen.count).map((root) => falling(fallen, root)) : [];
 }

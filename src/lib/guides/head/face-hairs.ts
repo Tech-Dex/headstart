@@ -2,16 +2,23 @@ import type { Vec3 } from '#lib/guides/lesson.ts';
 import { headOf } from './field.ts';
 import { LIFT } from '#lib/guides/head/form/ball.ts';
 import { onLid } from '#lib/guides/head/form/eyes.ts';
-import { clamp, eased, normal, plus, surfaceDistance, unit } from '#lib/guides/head/form/maths.ts';
-import { seeded, type Lock } from './hair.ts';
+import {
+	clamp,
+	eased,
+	mixed,
+	normal,
+	plus,
+	surfaceDistance,
+	unit
+} from '#lib/guides/head/form/maths.ts';
+import { seeded, type LockOfHair } from './hair.ts';
 import { browsAndEyesOnly, type Shape } from './shape.ts';
 
 // All numbers are set by eye, see docs/finished-look.md.
-const mixed = (a: number, b: number, part: number) => a + (b - a) * part;
 
-const onBothSides = (hairs: readonly Lock[]): Lock[] => [
+const onBothSides = (hairs: readonly LockOfHair[]): LockOfHair[] => [
 	...hairs,
-	...hairs.map((hair): Lock => {
+	...hairs.map((hair): LockOfHair => {
 		const mirrored = ([x, y, z]: Vec3): Vec3 => [-x, y, z];
 		return { ...hair, points: hair.points.map(mirrored), out: hair.out.map(mirrored) };
 	})
@@ -26,7 +33,7 @@ const BROW = {
 	fill: 0.9
 };
 
-export function browHairsOf(shape: Shape): Lock[] {
+export function browHairsOf(shape: Shape): LockOfHair[] {
 	const head = headOf(browsAndEyesOnly(shape));
 	const { BROW: ends, browHeight, browThick } = head;
 	const skin = head.fieldOf('ears-inside');
@@ -40,7 +47,7 @@ export function browHairsOf(shape: Shape): Lock[] {
 		return Math.sqrt(Math.max(0, thick ** 2 - beyond ** 2));
 	};
 	return onBothSides(
-		Array.from({ length: BROW.hairs }, (_, i): Lock => {
+		Array.from({ length: BROW.hairs }, (_, i): LockOfHair => {
 			const part = (i + next()) / BROW.hairs;
 			const long = mixed(BROW.long.start, BROW.long.tail, part);
 			const across = next() * 2 - 1;
@@ -83,7 +90,7 @@ const LASH = {
 
 const UNDER_FOLD = unit([0, -1, 1]);
 
-export function lashesOf(shape: Shape): Lock[] {
+export function lashesOf(shape: Shape): LockOfHair[] {
 	const head = headOf(browsAndEyesOnly(shape));
 	const { EYE, LID } = head;
 	const skin = head.fieldOf('ears-inside');
@@ -95,7 +102,7 @@ export function lashesOf(shape: Shape): Lock[] {
 		return at;
 	}
 	const onEdge = (rise: number, { hairs, long, curl }: Lid) =>
-		Array.from({ length: hairs }, (_, i): Lock => {
+		Array.from({ length: hairs }, (_, i): LockOfHair => {
 			const part = (i + 0.5 + (next() - 0.5) * 0.7) / hairs;
 			const across = mixed(LASH.inner, LASH.outer, part);
 			const edge = onLid(EYE, rise, LID.thick + LIFT, across);

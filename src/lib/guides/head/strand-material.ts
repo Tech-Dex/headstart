@@ -9,7 +9,7 @@ const PLACED = /* glsl */ `
 const FRAGMENT = /* glsl */ `
 	varying vec3 vStrand, vAlong;
 	uniform float shine;`;
-// Set by eye: the single hairs in a lock, and its darker root
+// Set by eye: the single hairs in a lock of hair, and its darker root
 const COLOUR = /* glsl */ `
 	float hairs = 0.86 + 0.14 * sin(vStrand.x * 17.0 + vStrand.z * 40.0) * sin(vStrand.x * 7.0 + vStrand.z * 90.0);
 	diffuseColor.rgb *= vStrand.z * hairs * mix(0.72, 1.05, smoothstep(0.0, 0.35, vStrand.y));`;
@@ -25,8 +25,8 @@ const SHINE = /* glsl */ `
 	reflectedLight.directDiffuse += shine * band * (0.35 * diffuse + 0.05) * hairs;`;
 
 // The material of hair, in the light of the Stage.
-export function strandMaterial(colour: string) {
-	const shine = { value: 1 };
+export function strandMaterial(colour: string, shines: number) {
+	const shine = { value: shines };
 	const material = new MeshLambertMaterial({ color: new Color(colour), side: DoubleSide });
 	material.onBeforeCompile = (shader) => {
 		shader.uniforms.shine = shine;

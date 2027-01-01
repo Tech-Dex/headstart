@@ -1,28 +1,28 @@
 import { cross, eased, plus, unit } from '#lib/guides/head/form/maths.ts';
-import type { Lock } from './hair.ts';
+import type { LockOfHair } from './hair.ts';
 import type { Mesh } from './mesher.ts';
 
 export type HairMesh = Mesh & {
-	// for each place: how far across its lock of hair, from -1 to 1, how far along it, and the tone of the lock
+	// for each place: how far across its lock of hair, from -1 to 1, how far along it, and the tone of that lock of hair
 	strand: Float32Array;
 	// which way the hair runs there
 	along: Float32Array;
 };
 
 const ACROSS = [-1, 0, 1] as const;
-// the middle of a strip stands out a little, and its sides turn away, so it takes the light as a round lock
+// the middle of a strip stands out a little, and its sides turn away, so it takes the light as a round lock of hair
 const ROUND = { high: 0.3, turned: 0.75 };
 
 // One strip for each lock of hair, narrower at its root and as wide as `tip` of the rest at its end.
-export function hairMesh(locks: readonly Lock[], tip: number): HairMesh {
-	const places = locks.reduce((sum, { points }) => sum + points.length, 0) * ACROSS.length;
+export function hairMesh(hairs: readonly LockOfHair[], tip: number): HairMesh {
+	const places = hairs.reduce((sum, { points }) => sum + points.length, 0) * ACROSS.length;
 	const [positions, normals, strand, along] = Array.from(
 		{ length: 4 },
 		() => new Float32Array(3 * places)
 	) as [Float32Array, Float32Array, Float32Array, Float32Array];
-	const index = new Uint32Array((places / ACROSS.length - locks.length) * 12);
+	const index = new Uint32Array((places / ACROSS.length - hairs.length) * 12);
 	let [n, corner] = [0, 0];
-	for (const { points, out, tone, wide } of locks) {
+	for (const { points, out, tone, wide } of hairs) {
 		const last = points.length - 1;
 		for (const [i, p] of points.entries()) {
 			const part = i / last;
