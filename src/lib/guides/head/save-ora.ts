@@ -2,7 +2,7 @@ import { drawnBox } from '#lib/ora/drawn-box.ts';
 import { onPage, PAGES, PPI, type Frame, type PageName, type Size } from '#lib/ora/page.ts';
 import { drawingTemplate, type GuideLayer } from '#lib/ora/skeleton.ts';
 import { oraFile, type Picture } from '#lib/ora/writer.ts';
-import type { DrawnLayer } from './scene.ts';
+import type { DrawnLayer, Take } from './scene.ts';
 import { drawImageUnder, type ImageUnder } from './image-under.ts';
 
 const MODEL_OPACITY = 0.4;
@@ -45,11 +45,7 @@ export async function oraOf({
 }: {
 	stage: Size;
 	page: PageName;
-	drawPage: (
-		page: Size,
-		window: Frame,
-		take: (layer: DrawnLayer, paint: (ink: CanvasRenderingContext2D) => void) => void
-	) => boolean;
+	drawPage: (page: Size, window: Frame, take: Take) => boolean;
 	figureStrength: number;
 	image?: ImageUnder;
 }) {
