@@ -2313,6 +2313,7 @@ export function createStage(
 	function drawPage(page: Size, window: Frame, take: Take) {
 		if (!last) return false;
 		if (takeNeck()) render();
+		// shortcut: a save just after a change of Step, before its form is there, has no Finished look, as the Stage has none; wait for the form when that happens to a learner
 		return (
 			drawLines(page, window, take) &&
 			(!worn || drawFigure('Finished look', page, window, take)) &&

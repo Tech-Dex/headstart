@@ -19,6 +19,7 @@ function inkOn(canvas: HTMLCanvasElement) {
 
 const free = (canvas: HTMLCanvasElement) => (canvas.width = canvas.height = 0);
 
+// shortcut: Chromium waits 1 s for each PNG after a click until the mouse moves, make them in a worker when learners find the save slow
 async function pngOf(canvas: HTMLCanvasElement) {
 	const png = await new Promise<Blob | null>((done) => canvas.toBlob(done));
 	free(canvas);
@@ -49,7 +50,6 @@ export async function oraOf({
 		window: Frame,
 		take: (layer: DrawnLayer, drawing: HTMLCanvasElement) => void
 	) => boolean;
-	// how strong the figure is on the Stage
 	figureStrength: number;
 	image?: ImageUnder;
 }) {

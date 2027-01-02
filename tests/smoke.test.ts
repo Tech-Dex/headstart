@@ -3645,6 +3645,7 @@ test('a wide ORA file has the Finished look at the strength of the Stage over a 
 	const canvas = stage.locator('canvas');
 	const before = await canvas.screenshot();
 	const dressed = await savedOra(page, 'ORA, A4 wide');
+	expect(dressed.image).toMatchObject({ w: '3508', h: '2480' });
 	expect((await canvas.screenshot()).equals(before)).toBe(true);
 	expect(grey.names).toContain('Construction');
 	const guidesOf = ({ names }: typeof dressed) =>
@@ -3692,7 +3693,9 @@ test('a wide ORA file has the Finished look at the strength of the Stage over a 
 	await tab('Reference');
 	await opacity.fill('100');
 	await stageInk(page);
+	const seeThrough = await canvas.screenshot();
 	const full = await savedOra(page, 'ORA, A4 wide');
+	expect((await canvas.screenshot()).equals(seeThrough)).toBe(true);
 	expect(guidesOf(full)).toEqual(['Finished look', 'Model', 'My guide lines']);
 	const [hairy, model] = [full.layer('Finished look'), full.layer('Model')];
 	expect(hairy.opacity, 'Head see-through starts at 70%').toBe('0.3');

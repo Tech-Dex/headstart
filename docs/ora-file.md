@@ -61,7 +61,6 @@ PhotoCraft reads at most 1 GiB decoded. It counts 8 bytes for each pixel of ever
 - A plane or a band of `Construction` lies over the pale lines of `Hidden lines`, where on the Stage it lies under them. A line that runs on behind a dot shows faintly over the dot on the Stage, and not in the file. Both are hard to see.
 - Then the page waits for the PNG of one layer after another, so the browser can work in between. Each large canvas is freed as soon as its layer is cut out.
 - A browser makes a WebGL canvas smaller without a word when the card cannot hold it. `page-renderer.ts` compares the size it got with the size it asked for, and the save fails in words.
-
 - The soft edges of hair and skin have no pale or dark rim over white, dark blue, red and an image, because the canvas and the PNG keep the colour of a half covered pixel apart from its strength.
 - Chromium makes a PNG when the page is idle, and after a click it does not count the page as idle until the mouse moves. Then `toBlob()` waits 1 s for each picture, and a file takes about 8 s instead of 1 s. `convertToBlob()` on the page waits too. Seen in scripts that click and do not move the mouse; a learner who holds the mouse still can get it as well.
 
