@@ -32,6 +32,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import type { Highlight } from '#lib/guides/highlight.ts';
 import type { Frame, Size } from '#lib/ora/page.ts';
+import { pngOf } from '#lib/png.ts';
 import {
 	carrierOf,
 	drawnPoints,
@@ -2370,7 +2371,7 @@ export function createStage(
 		};
 
 	// Drawn in main memory first: on a canvas of this size the dashes crashed the graphics process of Chromium on
-	// an Arc A380, and every layer of the file was empty.
+	// an Arc A380, and every canvas of the page was empty.
 	function layCone(ink: CanvasRenderingContext2D, cone: Cone, page: Size, window: Frame) {
 		const sheet = Object.assign(document.createElement('canvas'), page);
 		throughWindow(page, window, (own) => drawCone(own, cone))(
@@ -2508,10 +2509,11 @@ export function createStage(
 				render();
 			}
 		}
+		const { width, height } = sheet;
+		if (cone) layCone(ink, cone, { width, height }, { left: 0, top: 0, ...size });
 		ink.scale(...toStage);
-		if (cone) drawCone(ink, cone);
 		writeNames(ink, [...marks.map(({ el }) => el), ...tags, vanishingTag]);
-		return new Promise<Blob | null>((done) => sheet.toBlob(done));
+		return pngOf(sheet);
 	}
 
 	// where the Stage shows them now
@@ -2563,7 +2565,10 @@ export function createStage(
 		png,
 		drawPage,
 		get lost() {
-			return renderer.getContext().isContextLost();
+			const gl = renderer.getContext();
+			// it asks the card, so a loss shows here before its event comes
+			gl.getError();
+			return gl.isContextLost();
 		},
 		resize(width: number, height: number) {
 			size = { width: Math.max(1, width), height: Math.max(1, height) };

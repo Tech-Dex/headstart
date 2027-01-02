@@ -10,6 +10,7 @@ Save ORA writes the picture on the Stage as an OpenRaster file: a page of A4 in 
 | `src/lib/ora/writer.ts` | `oraFile()` makes the file from a tree of groups and layers, and refuses one that is too large. |
 | `src/lib/ora/skeleton.ts` | `drawingTemplate()` puts the layers of a Guide into the groups of the drawing template. |
 | `src/lib/ora/drawn-box.ts` | The smallest box round what a layer holds. |
+| `src/lib/png.ts` | `pngOf()` makes the PNG of a canvas in a worker. Save PNG uses it too. |
 | `src/lib/guides/head/save-ora.ts` | Draws the layers of the head one after another and puts the file together. |
 
 The modules in `src/lib/ora/` know nothing about the head. `spec-read.ts` there reads a file back; only tests use it.
@@ -62,12 +63,13 @@ PhotoCraft reads at most 1 GiB decoded. It counts 8 bytes for each pixel of ever
 - The page has the pixel ratio of its scale, so lines, points and dashes are as thick and as long against the head as on the Stage. The offset that keeps lines clear of the skin grows with it: with that of the Stage, the edges of bold lines showed teeth at this size.
 - A plane or a band of `Construction` lies over the pale lines of `Hidden lines`, where on the Stage it lies under them. A line that runs on behind a dot shows faintly over the dot on the Stage, and not in the file. Both are hard to see.
 - `Perspective` is the top layer of the Guide. So boxes, dashes and the Cone lie over names, Paper lines and the proportion line, which on the Stage lie over them, and the white rim of the degrees of the Cone can cover a part of a name.
-- **Never draw the Cone straight on a canvas of page size.** On the Arc A380 of the server with Mesa, a path of many pieces there, such as the dashes, crashes the graphics process of Chromium. Every canvas of the page is then empty, and the save ended without a word with a file that had only an empty `Model`. `willReadFrequently` on the canvas of the layer did not help once a WebGL picture was drawn on it. So `layCone()` draws the Cone on a canvas of its own in main memory and lays that on the layer.
+- **Never draw the Cone straight on a canvas of page size.** On the Arc A380 of the server with Mesa, a path of many pieces there, such as the dashes, crashes the graphics process of Chromium. Every canvas of the page is then empty. Save PNG crashed in the same way on a Stage of 4524 x 2116 pixels, and its file was blank. `willReadFrequently` on the canvas of the layer did not help once a WebGL picture was drawn on it. So `layCone()` draws the Cone on a canvas of its own in main memory and lays that on the layer, or on the picture of Save PNG.
+- When the graphics process crashes for another reason, canvases are empty without an error, and about 1 s later the Stage draws again. So `save()` in `Stage.svelte` listens for `webglcontextlost` on the Stage during the whole save and then fails in words. When the page reads a canvas back at the moment of the crash, Chromium blocks the page for about 20 s first. `Browser.crashGpuProcess` of the DevTools protocol makes such a crash for a trial.
 - The names and the degrees of the Cone stand where they do on the Stage, so the edge of a page that is narrower than the Stage can cut them off.
 - Then the page waits for the PNG of one layer after another, so the browser can work in between. Each large canvas is freed as soon as its layer is cut out.
 - A browser makes a WebGL canvas smaller without a word when the card cannot hold it. `page-renderer.ts` compares the size it got with the size it asked for, and the save fails in words.
 - The soft edges of hair and skin have no pale or dark rim over white, dark blue, red and an image, because the canvas and the PNG keep the colour of a half covered pixel apart from its strength.
-- Chromium makes a PNG when the page is idle, and after a click it does not count the page as idle until the mouse moves. Then `toBlob()` waits 1 s for each picture, and a file takes about 8 s instead of 1 s. `convertToBlob()` on the page waits too. Seen in scripts that click and do not move the mouse; a learner who holds the mouse still can get it as well.
+- **Never make a PNG with `toBlob()` or `convertToBlob()` on the page.** Chromium makes it there when the page is idle, and after a click it can count the page as busy until the mouse moves. Then each picture waits 1 s, and a file took 8 s instead of 1 s. In a worker there is no wait, and the files are the same byte for byte.
 
 ## In PhotoCraft
 

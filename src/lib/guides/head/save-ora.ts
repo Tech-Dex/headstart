@@ -2,6 +2,7 @@ import { drawnBox } from '#lib/ora/drawn-box.ts';
 import { onPage, PAGES, PPI, type Frame, type PageName, type Size } from '#lib/ora/page.ts';
 import { drawingTemplate, type GuideLayer } from '#lib/ora/skeleton.ts';
 import { oraFile, type Picture } from '#lib/ora/writer.ts';
+import { pngOf } from '#lib/png.ts';
 import type { DrawnLayer, Take } from './scene.ts';
 import { drawImageUnder, type ImageUnder } from './image-under.ts';
 
@@ -18,14 +19,6 @@ function inkOn(canvas: HTMLCanvasElement) {
 }
 
 const free = (canvas: HTMLCanvasElement) => (canvas.width = canvas.height = 0);
-
-// shortcut: Chromium waits 1 s for each PNG after a click until the mouse moves, make them in a worker when learners find the save slow
-async function pngOf(canvas: HTMLCanvasElement) {
-	const png = await new Promise<Blob | null>((done) => canvas.toBlob(done));
-	free(canvas);
-	if (!png) throw new Error('the browser made no PNG');
-	return png;
-}
 
 function white(size: Size) {
 	const canvas = canvasOf(size);

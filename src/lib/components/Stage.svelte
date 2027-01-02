@@ -19,6 +19,7 @@
 	import type { View } from '#lib/guides/lesson.ts';
 	import type { Stage3D } from '#lib/guides/head/scene.ts';
 	import type { Shape } from '#lib/guides/head/shape.ts';
+	import type { PageName } from '#lib/ora/page.ts';
 	import { getHeadSettings, type HeadSettings } from '#lib/state/head.svelte.ts';
 
 	let {
@@ -254,28 +255,50 @@
 	}
 
 	export async function save(as: SaveAs, name: string): Promise<FailedSave | undefined> {
-		if (!stage || stage.lost)
-			return { reason: 'The graphics card stopped drawing. Reload the page and save again.' };
-		if (as === 'png') {
-			const image = settings.imageInPng ? await loadedImage() : undefined;
-			const png = await stage.png(cone, image);
-			if (!png) return {};
-			download(png, `${name}.png`);
+		const stopped = {
+			reason: 'The graphics card stopped drawing. Reload the page and save again.'
+		};
+		if (!stage || stage.lost) return stopped;
+		// When the card stops, every canvas can be empty without an error, also after it draws again, and a PNG can
+		// be waited for without an end.
+		const saving = new AbortController();
+		const stop = new Promise<'stopped'>((done) =>
+			canvas.addEventListener('webglcontextlost', () => done('stopped'), { signal: saving.signal })
+		);
+		try {
+			const file = await Promise.race([stop, as === 'png' ? makePng(stage) : makeOra(stage, as)]);
+			if (file === 'stopped' || stage.lost) return stopped;
+			if (!file) {
+				// a card that stopped cannot draw the page either, and its event can come a little later
+				const late = await Promise.race([stop, new Promise((done) => setTimeout(done, 500))]);
+				if (late === 'stopped') return stopped;
+				return { reason: 'The graphics card cannot draw a page this large.' };
+			}
+			download(file, `${name}.${as === 'png' ? 'png' : 'ora'}`);
 			return undefined;
+		} catch (error) {
+			if (stage.lost) return stopped;
+			throw error;
+		} finally {
+			saving.abort();
 		}
+	}
+
+	async function makePng({ png }: Stage3D) {
+		return png(cone, settings.imageInPng ? await loadedImage() : undefined);
+	}
+
+	async function makeOra({ drawPage }: Stage3D, page: PageName) {
 		// shortcut: a slider or a hairstyle changed while this loads can bring a rough neck or older hair into the file, wait for both again when that happens to a learner
 		const { oraOf } = await import('#lib/guides/head/save-ora.ts');
 		const image = await loadedImage();
-		const { drawPage } = stage;
-		const ora = await oraOf({
+		return oraOf({
 			stage: size,
-			page: as,
-			drawPage: (...page) => drawPage(...page, cone),
+			page,
+			drawPage: (...sheet) => drawPage(...sheet, cone),
 			figureStrength: settings.figureStrength,
 			image
 		});
-		if (!ora) return { reason: 'The graphics card cannot draw a page this large.' };
-		download(ora, `${name}.ora`);
 	}
 
 	function download(file: Blob, name: string) {

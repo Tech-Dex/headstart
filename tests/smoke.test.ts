@@ -2407,13 +2407,14 @@ test('the Save menu works with the keyboard, says that it is saving, and says wh
 
 	// the browser makes the PNG only when the test says so
 	await page.evaluate(() => {
-		// eslint-disable-next-line @typescript-eslint/unbound-method -- called on its own canvas below
-		const toBlob = HTMLCanvasElement.prototype.toBlob;
-		HTMLCanvasElement.prototype.toBlob = function (done, ...rest) {
-			Object.assign(window, {
-				finish: (works: boolean) => (works ? toBlob.call(this, done, ...rest) : done(null))
-			});
-		};
+		const real = window.createImageBitmap.bind(window);
+		window.createImageBitmap = (sheet: ImageBitmapSource) =>
+			new Promise((done, fail) =>
+				Object.assign(window, {
+					finish: (works: boolean) =>
+						works ? real(sheet).then(done, fail) : fail(new Error('no picture'))
+				})
+			);
 	});
 	const finish = (works: boolean) =>
 		page.evaluate(
@@ -3700,6 +3701,52 @@ test('the names of an ORA file stand in Labels where the Stage has them, and the
 	expect(inLabels, 'its name is not there too').toBe(0);
 });
 
+const holdFirstPng = (page: Page) =>
+	page.evaluate(() => {
+		const real = window.createImageBitmap.bind(window);
+		window.createImageBitmap = (sheet: ImageBitmapSource) => {
+			window.createImageBitmap = real;
+			return new Promise((done, fail) =>
+				Object.assign(window, { goOn: () => void real(sheet).then(done, fail) })
+			);
+		};
+	});
+
+for (const entry of ['PNG', 'ORA, A4 upright'])
+	test(`a save as ${entry} fails in words when the graphics card stops while the file is made, also when it draws again at the end`, async ({
+		page
+	}) => {
+		await page.goto('/head/');
+		await stageInk(page);
+		const downloads: string[] = [];
+		page.on('download', (file) => downloads.push(file.suggestedFilename()));
+		await holdFirstPng(page);
+		await saveButton(page).click();
+		await rail(page).getByRole('menuitem', { name: entry }).click();
+		await page.waitForFunction(() => 'goOn' in window);
+		await page
+			.getByRole('region', { name: 'Stage' })
+			.locator('canvas')
+			.evaluate(async (el: HTMLCanvasElement) => {
+				const card = el.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+				const event = (name: string) =>
+					new Promise((done) => el.addEventListener(name, done, { once: true }));
+				const lost = event('webglcontextlost');
+				card.loseContext();
+				await lost;
+				const back = event('webglcontextrestored');
+				setTimeout(() => card.restoreContext());
+				await back;
+				(window as unknown as { goOn: () => void }).goOn();
+			});
+		await expect(rail(page).getByRole('alert')).toHaveText(
+			'The file could not be saved. The graphics card stopped drawing. Reload the page and save again.',
+			{ timeout: 30_000 }
+		);
+		await expect(saveButton(page)).toBeEnabled();
+		expect(downloads).toEqual([]);
+	});
+
 test('an ORA file keeps the Reference image of the moment of the save when it is replaced meanwhile', async ({
 	page
 }) => {
@@ -3715,14 +3762,7 @@ test('an ORA file keeps the Reference image of the moment of the save when it is
 	] as const;
 	const first = await coloursIn(page, readFileSync(TEST_IMAGE), places);
 	// the file waits at its first PNG until the test goes on
-	await page.evaluate(() => {
-		// eslint-disable-next-line @typescript-eslint/unbound-method -- called on its own canvas below
-		const toBlob = HTMLCanvasElement.prototype.toBlob;
-		HTMLCanvasElement.prototype.toBlob = function (...args) {
-			HTMLCanvasElement.prototype.toBlob = toBlob;
-			Object.assign(window, { goOn: () => toBlob.apply(this, args) });
-		};
-	});
+	await holdFirstPng(page);
 	const saving = savedOra(page, 'ORA, A4 upright');
 	await page.waitForFunction(() => 'goOn' in window);
 	const old = await pictureBehind(page).getAttribute('src');
