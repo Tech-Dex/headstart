@@ -71,17 +71,15 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const cdp = await page.context().newCDPSession(page);
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN });
 if (SLOWS_WORKER) {
-	const slowThenRun = async (sessionId: string, type: string) => {
-		if (type === 'worker') await slowWorker();
+	// shortcut: the worker of a PNG ends before it can be slowed, so a saved file is ready sooner here than on a slow machine; keep one worker for a whole save when that time must be exact
+	const slowThenRun = async (sessionId: string, { type, url }: { type: string; url: string }) => {
+		if (type === 'worker' && !url.includes('png.worker')) await slowWorker();
 		const message = JSON.stringify({ id: 1, method: 'Runtime.runIfWaitingForDebugger' });
-		// the worker of a PNG can be gone already
-		await cdp.send('Target.sendMessageToTarget', { sessionId, message }).catch((error: unknown) => {
-			if (!String(error).includes('No session with given id')) throw error;
-		});
+		await cdp.send('Target.sendMessageToTarget', { sessionId, message });
 	};
 	cdp.on(
 		'Target.attachedToTarget',
-		({ sessionId, targetInfo }) => void slowThenRun(sessionId, targetInfo.type)
+		({ sessionId, targetInfo }) => void slowThenRun(sessionId, targetInfo)
 	);
 	await cdp.send('Target.setAutoAttach', {
 		autoAttach: true,
