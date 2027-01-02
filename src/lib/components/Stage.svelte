@@ -2,7 +2,7 @@
 	// shortcut: head-only (head settings and head scene); split per guide when a second guide gets a Stage.
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
-	import type { FailedSave, SaveAs } from '#lib/components/failed-save.ts';
+	import type { FailedSave, SaveAs } from '#lib/components/saving.ts';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import type { Bend } from '#lib/guides/head/bend.ts';
 	import { CONE_STROKE, coneOf } from '#lib/guides/head/cone.ts';
@@ -257,9 +257,13 @@
 		if (!stage || stage.lost)
 			return { reason: 'The graphics card stopped drawing. Reload the page and save again.' };
 		if (as === 'png') {
-			const png = await stage.png(cone, settings.imageInPng ? await loadedImage() : undefined);
-			return png ? download(png, `${name}.png`) : {};
+			const image = settings.imageInPng ? await loadedImage() : undefined;
+			const png = await stage.png(cone, image);
+			if (!png) return {};
+			download(png, `${name}.png`);
+			return undefined;
 		}
+		// shortcut: a slider moved while this loads can bring a rough neck into the file, wait for the full one again when that happens to a learner
 		const { oraOf } = await import('#lib/guides/head/save-ora.ts');
 		const image = await loadedImage();
 		const ora = await oraOf({ stage: size, page: as, drawModel: stage.drawModel, image });
@@ -271,7 +275,6 @@
 		const url = URL.createObjectURL(file);
 		Object.assign(document.createElement('a'), { href: url, download: name }).click();
 		setTimeout(() => URL.revokeObjectURL(url));
-		return undefined;
 	}
 
 	function key(event: KeyboardEvent) {

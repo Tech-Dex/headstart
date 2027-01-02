@@ -48,11 +48,22 @@ export async function oraOf({
 	const page = PAGES[name];
 	const { scale, window } = onPage(stage, page);
 
-	// The layers are drawn from the top one down. The Model comes before the first wait, so that it is the figure
-	// of the moment of the save, like the place of the image.
+	// Both are drawn before the first wait: the learner can turn the head or replace the image while the file is made.
 	const model = canvasOf(page);
-	if (!drawModel(page, window, (drawing) => inkOn(model).drawImage(drawing, 0, 0)))
+	if (!drawModel(page, window, (drawing) => inkOn(model).drawImage(drawing, 0, 0))) {
+		free(model);
 		return undefined;
+	}
+	const under = image && canvasOf(page);
+	if (under) {
+		const ink = inkOn(under);
+		ink.scale(scale, scale);
+		ink.translate(-window.left, -window.top);
+		// its opacity is that of the layer
+		drawImageUnder(ink, { ...image, opacity: 1 });
+	}
+
+	// put together from the top layer down
 	const merged = canvasOf(page);
 	const together = inkOn(merged);
 	together.globalCompositeOperation = 'destination-over';
@@ -77,16 +88,7 @@ export async function oraOf({
 	}
 
 	const modelPicture = await pictureOf(model, MODEL_OPACITY);
-	let imagePicture: Picture | undefined;
-	if (image) {
-		const layer = canvasOf(page);
-		const ink = inkOn(layer);
-		ink.scale(scale, scale);
-		ink.translate(-window.left, -window.top);
-		// its opacity is that of the layer
-		drawImageUnder(ink, { ...image, opacity: 1 });
-		imagePicture = await pictureOf(layer, image.opacity);
-	}
+	const imagePicture = under && (await pictureOf(under, image.opacity));
 	together.globalAlpha = 1;
 	together.fillStyle = 'white';
 	together.fillRect(0, 0, page.width, page.height);
@@ -111,8 +113,8 @@ export async function oraOf({
 		stack: drawingTemplate({
 			page,
 			blanks,
-			guides: [{ name: 'Model', picture: modelPicture, opacity: MODEL_OPACITY, always: true }],
-			reference: image &&
+			guideLayers: [{ name: 'Model', picture: modelPicture, opacity: MODEL_OPACITY, always: true }],
+			referenceImage: image &&
 				imagePicture && {
 					name: 'Reference image',
 					picture: imagePicture,

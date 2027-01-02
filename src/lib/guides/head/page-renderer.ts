@@ -5,6 +5,7 @@ import type { Size } from '#lib/ora/page.ts';
 // changes. It starts with the first page, and between two pages its canvas is one pixel, which frees the memory.
 export function pageRenderer() {
 	let renderer: WebGLRenderer | undefined;
+	let disposed = false;
 
 	function stop() {
 		renderer?.dispose();
@@ -13,6 +14,8 @@ export function pageRenderer() {
 	}
 
 	function start() {
+		// a save can outlive the page that it began on
+		if (disposed) return undefined;
 		if (renderer?.getContext().isContextLost()) stop();
 		try {
 			renderer ??= new WebGLRenderer({ antialias: true, alpha: true });
@@ -48,6 +51,9 @@ export function pageRenderer() {
 				renderer?.setSize(1, 1, false);
 			}
 		},
-		dispose: stop
+		dispose() {
+			disposed = true;
+			stop();
+		}
 	};
 }

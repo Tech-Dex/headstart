@@ -3468,6 +3468,39 @@ test('an upright ORA file has the groups of the template, the Model, and the Ref
 	);
 });
 
+test('an ORA file keeps the Reference image of the moment of the save when it is replaced meanwhile', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	await page.goto('/head/');
+	await stageInk(page);
+	await rail(page).getByRole('tab', { name: 'Reference' }).click();
+	await choose(page, TEST_IMAGE);
+	await expect(pictureBehind(page)).toBeVisible();
+	const places = [
+		[0.04, 0.04],
+		[0.96, 0.96]
+	] as const;
+	const first = await coloursIn(page, readFileSync(TEST_IMAGE), places);
+	// the file waits at its first PNG until the test goes on
+	await page.evaluate(() => {
+		// eslint-disable-next-line @typescript-eslint/unbound-method -- called on its own canvas below
+		const toBlob = HTMLCanvasElement.prototype.toBlob;
+		HTMLCanvasElement.prototype.toBlob = function (...args) {
+			HTMLCanvasElement.prototype.toBlob = toBlob;
+			Object.assign(window, { goOn: () => toBlob.apply(this, args) });
+		};
+	});
+	const saving = savedOra(page, 'ORA, A4 upright');
+	await page.waitForFunction(() => 'goOn' in window);
+	const old = await pictureBehind(page).getAttribute('src');
+	await choose(page, await plainImage(page, 300, 200));
+	await expect(pictureBehind(page)).not.toHaveAttribute('src', old!);
+	await page.evaluate(() => (window as unknown as { goOn: () => void }).goOn());
+	const layer = (await saving).layer('Reference image');
+	expect(await coloursIn(page, layer.png, places)).toEqual(first);
+});
+
 test('a wide ORA file has the grey Model with the Finished look on too, and no image at 0%', async ({
 	page
 }) => {

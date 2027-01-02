@@ -2,7 +2,7 @@
 	import { tick } from 'svelte';
 	import { DropdownMenu } from 'bits-ui';
 	import Button from './Button.svelte';
-	import type { FailedSave, SaveAs } from './failed-save.ts';
+	import type { FailedSave, SaveAs } from './saving.ts';
 
 	let {
 		onsave,

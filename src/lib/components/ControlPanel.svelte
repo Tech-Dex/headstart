@@ -40,7 +40,7 @@
 	import RangeField from './RangeField.svelte';
 	import ReferenceTab from './ReferenceTab.svelte';
 	import SaveMenu from './SaveMenu.svelte';
-	import type { FailedSave, SaveAs } from './failed-save.ts';
+	import type { FailedSave, SaveAs } from './saving.ts';
 	import Swatches from './Swatches.svelte';
 
 	let {

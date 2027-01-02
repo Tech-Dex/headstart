@@ -28,7 +28,7 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import type { Highlight } from '#lib/guides/highlight.ts';
-import type { Frame } from '#lib/ora/page.ts';
+import type { Frame, Size } from '#lib/ora/page.ts';
 import {
 	carrierOf,
 	drawnPoints,
@@ -2292,7 +2292,7 @@ export function createStage(
 
 	const pages = pageRenderer();
 	// the grey figure alone and solid, through a window on the Stage; false when the graphics card cannot draw the page
-	function drawModel(page: StageSize, window: Frame, take: (drawing: HTMLCanvasElement) => void) {
+	function drawModel(page: Size, window: Frame, take: (drawing: HTMLCanvasElement) => void) {
 		if (!last) return false;
 		if (takeNeck()) render();
 		const [, , camera, zoom, shift] = last;

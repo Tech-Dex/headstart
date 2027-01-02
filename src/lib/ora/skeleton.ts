@@ -8,15 +8,15 @@ export type GuideLayer = Omit<Layer, 'picture'> & { picture?: Picture; always?: 
 export function drawingTemplate({
 	page,
 	blanks,
-	guides,
-	reference
+	guideLayers,
+	referenceImage
 }: {
 	page: Size;
 	// an empty picture of the size of the page, one of 1 x 1, and a white page
 	blanks: Record<'clear' | 'dot' | 'white', Blob>;
 	// top first
-	guides: readonly GuideLayer[];
-	reference?: Layer;
+	guideLayers: readonly GuideLayer[];
+	referenceImage?: Layer;
 }): Stack {
 	const ofPage = (png: Blob): Picture => ({ png, x: 0, y: 0, ...page });
 	const toDrawOn = ofPage(blanks.clear);
@@ -40,7 +40,7 @@ export function drawingTemplate({
 		{
 			name: '5 Guides (hide when done)',
 			layers: [
-				...guides.flatMap(({ always, picture, ...layer }) =>
+				...guideLayers.flatMap(({ always, picture, ...layer }) =>
 					picture || always ? [{ ...layer, picture: picture ?? dot }] : []
 				),
 				{ name: 'My guide lines', picture: dot, opacity: 0.35 }
@@ -48,7 +48,10 @@ export function drawingTemplate({
 		},
 		{
 			name: '6 Reference',
-			layers: [{ name: 'Paste references here', picture: dot }, ...(reference ? [reference] : [])]
+			layers: [
+				{ name: 'Paste references here', picture: dot },
+				...(referenceImage ? [referenceImage] : [])
+			]
 		},
 		{ name: 'Background', picture: ofPage(blanks.white) }
 	];

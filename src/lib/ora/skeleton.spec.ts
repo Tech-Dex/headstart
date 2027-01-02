@@ -26,7 +26,7 @@ const layersIn = (stack: Stack, group: string) =>
 
 describe('drawingTemplate', () => {
 	it('puts the layers of a Guide into the groups of the template', () => {
-		const stack = drawingTemplate({ page, blanks, guides: GUIDES, reference: IMAGE });
+		const stack = drawingTemplate({ page, blanks, guideLayers: GUIDES, referenceImage: IMAGE });
 		expect(linesOf(stack)).toEqual([
 			'4 Sketch (use blue)',
 			'  Clean sketch 60%',
@@ -48,8 +48,8 @@ describe('drawingTemplate', () => {
 	});
 
 	it('keeps a layer that is always there when it is empty, and has no image layer without an image', () => {
-		const guides = [{ name: 'Model', always: true, opacity: 0.4 }, { name: 'Labels' }];
-		const stack = drawingTemplate({ page, blanks, guides });
+		const guideLayers = [{ name: 'Model', always: true, opacity: 0.4 }, { name: 'Labels' }];
+		const stack = drawingTemplate({ page, blanks, guideLayers });
 		expect(layersIn(stack, '5 Guides (hide when done)').map(({ name }) => name)).toEqual([
 			'Model',
 			'My guide lines'
@@ -64,7 +64,7 @@ describe('drawingTemplate', () => {
 	});
 
 	it('gives the layers to draw on the size of the page, and the helpers one pixel', () => {
-		const stack = drawingTemplate({ page, blanks, guides: [] });
+		const stack = drawingTemplate({ page, blanks, guideLayers: [] });
 		const places = stack.flatMap((each) => ('layers' in each ? (each.layers as Layer[]) : each));
 		const sizeOf = ({ picture: { x, y, width, height } }: Layer) => [x, y, width, height];
 		const helpers = ['My guide lines', 'Paste references here'];
@@ -77,8 +77,13 @@ describe('drawingTemplate', () => {
 
 	it.each(Object.entries(PAGES))('stays under 900 MiB with every layer full: %s', (_, page) => {
 		const picture = { ...full, ...page };
-		const guides = Array.from({ length: 6 }, (_, i) => ({ name: `${i}`, picture }));
-		const stack = drawingTemplate({ page, blanks, guides, reference: { ...IMAGE, picture } });
+		const guideLayers = Array.from({ length: 6 }, (_, i) => ({ name: `${i}`, picture }));
+		const stack = drawingTemplate({
+			page,
+			blanks,
+			guideLayers,
+			referenceImage: { ...IMAGE, picture }
+		});
 		const mib = decodedBytes(stack) / 2 ** 20;
 		expect(mib).toBeGreaterThan(862);
 		expect(mib).toBeLessThan(864);

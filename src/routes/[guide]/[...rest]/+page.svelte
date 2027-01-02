@@ -13,7 +13,7 @@
 	import LessonStarts from '#lib/components/LessonStarts.svelte';
 	import LongLessonNote from '#lib/components/LongLessonNote.svelte';
 	import ProportionNote from '#lib/components/ProportionNote.svelte';
-	import type { FailedSave, SaveAs } from '#lib/components/failed-save.ts';
+	import type { FailedSave, SaveAs } from '#lib/components/saving.ts';
 	import Stage from '#lib/components/Stage.svelte';
 	import TurnNote from '#lib/components/TurnNote.svelte';
 	import { headOf } from '#lib/guides/head/field.ts';

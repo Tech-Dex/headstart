@@ -51,8 +51,8 @@ PhotoCraft reads at most 1 GiB decoded. It counts 8 bytes for each pixel of ever
 
 ## Drawing
 
-- The layers are drawn from the top one down, and the page waits for each PNG, so the browser can work in between. Each large canvas is freed as soon as its layer is a PNG.
-- All 3D parts must be drawn before the first wait, or be safe against a Stage that the learner turns meanwhile.
+- `Model` and the Reference image are drawn before the first wait, because the learner can turn the head or replace the image while the file is made. A layer that is drawn later must be safe against that.
+- Then the page waits for the PNG of one layer after another, so the browser can work in between. Each large canvas is freed as soon as its layer is cut out.
 - A browser makes a WebGL canvas smaller without a word when the card cannot hold it. `page-renderer.ts` compares the size it got with the size it asked for, and the save fails in words.
 
 ## In PhotoCraft
