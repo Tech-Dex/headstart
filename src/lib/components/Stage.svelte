@@ -2,6 +2,7 @@
 	// shortcut: head-only (head settings and head scene); split per guide when a second guide gets a Stage.
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
+	import type { FailedSave, SaveAs } from '#lib/components/saving.ts';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import type { Bend } from '#lib/guides/head/bend.ts';
 	import { CONE_STROKE, coneOf } from '#lib/guides/head/cone.ts';
@@ -10,12 +11,15 @@
 	import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 	import type { Field } from '#lib/guides/head/form/maths.ts';
 	import { framed } from '#lib/guides/head/framing.ts';
+	import type { ImageUnder } from '#lib/guides/head/image-under.ts';
+	import { imageOnStage } from '#lib/guides/head/reference-image.ts';
 	import { pick } from '#lib/guides/head/pick.ts';
-	import { besideSide, readout, slideOf } from '#lib/guides/head/projection.ts';
+	import { besideSide, flatScale, readout, slideOf } from '#lib/guides/head/projection.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
 	import type { View } from '#lib/guides/lesson.ts';
 	import type { Stage3D } from '#lib/guides/head/scene.ts';
 	import type { Shape } from '#lib/guides/head/shape.ts';
+	import type { PageName } from '#lib/ora/page.ts';
 	import { getHeadSettings, type HeadSettings } from '#lib/state/head.svelte.ts';
 
 	let {
@@ -75,6 +79,7 @@
 	let frame: HTMLDivElement;
 	let canvas: HTMLCanvasElement;
 	let labels: HTMLDivElement;
+	let imageEl = $state<HTMLImageElement>();
 	let stage = $state.raw<Stage3D>();
 	let size = $state.raw({ width: 1, height: 1 });
 	let drag = $state.raw<{
@@ -86,9 +91,12 @@
 		middle: boolean;
 	}>();
 	const movesView = $derived(settings.drags === 'view' || !!drag?.middle);
-	const locked = $derived(!movesView && !settings.canTurn);
+	const movesImage = $derived(settings.drags === 'image' && !movesView);
+	const turns = $derived(!movesView && !movesImage);
+	const locked = $derived(turns && !settings.canTurn);
 	const label = $derived.by(() => {
 		if (movesView) return 'Head: drag or use the arrow keys to move the picture';
+		if (movesImage) return 'Reference image: drag or use the arrow keys to move it';
 		if (locked)
 			return settings.bodyHeld
 				? 'Head and body: locked, untick Lock head or Lock body in the Pose tab to turn one'
@@ -148,6 +156,13 @@
 		stage && settings.cone
 			? coneOf(settings.camera, size, picture.zoom, picture.shift, besideSide(settings.pose))
 			: undefined
+	);
+
+	const image = $derived(settings.imageShown ? settings.image : undefined);
+	const imageAt = $derived(
+		stage &&
+			image &&
+			imageOnStage(image, settings.imagePlace, settings.camera, size, picture.zoom, picture.shift)
 	);
 
 	$effect(() => {
@@ -215,6 +230,8 @@
 
 	$effect(() => stage?.showNeck(neck));
 
+	$effect(() => stage?.setStrength(settings.figureStrength));
+
 	$effect(() => {
 		if (!stage) return;
 		if (at !== previousStep) focusOn(undefined, undefined);
@@ -223,10 +240,69 @@
 		if (forward && (view.fadeIn || view.drawIn.length > 0)) stage.play();
 	});
 
-	export async function savePng(name: string) {
-		const png = await stage?.png(cone);
-		if (!png) return;
-		const url = URL.createObjectURL(png);
+	// the Reference image under the figure, once the browser can draw it
+	async function loadedImage(): Promise<ImageUnder | undefined> {
+		await imageEl?.decode();
+		return (
+			imageEl &&
+			imageAt && {
+				picture: imageEl,
+				at: imageAt,
+				opacity: settings.imageOpacity / 100,
+				flipped: settings.imageFlipped
+			}
+		);
+	}
+
+	export async function save(as: SaveAs, name: string): Promise<FailedSave | undefined> {
+		const stopped = {
+			reason: 'The graphics card stopped drawing. Reload the page and save again.'
+		};
+		if (!stage || stage.lost) return stopped;
+		// When the card stops, every canvas can be empty without an error, also after it draws again, and a PNG can
+		// be waited for without an end.
+		const saving = new AbortController();
+		const stop = new Promise<'stopped'>((done) =>
+			canvas.addEventListener('webglcontextlost', () => done('stopped'), { signal: saving.signal })
+		);
+		try {
+			const file = await Promise.race([stop, as === 'png' ? makePng(stage) : makeOra(stage, as)]);
+			if (file === 'stopped' || stage.lost) return stopped;
+			if (!file) {
+				// a card that stopped cannot draw the page either, and its event can come a little later
+				const late = await Promise.race([stop, new Promise((done) => setTimeout(done, 500))]);
+				if (late === 'stopped') return stopped;
+				return { reason: 'The graphics card cannot draw a page this large.' };
+			}
+			download(file, `${name}.${as === 'png' ? 'png' : 'ora'}`);
+			return undefined;
+		} catch (error) {
+			if (stage.lost) return stopped;
+			throw error;
+		} finally {
+			saving.abort();
+		}
+	}
+
+	async function makePng({ png }: Stage3D) {
+		return png(cone, settings.imageInPng ? await loadedImage() : undefined);
+	}
+
+	async function makeOra({ drawPage }: Stage3D, page: PageName) {
+		// shortcut: a slider or a hairstyle changed while this loads can bring a rough neck or older hair into the file, wait for both again when that happens to a learner
+		const { oraOf } = await import('#lib/guides/head/save-ora.ts');
+		const image = await loadedImage();
+		return oraOf({
+			stage: size,
+			page,
+			drawPage: (...sheet) => drawPage(...sheet, cone),
+			figureStrength: settings.figureStrength,
+			image
+		});
+	}
+
+	function download(file: Blob, name: string) {
+		const url = URL.createObjectURL(file);
 		Object.assign(document.createElement('a'), { href: url, download: name }).click();
 		setTimeout(() => URL.revokeObjectURL(url));
 	}
@@ -236,11 +312,15 @@
 		if (!turn) return;
 		event.preventDefault();
 		focusOn(undefined, pinned);
-		if (movesView) movePicture(turn[0] * PIXELS_PER_KEY, -turn[1] * PIXELS_PER_KEY);
-		else settings.rotate(turn[0] * DEGREES_PER_KEY, turn[1] * DEGREES_PER_KEY);
+		if (turns) settings.rotate(turn[0] * DEGREES_PER_KEY, turn[1] * DEGREES_PER_KEY);
+		else moveOnStage(turn[0] * PIXELS_PER_KEY, -turn[1] * PIXELS_PER_KEY);
 	}
 
-	function movePicture(right: number, down: number) {
+	function moveOnStage(right: number, down: number) {
+		if (movesImage) {
+			const scale = flatScale(size, picture.zoom);
+			return settings.moveImage(right / scale, -down / scale);
+		}
 		settings.move(right / picture.pixelsPerShift, -down / picture.pixelsPerShift);
 	}
 
@@ -260,7 +340,9 @@
 		event.preventDefault();
 		const pixels =
 			event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : PIXELS_PER_LINE);
-		settings.zoomBy(Math.exp(-pixels * ZOOM_PER_PIXEL));
+		const factor = Math.exp(-pixels * ZOOM_PER_PIXEL);
+		if (movesImage) settings.sizeImageBy(factor);
+		else settings.zoomBy(factor);
 	}
 
 	function focusOn(hover: string | undefined, pin: string | undefined) {
@@ -319,7 +401,7 @@
 			focusOn(undefined, pinned);
 		}
 		drag = { ...drag, x: event.clientX, y: event.clientY, moving: true };
-		if (movesView) movePicture(right, down);
+		if (!turns) moveOnStage(right, down);
 		else {
 			// on every move, because another finger that lets go ends the hold for the whole page
 			settings.held = true;
@@ -329,6 +411,20 @@
 </script>
 
 <div class="frame" bind:this={frame}>
+	{#if image && imageAt}
+		<img
+			bind:this={imageEl}
+			src={image.url}
+			alt="The file you chose, behind the head"
+			draggable="false"
+			style:left="{imageAt.left}px"
+			style:top="{imageAt.top}px"
+			style:width="{imageAt.width}px"
+			style:height="{imageAt.height}px"
+			style:opacity={settings.imageOpacity / 100}
+			class:flipped={settings.imageFlipped}
+		/>
+	{/if}
 	<canvas
 		bind:this={canvas}
 		tabindex="0"
@@ -336,7 +432,7 @@
 		onkeydown={key}
 		class:locked
 		class:hovered
-		class:held={movesView && drag?.moving}
+		class:held={!turns && drag?.moving}
 		onwheel={wheel}
 		onmousedown={(event) => {
 			// no scroll mark of the browser under the middle button
@@ -390,6 +486,16 @@
 		width: 100%;
 		height: 100%;
 		overflow: hidden;
+	}
+
+	/* before the canvas, so under all that the Stage draws */
+	img {
+		position: absolute;
+		max-width: none;
+	}
+
+	.flipped {
+		scale: -1 1;
 	}
 
 	canvas {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -12,6 +13,7 @@
 	import LessonStarts from '#lib/components/LessonStarts.svelte';
 	import LongLessonNote from '#lib/components/LongLessonNote.svelte';
 	import ProportionNote from '#lib/components/ProportionNote.svelte';
+	import type { FailedSave, SaveAs } from '#lib/components/saving.ts';
 	import Stage from '#lib/components/Stage.svelte';
 	import TurnNote from '#lib/components/TurnNote.svelte';
 	import { headOf } from '#lib/guides/head/field.ts';
@@ -24,12 +26,17 @@
 	import { learnerView, shapeNotes, type ResolvedLesson } from '#lib/guides/lesson.ts';
 	import { firstStep, stepAt } from '#lib/guides/route.ts';
 	import { HeadSettings, setHeadSettings } from '#lib/state/head.svelte.ts';
+	import { getImageStore } from '#lib/state/image-store.svelte.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	const settings = setHeadSettings(new HeadSettings());
-	let stage = $state<{ savePng: (name: string) => Promise<void> }>();
+	const settings = setHeadSettings(new HeadSettings(undefined, getImageStore()));
+	let stage = $state<{
+		save: (as: SaveAs, name: string) => Promise<FailedSave | undefined>;
+	}>();
+	let saving = $state(false);
+	let failed = $state.raw<FailedSave>();
 	let ready = $state(false);
 	let drawing = $state(false);
 	let neckReady = $state(false);
@@ -64,6 +71,7 @@
 	);
 	const hairBusy = $derived(settings.lookShown && !hairReady);
 	const neck = $derived(base.body as NeckForm | undefined);
+	const neckBusy = $derived(!!neck && !neckReady);
 	const withBody = $derived(!!neck || !!lesson?.withBody);
 
 	const gaze = $derived(
@@ -73,6 +81,29 @@
 	);
 
 	const highlight = $derived(highlightOf(view, highlighted));
+
+	onMount(() => {
+		void settings.restoreImage();
+		return () => settings.leave();
+	});
+
+	$effect(() => {
+		const url = settings.image?.url;
+		return () => url && URL.revokeObjectURL(url);
+	});
+
+	async function save(as: SaveAs) {
+		saving = true;
+		failed = undefined;
+		try {
+			failed = await stage!.save(as, data.guide.id);
+		} catch (error) {
+			console.error('save:', error);
+			failed = {};
+		} finally {
+			saving = false;
+		}
+	}
 
 	// the panel covers the Stage: the focus goes in with it and back to the button that opened it
 	const holdFocus: Attachment<HTMLElement> = (panel) => {
@@ -122,7 +153,9 @@
 			{gaze}
 			{highlight}
 			{top}
-			onsave={ready && !hairBusy ? () => stage?.savePng(`${data.guide.id}.png`) : undefined}
+			onsave={ready && !neckBusy && !hairBusy ? save : undefined}
+			{saving}
+			{failed}
 		/>
 	</div>
 
@@ -131,7 +164,7 @@
 			<section
 				class="stage"
 				aria-label="Stage"
-				aria-busy={!ready || drawing || (!!neck && !neckReady) || hairBusy}
+				aria-busy={!ready || drawing || neckBusy || hairBusy}
 				bind:clientWidth={width}
 				bind:clientHeight={height}
 			>

@@ -10,6 +10,7 @@ import { framed } from '#lib/guides/head/framing.ts';
 import { paperLines, placed, project, slideOf, type Shift } from '#lib/guides/head/projection.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import { stepAt } from '#lib/guides/route.ts';
+import { readStack, readZip } from '#lib/ora/spec-read.ts';
 
 const pages = readdirSync('.svelte-kit/output/prerendered/pages', {
 	recursive: true,
@@ -706,7 +707,7 @@ test('the Rail settings survive a reload and no Step changes them', async ({ pag
 	await page.goto('/head/');
 	await stageInk(page);
 	const controls = rail(page);
-	await expect(controls.getByRole('tab')).toHaveText(['Pose', 'Shape', 'Layers']);
+	await expect(controls.getByRole('tab')).toHaveText(['Pose', 'Shape', 'Layers', 'Reference']);
 	await controls.getByRole('slider', { name: 'Yaw' }).fill('-50');
 	await controls.getByRole('slider', { name: 'Roll' }).fill('15');
 	await controls.getByRole('slider', { name: 'Zoom' }).fill('1.5');
@@ -745,10 +746,10 @@ test('the Rail settings survive a reload and no Step changes them', async ({ pag
 });
 
 // how many pixels of the Stage clearly differ from this picture of it
-async function changedPixels(page: Page, before: Buffer) {
+async function changedPixels(page: Page, before: Buffer, clearly = 60) {
 	const now = await page.getByRole('region', { name: 'Stage' }).locator('canvas').screenshot();
 	return page.evaluate(
-		async (pictures) => {
+		async ([pictures, clearly]) => {
 			const [a, b] = await Promise.all(
 				pictures.map(async (data) => {
 					const image = new Image();
@@ -759,9 +760,9 @@ async function changedPixels(page: Page, before: Buffer) {
 					return context.getImageData(0, 0, image.width, image.height).data;
 				})
 			);
-			return a!.filter((value, i) => Math.abs(value - b![i]!) > 60).length;
+			return a!.filter((value, i) => Math.abs(value - b![i]!) > clearly).length;
 		},
-		[before, now].map((png) => png.toString('base64'))
+		[[before, now].map((png) => png.toString('base64')), clearly] as const
 	);
 }
 
@@ -2360,9 +2361,12 @@ test('Box and Face chords each show a dot on the Layers tab and reset', async ({
 	await expect(tab).toHaveAccessibleName('Layers');
 });
 
+const saveButton = (page: Page) => rail(page).getByRole('button', { name: /^(Save|Saving…)$/ });
+
 async function savedPng(page: Page) {
 	const waiting = page.waitForEvent('download');
-	await rail(page).getByRole('button', { name: 'Save PNG' }).click();
+	await saveButton(page).click();
+	await rail(page).getByRole('menuitem', { name: 'PNG' }).click();
 	const download = await waiting;
 	expect(download.suggestedFilename()).toBe('head.png');
 	return readFileSync(await download.path());
@@ -2385,6 +2389,123 @@ test('Save PNG downloads the drawing', async ({ page }) => {
 	}, png);
 	expect(corner).toEqual([255, 255, 255, 255]);
 	expect(inked).toBeGreaterThan(0.05);
+});
+
+test('the Save menu works with the keyboard, says that it is saving, and says when a save failed', async ({
+	page
+}) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const save = saveButton(page);
+	const entry = rail(page).getByRole('menuitem', { name: 'PNG' });
+	const alert = rail(page).getByRole('alert');
+	await save.press('Enter');
+	await expect(entry).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(entry).toHaveCount(0);
+	await expect(save).toBeFocused();
+
+	// the browser makes the PNG only when the test says so
+	await page.evaluate(() => {
+		const real = window.createImageBitmap.bind(window);
+		window.createImageBitmap = (sheet: ImageBitmapSource) =>
+			new Promise((done, fail) =>
+				Object.assign(window, {
+					finish: (works: boolean) =>
+						works ? real(sheet).then(done, fail) : fail(new Error('no picture'))
+				})
+			);
+	});
+	const finish = (works: boolean) =>
+		page.evaluate(
+			(works) => (window as unknown as { finish: (works: boolean) => void }).finish(works),
+			works
+		);
+	await save.press('Enter');
+	await entry.press('Enter');
+	await expect(save).toHaveText('Saving…');
+	await expect(save).toBeDisabled();
+	await finish(false);
+	await expect(alert).toHaveText('The file could not be saved.');
+	await expect(save).toBeEnabled();
+	await expect(save).toBeFocused();
+
+	const waiting = page.waitForEvent('download');
+	await save.press('Enter');
+	await entry.press('Enter');
+	await expect(alert).toHaveCount(0);
+	await finish(true);
+	await waiting;
+	await expect(save).toHaveAccessibleName('Save');
+
+	await page
+		.getByRole('region', { name: 'Stage' })
+		.locator('canvas')
+		.evaluate((el: HTMLCanvasElement) =>
+			el.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext()
+		);
+	await save.click();
+	await entry.click();
+	await expect(alert).toHaveText(
+		'The file could not be saved. The graphics card stopped drawing. Reload the page and save again.'
+	);
+	await expect(save).toBeEnabled();
+});
+
+test('Save waits for the neck and for the hair', async ({ page }) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	await rail(page).getByRole('tab', { name: 'Layers' }).click();
+	for (const name of ['Neck and shoulders', 'Finished look']) {
+		await expect(saveButton(page)).toBeEnabled();
+		await rail(page).getByRole('checkbox', { name }).check();
+		await expect(saveButton(page)).toBeDisabled();
+		await stageInk(page);
+	}
+	await expect(saveButton(page)).toBeEnabled();
+});
+
+test('Save waits for the full neck of the pose after a key and after a short drag', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	await page.goto('/head/');
+	await stageInk(page);
+	await rail(page).getByRole('tab', { name: 'Layers' }).click();
+	await rail(page).getByRole('checkbox', { name: 'Neck and shoulders' }).check();
+	await stageInk(page);
+	await rail(page).getByRole('tab', { name: 'Pose' }).click();
+	const turn = rail(page).getByRole('slider', { name: 'Turn', exact: true });
+	// how many full necks were built when Save came back
+	const fullNecks = () =>
+		page.evaluate(() => performance.getEntriesByName('neck full', 'measure').length);
+	const backWithAFullNeck = async (change: () => Promise<void>) => {
+		const before = await fullNecks();
+		await change();
+		await expect(saveButton(page)).toBeDisabled();
+		await expect(saveButton(page)).toBeEnabled({ timeout: 15_000 });
+		expect(await fullNecks()).toBeGreaterThan(before);
+	};
+	await backWithAFullNeck(() => turn.press('ArrowRight'));
+	await turn.scrollIntoViewIfNeeded();
+	const box = (await turn.boundingBox())!;
+	await backWithAFullNeck(async () => {
+		await page.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2);
+		await page.mouse.up();
+	});
+});
+
+test('Save comes back when the neck cannot be built', async ({ page }) => {
+	await page.route(/neck\.worker/, (route) => route.abort());
+	await page.goto('/head/');
+	await stageInk(page);
+	await rail(page).getByRole('tab', { name: 'Layers' }).click();
+	const failed = page.waitForEvent('console', (message) => message.text().startsWith('neck:'));
+	await rail(page).getByRole('checkbox', { name: 'Neck and shoulders' }).check();
+	await failed;
+	await expect(saveButton(page)).toBeEnabled();
 });
 
 test('Save PNG saves the picture where the learner moved it', async ({ page }) => {
@@ -3082,4 +3203,1067 @@ test('pointing at a tick lights its level and the gap above it', async ({ page }
 	const card = rail(page).getByRole('region', { name: 'Highlighted point' });
 	await expect(card.getByRole('heading')).toHaveText('Nose base, bottoms of the side slices');
 	await expect(card).toContainText('Nose base level, Gap from brow to nose base');
+});
+
+const TEST_IMAGE = 'src/lib/design/test-image.png';
+const pictureBehind = (page: Page) =>
+	page.getByRole('region', { name: 'Stage' }).getByRole('img', { name: 'behind the head' });
+const choose = (page: Page, file: Parameters<Locator['setInputFiles']>[0]) =>
+	rail(page).locator('input[type="file"]').setInputFiles(file);
+
+// the colour of the Stage at a place of the image, from 0 to 1 across it and down it
+async function colourAt(page: Page, across: number, down: number) {
+	await pictureBehind(page).scrollIntoViewIfNeeded();
+	const box = (await pictureBehind(page).boundingBox())!;
+	const clip = {
+		x: Math.round(box.x + across * box.width),
+		y: Math.round(box.y + down * box.height),
+		width: 1,
+		height: 1
+	};
+	const png = (await page.screenshot({ clip })).toString('base64');
+	return page.evaluate(async (data) => {
+		const image = new Image();
+		image.src = `data:image/png;base64,${data}`;
+		await image.decode();
+		const context = new OffscreenCanvas(1, 1).getContext('2d')!;
+		context.drawImage(image, 0, 0);
+		return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+	}, png);
+}
+
+test('a Reference image lies behind a see-through head, stays through a bad file, and goes without a trace', async ({
+	page
+}) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const sent: string[] = [];
+	page.on('request', (request) => {
+		if (!/^(blob|data):/.test(request.url())) sent.push(`${request.method()} ${request.url()}`);
+	});
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	const tab = rail(page).getByRole('tab', { name: 'Reference' });
+	await tab.click();
+	const start = await canvas.screenshot();
+	await expect(rail(page).getByRole('slider')).toHaveCount(0);
+
+	await choose(page, TEST_IMAGE);
+	await expect(pictureBehind(page)).toBeVisible();
+	await expect(tab).toHaveAccessibleName('Reference changed');
+	// red corner, and the paper through the hole in the middle of the top edge
+	expect(await colourAt(page, 0.03, 0.03)).toEqual([214, 40, 40]);
+	expect(await colourAt(page, 0.5, 0.03)).toEqual([255, 255, 255]);
+	// on the bare skin of the forehead: the image alone, then mixed with the grey head, then the head alone
+	const opacity = rail(page).getByRole('slider', { name: 'Image opacity' });
+	const seeThrough = rail(page).getByRole('slider', { name: 'Head see-through' });
+	const bluer = async (percent: string) => {
+		await seeThrough.fill(percent);
+		const [red, , blue] = await colourAt(page, 0.79, 0.4);
+		return blue! - red!;
+	};
+	expect(await bluer('100')).toBe(20);
+	const solid = await bluer('0');
+	expect(solid).toBeLessThan(12);
+	const mixed = await bluer('70');
+	expect(mixed).toBeGreaterThan(solid + 4);
+	expect(mixed).toBeLessThan(19);
+
+	const withImage = await canvas.screenshot();
+	await choose(page, { name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('no image') });
+	await expect(rail(page).getByRole('alert')).toHaveText(
+		'This browser cannot show that file. Choose a JPEG, PNG or WebP image.'
+	);
+	expect((await canvas.screenshot()).equals(withImage)).toBe(true);
+
+	await opacity.fill('0');
+	await expect(pictureBehind(page)).toHaveCount(0);
+	await expect(seeThrough).toBeDisabled();
+	await expect(seeThrough).toHaveAccessibleDescription(
+		'The image is at 0%. Raise Image opacity to use this.'
+	);
+	expect((await canvas.screenshot()).equals(start)).toBe(true);
+	await rail(page).getByRole('button', { name: 'Reset Image opacity' }).click();
+	await expect(pictureBehind(page)).toBeVisible();
+
+	await rail(page).getByRole('button', { name: 'Remove' }).press('Enter');
+	await expect(pictureBehind(page)).toHaveCount(0);
+	await expect(rail(page).getByRole('button', { name: 'Choose image' })).toBeVisible();
+	await expect(rail(page).getByRole('alert')).toBeEmpty();
+	// the focus stays in the tab when its button goes
+	await page.keyboard.press('Tab');
+	await expect(rail(page).getByRole('button', { name: 'Choose image' })).toBeFocused();
+	expect((await canvas.screenshot()).equals(start)).toBe(true);
+	expect(sent).toEqual([]);
+});
+
+// the colours of a PNG at places from 0 to 1 across it and down it
+const coloursIn = (page: Page, png: Buffer, places: readonly (readonly [number, number])[]) =>
+	page.evaluate(
+		async ([data, places]) => {
+			const image = new Image();
+			image.src = `data:image/png;base64,${data}`;
+			await image.decode();
+			const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+			context.drawImage(image, 0, 0);
+			return places.map(([across, down]) => [
+				...context
+					.getImageData(Math.floor(across * image.width), Math.floor(down * image.height), 1, 1)
+					.data.slice(0, 3)
+			]);
+		},
+		[png.toString('base64'), places] as const
+	);
+
+test('the saved PNG has the Reference image as the Stage shows it, unless the box is unticked or the image is at 0%', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	await page.goto('/head/');
+	await stageInk(page);
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	const alone = await savedPng(page);
+	await rail(page).getByRole('tab', { name: 'Reference' }).click();
+	const box = rail(page).getByRole('checkbox', { name: 'Include the image in Save PNG' });
+	const opacity = rail(page).getByRole('slider', { name: 'Image opacity' });
+	await expect(box).toHaveCount(0);
+	await choose(page, TEST_IMAGE);
+	await expect(pictureBehind(page)).toBeVisible();
+	await expect(box).toBeChecked();
+
+	await rail(page).getByRole('slider', { name: 'Image size' }).fill('70');
+	await rail(page).getByRole('checkbox', { name: 'Flip the image' }).check();
+	await opacity.fill('60');
+	await canvas.press('ArrowRight');
+	// without the ring of the focus
+	await canvas.blur();
+	// the buttons over the Stage and their shadow are not in the PNG
+	const shown = () => canvas.screenshot({ style: 'div:has(> button) { visibility: hidden }' });
+	const before = await shown();
+	const withImage = await savedPng(page);
+	expect((await shown()).equals(before)).toBe(true);
+	const stage = (await canvas.boundingBox())!;
+	const image = (await pictureBehind(page).boundingBox())!;
+	// clear of lines and buttons: the four corners, the hole in the upper edge, and the face, where the image shows through the head
+	const places = [
+		[0.04, 0.04],
+		[0.96, 0.04],
+		[0.04, 0.96],
+		[0.96, 0.96],
+		[0.5, 0.03],
+		[0.3, 0.4],
+		[0.7, 0.45]
+	].map(
+		([across, down]) =>
+			[
+				(image.x - stage.x + across! * image.width) / stage.width,
+				(image.y - stage.y + down! * image.height) / stage.height
+			] as const
+	);
+	const [saved, seen] = [
+		await coloursIn(page, withImage, places),
+		await coloursIn(page, before, places)
+	];
+	for (const [i, colour] of saved.entries())
+		for (const [part, value] of colour.entries())
+			expect(Math.abs(value - seen[i]![part]!), `place ${i}`).toBeLessThan(8);
+	expect(new Set(saved.slice(0, 4).map(String)).size).toBe(4);
+
+	await box.uncheck();
+	expect((await savedPng(page)).equals(alone)).toBe(true);
+	expect((await shown()).equals(before)).toBe(true);
+	await page.reload();
+	await stageInk(page);
+	await expect(pictureBehind(page)).toBeVisible();
+	await expect(box).not.toBeChecked();
+	await rail(page).getByRole('button', { name: 'Reset Image in the PNG' }).click();
+	await expect(box).toBeChecked();
+	expect((await savedPng(page)).equals(withImage)).toBe(true);
+	await opacity.fill('0');
+	expect((await savedPng(page)).equals(alone)).toBe(true);
+});
+
+async function savedOra(page: Page, entry: 'ORA, A4 upright' | 'ORA, A4 wide') {
+	const waiting = page.waitForEvent('download', { timeout: 60_000 });
+	await saveButton(page).click();
+	await rail(page).getByRole('menuitem', { name: entry }).click();
+	const download = await waiting;
+	expect(download.suggestedFilename()).toBe('head.ora');
+	const entries = readZip(readFileSync(await download.path()));
+	expect(entries.filter(({ sound }) => !sound)).toEqual([]);
+	const dataOf = (name: unknown) => entries.find((each) => each.name === name)!.data;
+	const [image, , ...tags] = readStack(dataOf('stack.xml').toString());
+	const layer = (name: string) => {
+		const tag = tags.find((each) => each.name === name)!;
+		const png = dataOf(tag.src);
+		const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+		const { opacity, visibility } = tag;
+		return { opacity, visibility, x: Number(tag.x), y: Number(tag.y), width, height, png };
+	};
+	return { image: image!, names: tags.map(({ name }) => name), tags, layer };
+}
+
+test('an upright ORA file of a Step has every group and layer of the template, and the Reference image where the Stage shows it', async ({
+	page
+}) => {
+	test.setTimeout(150_000);
+	await page.goto('/head/construction/centre-line/');
+	await stageInk(page);
+	await expect(page.getByRole('button', { name: 'Replay' })).toBeEnabled();
+	await rail(page).getByRole('tab', { name: 'Layers' }).click();
+	await rail(page).getByRole('checkbox', { name: 'Box round the head' }).check();
+	await rail(page).getByRole('tab', { name: 'Pose' }).click();
+	const loaded: string[] = [];
+	page.on('request', (request) => loaded.push(request.url()));
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	await rail(page).getByRole('button', { name: 'Strong' }).click();
+	// with the Box in the same layer it once crashed the graphics card
+	await rail(page).getByRole('checkbox', { name: 'Cone of vision' }).check();
+	await rail(page).getByRole('tab', { name: 'Reference' }).click();
+	await choose(page, TEST_IMAGE);
+	await expect(pictureBehind(page)).toBeVisible();
+	await rail(page).getByRole('slider', { name: 'Image size' }).fill('70');
+	await rail(page).getByRole('checkbox', { name: 'Flip the image' }).check();
+	await rail(page).getByRole('slider', { name: 'Image opacity' }).fill('60');
+	// the box is for the PNG only
+	await rail(page).getByRole('checkbox', { name: 'Include the image in Save PNG' }).uncheck();
+	await canvas.press('ArrowRight');
+	await canvas.blur();
+	const before = await canvas.screenshot();
+	const scripts = () => loaded.filter((url) => /\.js$/.test(url)).length;
+	const scriptsBefore = scripts();
+	const ora = await savedOra(page, 'ORA, A4 upright');
+	expect(scripts(), 'the ORA modules load with the first save').toBeGreaterThan(scriptsBefore);
+	expect((await canvas.screenshot()).equals(before)).toBe(true);
+
+	expect(ora.image).toMatchObject({ w: '2480', h: '3508', xres: '300', yres: '300' });
+	expect(ora.names).toEqual([
+		...['4 Sketch (use blue)', 'Clean sketch', 'Rough sketch'],
+		...['3 Line art (use black)', 'Lines'],
+		...['2 Color', 'Shadows', 'Flat color'],
+		...['5 Guides (hide when done)', 'Perspective', 'Labels', 'Construction', 'Hidden lines'],
+		...['Model', 'My guide lines'],
+		...['6 Reference', 'Paste references here', 'Reference image'],
+		'Background'
+	]);
+	expect(ora.tags.filter(({ selected }) => selected).map(({ name }) => name)).toEqual([
+		'Rough sketch'
+	]);
+	expect(ora.layer('Model')).toMatchObject({ opacity: '0.4', visibility: 'visible' });
+	expect(ora.layer('Model').width).toBeGreaterThan(1000);
+
+	const layer = ora.layer('Reference image');
+	expect(layer.opacity).toBe('0.6');
+	const stage = (await canvas.boundingBox())!;
+	const image = (await pictureBehind(page).boundingBox())!;
+	const scale = 2480 / Math.min(stage.width, stage.height);
+	const onPage = {
+		x: 2480 / 2 + (image.x - stage.x - stage.width / 2) * scale,
+		y: 3508 / 2 + (image.y - stage.y - stage.height / 2) * scale,
+		width: image.width * scale,
+		height: image.height * scale
+	};
+	for (const side of ['x', 'y', 'width', 'height'] as const)
+		expect(Math.abs(layer[side] - onPage[side]), side).toBeLessThan(3);
+	const corners = [
+		[0.04, 0.04],
+		[0.96, 0.04],
+		[0.04, 0.96],
+		[0.96, 0.96]
+	] as const;
+	const mirrored = corners.map(([across, down]) => [1 - across, down] as const);
+	expect(await coloursIn(page, layer.png, corners)).toEqual(
+		await coloursIn(page, readFileSync(TEST_IMAGE), mirrored)
+	);
+});
+
+type OraLayer = ReturnType<Awaited<ReturnType<typeof savedOra>>['layer']>;
+
+// how strong a layer is round each place on the page, from 0 to 255, and how many pixels it has ink above and below it
+const inkAround = (page: Page, { png, x, y }: OraLayer, places: readonly (readonly number[])[]) =>
+	page.evaluate(
+		async ([data, places]) => {
+			const image = new Image();
+			image.src = `data:image/png;base64,${data}`;
+			await image.decode();
+			const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+			context.drawImage(image, 0, 0);
+			const [around, far] = [6, 60];
+			return places.map(([across, down]) => {
+				const alphas = (left: number, top: number, width: number, height: number) =>
+					[...context.getImageData(left, top, width, height).data].filter((_, i) => i % 4 === 3);
+				const [left, top] = [Math.round(across!), Math.round(down!)];
+				return {
+					strength: Math.max(
+						...alphas(left - around, top - around, 2 * around + 1, 2 * around + 1)
+					),
+					tall: alphas(left, top - far, 1, 2 * far + 1).filter((alpha) => alpha > 128).length
+				};
+			});
+		},
+		[png.toString('base64'), places.map(([left, top]) => [left! - x, top! - y])] as const
+	);
+
+test('an upright ORA file of a Step has its lines in Construction and what the head covers in Hidden lines', async ({
+	page
+}) => {
+	test.setTimeout(150_000);
+	await page.goto('/head/construction/centre-line/');
+	await stageInk(page);
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const canvas = stage.locator('canvas');
+	await expect(stage.getByRole('button', { name: 'Replay' })).toBeEnabled();
+	await canvas.blur();
+	const before = await canvas.screenshot();
+	const ora = await savedOra(page, 'ORA, A4 upright');
+	expect((await canvas.screenshot()).equals(before)).toBe(true);
+	const guides = ora.names.indexOf('5 Guides (hide when done)');
+	expect(ora.names.slice(guides + 1, guides + 6), 'no Perspective without a box').toEqual([
+		...['Labels', 'Construction', 'Hidden lines'],
+		...['Model', 'My guide lines']
+	]);
+
+	const box = (await canvas.boundingBox())!;
+	const scale = 2480 / Math.min(box.width, box.height);
+	const onPage = async (at: Vec3) => {
+		const [x, y] = await onStage(page, at);
+		return [
+			2480 / 2 + (x - box.x - box.width / 2) * scale,
+			3508 / 2 + (y - box.y - box.height / 2) * scale
+		] as const;
+	};
+	// the brow line in front of the ball and behind it
+	const places = [
+		await onPage([-0.259, 0, 0.966]),
+		await onPage([0.259, 0, -0.966]),
+		// clear of every line, inside the ball
+		await onPage([-0.33, 0.6, 0.73])
+	];
+	const [front, back, empty] = await inkAround(page, ora.layer('Construction'), places);
+	const [hiddenFront, hiddenBack] = await inkAround(page, ora.layer('Hidden lines'), places);
+	expect(front!.strength).toBeGreaterThan(200);
+	expect(front!.tall, 'as thick against the head as on the Stage').toBeGreaterThan(scale);
+	expect(front!.tall).toBeLessThan(5 * scale);
+	expect(empty!.strength, 'the head itself is in neither layer').toBeLessThan(70);
+	expect(hiddenFront!.strength).toBe(0);
+	// the plane through the head is there too, much weaker than a line
+	expect(back!.strength).toBeLessThan(70);
+	expect(hiddenBack!.strength).toBeGreaterThan(80);
+	// its strokes overlap where they meet, so it is a little stronger there
+	expect(hiddenBack!.strength).toBeLessThan(200);
+});
+
+test('the lines and names of an ORA file are complete during the draw-in, the Box is in Perspective alone, and a kept line does not dim the others', async ({
+	page
+}) => {
+	test.setTimeout(150_000);
+	await page.goto('/head/construction/centre-line/');
+	await stageInk(page);
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const canvas = stage.locator('canvas');
+	const LINES = ['Labels', 'Construction', 'Hidden lines'] as const;
+	const plain = await savedOra(page, 'ORA, A4 upright');
+	const sameAs = (ora: typeof plain) =>
+		LINES.map((name) => ora.layer(name).png.equals(plain.layer(name).png));
+
+	await stage.getByRole('button', { name: 'Replay' }).click();
+	expect(sameAs(await savedOra(page, 'ORA, A4 upright'))).toEqual([true, true, true]);
+
+	await rail(page).getByRole('tab', { name: 'Layers' }).click();
+	const box = rail(page).getByRole('checkbox', { name: 'Box round the head' });
+	await box.check();
+	const boxed = await savedOra(page, 'ORA, A4 upright');
+	expect(sameAs(boxed)).toEqual([true, true, true]);
+	await box.uncheck();
+
+	const { width, height } = (await canvas.boundingBox())!;
+	const scale = 2480 / Math.min(width, height);
+	const onPage = (at: Vec3) => {
+		const [x, y] = project(at, DEFAULT_POSE, { kind: 'orthographic' }, { width, height }, 1);
+		return [2480 / 2 + (x - width / 2) * scale, 3508 / 2 + (y - height / 2) * scale];
+	};
+	// the upper front edge of the Box, an upright back edge, which the ball covers, and a place on the ball between them
+	const edges: Vec3[] = [
+		[0.5, 1, 1],
+		[1, 0.1, -1],
+		[-0.33, 0.6, 0.73]
+	];
+	const [front, back, between] = await inkAround(
+		page,
+		boxed.layer('Perspective'),
+		edges.map(onPage)
+	);
+	expect(front!.strength).toBeGreaterThan(200);
+	expect(back!.strength, 'pale behind the head, as on the Stage').toBeGreaterThan(80);
+	expect(back!.strength).toBeLessThan(200);
+	expect(between!.strength, 'neither the head nor its lines').toBe(0);
+
+	const [brow, centre]: Vec3[] = [
+		[-0.259, 0, 0.966],
+		[0, -0.5, Math.sqrt(0.75)]
+	];
+	const places = [onPage(brow!), onPage(centre!)];
+	await canvas.scrollIntoViewIfNeeded();
+	await page.mouse.click(...(await onStage(page, brow!)));
+	const kept = await savedOra(page, 'ORA, A4 upright');
+	expect(kept.layer('Labels').png.equals(plain.layer('Labels').png)).toBe(true);
+	const [browBefore, centreBefore] = await inkAround(page, plain.layer('Construction'), places);
+	const [browKept, centreKept] = await inkAround(page, kept.layer('Construction'), places);
+	expect(centreKept).toEqual(centreBefore);
+	expect(centreKept!.strength).toBeGreaterThan(200);
+	expect(browKept!.tall).toBeGreaterThan(browBefore!.tall);
+});
+
+// which part of each box on the page has strong ink in a layer
+const inkOfBoxes = (
+	page: Page,
+	{ png, x, y }: OraLayer,
+	boxes: readonly Record<'left' | 'top' | 'right' | 'bottom', number>[]
+) =>
+	page.evaluate(
+		async ([data, boxes]) => {
+			const image = new Image();
+			image.src = `data:image/png;base64,${data}`;
+			await image.decode();
+			const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+			context.drawImage(image, 0, 0);
+			return boxes.map(([left, top, width, height]) => {
+				const { data } = context.getImageData(left!, top!, width!, height!);
+				return data.filter((value, i) => i % 4 === 3 && value > 128).length / (data.length / 4);
+			});
+		},
+		[
+			png.toString('base64'),
+			boxes.map(({ left, top, right, bottom }) =>
+				[left - x, top - y, right - left, bottom - top].map(Math.round)
+			)
+		] as const
+	);
+
+// where a place on the page of the site lies on a page of the ORA file
+async function toOra(page: Page, [width, height]: readonly [number, number]) {
+	const stage = (await page
+		.getByRole('region', { name: 'Stage' })
+		.locator('canvas')
+		.boundingBox())!;
+	const scale = Math.min(width, height) / Math.min(stage.width, stage.height);
+	return ([x, y]: readonly [number, number]) =>
+		[
+			width / 2 + (x - stage.x - stage.width / 2) * scale,
+			height / 2 + (y - stage.y - stage.height / 2) * scale
+		] as const;
+}
+
+test('the names of an ORA file stand in Labels where the Stage has them, and the vanishing point of a kept line is in Perspective', async ({
+	page
+}) => {
+	test.setTimeout(150_000);
+	await page.goto('/head/construction/ear-to-ear-axis/');
+	await stageInk(page);
+	const stage = page.getByRole('region', { name: 'Stage' });
+	await expect(stage.getByRole('button', { name: 'Replay' })).toBeEnabled();
+	const placeOf = async (name: Locator, size: readonly [number, number]) => {
+		const onPage = await toOra(page, size);
+		const { x, y, width, height } = (await name.boundingBox())!;
+		const [[left, top], [right, bottom]] = [onPage([x, y]), onPage([x + width, y + height])];
+		return { left, top, right, bottom };
+	};
+	const names = await stage.locator('[data-mark]:visible').all();
+	expect(names.length).toBeGreaterThan(2);
+	const places = await Promise.all(names.map((name) => placeOf(name, [2480, 3508])));
+	const ora = await savedOra(page, 'ORA, A4 upright');
+	const layer = ora.layer('Labels');
+	const most = (side: 'left' | 'top' | 'right' | 'bottom', end: 'min' | 'max') =>
+		Math[end](...places.map((place) => place[side]));
+	const slack = 12;
+	expect(layer.x).toBeGreaterThan(Math.max(0, most('left', 'min')) - slack);
+	expect(layer.y).toBeGreaterThan(most('top', 'min') - slack);
+	expect(layer.x + layer.width).toBeLessThan(Math.min(2480, most('right', 'max')) + slack);
+	expect(layer.y + layer.height).toBeLessThan(most('bottom', 'max') + slack);
+	const inked = await inkOfBoxes(page, layer, places);
+	for (const [i, { left, right }] of places.entries())
+		if (left > 0 && right < 2480) expect(inked[i], `name ${i}`).toBeGreaterThan(0.03);
+
+	await rail(page).getByRole('button', { name: 'Strong' }).click();
+	await rail(page).getByRole('slider', { name: 'Zoom' }).fill('0.6');
+	await stage.scrollIntoViewIfNeeded();
+	await page.mouse.click(...(await onStage(page, [-0.6, 0, 0.5], 50, 0.6)));
+	const point = stage.getByText('vanishing point', { exact: true });
+	await expect(point).toBeVisible();
+	const wide = [3508, 2480] as const;
+	const pointAt = await placeOf(point, wide);
+	const kept = await savedOra(page, 'ORA, A4 wide');
+	const perspective = kept.layer('Perspective');
+	expect((await inkOfBoxes(page, perspective, [pointAt]))[0]).toBeGreaterThan(0.03);
+	expect(perspective.width, 'the dashes that run to it').toBeGreaterThan(
+		1.5 * (pointAt.right - pointAt.left)
+	);
+	const [inLabels] = await inkOfBoxes(page, kept.layer('Labels'), [pointAt]);
+	expect(inLabels, 'its name is not there too').toBe(0);
+});
+
+const holdFirstPng = (page: Page) =>
+	page.evaluate(() => {
+		const real = window.createImageBitmap.bind(window);
+		window.createImageBitmap = (sheet: ImageBitmapSource) => {
+			window.createImageBitmap = real;
+			return new Promise((done, fail) =>
+				Object.assign(window, { goOn: () => void real(sheet).then(done, fail) })
+			);
+		};
+	});
+
+for (const entry of ['PNG', 'ORA, A4 upright'])
+	test(`a save as ${entry} fails in words when the graphics card stops while the file is made, also when it draws again at the end`, async ({
+		page
+	}) => {
+		await page.goto('/head/');
+		await stageInk(page);
+		const downloads: string[] = [];
+		page.on('download', (file) => downloads.push(file.suggestedFilename()));
+		await holdFirstPng(page);
+		await saveButton(page).click();
+		await rail(page).getByRole('menuitem', { name: entry }).click();
+		await page.waitForFunction(() => 'goOn' in window);
+		await page
+			.getByRole('region', { name: 'Stage' })
+			.locator('canvas')
+			.evaluate(async (el: HTMLCanvasElement) => {
+				const card = el.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+				const event = (name: string) =>
+					new Promise((done) => el.addEventListener(name, done, { once: true }));
+				const lost = event('webglcontextlost');
+				card.loseContext();
+				await lost;
+				const back = event('webglcontextrestored');
+				setTimeout(() => card.restoreContext());
+				await back;
+				(window as unknown as { goOn: () => void }).goOn();
+			});
+		await expect(rail(page).getByRole('alert')).toHaveText(
+			'The file could not be saved. The graphics card stopped drawing. Reload the page and save again.',
+			{ timeout: 30_000 }
+		);
+		await expect(saveButton(page)).toBeEnabled();
+		expect(downloads).toEqual([]);
+	});
+
+test('an ORA file keeps the Reference image of the moment of the save when it is replaced meanwhile', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	await page.goto('/head/');
+	await stageInk(page);
+	await rail(page).getByRole('tab', { name: 'Reference' }).click();
+	await choose(page, TEST_IMAGE);
+	await expect(pictureBehind(page)).toBeVisible();
+	const places = [
+		[0.04, 0.04],
+		[0.96, 0.96]
+	] as const;
+	const first = await coloursIn(page, readFileSync(TEST_IMAGE), places);
+	// the file waits at its first PNG until the test goes on
+	await holdFirstPng(page);
+	const saving = savedOra(page, 'ORA, A4 upright');
+	await page.waitForFunction(() => 'goOn' in window);
+	const old = await pictureBehind(page).getAttribute('src');
+	await choose(page, await plainImage(page, 300, 200));
+	await expect(pictureBehind(page)).not.toHaveAttribute('src', old!);
+	await page.evaluate(() => (window as unknown as { goOn: () => void }).goOn());
+	const layer = (await saving).layer('Reference image');
+	expect(await coloursIn(page, layer.png, places)).toEqual(first);
+});
+
+test('a wide ORA file has the Finished look at the strength of the Stage over a hidden grey Model, and no image at 0%', async ({
+	page
+}) => {
+	test.setTimeout(150_000);
+	await page.goto('/head/');
+	await stageInk(page);
+	const controls = rail(page);
+	const tab = (name: string) => controls.getByRole('tab', { name }).click();
+	const opacity = controls.getByRole('slider', { name: 'Image opacity' });
+	await tab('Reference');
+	await choose(page, TEST_IMAGE);
+	await opacity.fill('0');
+	await tab('Layers');
+	const grey = await savedOra(page, 'ORA, A4 wide');
+	expect(grey.image).toMatchObject({ w: '3508', h: '2480' });
+	expect(grey.names).not.toContain('Reference image');
+	expect(grey.names).not.toContain('Finished look');
+	expect(grey.layer('Model').visibility).toBe('visible');
+
+	await controls.getByRole('checkbox', { name: 'Finished look' }).check();
+	await stageInk(page);
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const canvas = stage.locator('canvas');
+	const before = await canvas.screenshot();
+	const dressed = await savedOra(page, 'ORA, A4 wide');
+	expect(dressed.image).toMatchObject({ w: '3508', h: '2480' });
+	expect((await canvas.screenshot()).equals(before)).toBe(true);
+	expect(grey.names).toContain('Construction');
+	const guidesOf = ({ names }: typeof dressed) =>
+		names.slice(names.indexOf('5 Guides (hide when done)') + 1, names.indexOf('6 Reference'));
+	expect(guidesOf(dressed)).toEqual(['Finished look', 'Model', 'My guide lines']);
+	expect(dressed.layer('Model')).toMatchObject({ opacity: '0.4', visibility: 'hidden' });
+	expect(dressed.layer('Model').png.equals(grey.layer('Model').png)).toBe(true);
+	const look = dressed.layer('Finished look');
+	expect(look).toMatchObject({ opacity: '1', visibility: 'visible' });
+	// without hair both are the same head, and only the lashes of the far eye stand out to the right
+	const bare = dressed.layer('Model');
+	for (const side of ['x', 'y', 'height'] as const)
+		expect(Math.abs(look[side] - bare[side]), side).toBeLessThan(3);
+	expect(look.width).toBeGreaterThanOrEqual(bare.width);
+	expect(look.width).toBeLessThan(1.05 * bare.width);
+
+	// forehead, cheek and chin have the colours of the Stage
+	const box = (await canvas.boundingBox())!;
+	const scale = 2480 / Math.min(box.width, box.height);
+	const spots: Vec3[] = [
+		[0, 0.4, 0.9],
+		[-0.3, -0.6, 0.75],
+		[0, -0.95, 0.9]
+	];
+	const inStage = await Promise.all(
+		spots.map(async (spot) => {
+			const [x, y] = await onStage(page, spot);
+			return [(x - box.x) / box.width, (y - box.y) / box.height] as const;
+		})
+	);
+	const inLayer = inStage.map(
+		([across, down]) =>
+			[
+				(3508 / 2 + (across - 0.5) * box.width * scale - look.x) / look.width,
+				(2480 / 2 + (down - 0.5) * box.height * scale - look.y) / look.height
+			] as const
+	);
+	const wanted = await coloursIn(page, await savedPng(page), inStage);
+	for (const [i, colour] of (await coloursIn(page, look.png, inLayer)).entries())
+		for (const [part, value] of colour.entries())
+			expect(Math.abs(value - wanted[i]![part]!), `spot ${i}`).toBeLessThan(12);
+
+	await controls.getByRole('combobox', { name: 'Hairstyle' }).selectOption('Long');
+	await controls.getByRole('checkbox', { name: 'Neck and shoulders' }).check();
+	await tab('Pose');
+	await controls.getByRole('button', { name: 'Strong' }).click();
+	await controls.getByRole('checkbox', { name: 'Cone of vision' }).check();
+	await tab('Reference');
+	await opacity.fill('100');
+	await stageInk(page);
+	const seeThrough = await canvas.screenshot();
+	const full = await savedOra(page, 'ORA, A4 wide');
+	// the browser blends the image and the canvas with a rounding of 1 that can change between two frames
+	expect(await changedPixels(page, seeThrough, 1)).toBe(0);
+	expect(guidesOf(full)).toEqual(['Perspective', 'Finished look', 'Model', 'My guide lines']);
+	const cone = stage.getByRole('group', { name: 'Cone of vision' });
+	const onWide = await toOra(page, [3508, 2480]);
+	const circle = (await cone.locator('circle').first().boundingBox())!;
+	const name = (await cone.getByText('60°').boundingBox())!;
+	const drawn = await inkAround(page, full.layer('Perspective'), [
+		onWide([circle.x + circle.width, circle.y + circle.height / 2]),
+		onWide([name.x + name.width / 2, name.y + name.height / 2]),
+		onWide([circle.x + circle.width / 2, circle.y + circle.height / 2])
+	]);
+	expect(drawn.map(({ strength }) => strength > 200)).toEqual([true, true, false]);
+	const [hairy, model] = [full.layer('Finished look'), full.layer('Model')];
+	expect(hairy.opacity, 'Head see-through starts at 70%').toBe('0.3');
+	expect(model).toMatchObject({ opacity: '0.4', visibility: 'hidden' });
+	expect(hairy.y, 'hair stands over the head').toBeLessThan(model.y);
+	expect(hairy.y + hairy.height, 'the torso is there').toBe(model.y + model.height);
+});
+
+test('a graphics card that cannot draw the page fails the save in words, and the Stage stays', async ({
+	page
+}) => {
+	await page.addInitScript(() => {
+		const { prototype } = WebGL2RenderingContext;
+		const real = Object.getOwnPropertyDescriptor(prototype, 'drawingBufferWidth')!;
+		Object.defineProperty(prototype, 'drawingBufferWidth', {
+			get(this: WebGL2RenderingContext) {
+				return Math.min(2048, real.get!.call(this) as number);
+			}
+		});
+	});
+	await page.goto('/head/');
+	await stageInk(page);
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	const before = await canvas.screenshot();
+	await saveButton(page).click();
+	await rail(page).getByRole('menuitem', { name: 'ORA, A4 upright' }).click();
+	await expect(rail(page).getByRole('alert')).toHaveText(
+		'The file could not be saved. The graphics card cannot draw a page this large.'
+	);
+	await expect(saveButton(page)).toBeEnabled();
+	expect((await canvas.screenshot()).equals(before)).toBe(true);
+});
+
+test('a phone photo stands upright behind the head, and a Step has the image too', async ({
+	page
+}) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const level = await page.evaluate(() => {
+		const sheet = document.createElement('canvas');
+		[sheet.width, sheet.height] = [400, 200];
+		sheet.getContext('2d')!.fillRect(0, 0, 400, 200);
+		return sheet.toDataURL('image/jpeg').split(',')[1]!;
+	});
+	const jpeg = Buffer.from(level, 'base64');
+	// an Exif block that says: turn a quarter to the right
+	const turned = Buffer.from(
+		'ffe1002245786966000049492a0008000000010012010300010000000600000000000000',
+		'hex'
+	);
+	const photo = Buffer.concat([jpeg.subarray(0, 2), turned, jpeg.subarray(2)]);
+	await rail(page).getByRole('tab', { name: 'Reference' }).click();
+	await choose(page, { name: 'phone.jpg', mimeType: 'image/jpeg', buffer: photo });
+	await expect(pictureBehind(page)).toBeVisible();
+	const sides = (await pictureBehind(page).boundingBox())!;
+	expect(sides.height / sides.width).toBeCloseTo(2, 1);
+
+	await page.getByRole('button', { name: 'Start lesson' }).click();
+	await expect(page.getByText(/^Step 1 of \d+$/)).toBeVisible();
+	await expect(pictureBehind(page)).toBeVisible();
+});
+
+const NOT_STORED = 'This browser does not store the image. It is gone when you close the page.';
+const naturalSize = (page: Page) =>
+	pictureBehind(page).evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight]);
+const plainImage = async (page: Page, width: number, height: number) => ({
+	name: 'plain.png',
+	mimeType: 'image/png',
+	buffer: Buffer.from(
+		await page.evaluate(
+			([width, height]) => {
+				const sheet = document.createElement('canvas');
+				[sheet.width, sheet.height] = [width!, height!];
+				sheet.getContext('2d')!.fillRect(0, 0, width!, height!);
+				return sheet.toDataURL('image/png').split(',')[1]!;
+			},
+			[width, height]
+		),
+		'base64'
+	)
+});
+// how large the kept file is, or 0 without one
+const storedBytes = (page: Page) =>
+	page.evaluate(async () => {
+		// opening a store that is not there would make an empty one
+		if (!(await indexedDB.databases()).some(({ name }) => name === 'headstart')) return 0;
+		return new Promise<number>((done, fail) => {
+			const opening = indexedDB.open('headstart');
+			opening.onerror = () => fail(opening.error!);
+			opening.onsuccess = () => {
+				const database = opening.result;
+				const [name] = database.objectStoreNames;
+				const all = database.transaction(name!).objectStore(name!).getAll();
+				all.onsuccess = () => {
+					database.close();
+					done((all.result as File[]).reduce((sum, { size }) => sum + size, 0));
+				};
+			};
+		});
+	});
+const countStoreOpens = (page: Page) =>
+	page.addInitScript(() => {
+		const open = indexedDB.open.bind(indexedDB);
+		const counted = window as unknown as { storeOpens: number };
+		counted.storeOpens = 0;
+		indexedDB.open = (...given) => {
+			counted.storeOpens++;
+			return open(...given);
+		};
+	});
+const storeOpens = (page: Page) =>
+	page.evaluate(() => (window as unknown as { storeOpens: number }).storeOpens);
+
+test('a Reference image and its settings stay after a reload, until it is replaced or removed', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	await countStoreOpens(page);
+	await page.goto('/head/');
+	await stageInk(page);
+	expect(await storeOpens(page)).toBe(0);
+	await rail(page).getByRole('tab', { name: 'Reference' }).click();
+	const opacity = rail(page).getByRole('slider', { name: 'Image opacity' });
+	const seeThrough = rail(page).getByRole('slider', { name: 'Head see-through' });
+	const reloaded = async () => {
+		await page.reload();
+		await stageInk(page);
+	};
+
+	await rail(page).getByRole('button', { name: 'Choose image' }).focus();
+	await choose(page, TEST_IMAGE);
+	await expect(pictureBehind(page)).toBeVisible();
+	await expect(rail(page).getByRole('button', { name: 'Replace' })).toBeFocused();
+	await opacity.fill('60');
+	await seeThrough.fill('40');
+	const size = await naturalSize(page);
+	await expect.poll(() => storedBytes(page)).toBe(readFileSync(TEST_IMAGE).length);
+	await reloaded();
+	await expect(pictureBehind(page)).toBeVisible();
+	expect(await naturalSize(page)).toEqual(size);
+	await expect(opacity).toHaveValue('60');
+	await expect(seeThrough).toHaveValue('40');
+	await expect(rail(page).getByRole('alert')).toBeEmpty();
+	const original = readFileSync(TEST_IMAGE).toString('base64');
+	const shown = await pictureBehind(page).evaluate(async (el: HTMLImageElement) => {
+		const bytes = new Uint8Array(await (await fetch(el.src)).arrayBuffer());
+		return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''));
+	});
+	expect(shown).toBe(original);
+
+	const plain = await plainImage(page, 30, 20);
+	await choose(page, plain);
+	await expect.poll(() => naturalSize(page)).toEqual([30, 20]);
+	await choose(page, { name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('no image') });
+	await expect(rail(page).getByRole('alert')).toContainText('cannot show that file');
+	await expect.poll(() => storedBytes(page)).toBe(plain.buffer.length);
+	await reloaded();
+	await expect(pictureBehind(page)).toBeVisible();
+	expect(await naturalSize(page)).toEqual([30, 20]);
+	await expect(opacity).toHaveValue('60');
+	await expect(seeThrough).toHaveValue('40');
+
+	await rail(page).getByRole('button', { name: 'Remove' }).click();
+	await expect(pictureBehind(page)).toHaveCount(0);
+	await expect.poll(() => storedBytes(page)).toBe(0);
+	await reloaded();
+	await expect(rail(page).getByRole('button', { name: 'Choose image' })).toBeVisible();
+	await expect(pictureBehind(page)).toHaveCount(0);
+	expect(await storeOpens(page)).toBe(0);
+	await choose(page, TEST_IMAGE);
+	await expect(opacity).toHaveValue('100');
+	await expect(seeThrough).toHaveValue('70');
+});
+
+test('Move image moves and sizes the Reference image, Lock image holds it still, and all of it stays after a reload', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	await page.goto('/head/');
+	await stageInk(page);
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const canvas = stage.locator('canvas');
+	const controls = rail(page);
+	const moveView = stage.getByRole('button', { name: 'Move view' });
+	const size = controls.getByRole('slider', { name: 'Image size' });
+	const flip = controls.getByRole('checkbox', { name: 'Flip the image' });
+	const centre = controls.getByRole('button', { name: 'Centre on the head' });
+	const lock = controls.getByRole('button', { name: 'Lock image' });
+	const unlock = controls.getByRole('button', { name: 'Move image' });
+	// its middle from the corner of the Stage, because the narrow page scrolls
+	const imageAt = async () => {
+		const { x, y, width, height } = (await pictureBehind(page).boundingBox())!;
+		const from = (await canvas.boundingBox())!;
+		return { x: x - from.x + width / 2, y: y - from.y + height / 2, width, height };
+	};
+	const expectAt = async (at: Awaited<ReturnType<typeof imageAt>>) => {
+		const now = await imageAt();
+		for (const side of ['x', 'y', 'width', 'height'] as const)
+			expect(now[side], side).toBeCloseTo(at[side], 0);
+	};
+	const middle = async () => {
+		await stage.scrollIntoViewIfNeeded();
+		const box = (await canvas.boundingBox())!;
+		return [box.x + box.width / 2, box.y + box.height / 2] as const;
+	};
+	const drag = async (right: number, down: number, button: 'left' | 'middle' = 'left') => {
+		const [x, y] = await middle();
+		await page.mouse.move(x, y);
+		await page.mouse.down({ button });
+		await page.mouse.move(x + right, y + down, { steps: 4 });
+		await page.mouse.up({ button });
+	};
+
+	await controls.getByRole('tab', { name: 'Reference' }).click();
+	await choose(page, TEST_IMAGE);
+	await expect(lock).toBeVisible();
+	await expect(centre).toBeDisabled();
+	await expect(canvas).toHaveAccessibleName(
+		'Reference image: drag or use the arrow keys to move it'
+	);
+	await middle();
+	const start = await imageAt();
+	await drag(60, 25);
+	await expectAt({ ...start, x: start.x + 60, y: start.y + 25 });
+	await canvas.press('ArrowLeft');
+	await canvas.press('ArrowUp');
+	const moved = { ...start, x: start.x + 40, y: start.y + 5 };
+	await expectAt(moved);
+	await page.mouse.move(...(await middle()));
+	await page.mouse.wheel(0, 300);
+	await expect(size).toHaveAttribute('aria-valuetext', '74%');
+	const factor = Math.exp(-0.3);
+	const sized = { ...moved, width: start.width * factor, height: start.height * factor };
+	await expectAt(sized);
+	// the head did not turn or grow
+	await expect(controls.getByRole('button', { name: 'Reset view' })).toBeDisabled();
+
+	// the middle button still moves the view, the image with it
+	await drag(30, 0, 'middle');
+	await expectAt({ ...sized, x: sized.x + 30 });
+	await expect(lock).toBeVisible();
+	await stage.getByRole('button', { name: 'Centre', exact: true }).click();
+	await expectAt(sized);
+
+	await moveView.click();
+	await expect(unlock).toBeVisible();
+	await unlock.click();
+	await expect(moveView).toHaveAttribute('aria-pressed', 'false');
+
+	await middle();
+	// a small image blends its pixels a little
+	const expectColour = async (across: number, colour: number[]) => {
+		const seen = await colourAt(page, across, 0.05);
+		for (const [i, part] of seen.entries()) expect(Math.abs(part - colour[i]!)).toBeLessThan(30);
+	};
+	const [red, green] = [await colourAt(page, 0.05, 0.05), await colourAt(page, 0.95, 0.05)];
+	expect(Math.abs(red[0]! - green[0]!)).toBeGreaterThan(60);
+	await flip.check();
+	await expectAt(sized);
+	await expectColour(0.95, red);
+	await expectColour(0.05, green);
+
+	await lock.click();
+	await expect(canvas).toHaveAccessibleName('Head: drag or use the arrow keys to turn it');
+	await drag(50, 0);
+	await expectAt(sized);
+	await controls.getByRole('tab', { name: 'Pose' }).click();
+	await expect(controls.getByRole('slider', { name: 'Yaw' })).not.toHaveValue('35');
+	await controls.getByRole('tab', { name: 'Reference' }).click();
+
+	await unlock.click();
+	await page.reload();
+	await stageInk(page);
+	await expect(pictureBehind(page)).toBeVisible();
+	await expect(unlock).toBeVisible();
+	await middle();
+	await expectAt(sized);
+	await expect(flip).toBeChecked();
+	await expectColour(0.95, red);
+
+	await centre.press('Enter');
+	await expect(centre).toBeDisabled();
+	await expect(controls.getByRole('group', { name: 'Reference image' })).toBeFocused();
+	await expectAt({ ...sized, x: start.x, y: start.y });
+	await expect(flip).toBeChecked();
+	await controls.getByRole('button', { name: 'Reset Image size' }).click();
+	await expectAt(start);
+
+	await controls.getByRole('slider', { name: 'Image opacity' }).fill('0');
+	await expect(unlock).toBeDisabled();
+	await expect(unlock).toHaveAccessibleDescription(
+		'The image is at 0%. Raise Image opacity to use this.'
+	);
+});
+
+test('a click on a line lights it while Move image is on', async ({ page }) => {
+	await page.goto('/head/construction/ear-to-ear-axis/');
+	await stageInk(page);
+	await rail(page).getByRole('tab', { name: 'Reference' }).click();
+	await choose(page, TEST_IMAGE);
+	await expect(rail(page).getByRole('button', { name: 'Lock image' })).toBeVisible();
+	await page.getByRole('region', { name: 'Stage' }).scrollIntoViewIfNeeded();
+	const before = await pictureBehind(page).boundingBox();
+	await page.mouse.click(...(await onStage(page, [-0.6, 0, 0.5])));
+	const lit = rail(page).getByRole('region', { name: 'Highlighted line' });
+	await expect(lit.getByRole('heading')).toHaveText('Chord');
+	expect(await pictureBehind(page).boundingBox()).toEqual(before);
+});
+
+test('with the settings of an image but no file the tab has no image', async ({ page }) => {
+	await page.addInitScript(
+		([key, value]) => localStorage.setItem(key!, value!),
+		[HEAD_SETTINGS, JSON.stringify({ tab: 'reference', layers: {}, image: true, imageOpacity: 0 })]
+	);
+	await page.goto('/head/');
+	await stageInk(page);
+	await expect(rail(page).getByRole('button', { name: 'Choose image' })).toBeVisible();
+	await expect(rail(page).getByRole('slider')).toHaveCount(0);
+	await expect(rail(page).getByRole('alert')).toBeEmpty();
+});
+
+for (const { storage, block } of [
+	{
+		storage: 'all storage blocked',
+		block: () => {
+			const blocked = {
+				get() {
+					throw new DOMException('blocked', 'SecurityError');
+				}
+			};
+			Object.defineProperty(window, 'indexedDB', blocked);
+			Object.defineProperty(window, 'localStorage', blocked);
+		}
+	},
+	{
+		storage: 'no room for the settings',
+		block: () => {
+			Storage.prototype.setItem = () => {
+				throw new DOMException('full', 'QuotaExceededError');
+			};
+		}
+	},
+	{
+		storage: 'a full store',
+		block: () => {
+			IDBObjectStore.prototype.put = () => {
+				throw new DOMException('full', 'QuotaExceededError');
+			};
+		}
+	}
+]) {
+	test(`with ${storage} a Reference image stays until the page closes, and the tab says so`, async ({
+		page
+	}) => {
+		await page.addInitScript(block);
+		await page.goto('/head/');
+		await stageInk(page);
+		const openTab = () => rail(page).getByRole('tab', { name: 'Reference' }).click();
+		await openTab();
+		await choose(page, TEST_IMAGE);
+		await expect(pictureBehind(page)).toBeVisible();
+		await expect(rail(page).getByRole('alert')).toHaveText(NOT_STORED);
+
+		await page.getByRole('link', { name: 'headstart' }).click();
+		await expect(pictureBehind(page)).toHaveCount(0);
+		await page.getByRole('main').getByRole('link', { name: 'Head' }).first().click();
+		await stageInk(page);
+		await openTab();
+		await expect(pictureBehind(page)).toBeVisible();
+		await expect(rail(page).getByRole('alert')).toHaveText(NOT_STORED);
+
+		await page.reload();
+		await stageInk(page);
+		await openTab();
+		await expect(rail(page).getByRole('button', { name: 'Choose image' })).toBeVisible();
+		await expect(pictureBehind(page)).toHaveCount(0);
+	});
+}
+
+test('the four tab names fit in the Rail with every dot showing', async ({ page }) => {
+	await page.addInitScript(
+		([key, value]) => localStorage.setItem(key!, value!),
+		[
+			HEAD_SETTINGS,
+			JSON.stringify({
+				stored: null,
+				chords: 'straight',
+				box: false,
+				layers: {},
+				tab: 'reference',
+				headLocked: true,
+				shape: { earLength: 0.1 }
+			})
+		]
+	);
+	await page.goto('/head/');
+	await stageInk(page);
+	await choose(page, TEST_IMAGE);
+	const tabs = rail(page).getByRole('tab');
+	await expect(tabs).toHaveText(['Pose', 'Shape', 'Layers', 'Reference']);
+	await expect(rail(page).getByRole('tab', { name: 'changed' })).toHaveCount(4);
+	const list = rail(page).getByRole('tablist');
+	expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 });

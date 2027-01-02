@@ -28,6 +28,7 @@ import {
 } from '#lib/guides/head/look.ts';
 import { cameraOf } from '#lib/guides/head/lens.ts';
 import type { Camera, Pose, Shift } from '#lib/guides/head/projection.ts';
+import { keptOnBall, type ImagePlace } from '#lib/guides/head/reference-image.ts';
 import {
 	NEUTRAL,
 	SHAPE_PARTS,
@@ -38,7 +39,9 @@ import {
 	type StartingPoint
 } from '#lib/guides/head/shape.ts';
 import type { ChordDisplay, Layers } from '#lib/guides/lesson.ts';
+import { ImageStore } from './image-store.svelte.ts';
 import { persisted, type Backend } from './persisted.svelte.ts';
+import { readImage } from './read-image.ts';
 
 export type HeadView = Pose & {
 	lens: number;
@@ -47,11 +50,21 @@ export type HeadView = Pose & {
 	shiftUp: number;
 };
 
-const TABS = ['pose', 'shape', 'layers'] as const;
+const TABS = ['pose', 'shape', 'layers', 'reference'] as const;
 export type Tab = (typeof TABS)[number];
 
 const MOVES = ['both', 'head', 'body'] as const;
 export type Moves = (typeof MOVES)[number];
+
+// the picture that the learner loaded behind the head, in its own pixels
+export type ReferenceImage = { url: string; width: number; height: number };
+
+// in percent
+export const IMAGE_RANGES = {
+	imageSize: { min: 20, max: 400, step: 1, default: 100 },
+	imageOpacity: { min: 0, max: 100, step: 1, default: 100 },
+	seeThrough: { min: 0, max: 100, step: 1, default: 70 }
+} as const;
 
 // where the body faces against the head, as the learner sees both from the front; a drag to that side turns it so
 export const BODY_WAYS = [
@@ -103,6 +116,17 @@ type Values = SavedView & {
 	skin?: SkinTone;
 	hairstyle?: Hairstyle;
 	hairColour?: HairColour;
+	// missing without a Reference image, and in settings saved before there was one; its file is in the ImageStore
+	image?: boolean;
+	// in R from the middle of the ball
+	imageRight?: number;
+	imageUp?: number;
+	imageSize?: number;
+	imageFlipped?: boolean;
+	imageOpacity?: number;
+	seeThrough?: number;
+	// false when Save PNG leaves the image out
+	includeImage?: boolean;
 	tab?: Tab;
 	part?: ShapePart;
 };
@@ -148,6 +172,9 @@ const DEFAULTS: Values = {
 	layers: {}
 };
 
+const clampedOr = (missing: number, saved: unknown, { min, max }: { min: number; max: number }) =>
+	typeof saved === 'number' ? Math.min(max, Math.max(min, saved)) : missing;
+
 // saved values can be older than a range, or not from this page at all
 const inRange = (
 	saved: Partial<Record<string, unknown>> | null | undefined,
@@ -158,10 +185,10 @@ const inRange = (
 	return {
 		...missing,
 		...Object.fromEntries(
-			SHAPE_SETTINGS.map(({ id, min, max }) => {
-				const value = saved?.[id];
-				return [id, typeof value === 'number' ? Math.min(max, Math.max(min, value)) : missing[id]];
-			})
+			SHAPE_SETTINGS.map(({ id, min, max }) => [
+				id,
+				clampedOr(missing[id], saved?.[id], { min, max })
+			])
 		)
 	};
 };
@@ -169,15 +196,31 @@ const inRange = (
 const inReach = (saved: Partial<Record<keyof Gaze, unknown>> | null | undefined): Gaze =>
 	withinReach({ right: finite(saved?.right), up: finite(saved?.up) });
 
+const CENTRED = { imageRight: undefined, imageUp: undefined };
+const IMAGE_AT_START = { ...CENTRED, imageSize: undefined, imageFlipped: undefined };
+const IMAGE_CHOICES_AT_START = {
+	imageOpacity: undefined,
+	seeThrough: undefined,
+	includeImage: undefined
+};
+
 export class HeadSettings {
 	// a slider or a part of the figure is held, so a rough form will do
 	held = $state(false);
-	// what a drag and the arrow keys on the Stage do
-	drags = $state<'head' | 'view'>('head');
 	// the neck and the body are on the Stage; without them a turn is that of the head alone
 	bodyShown = $state(false);
 	// the Free view and some Steps can show the Finished look, see showsLook()
 	canLook = $state(false);
+	#drags = $state<'head' | 'view' | 'image'>('head');
+	// shortcut: another tab of the browser shows a new or removed image only after a reload, follow the ImageStore there when learners use two
+	#image = $state.raw<ReferenceImage>();
+	// the last file that the learner chose is not an image that this browser can show
+	#imageRefused = $state(false);
+	// goes up with each choice, so that a slow read knows that it is late
+	#choice = 0;
+	#restoring: Promise<void> | undefined;
+	#left = false;
+	#images: ImageStore;
 	#saved: ReturnType<typeof persisted<Values>>;
 	// $derived, so a turn of the head does not make readers rebuild the lines
 	#layers: Layers;
@@ -199,7 +242,8 @@ export class HeadSettings {
 		madeShape: Partial<Shape> | undefined;
 	}>();
 
-	constructor(backend?: Backend) {
+	constructor(backend?: Backend, images = new ImageStore()) {
+		this.#images = images;
 		this.#saved = persisted('head', 2, DEFAULTS, backend);
 		this.#layers = $derived(this.#saved.value.layers);
 		this.#chords = $derived(this.#saved.value.chords);
@@ -219,6 +263,25 @@ export class HeadSettings {
 
 	#save(change: Partial<Values>) {
 		this.#saved.value = { ...this.#saved.value, ...change };
+	}
+
+	// what a drag and the arrow keys on the Stage do
+	get drags() {
+		return this.#drags === 'image' && !this.canMoveImage ? 'head' : this.#drags;
+	}
+
+	set drags(drags: 'head' | 'view' | 'image') {
+		if (drags !== 'image' || this.canMoveImage) this.#drags = drags;
+	}
+
+	get canMoveImage() {
+		return this.tab === 'reference' && this.imageShown;
+	}
+
+	// Move image that had to go off does not come back by itself
+	// shortcut: when another window of the browser takes the tab or the image away and gives it back, it does; settle it there too when learners use two windows
+	#settleDrags() {
+		this.#drags = this.drags;
 	}
 
 	// the saved place can be out of reach while the neck is off: it stays saved for when the neck is on again
@@ -559,6 +622,7 @@ export class HeadSettings {
 
 	set tab(tab: Tab) {
 		this.#save({ tab });
+		this.#settleDrags();
 	}
 
 	get part(): ShapePart {
@@ -655,6 +719,170 @@ export class HeadSettings {
 
 	set hairColour(hairColour: HairColour) {
 		this.#save({ hairColour });
+	}
+
+	get image() {
+		return this.#image;
+	}
+
+	get imageRefused() {
+		return this.#imageRefused;
+	}
+
+	useImage(image: ReferenceImage) {
+		this.#save({
+			image: true,
+			...IMAGE_AT_START,
+			...(!this.#image && IMAGE_CHOICES_AT_START)
+		});
+		this.#image = image;
+		this.drags = 'image';
+		this.#imageRefused = false;
+	}
+
+	restoreImage(read = readImage) {
+		return (this.#restoring = this.#restore(read));
+	}
+
+	async #restore(read: typeof readImage) {
+		if (this.#saved.value.image !== true && !this.#images.hasUnstored) return;
+		const file = await this.#images.kept();
+		const image = file && (await read(file));
+		if (!this.#left) this.#image = image;
+		else if (image) URL.revokeObjectURL(image.url);
+	}
+
+	// a file that is still read must not change what the learner does on the next visit
+	leave() {
+		this.#left = true;
+		this.#choice++;
+	}
+
+	// a later choice, or removing the image, wins over a file that is still being read
+	async chooseImage(file: File, read = readImage) {
+		const choice = ++this.#choice;
+		this.#imageRefused = false;
+		await this.#restoring;
+		const image = await read(file);
+		if (this.#choice !== choice) {
+			if (image) URL.revokeObjectURL(image.url);
+			return;
+		}
+		if (!image) return this.refuseImage();
+		this.useImage(image);
+		await (this.#saved.stored ? this.#images.keep(file) : this.#images.hold(file));
+	}
+
+	refuseImage() {
+		this.#imageRefused = true;
+	}
+
+	removeImage() {
+		this.#choice++;
+		this.#image = undefined;
+		this.#imageRefused = false;
+		this.#save({ image: undefined, ...IMAGE_AT_START, ...IMAGE_CHOICES_AT_START });
+		this.#settleDrags();
+		void this.#images.forget();
+	}
+
+	get imageNotStored() {
+		return !!this.#image && this.#images.notStored;
+	}
+
+	get imageSize() {
+		return clampedOr(
+			IMAGE_RANGES.imageSize.default,
+			this.#saved.value.imageSize,
+			IMAGE_RANGES.imageSize
+		);
+	}
+
+	set imageSize(imageSize: number) {
+		this.#save({ imageSize });
+	}
+
+	sizeImageBy(factor: number) {
+		const { min, max } = IMAGE_RANGES.imageSize;
+		const size = Math.round(this.imageSize * factor * 100) / 100;
+		this.imageSize = Math.max(min, Math.min(max, size));
+	}
+
+	get imageFlipped() {
+		return this.#saved.value.imageFlipped === true;
+	}
+
+	set imageFlipped(imageFlipped: boolean) {
+		this.#save({ imageFlipped });
+	}
+
+	// a smaller image can be out of reach at its saved place, which stays saved for when it is larger again
+	get imagePlace(): ImagePlace {
+		const { imageRight, imageUp } = this.#saved.value;
+		const place = { right: finite(imageRight), up: finite(imageUp), size: this.imageSize };
+		return this.#image ? keptOnBall(place, this.#image) : place;
+	}
+
+	moveImage(right: number, up: number) {
+		if (!this.#image) return;
+		const now = this.imagePlace;
+		const to = keptOnBall({ ...now, right: now.right + right, up: now.up + up }, this.#image);
+		this.#save({ imageRight: to.right, imageUp: to.up });
+	}
+
+	get imageCentred() {
+		const { right, up } = this.imagePlace;
+		return right === 0 && up === 0;
+	}
+
+	centreImage() {
+		this.#save(CENTRED);
+	}
+
+	get imageOpacity() {
+		return clampedOr(
+			IMAGE_RANGES.imageOpacity.default,
+			this.#saved.value.imageOpacity,
+			IMAGE_RANGES.imageOpacity
+		);
+	}
+
+	set imageOpacity(imageOpacity: number) {
+		this.#save({ imageOpacity });
+		this.#settleDrags();
+	}
+
+	get seeThrough() {
+		return clampedOr(
+			IMAGE_RANGES.seeThrough.default,
+			this.#saved.value.seeThrough,
+			IMAGE_RANGES.seeThrough
+		);
+	}
+
+	set seeThrough(seeThrough: number) {
+		this.#save({ seeThrough });
+	}
+
+	get imageShown() {
+		return !!this.#image && this.imageOpacity > 0;
+	}
+
+	get includeImage() {
+		return this.#saved.value.includeImage !== false;
+	}
+
+	set includeImage(includeImage: boolean) {
+		this.#save({ includeImage });
+	}
+
+	get imageInPng() {
+		return this.imageShown && this.includeImage;
+	}
+
+	// from 0, not to be seen, to 1, solid
+	get figureStrength() {
+		return this.imageShown ? (100 - this.seeThrough) / 100 : 1;
 	}
 
 	get box() {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { onPage, PAGES } from '#lib/ora/page.ts';
 import { Vector3 } from 'three';
 import { project, slideOf } from './projection.ts';
 import { makeCamera } from './scene.ts';
@@ -32,6 +33,48 @@ describe('camera of the Stage', () => {
 				expect(down).toBeCloseTo(slides[0]![1]!, 4);
 				expect(right).toBeGreaterThan(150);
 				expect(down).toBeGreaterThan(80);
+			}
+		}
+	);
+});
+
+describe('camera of a page', () => {
+	const stages = [
+		['wide', { width: 930, height: 500 }],
+		['square', { width: 400, height: 400 }],
+		['tall', { width: 300, height: 800 }]
+	] as const;
+	const cameras = [
+		['flat', { kind: 'orthographic' }],
+		['strong', { kind: 'perspective', fov: 50 }]
+	] as const;
+	const cases = stages.flatMap(([shape, stage]) =>
+		cameras.flatMap(([lens, camera]) =>
+			Object.entries(PAGES).map(([name, page]) => ({ shape, stage, lens, camera, name, page }))
+		)
+	);
+	it.each(cases)(
+		'has the points of the head where a $shape Stage has them: $lens, $name',
+		({ stage, camera, page }) => {
+			const shift = slideOf({ right: 0.3, up: -0.2 }, camera, stage, 1.3);
+			const { scale, window } = onPage(stage, page);
+			const onStage = makeCamera(camera, stage, 1.3, shift);
+			const eye = makeCamera(camera, stage, 1.3, shift, undefined, window);
+			for (const each of [onStage, eye]) each.updateMatrixWorld();
+			const at = (
+				point: readonly [number, number, number],
+				through: typeof eye,
+				size: typeof page
+			) => {
+				const { x, y } = new Vector3(...point).project(through);
+				return [((x + 1) / 2) * size.width, ((1 - y) / 2) * size.height] as const;
+			};
+			const middle = [stage.width / 2, stage.height / 2] as const;
+			for (const point of POINTS) {
+				const [x, y] = at(point, onStage, stage);
+				const [pageX, pageY] = at(point, eye, page);
+				expect(pageX).toBeCloseTo(page.width / 2 + (x - middle[0]) * scale, 3);
+				expect(pageY).toBeCloseTo(page.height / 2 + (y - middle[1]) * scale, 3);
 			}
 		}
 	);

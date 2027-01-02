@@ -38,6 +38,9 @@
 	import LayerList from './LayerList.svelte';
 	import RailCard from './RailCard.svelte';
 	import RangeField from './RangeField.svelte';
+	import ReferenceTab from './ReferenceTab.svelte';
+	import SaveMenu from './SaveMenu.svelte';
+	import type { FailedSave, SaveAs } from './saving.ts';
 	import Swatches from './Swatches.svelte';
 
 	let {
@@ -49,6 +52,8 @@
 		highlight,
 		top,
 		onsave,
+		saving,
+		failed,
 		forced,
 		settings = getHeadSettings()
 	}: {
@@ -61,7 +66,9 @@
 		gaze: Gaze;
 		highlight?: Highlight;
 		top: Snippet;
-		onsave?: () => void;
+		onsave?: (as: SaveAs) => Promise<void>;
+		saving?: boolean;
+		failed?: FailedSave;
 		forced?: 'hover' | 'focus';
 		settings?: HeadSettings;
 	} = $props();
@@ -153,7 +160,8 @@
 				settings.chords !== 'wrap' ||
 				boxesOn ||
 				(settings.neck && !withBody)
-		}
+		},
+		{ value: 'reference', label: 'Reference', changed: !!settings.image }
 	]);
 	const hasFaceChords = $derived(view.lines.some((line) => line.wrap));
 </script>
@@ -663,6 +671,11 @@
 						</div>
 					{/snippet}
 				</Tabs.Content>
+				<Tabs.Content value="reference">
+					{#snippet child({ props })}
+						<div class="body" {...props}><ReferenceTab {settings} {forced} /></div>
+					{/snippet}
+				</Tabs.Content>
 			</div>
 		{/snippet}
 	</Tabs.Root>
@@ -671,7 +684,7 @@
 		<Button disabled={!settings.canResetView} onclick={() => settings.resetView()}>
 			Reset view
 		</Button>
-		<Button disabled={!onsave} onclick={onsave}>Save PNG</Button>
+		<SaveMenu {onsave} {saving} {failed} {forced} />
 	</div>
 </aside>
 
@@ -788,6 +801,7 @@
 	}
 
 	.foot {
+		flex-wrap: wrap;
 		padding: var(--space-3) var(--space-4);
 		border-top: 1px solid var(--rule);
 	}

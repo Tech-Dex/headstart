@@ -1,12 +1,13 @@
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium } from '@playwright/test';
+import { chromium, type Page } from '@playwright/test';
 import { createServer } from 'vite';
 import { framesOf, isLinedUp, sameBend, withinLimits, BEND_LIMITS } from '#lib/guides/head/bend.ts';
 import { headOf } from '#lib/guides/head/field.ts';
 import { FIGURE_ZOOM, framed } from '#lib/guides/head/framing.ts';
 import { neckOf, type Neck } from '#lib/guides/head/form/neck.ts';
+import { LONGER_SIDE } from '#lib/guides/head/reference-image.ts';
 import { HEAD_MODEL } from '#lib/guides/head/model.ts';
 import { GAZE_REACH } from '#lib/guides/head/gaze.ts';
 import { cameraOf, LENSES } from '#lib/guides/head/lens.ts';
@@ -32,6 +33,13 @@ const USAGE = `usage: pnpm shots [options] <lesson>/<step> | ${FREE} ...
   --hair <style>     its hairstyle: ${HAIRSTYLES.map(({ id }) => id).join(', ')}; give it again to compare styles
   --hair-colour <c>  its hair colour: ${HAIR_COLOURS.map(({ id }) => id).join(', ')}; give it again to compare colours
   --gaze <r>,<u>     the eyes this many degrees to the right and up, or "viewer"
+  --image <file>     this Reference image behind the head
+  --image-size <n>   its size, 20 to 400
+  --image-at <r>,<u>  its middle this many R to the right and up from the middle of the ball, as far as it can go
+  --image-flip       it is flipped
+  --image-opacity <n>  how strong the image is, 0 to 100
+  --see-through <n>  how see-through the figure is, 0 to 100
+  --back             the view from the back too
   --mild, --strong   these lenses too
   --shape <shape>    low, neutral, high, man, woman or <setting>=<value>,...; give it again to compare shapes
   --zoom <part>      a close-up of this part of the head
@@ -84,6 +92,13 @@ const { values, positionals } = parseArgs({
 		hair: { type: 'string', multiple: true },
 		'hair-colour': { type: 'string', multiple: true },
 		gaze: { type: 'string', default: '0,0' },
+		image: { type: 'string' },
+		'image-size': { type: 'string' },
+		'image-at': { type: 'string' },
+		'image-flip': { type: 'boolean' },
+		'image-opacity': { type: 'string' },
+		'see-through': { type: 'string' },
+		back: { type: 'boolean' },
 		mild: { type: 'boolean' },
 		strong: { type: 'boolean' },
 		shape: { type: 'string', multiple: true, default: ['neutral'] },
@@ -158,9 +173,35 @@ if (!atViewer && !(Math.hypot(right, up) <= GAZE_REACH))
 	stop(
 		`shots: --gaze is "viewer" or <right>,<up>, at most ${GAZE_REACH}° together, not "${values.gaze}"`
 	);
+if (values.image && !existsSync(values.image)) stop(`shots: no file ${values.image}`);
+const imageSliders = (
+	[
+		['image-size', 'Image size', 20, 400],
+		// see-through first: at 0% opacity it is disabled
+		['see-through', 'Head see-through', 0, 100],
+		['image-opacity', 'Image opacity', 0, 100]
+	] as const
+).flatMap(([option, label, min, max]) => {
+	const value = values[option];
+	if (value === undefined) return [];
+	if (!values.image) stop(`shots: --${option} needs --image <file>`);
+	if (!/^\d+$/.test(value) || Number(value) < min || Number(value) > max)
+		stop(`shots: --${option} goes from ${min} to ${max}, not "${value}"`);
+	return [{ label, value }];
+});
+for (const option of ['image-at', 'image-flip'] as const)
+	if (values[option] !== undefined && !values.image)
+		stop(`shots: --${option} needs --image <file>`);
+const imageAt = values['image-at']?.split(',').map((each) => (each.trim() ? Number(each) : NaN));
+if (imageAt && !(imageAt.length === 2 && imageAt.every(Number.isFinite)))
+	stop(`shots: --image-at is <right>,<up>, not "${values['image-at']}"`);
 // hair has a back too
 const views =
-	values.zoom === 'nape' ? FROM_BEHIND : look ? { ...VIEWS, back: { yaw: 180, up: 0 } } : VIEWS;
+	values.zoom === 'nape'
+		? FROM_BEHIND
+		: look || values.back
+			? { ...VIEWS, back: { yaw: 180, up: 0 } }
+			: VIEWS;
 const shapes = values.shape.map((name) => ({ name, shape: shapeNamed(name) }));
 
 const lenses = LENSES.filter(
@@ -251,6 +292,21 @@ try {
 		return items;
 	};
 
+	// Move image is on after a choice
+	const moveImage = async (page: Page, right: number, up: number) => {
+		const stage = page.getByRole('region', { name: 'Stage' });
+		await stage.scrollIntoViewIfNeeded();
+		const image = (await stage.getByRole('img', { name: 'behind the head' }).boundingBox())!;
+		const canvas = (await stage.locator('canvas').boundingBox())!;
+		const sized = Number(values['image-size'] ?? 100) / 100;
+		const scale = Math.max(image.width, image.height) / (LONGER_SIDE * sized);
+		const [x, y] = [canvas.x + canvas.width / 2, canvas.y + canvas.height / 2];
+		await page.mouse.move(x, y);
+		await page.mouse.down();
+		await page.mouse.move(x + right * scale, y - up * scale);
+		await page.mouse.up();
+	};
+
 	const shoot = async (address: string, shot: Shot) => {
 		const page = await browser.newPage({ viewport: shot.viewport });
 		await page.addInitScript((items) => {
@@ -259,6 +315,27 @@ try {
 		await page.goto(address === FREE ? `${base}head/` : `${base}head/${address}/`);
 		const stage = page.getByRole('region', { name: 'Stage' });
 		await stage.and(page.locator('[aria-busy="false"]')).waitFor();
+		if (values.image) {
+			await page.getByRole('tab', { name: 'Reference' }).click();
+			await page.locator('input[type="file"]').setInputFiles(values.image);
+			await page
+				.getByRole('button', { name: 'Remove' })
+				.or(page.getByRole('alert').filter({ hasText: /\S/ }))
+				.first()
+				.waitFor();
+			const refused = await page.getByRole('alert').textContent();
+			if (refused?.trim()) throw new Error(`${values.image}: ${refused.trim()}`);
+			if (values['image-flip'])
+				await page.getByRole('checkbox', { name: 'Flip the image' }).check();
+			const fill = async (sliders: typeof imageSliders) => {
+				for (const { label, value } of sliders)
+					await page.getByRole('slider', { name: label }).fill(value);
+			};
+			// the size sets how far the image can go, and at 0% opacity it cannot be moved
+			await fill(imageSliders.filter(({ label }) => label === 'Image size'));
+			if (imageAt) await moveImage(page, imageAt[0]!, imageAt[1]!);
+			await fill(imageSliders.filter(({ label }) => label !== 'Image size'));
+		}
 		const png = values.pages
 			? await page.screenshot({ fullPage: true })
 			: await stage.screenshot({

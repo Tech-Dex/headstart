@@ -1,4 +1,5 @@
 import {
+	AlwaysStencilFunc,
 	AmbientLight,
 	Box2,
 	BufferAttribute,
@@ -7,6 +8,7 @@ import {
 	Color,
 	DirectionalLight,
 	DoubleSide,
+	EqualStencilFunc,
 	Group,
 	GreaterDepth,
 	type InterleavedBufferAttribute,
@@ -18,6 +20,7 @@ import {
 	type Material,
 	OrthographicCamera,
 	PerspectiveCamera,
+	ReplaceStencilOp,
 	Scene,
 	SphereGeometry,
 	Vector2,
@@ -28,6 +31,8 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import type { Highlight } from '#lib/guides/highlight.ts';
+import type { Frame, Size } from '#lib/ora/page.ts';
+import { pngOf } from '#lib/png.ts';
 import {
 	carrierOf,
 	drawnPoints,
@@ -50,6 +55,9 @@ import { CONE_STROKE, type Cone } from './cone.ts';
 import { HAIR_COLOURS, paintOf, type Hairstyle, SKIN_TONES, type Look } from './look.ts';
 import { paintedSkin } from './painted-skin.ts';
 import { strandMaterial } from './strand-material.ts';
+import { drawImageUnder, type ImageUnder } from './image-under.ts';
+import { pageRenderer } from './page-renderer.ts';
+import { figureVeil } from './figure-veil.ts';
 import { grow, slid } from './grow.ts';
 import { neckPoseOf, rebent, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
 import { keepSolved, type SolvedLines } from '#lib/guides/head/form/skin-lines.ts';
@@ -170,6 +178,13 @@ const AXIS_TAG = {
 	major: { text: 'major (long)', translate: RIGHT_ABOVE },
 	minor: { text: 'minor (short)', translate: LEFT_ABOVE }
 };
+type LineLayer = 'Perspective' | 'Construction' | 'Hidden lines';
+type FigureLayer = 'Finished look' | 'Model';
+export type DrawnLayer = LineLayer | 'Labels' | FigureLayer;
+type Paint = (ink: CanvasRenderingContext2D) => void;
+// gets the layers from the top one down; a layer must be painted before the next one comes
+export type Take = (layer: DrawnLayer, paint: Paint) => void;
+
 const isCarry = (id: string) => id.startsWith('carry-');
 const MIN_TAGGED_PX = 8;
 // the height of a name on the Stage
@@ -229,13 +244,16 @@ const pairsOf = (points: readonly Vec3[]) =>
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
-// shows the drawing this many pixels to the right and down
+const wholeStage = (size: StageSize): Frame => ({ left: 0, top: 0, ...size });
+
+// shows the drawing this many pixels to the right and down, through a window on the Stage that can be larger than it
 function slide(
 	camera: OrthographicCamera | PerspectiveCamera,
-	{ width, height }: StageSize,
-	[right, down]: ScreenPoint
+	size: StageSize,
+	[right, down]: ScreenPoint,
+	{ left, top, width, height } = wholeStage(size)
 ) {
-	camera.setViewOffset(width, height, -right, -down, width, height);
+	camera.setViewOffset(size.width, size.height, left - right, top - down, width, height);
 }
 
 // how far from the middle of the ball the form reaches: the head with its lines, or down to the cut of the torso
@@ -260,14 +278,15 @@ export function makeCamera(
 	size: StageSize,
 	zoom: number,
 	by: ScreenPoint,
-	reach = REACH.head
+	reach = REACH.head,
+	window = wholeStage(size)
 ) {
 	if (camera.kind === 'orthographic') {
 		const scale = flatScale(size, zoom);
 		const [x, y] = [size.width / 2 / scale, size.height / 2 / scale];
 		const flat = new OrthographicCamera(-x, x, y, -y, 0.1, 20);
 		flat.position.set(0, 0, 10);
-		slide(flat, size, by);
+		slide(flat, size, by, window);
 		return flat;
 	}
 	const distance = eyeDistance(camera.fov, size);
@@ -279,7 +298,7 @@ export function makeCamera(
 	);
 	lens.position.set(0, 0, distance);
 	lens.zoom = zoom * ROOM;
-	slide(lens, size, by);
+	slide(lens, size, by, window);
 	return lens;
 }
 
@@ -331,7 +350,8 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 		depthWrite: false
 	});
 	const shades = [neck, torso].map(({ geometry }) => new Mesh(geometry, shade));
-	group.add(neck, torso, ...shades);
+	const shading = new Group().add(...shades);
+	group.add(neck, torso, shading);
 	function placeShades() {
 		for (const [i, part] of [neck, torso].entries()) {
 			shades[i]!.geometry = part.geometry;
@@ -374,7 +394,11 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 		const started = new Worker(new URL('./neck.worker.ts', import.meta.url), { type: 'module' });
 		started.onerror = (event) => {
 			console.error(`neck: ${event.message}`);
+			// nothing comes for this order, so nobody waits for it; a newer one still does
+			if (asked && asked.form === ordered.form && orderKey(asked) === orderKey(ordered))
+				asked = undefined;
 			queue.failed();
+			onShown();
 		};
 		started.onmessage = ({ data }: MessageEvent<BuiltNeck>) => {
 			const from = start;
@@ -450,6 +474,7 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 
 	return {
 		group,
+		shading,
 		get geometries() {
 			return torso.visible ? [neck.geometry, torso.geometry] : [neck.geometry];
 		},
@@ -459,9 +484,12 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 		get form() {
 			return asked?.form;
 		},
-		// a full neck is on its way
-		get unfinished() {
-			return !!onStage?.rough && !asked?.rough;
+		// the one that was asked for is on the Stage, or none was; where a rough one will do, so does an older one
+		get done() {
+			if (!asked) return true;
+			if (!shown || !onStage || onStage.form !== asked.form) return false;
+			const built = { shape: onStage.shape, bend: onStage.follows.from };
+			return asked.rough || (!onStage.rough && orderKey(built) === orderKey(asked));
 		},
 		wear(skin: MeshLambertMaterial) {
 			neck.material = torso.material = skin;
@@ -686,7 +714,8 @@ export function createStage(
 	renderer.autoClear = false;
 	const light = new DirectionalLight(undefined, 2.2);
 	light.position.set(-1, 2, 3);
-	scene.add(new AmbientLight(undefined, 1.4), light, head);
+	const { veil, ...figure } = figureVeil();
+	scene.add(new AmbientLight(undefined, 1.4), light, head, veil);
 
 	const solid = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
 	// of the head, the neck and the torso without the Finished look
@@ -718,11 +747,11 @@ export function createStage(
 		cancelAnimationFrame(neckFrame);
 		const news = neckFrame > 0 && neck.shown;
 		neckFrame = 0;
-		if (!news) return false;
-		followNeck();
-		if (!neck.unfinished) onNeck(true);
-		return true;
+		if (news) followNeck();
+		tellNeck();
+		return news;
 	}
+	const tellNeck = () => onNeck(!!neckWanted && neck.done);
 	head.add(form, hair.group, neck.group, lines, near, beside);
 	const homeOf = (line?: Pick<LineBase, 'facing' | 'beside'>) =>
 		line?.facing ? near : line?.beside ? beside : lines;
@@ -828,6 +857,7 @@ export function createStage(
 				slots: number;
 				fade: boolean;
 				start?: number;
+				elapsed: number;
 		  }
 		| undefined;
 	let frame = 0;
@@ -843,8 +873,12 @@ export function createStage(
 		});
 	}
 
-	const weightOf = (id: string): Weight =>
-		highlight && (highlight.lit.includes(id) ? 'lit' : 'dim');
+	// off while a page is drawn: there a kept line is bold and leaves the others as they are
+	let dims = true;
+	const weightOf = (id: string): Weight => {
+		if (highlight?.lit.includes(id)) return 'lit';
+		return highlight && dims ? 'dim' : undefined;
+	};
 
 	function addWeigh(id: string, weigh: (weight: Weight) => void) {
 		weighs.push({ id, weigh });
@@ -858,10 +892,27 @@ export function createStage(
 		material.opacity = opacity;
 	}
 
+	// how much of the figure is there while it fades in, and how strong the learner wants it
+	let [faded, strength] = [1, 1];
 	function fade(t: number) {
-		if (plain.transparent !== t < 1) plain.needsUpdate = true;
-		plain.transparent = t < 1;
-		plain.opacity = t;
+		faded = t;
+		paintFigure(strength);
+	}
+
+	function paintFigure(wanted: number) {
+		// a figure that is see-through also fades in as one surface
+		const plainOpacity = wanted < 1 ? 1 : faded;
+		figure.set(wanted < 1 ? wanted * faded : 1);
+		if (plain.transparent !== plainOpacity < 1) plain.needsUpdate = true;
+		plain.transparent = plainOpacity < 1;
+		plain.opacity = plainOpacity;
+	}
+
+	function setStrength(next: number) {
+		if (next === strength) return;
+		strength = next;
+		paintFigure(strength);
+		render();
 	}
 
 	function stop() {
@@ -892,23 +943,28 @@ export function createStage(
 			total += slots;
 			return { reveals: ids.flatMap((id) => reveals.get(id) ?? []), from: total - slots, slots };
 		});
-		for (const reveal of items.flatMap((item) => item.reveals)) reveal(0);
-		if (drawn.fadeIn) fade(0);
-		playing = { items, slots: total, fade: drawn.fadeIn };
+		playing = { items, slots: total, fade: drawn.fadeIn, elapsed: 0 };
+		revealPlayed();
 		onDrawing(true);
 		frame = requestAnimationFrame(tick);
+	}
+
+	function revealPlayed() {
+		if (!playing) return;
+		const { items, elapsed } = playing;
+		const clamp = (t: number) => Math.min(1, Math.max(0, t));
+		for (const item of items)
+			for (const reveal of item.reveals)
+				reveal(clamp((elapsed / DRAW_MS - item.from) / item.slots));
+		if (playing.fade) fade(clamp(elapsed / FADE_MS));
 	}
 
 	function tick(now: number) {
 		if (!playing) return;
 		if (inStep()) {
 			playing.start ??= now;
-			const elapsed = now - playing.start;
-			const clamp = (t: number) => Math.min(1, Math.max(0, t));
-			for (const item of playing.items)
-				for (const reveal of item.reveals)
-					reveal(clamp((elapsed / DRAW_MS - item.from) / item.slots));
-			if (playing.fade) fade(clamp(elapsed / FADE_MS));
+			const elapsed = (playing.elapsed = now - playing.start);
+			revealPlayed();
 			if (elapsed >= Math.max(playing.slots * DRAW_MS, playing.fade ? FADE_MS : 0)) {
 				stop();
 				followNeck();
@@ -2236,9 +2292,8 @@ export function createStage(
 
 	function askNeck() {
 		if (!neckWanted) return;
-		// the old form stays on the Stage until this one is ready
-		if (neck.form !== neckWanted) onNeck(false);
 		neck.want(neckWanted, wished?.shape ?? NEUTRAL, bend, wished?.rough ?? false);
+		tellNeck();
 	}
 
 	function showNeck(form: NeckForm | undefined) {
@@ -2256,21 +2311,216 @@ export function createStage(
 		render();
 	}
 
-	function png(cone?: Cone) {
+	const pages = pageRenderer();
+	// The layers of a page, through a window on the Stage. All are drawn at once, so they show the same moment. False when the graphics card cannot draw the page.
+	function drawPage(page: Size, window: Frame, take: Take, cone?: Cone) {
+		if (!last) return false;
+		if (takeNeck()) render();
+		// shortcut: a save just after a change of Step, before its form is there, has no Finished look, as the Stage has none; wait for the form when that happens to a learner
+		return (
+			drawLines(page, window, take, cone) &&
+			(!worn || drawFigure('Finished look', page, window, take)) &&
+			drawFigure('Model', page, window, take)
+		);
+	}
+
+	function pageEye(window: Frame) {
+		const [, , camera, zoom, shift] = last!;
+		const by = slideOf(shift, camera, size, zoom);
+		const reach = neck.group.visible ? REACH.figure : REACH.head;
+		return { by, eye: makeCamera(camera, size, zoom, by, reach, window) };
+	}
+
+	// the figure alone and solid, as it is dressed or grey
+	function drawFigure(layer: FigureLayer, page: Size, window: Frame, take: Take) {
+		const grey = layer === 'Model';
+		const others = [lines, near, beside, neck.shading, ...(grey ? [hair.group] : [])].filter(
+			({ visible }) => visible
+		);
+		const [skin, wasFaded] = [form.material, faded];
+		try {
+			for (const other of others) other.visible = false;
+			if (grey) {
+				form.material = plain;
+				neck.wear(plain);
+			}
+			faded = 1;
+			paintFigure(1);
+			return pages.draw([[scene, pageEye(window).eye]], page, window, (drawing) =>
+				take(layer, (ink) => ink.drawImage(drawing, 0, 0))
+			);
+		} finally {
+			for (const other of others) other.visible = true;
+			form.material = skin;
+			if (worn) neck.wear(painted!.body);
+			faded = wasFaded;
+			paintFigure(strength);
+		}
+	}
+
+	// paints in pixels of the Stage
+	const throughWindow =
+		(page: Size, window: Frame, paint: Paint): Paint =>
+		(ink) => {
+			const scale = page.width / window.width;
+			ink.save();
+			ink.scale(scale, scale);
+			ink.translate(-window.left, -window.top);
+			paint(ink);
+			ink.restore();
+		};
+
+	// Drawn in main memory first: on a canvas of this size the dashes crashed the graphics process of Chromium on
+	// an Arc A380, and every canvas of the page was empty.
+	function layCone(ink: CanvasRenderingContext2D, cone: Cone, page: Size, window: Frame) {
+		const sheet = Object.assign(document.createElement('canvas'), page);
+		throughWindow(page, window, (own) => drawCone(own, cone))(
+			sheet.getContext('2d', { willReadFrequently: true })!
+		);
+		ink.drawImage(sheet, 0, 0);
+		sheet.width = sheet.height = 0;
+	}
+
+	// All lines and names of the Stage, complete and none of them dimmed. The figure only covers them.
+	// shortcut: a save just after a change of Step or pose can have the lines on the form or neck before it, wait for both when that happens to a learner
+	// shortcut: planes and bands lie over the pale lines here and under them on the Stage, give them a layer of their own when it shows
+	// shortcut: the names and the degrees of the cone stand where they do on the Stage, so the edge of a narrow page can cut them off; give them a place of their own on the page when a learner misses them
+	function drawLines(page: Size, window: Frame, take: Take, cone?: Cone) {
+		const paintCone = cone && ((ink: CanvasRenderingContext2D) => layCone(ink, cone, page, window));
+		if (!drawn || drawn.lines.length + drawn.points.length === 0) {
+			if (paintCone) take('Perspective', paintCone);
+			return true;
+		}
+		// An offset of 1 keeps a line clear of the skin for one pixel. On a page, half of the widest line sinks in less
+		// than that, and its edge would show teeth.
+		const halfWidest = ((WIDTH.bold / 2) * page.width) / window.width;
+		const boxEdges = new Set(
+			drawn.lines.filter(({ box, bodyBox }) => box ?? bodyBox).map(({ id }) => id)
+		);
+		const materials = new Map<Material, Partial<Material>>();
+		try {
+			dims = false;
+			setHighlight(highlight);
+			for (const reveal of [...reveals.values()].flat()) reveal(1);
+			fade(1);
+			render();
+			paintFigure(1);
+			const boxMaterials = new Set<Material>();
+			for (const child of [lines, near, beside].flatMap(({ children }) => children))
+				if (boxEdges.has(child.userData.of as string))
+					child.traverse((part) => {
+						const { material } = part as Mesh;
+						if (material) boxMaterials.add(material as Material);
+					});
+			scene.traverse((part) => {
+				const material = (part as Mesh).material as Material | undefined;
+				if (!material || materials.has(material)) return;
+				const { colorWrite, depthWrite, polygonOffsetFactor } = material;
+				const { stencilWrite, stencilFunc, stencilRef, stencilZPass } = material;
+				materials.set(material, {
+					...{ colorWrite, depthWrite, polygonOffsetFactor },
+					...{ stencilWrite, stencilFunc, stencilRef, stencilZPass }
+				});
+				material.polygonOffsetFactor *= halfWidest;
+				// a tube: of the shaded things only the figure is not one
+				if (material instanceof MeshLambertMaterial && material !== plain)
+					Object.assign(material, {
+						stencilWrite: true,
+						stencilRef: 1,
+						stencilZPass: ReplaceStencilOp
+					});
+				if (material.depthFunc === GreaterDepth) material.stencilWrite = true;
+			});
+			const { by, eye } = pageEye(window);
+			slide(flat, size, by, window);
+			const draw = (
+				layer: LineLayer,
+				over: readonly (readonly [Scene, OrthographicCamera])[],
+				then?: Paint
+			) => {
+				const inPerspective = layer === 'Perspective';
+				const behind = layer === 'Hidden lines';
+				for (const [material, { depthWrite }] of materials) {
+					const isPale = material.depthFunc === GreaterDepth;
+					const isHere = boxMaterials.has(material) === inPerspective;
+					if (isPale) {
+						material.stencilFunc = inPerspective ? AlwaysStencilFunc : EqualStencilFunc;
+						// what shows pale through a tube stays with it, because the tube would cover the layer below
+						material.stencilRef = behind ? 0 : 1;
+					}
+					material.colorWrite = isHere && (isPale || (!behind && material !== plain));
+					material.depthWrite =
+						!!depthWrite && (material instanceof MeshLambertMaterial || (isHere && !behind));
+				}
+				return pages.draw([[scene, eye], ...over], page, window, (drawing) =>
+					take(layer, (ink) => {
+						ink.drawImage(drawing, 0, 0);
+						then?.(ink);
+					})
+				);
+			};
+			const painterOf = (names: readonly HTMLElement[]) =>
+				throughWindow(page, window, (ink) => writeNames(ink, names));
+			const dashed = overlay.visible;
+			if (boxMaterials.size > 0 || dashed) {
+				const fits = draw('Perspective', dashed ? [[overlay, flat]] : [], (ink) => {
+					paintCone?.(ink);
+					painterOf([vanishingTag])(ink);
+				});
+				if (!fits) return false;
+			} else if (paintCone) take('Perspective', paintCone);
+			const names = [...marks.map(({ el }) => el), ...tags];
+			if (names.some(({ hidden }) => !hidden)) take('Labels', painterOf(names));
+			return draw('Construction', [[paper, flat]]) && draw('Hidden lines', []);
+		} finally {
+			for (const [material, was] of materials) Object.assign(material, was);
+			dims = true;
+			setHighlight(highlight);
+			revealPlayed();
+			paintFigure(strength);
+			render();
+		}
+	}
+
+	function png(cone?: Cone, image?: ImageUnder) {
 		takeNeck();
-		render();
 		const sheet = document.createElement('canvas');
 		sheet.width = canvas.width;
 		sheet.height = canvas.height;
 		const ink = sheet.getContext('2d')!;
 		ink.fillStyle = token('--canvas-paper');
 		ink.fillRect(0, 0, sheet.width, sheet.height);
-		ink.drawImage(canvas, 0, 0);
-		ink.scale(sheet.width / size.width, sheet.height / size.height);
-		ink.textBaseline = 'middle';
-		if (cone) drawCone(ink, cone);
+		const toStage = [sheet.width / size.width, sheet.height / size.height] as const;
+		if (image) {
+			ink.save();
+			ink.scale(...toStage);
+			drawImageUnder(ink, image);
+			ink.restore();
+		}
+		// without the image the figure is solid, as on a page that has none
+		const madeSolid = !image && strength < 1;
+		if (madeSolid) paintFigure(1);
+		try {
+			render();
+			ink.drawImage(canvas, 0, 0);
+		} finally {
+			if (madeSolid) {
+				paintFigure(strength);
+				render();
+			}
+		}
+		const { width, height } = sheet;
+		if (cone) layCone(ink, cone, { width, height }, { left: 0, top: 0, ...size });
+		ink.scale(...toStage);
+		writeNames(ink, [...marks.map(({ el }) => el), ...tags, vanishingTag]);
+		return pngOf(sheet);
+	}
+
+	// where the Stage shows them now
+	function writeNames(ink: CanvasRenderingContext2D, names: readonly HTMLElement[]) {
 		const origin = canvas.getBoundingClientRect();
-		for (const el of [...marks.map((mark) => mark.el), ...tags, vanishingTag]) {
+		ink.textBaseline = 'middle';
+		for (const el of names) {
 			if (el.hidden) continue;
 			const box = el.getBoundingClientRect();
 			const style = getComputedStyle(el);
@@ -2279,7 +2529,6 @@ export function createStage(
 			ink.globalAlpha = Number(style.opacity);
 			ink.fillText(el.textContent, box.left - origin.left, box.top - origin.top + box.height / 2);
 		}
-		return new Promise<Blob | null>((done) => sheet.toBlob(done));
 	}
 
 	function drawCone(ink: CanvasRenderingContext2D, { middle, circles }: Cone) {
@@ -2297,6 +2546,7 @@ export function createStage(
 		ink.lineWidth = parseFloat(token('--space-2'));
 		ink.font = token('--type-label');
 		ink.textAlign = 'center';
+		ink.textBaseline = 'middle';
 		for (const { angle, name } of circles) {
 			if (!name) continue;
 			ink.strokeText(`${angle}°`, ...name);
@@ -2310,8 +2560,16 @@ export function createStage(
 		dress,
 		reshape,
 		showNeck,
+		setStrength,
 		play,
 		png,
+		drawPage,
+		get lost() {
+			const gl = renderer.getContext();
+			// it asks the card, so a loss shows here before its event comes
+			gl.getError();
+			return gl.isContextLost();
+		},
 		resize(width: number, height: number) {
 			size = { width: Math.max(1, width), height: Math.max(1, height) };
 			renderer.setSize(size.width, size.height, false);
@@ -2331,6 +2589,8 @@ export function createStage(
 			next?.geometry.dispose();
 			queue.clear();
 			plain.dispose();
+			figure.dispose();
+			pages.dispose();
 			painted?.dispose();
 			hair.dispose();
 			for (const part of [dashes, vanishing]) {
