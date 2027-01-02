@@ -39,7 +39,7 @@ The setting Hollow size moves both sides and the bottom by up to 0.03 R and leav
 
 The Stage shades the strip, because the mesh grid (0.03 R) is nearly as coarse as the lid.
 
-The setting Eye opening moves the upper lid by up to 0.02 R and the lower by up to 0.01 R, so the second and the fifth mark are only their standard heights. At its most open the front edge of the upper lid touches the lower side of the brow, up to 0.01 R deep. A low, flat brow holds the upper lid down, so that this edge stays 0.01 R under the middle line of the brow (`LID_ROOM` in `form/eyes.ts`); the note on `eyelids` gives the height that is left.
+The setting Eye opening moves the upper lid by up to 0.02 R and the lower by up to 0.01 R, so the second and the fifth mark are only their standard heights. At its most open the front edge of the upper lid comes close to the skin under the brow and stays free of it. A low, flat brow holds the upper lid down, so that this edge stays 0.01 R under the middle line of the brow (`LID_ROOM` in `form/eyes.ts`); the note on `eyelids` gives the height that is left.
 
 ## Brows
 
@@ -49,11 +49,27 @@ The setting Eye opening moves the upper lid by up to 0.02 R and the lower by up 
 | Peak | the brow line | above the middle between pupil and outer corner |
 | Tail | as high as the start | on the straight line from the wing dot past the outer corner dot |
 
-From the line through the eye corners go up, then forward: both legs belong to a Parallel family. The tail line belongs to none. It passes the outer corner dot at less than 0.01 R in 3D, so it holds at any angle. Chin width and Cheekbones move the skin under the dot a little, so there it can be 0.013 R.
+From the line through the eye corners go up, then forward: both legs belong to a Parallel family. The tail line belongs to none. It passes the outer corner dot at 0.011 R in 3D, so it holds at any angle. Shape settings that move the tail or the skin under the dot can make that 0.016 R.
 
 Eye spacing moves the brow with the eye, but not the wing. Seen from the front the line from the wing then reaches the height of the brow rule up to 0.01 R beside the real tail, so that is its standard place (`browStandards` in `parts/brows.ts`). It is taken as far forward as the real tail. Nose width moves the wing and not the brow, with the same effect: up to 0.01 R.
 
-The setting Brow height moves the whole brow up or down by up to 0.04 R, and Brow arch moves only the peak, by up to 0.04 R; at its low end the brow is flat. So the brow rule, the brow line and the lines up and forward give only the standard places. Those are as far forward as the learner's marks, up to 0.07 R in front of the skin, so that the bars run straight up and down. Brow thickness makes the ridge up to half as thick again or half as thick and moves no mark up, down or sideways.
+The setting Brow height moves the whole brow up or down by up to 0.04 R, and Brow arch moves only the peak, by up to 0.04 R; at its low end the brow is flat. So the brow rule, the brow line and the lines up and forward give only the standard places. Those are as far forward as the learner's marks, up to 0.07 R in front of the skin, so that the bars run straight up and down. Brow thickness changes only the hair of the Finished look: no mark, line or form.
+
+### The bone under the brow
+
+From the `brows` Step on, a wide, soft bone swells over each eye (`browBone` in `form/brows.ts`). It has no edge, and the hair of the brow lies on it.
+
+| | At the start | At the tail |
+|---|---|---|
+| How far the face comes forward | 0.026 R | 0.012 R |
+
+- It runs out 0.16 R above the brow line, 0.10 R below it and 0.15 R past both ends, so it is gone before the Centre line. To the side it runs out softly from 0.75 to 0.45 R in front of the ear-to-ear axis: a hard stop there showed as a line by the ear.
+- The brow line stops at its two ends. The middle of the bone turns level there over 0.06 R, or the skin above the ends would have a kink.
+- Brow height, Brow arch and Eye spacing move it, because it follows the brow line. Its size is the same on every head, and Brow thickness does not change it.
+- These sizes are set by eye on a prototype. Checked against upright sections of the MakeHuman base mesh, 0.19, 0.42 and 0.6 R from the middle: on the brow line the two are at most 0.015 R apart, ours further out. The [side of the skull in Gray's Anatomy](https://commons.wikimedia.org/wiki/File:Gray188.png) and [nine police photographs by Bertillon](https://commons.wikimedia.org/wiki/File:Bertillon_-_Criminal_profiles.jpg), eight of them in profile, show a soft swell too, strong on some heads and hardly visible on others, and no thin bump along the brow.
+- The bone pushes the face out before the hollow is cut, so the hollow, the lids and the nose are built on it and it needs no join of its own. The lids go 0.02 R in under the brow line on every head.
+
+On a low brow the line `brow` lies on the edge of the hollow. On the skin it would bend in and out, seen from above, so there it passes in front of the skin, inside the hair: up to 0.012 R on Man and at the end of each slider, and up to 0.023 R with every setting at its low end. Its three marks stay on the skin.
 
 From the `brows` Step on, the hollow and the ball of the lids stop at a low brow. Before that Step no brow is drawn, so the top of the hollow stays at its mark; only the height of the upper lid already leaves room for a low brow (see Eyelids). A high brow leaves both as they are.
 
@@ -131,7 +147,7 @@ The rules and their percentage dots then move to straight lines inside the head.
 
 ## The form
 
-`eyesField`, `lidsField`, `browsField`, `noseField`, `noseShapeField`, `mouthBendField`, `mouthField`, `earsField` and `earsInsideField` each add one feature to the form before, in the file of its part in `head/form/`; `noseShapeField` replaces the wedge and `earsInsideField` the plain ear. The mesher lays every vertex on the surface and halves the triangles where the surface bends, so small features stay smooth on the 0.03 R grid. The grid cannot follow a sharp edge: triangles fold over there and show as teeth. So the rim of each hollow, the joins between hollow, eyeball, lids and brow, and every edge and join of the ear are round, 0.012 to 0.05 R wide (`RIM`, `JOIN`, `EAR_SOFT`, `EAR_GAP_SOFT` and `EAR_ROUND`). The joins with the eyeball end in a point at the eye corners, which are marks. Each lip is one roll whose middle and thickness change without a joint from the middle to the corner (`mouthField`); a chain of straight pieces showed as upright ridges. The fold between the lips is round too (`LIP_FOLD`). Sharp edges elsewhere are still a little rough very close up.
+`eyesField`, `lidsField`, `browsField`, `noseField`, `noseShapeField`, `mouthBendField`, `mouthField`, `earsField` and `earsInsideField` each add one feature to the form before, in the file of its part in `head/form/`; `noseShapeField` replaces the wedge and `earsInsideField` the plain ear. The mesher lays every vertex on the surface and halves the triangles where the surface bends, so small features stay smooth on the 0.03 R grid. The grid cannot follow a sharp edge: triangles fold over there and show as teeth. So the rim of each hollow, the joins between hollow, eyeball and lids, and every edge and join of the ear are round, 0.012 to 0.05 R wide (`RIM`, `JOIN`, `EAR_SOFT`, `EAR_GAP_SOFT` and `EAR_ROUND`). The joins with the eyeball end in a point at the eye corners, which are marks. Each lip is one roll whose middle and thickness change without a joint from the middle to the corner (`mouthField`); a chain of straight pieces showed as upright ridges. The fold between the lips is round too (`LIP_FOLD`). Sharp edges elsewhere are still a little rough very close up.
 
 ## Where it holds
 
