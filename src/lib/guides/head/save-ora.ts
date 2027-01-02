@@ -98,10 +98,10 @@ export async function oraOf({
 	}
 
 	const guideLayers: GuideLayer[] = [];
-	for (const [name, layer] of layers) {
-		const ofModel = name === 'Model' && { opacity: MODEL_OPACITY, always: true };
+	for (const [layerName, layer] of layers) {
+		const ofModel = layerName === 'Model' && { opacity: MODEL_OPACITY, always: true };
 		const picture = await pictureOf(layer, ofModel ? MODEL_OPACITY : 1);
-		guideLayers.push({ name, picture, ...ofModel });
+		guideLayers.push({ name: layerName, picture, ...ofModel });
 	}
 	const imagePicture = under && (await pictureOf(under, image.opacity));
 	together.globalAlpha = 1;

@@ -945,7 +945,6 @@ export function createStage(
 		frame = requestAnimationFrame(tick);
 	}
 
-	// each item as far as it is drawn in by now
 	function revealPlayed() {
 		if (!playing) return;
 		const { items, elapsed } = playing;
@@ -2346,6 +2345,8 @@ export function createStage(
 	}
 
 	// All lines of the Stage but the boxes, complete and none of them dimmed. The figure only covers them.
+	// shortcut: a save just after a change of Step or pose can have the lines on the form or neck before it, wait for both when that happens to a learner
+	// shortcut: planes and bands lie over the pale lines here and under them on the Stage, give them a layer of their own when it shows
 	function drawLines(page: Size, window: Frame, take: Take) {
 		if (!drawn || drawn.lines.length + drawn.points.length === 0) return true;
 		// An offset of 1 keeps a line clear of the skin for one pixel. On a page, half of the widest line sinks in less
@@ -2377,7 +2378,7 @@ export function createStage(
 					...{ stencilWrite, stencilFunc, stencilRef, stencilZPass }
 				});
 				material.polygonOffsetFactor *= halfWidest;
-				// the figure and the tubes are shaded, and both cover lines
+				// a tube: of the shaded things only the figure is not one
 				if (material instanceof MeshLambertMaterial && material !== plain)
 					Object.assign(material, {
 						stencilWrite: true,
@@ -2389,7 +2390,7 @@ export function createStage(
 			});
 			const { by, eye } = pageEye(window);
 			slide(flat, size, by, window);
-			return LINE_LAYERS.every((layer) => {
+			for (const layer of LINE_LAYERS) {
 				const behind = layer === 'Hidden lines';
 				for (const [material, { depthWrite }] of materials) {
 					const isPale = material.depthFunc === GreaterDepth;
@@ -2399,7 +2400,7 @@ export function createStage(
 					material.depthWrite =
 						!!depthWrite && (!behind || material instanceof MeshLambertMaterial);
 				}
-				return pages.draw(
+				const fits = pages.draw(
 					behind
 						? [[scene, eye]]
 						: [
@@ -2410,7 +2411,9 @@ export function createStage(
 					window,
 					(drawing) => take(layer, drawing)
 				);
-			});
+				if (!fits) return false;
+			}
+			return true;
 		} finally {
 			for (const [material, was] of materials) Object.assign(material, was);
 			for (const edge of boxes) edge.visible = true;

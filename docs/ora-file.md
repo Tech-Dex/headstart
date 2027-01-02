@@ -57,7 +57,7 @@ PhotoCraft reads at most 1 GiB decoded. It counts 8 bytes for each pixel of ever
 - The lines, `Model` and the Reference image are drawn before the first wait, because the learner can turn the head or replace the image while the file is made. A layer that is drawn later must be safe against that.
 - `drawPage()` in `scene.ts` draws the two line layers with the figure in the depth only. Each pale line goes to one of them by the stencil that the tubes leave, so no part is in both.
 - The page has the pixel ratio of its scale, so lines, points and dashes are as thick and as long against the head as on the Stage. The offset that keeps lines clear of the skin grows with it: with that of the Stage, the edges of bold lines showed teeth at this size.
-- A plane or a band of `Construction` lies over the pale lines of `Hidden lines`, where on the Stage it lies under them. The difference is hard to see.
+- A plane or a band of `Construction` lies over the pale lines of `Hidden lines`, where on the Stage it lies under them. A line that runs on behind a dot shows faintly over the dot on the Stage, and not in the file. Both are hard to see.
 - Then the page waits for the PNG of one layer after another, so the browser can work in between. Each large canvas is freed as soon as its layer is cut out.
 - A browser makes a WebGL canvas smaller without a word when the card cannot hold it. `page-renderer.ts` compares the size it got with the size it asked for, and the save fails in words.
 
