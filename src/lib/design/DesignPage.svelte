@@ -1486,7 +1486,7 @@
 
 	/* room for the menu above its button */
 	.save-sample.open {
-		padding-top: var(--space-8);
+		padding-top: calc(2 * var(--space-8));
 	}
 
 	.card-sample {
