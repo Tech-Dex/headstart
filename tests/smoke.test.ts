@@ -3496,10 +3496,10 @@ test('a graphics card that cannot draw the page fails the save in words, and the
 }) => {
 	await page.addInitScript(() => {
 		const { prototype } = WebGL2RenderingContext;
-		const { get } = Object.getOwnPropertyDescriptor(prototype, 'drawingBufferWidth')!;
+		const real = Object.getOwnPropertyDescriptor(prototype, 'drawingBufferWidth')!;
 		Object.defineProperty(prototype, 'drawingBufferWidth', {
 			get(this: WebGL2RenderingContext) {
-				return Math.min(2048, get!.call(this) as number);
+				return Math.min(2048, real.get!.call(this) as number);
 			}
 		});
 	});
