@@ -29,47 +29,61 @@ function digestsOf(shape: Shape) {
 	const forms = [
 		...new Set([free.form, ...lessons.flatMap(({ steps }) => steps.map(({ form }) => form))])
 	];
-	const early = forms.slice(0, forms.indexOf('brows'));
+	const early = new Set(
+		lessons
+			.filter(({ steps }) => steps.some(({ slug }) => slug === 'brows'))
+			.flatMap(({ steps }) =>
+				steps.slice(
+					0,
+					steps.findIndex(({ slug }) => slug === 'brows')
+				)
+			)
+			.map(({ form }) => form)
+	);
 	const centreLine = records.lines.filter(({ id }) => id === 'centre-line');
 	return {
-		beforeBrows: digest([early.map((form) => [form, PLACES.map(head.fieldOf(form))]), centreLine]),
+		beforeBrows: digest([
+			[...early].map((form) => [form, PLACES.map(head.fieldOf(form))]),
+			centreLine
+		]),
 		forms: digest(forms.map((form) => [form, PLACES.map(head.fieldOf(form))])),
 		places: digest(head),
 		lines: digest([records.lines, records.points, records.numbers, free.show])
 	};
 }
 
-// Taken from the head as it was before it had a neck. Update them only when the head itself is meant to change.
+// Taken from the head as it was before it had a neck, and after the brows from the one with a soft bone over each eye.
+// Update them only when the head itself is meant to change.
 const BEFORE: Record<string, ReturnType<typeof digestsOf>> = {
 	neutral: {
-		beforeBrows: '73435fdae3416d54',
-		forms: 'f781bb4a8df7e778',
+		beforeBrows: '36ae677d09c3399c',
+		forms: 'e419d661578505e4',
 		places: '1266f6a98d902f97',
-		lines: 'ecbfc4f374aed1de'
+		lines: 'a59f045090021bf3'
 	},
 	man: {
-		beforeBrows: '0a85a593a8669e93',
-		forms: 'd33757c73beeccab',
+		beforeBrows: '67c8feb44551e437',
+		forms: 'a9c51581e64306d9',
 		places: '7616c76c073ea54d',
-		lines: '71d5d80fdd6e6983'
+		lines: '3000e0c89ff58380'
 	},
 	woman: {
-		beforeBrows: '2b6bd3aab6d0dbe6',
-		forms: 'f24f8761f25a0f5b',
+		beforeBrows: 'fed707cf3464646a',
+		forms: 'b0ec02333eb9aa7f',
 		places: 'de808baf62d287c3',
-		lines: '4669598c52855217'
+		lines: '88a3a5d16032df99'
 	},
 	low: {
-		beforeBrows: '66ef749ca7d79d3b',
-		forms: '322eeb2185811d50',
+		beforeBrows: 'adc5a4ad9ef693e4',
+		forms: 'cc3fa0cdbeee5264',
 		places: 'b88c53ae0126d930',
-		lines: 'bc676cb5cb16f068'
+		lines: '49c6a166f507bfa7'
 	},
 	high: {
-		beforeBrows: 'c93197b602485897',
-		forms: '3b699dac7a38867a',
+		beforeBrows: 'de88e815eeae62ab',
+		forms: '85950c90a91b2643',
 		places: '95a0f22e70a746ab',
-		lines: '868301666ab549c2'
+		lines: '479d68ec317a6ac7'
 	}
 };
 
