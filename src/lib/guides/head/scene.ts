@@ -7,6 +7,7 @@ import {
 	Color,
 	DirectionalLight,
 	DoubleSide,
+	EqualStencilFunc,
 	Group,
 	GreaterDepth,
 	type InterleavedBufferAttribute,
@@ -18,6 +19,7 @@ import {
 	type Material,
 	OrthographicCamera,
 	PerspectiveCamera,
+	ReplaceStencilOp,
 	Scene,
 	SphereGeometry,
 	Vector2,
@@ -174,6 +176,11 @@ const AXIS_TAG = {
 	major: { text: 'major (long)', translate: RIGHT_ABOVE },
 	minor: { text: 'minor (short)', translate: LEFT_ABOVE }
 };
+// the layers of a page that the Stage draws, top first
+const LINE_LAYERS = ['Construction', 'Hidden lines'] as const;
+export type DrawnLayer = (typeof LINE_LAYERS)[number] | 'Model';
+type Take = (layer: DrawnLayer, drawing: HTMLCanvasElement) => void;
+
 const isCarry = (id: string) => id.startsWith('carry-');
 const MIN_TAGGED_PX = 8;
 // the height of a name on the Stage
@@ -846,6 +853,7 @@ export function createStage(
 				slots: number;
 				fade: boolean;
 				start?: number;
+				elapsed: number;
 		  }
 		| undefined;
 	let frame = 0;
@@ -861,8 +869,12 @@ export function createStage(
 		});
 	}
 
-	const weightOf = (id: string): Weight =>
-		highlight && (highlight.lit.includes(id) ? 'lit' : 'dim');
+	// off while a page is drawn: there a kept line is bold and leaves the others as they are
+	let dims = true;
+	const weightOf = (id: string): Weight => {
+		if (highlight?.lit.includes(id)) return 'lit';
+		return highlight && dims ? 'dim' : undefined;
+	};
 
 	function addWeigh(id: string, weigh: (weight: Weight) => void) {
 		weighs.push({ id, weigh });
@@ -927,23 +939,28 @@ export function createStage(
 			total += slots;
 			return { reveals: ids.flatMap((id) => reveals.get(id) ?? []), from: total - slots, slots };
 		});
-		for (const reveal of items.flatMap((item) => item.reveals)) reveal(0);
-		if (drawn.fadeIn) fade(0);
-		playing = { items, slots: total, fade: drawn.fadeIn };
+		playing = { items, slots: total, fade: drawn.fadeIn, elapsed: 0 };
+		revealPlayed();
 		onDrawing(true);
 		frame = requestAnimationFrame(tick);
+	}
+
+	function revealPlayed() {
+		if (!playing) return;
+		const { items, elapsed } = playing;
+		const clamp = (t: number) => Math.min(1, Math.max(0, t));
+		for (const item of items)
+			for (const reveal of item.reveals)
+				reveal(clamp((elapsed / DRAW_MS - item.from) / item.slots));
+		if (playing.fade) fade(clamp(elapsed / FADE_MS));
 	}
 
 	function tick(now: number) {
 		if (!playing) return;
 		if (inStep()) {
 			playing.start ??= now;
-			const elapsed = now - playing.start;
-			const clamp = (t: number) => Math.min(1, Math.max(0, t));
-			for (const item of playing.items)
-				for (const reveal of item.reveals)
-					reveal(clamp((elapsed / DRAW_MS - item.from) / item.slots));
-			if (playing.fade) fade(clamp(elapsed / FADE_MS));
+			const elapsed = (playing.elapsed = now - playing.start);
+			revealPlayed();
 			if (elapsed >= Math.max(playing.slots * DRAW_MS, playing.fade ? FADE_MS : 0)) {
 				stop();
 				followNeck();
@@ -2291,13 +2308,22 @@ export function createStage(
 	}
 
 	const pages = pageRenderer();
-	// the grey figure alone and solid, through a window on the Stage; false when the graphics card cannot draw the page
-	function drawModel(page: Size, window: Frame, take: (drawing: HTMLCanvasElement) => void) {
+	// The layers of a page, through a window on the Stage. All are drawn at once, so they show the same moment. False when the graphics card cannot draw the page.
+	function drawPage(page: Size, window: Frame, take: Take) {
 		if (!last) return false;
 		if (takeNeck()) render();
-		const [, , camera, zoom, shift] = last;
+		return drawLines(page, window, take) && drawModel(page, window, take);
+	}
+
+	function pageEye(window: Frame) {
+		const [, , camera, zoom, shift] = last!;
 		const by = slideOf(shift, camera, size, zoom);
 		const reach = neck.group.visible ? REACH.figure : REACH.head;
+		return { by, eye: makeCamera(camera, size, zoom, by, reach, window) };
+	}
+
+	// the grey figure alone and solid
+	function drawModel(page: Size, window: Frame, take: Take) {
 		const others = [lines, near, beside, hair.group, neck.shading].filter(({ visible }) => visible);
 		const [skin, wasFaded] = [form.material, faded];
 		try {
@@ -2306,13 +2332,96 @@ export function createStage(
 			neck.wear(plain);
 			faded = 1;
 			paintFigure(1);
-			return pages.draw(scene, makeCamera(camera, size, zoom, by, reach, window), page, take);
+			return pages.draw([[scene, pageEye(window).eye]], page, window, (drawing) =>
+				take('Model', drawing)
+			);
 		} finally {
 			for (const other of others) other.visible = true;
 			form.material = skin;
 			if (worn) neck.wear(painted!.body);
 			faded = wasFaded;
 			paintFigure(strength);
+		}
+	}
+
+	// All lines of the Stage but the boxes, complete and none of them dimmed. The figure only covers them.
+	// shortcut: a save just after a change of Step or pose can have the lines on the form or neck before it, wait for both when that happens to a learner
+	// shortcut: planes and bands lie over the pale lines here and under them on the Stage, give them a layer of their own when it shows
+	function drawLines(page: Size, window: Frame, take: Take) {
+		if (!drawn || drawn.lines.length + drawn.points.length === 0) return true;
+		// An offset of 1 keeps a line clear of the skin for one pixel. On a page, half of the widest line sinks in less
+		// than that, and its edge would show teeth.
+		const halfWidest = ((WIDTH.bold / 2) * page.width) / window.width;
+		const edges = new Set(
+			drawn.lines.filter(({ box, bodyBox }) => box ?? bodyBox).map(({ id }) => id)
+		);
+		const materials = new Map<Material, Partial<Material>>();
+		let boxes: Object3D[] = [];
+		try {
+			dims = false;
+			setHighlight(highlight);
+			for (const reveal of [...reveals.values()].flat()) reveal(1);
+			fade(1);
+			render();
+			paintFigure(1);
+			boxes = [lines, near, beside]
+				.flatMap(({ children }) => children)
+				.filter(({ visible, userData }) => visible && edges.has(userData.of as string));
+			for (const edge of boxes) edge.visible = false;
+			scene.traverse((part) => {
+				const material = (part as Mesh).material as Material | undefined;
+				if (!material || materials.has(material)) return;
+				const { colorWrite, depthWrite, polygonOffsetFactor } = material;
+				const { stencilWrite, stencilFunc, stencilRef, stencilZPass } = material;
+				materials.set(material, {
+					...{ colorWrite, depthWrite, polygonOffsetFactor },
+					...{ stencilWrite, stencilFunc, stencilRef, stencilZPass }
+				});
+				material.polygonOffsetFactor *= halfWidest;
+				// a tube: of the shaded things only the figure is not one
+				if (material instanceof MeshLambertMaterial && material !== plain)
+					Object.assign(material, {
+						stencilWrite: true,
+						stencilRef: 1,
+						stencilZPass: ReplaceStencilOp
+					});
+				if (material.depthFunc === GreaterDepth)
+					Object.assign(material, { stencilWrite: true, stencilFunc: EqualStencilFunc });
+			});
+			const { by, eye } = pageEye(window);
+			slide(flat, size, by, window);
+			for (const layer of LINE_LAYERS) {
+				const behind = layer === 'Hidden lines';
+				for (const [material, { depthWrite }] of materials) {
+					const isPale = material.depthFunc === GreaterDepth;
+					// what shows pale through a tube stays with it, because the tube would cover the layer below
+					if (isPale) material.stencilRef = behind ? 0 : 1;
+					material.colorWrite = isPale || (!behind && material !== plain);
+					material.depthWrite =
+						!!depthWrite && (!behind || material instanceof MeshLambertMaterial);
+				}
+				const fits = pages.draw(
+					behind
+						? [[scene, eye]]
+						: [
+								[scene, eye],
+								[paper, flat]
+							],
+					page,
+					window,
+					(drawing) => take(layer, drawing)
+				);
+				if (!fits) return false;
+			}
+			return true;
+		} finally {
+			for (const [material, was] of materials) Object.assign(material, was);
+			for (const edge of boxes) edge.visible = true;
+			dims = true;
+			setHighlight(highlight);
+			revealPlayed();
+			paintFigure(strength);
+			render();
 		}
 	}
 
@@ -2390,7 +2499,7 @@ export function createStage(
 		setStrength,
 		play,
 		png,
-		drawModel,
+		drawPage,
 		get lost() {
 			return renderer.getContext().isContextLost();
 		},

@@ -1,7 +1,8 @@
 import { drawnBox } from '#lib/ora/drawn-box.ts';
 import { onPage, PAGES, PPI, type Frame, type PageName, type Size } from '#lib/ora/page.ts';
-import { drawingTemplate } from '#lib/ora/skeleton.ts';
+import { drawingTemplate, type GuideLayer } from '#lib/ora/skeleton.ts';
 import { oraFile, type Picture } from '#lib/ora/writer.ts';
+import type { DrawnLayer } from './scene.ts';
 import { drawImageUnder, type ImageUnder } from './image-under.ts';
 
 const MODEL_OPACITY = 0.4;
@@ -37,21 +38,30 @@ function white(size: Size) {
 export async function oraOf({
 	stage,
 	page: name,
-	drawModel,
+	drawPage,
 	image
 }: {
 	stage: Size;
 	page: PageName;
-	drawModel: (page: Size, window: Frame, take: (drawing: HTMLCanvasElement) => void) => boolean;
+	drawPage: (
+		page: Size,
+		window: Frame,
+		take: (layer: DrawnLayer, drawing: HTMLCanvasElement) => void
+	) => boolean;
 	image?: ImageUnder;
 }) {
 	const page = PAGES[name];
 	const { scale, window } = onPage(stage, page);
 
-	// Both are drawn before the first wait: the learner can turn the head or replace the image while the file is made.
-	const model = canvasOf(page);
-	if (!drawModel(page, window, (drawing) => inkOn(model).drawImage(drawing, 0, 0))) {
-		free(model);
+	// All are drawn before the first wait: the learner can turn the head or replace the image while the file is made.
+	const layers = new Map<DrawnLayer, HTMLCanvasElement>();
+	const fits = drawPage(page, window, (layer, drawing) => {
+		const copy = canvasOf(page);
+		layers.set(layer, copy);
+		inkOn(copy).drawImage(drawing, 0, 0);
+	});
+	if (!fits) {
+		for (const layer of layers.values()) free(layer);
 		return undefined;
 	}
 	const under = image && canvasOf(page);
@@ -87,7 +97,12 @@ export async function oraOf({
 		return { png: await pngOf(cut), x, y, width, height };
 	}
 
-	const modelPicture = await pictureOf(model, MODEL_OPACITY);
+	const guideLayers: GuideLayer[] = [];
+	for (const [layerName, layer] of layers) {
+		const ofModel = layerName === 'Model' && { opacity: MODEL_OPACITY, always: true };
+		const picture = await pictureOf(layer, ofModel ? MODEL_OPACITY : 1);
+		guideLayers.push({ name: layerName, picture, ...ofModel });
+	}
 	const imagePicture = under && (await pictureOf(under, image.opacity));
 	together.globalAlpha = 1;
 	together.fillStyle = 'white';
@@ -113,7 +128,7 @@ export async function oraOf({
 		stack: drawingTemplate({
 			page,
 			blanks,
-			guideLayers: [{ name: 'Model', picture: modelPicture, opacity: MODEL_OPACITY, always: true }],
+			guideLayers,
 			referenceImage: image &&
 				imagePicture && {
 					name: 'Reference image',
