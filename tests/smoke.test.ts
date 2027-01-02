@@ -3577,6 +3577,7 @@ test('the lines of an ORA file are complete during the draw-in, without the Box,
 		[0, -0.5, Math.sqrt(0.75)]
 	];
 	const places = [onPage(brow!), onPage(centre!)];
+	await canvas.scrollIntoViewIfNeeded();
 	await page.mouse.click(...(await onStage(page, brow!)));
 	const kept = await savedOra(page, 'ORA, A4 upright');
 	const [browBefore, centreBefore] = await inkAround(page, plain.layer('Construction'), places);
