@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SLICE_OUT } from '#lib/guides/head/form/ball.ts';
-import { surfaceDistance } from '#lib/guides/head/form/maths.ts';
+import { mixed, surfaceDistance } from '#lib/guides/head/form/maths.ts';
 import { formMesh, GRID } from '#lib/guides/head/form-mesh.ts';
 import { resolveHead } from '#lib/guides/head/model.ts';
 import { NEUTRAL } from '#lib/guides/head/shape.ts';
@@ -60,11 +60,14 @@ describe('the eyes of every shape a learner can set', () => {
 		const { fieldOf, browHeight, BROW } = head(values);
 		const [skin, brows] = [fieldOf('cheekbone'), fieldOf('brows')];
 		for (let x = BROW.start[0]; x <= BROW.tail[0]; x += 0.02)
-			// clear of the ridge and its soft join
-			for (let up = 0.04 * (1 + (values.browThickness ?? 0)) + 0.02; up < 0.2; up += 0.01) {
+			// clear of the round rim of the hollow
+			for (let up = 0.05; up < 0.2; up += 0.01) {
 				const y = browHeight(x) + up;
 				const z = surfaceDistance(skin, [x, y, 0], [0, 0, 1]);
-				expect(Math.abs(brows([x, y, z])), `${x} ${up}`).toBeLessThan(0.004);
+				// only the soft bone lies over the face, and it is at most this far out
+				const bone = mixed(0.026, 0.012, (x - BROW.start[0]) / (BROW.tail[0] - BROW.start[0]));
+				expect(brows([x, y, z]), `${x} ${up}`).toBeLessThan(0.004);
+				expect(-brows([x, y, z]), `${x} ${up}`).toBeLessThan((up < 0.16 ? bone : 0) + 0.004);
 			}
 	});
 

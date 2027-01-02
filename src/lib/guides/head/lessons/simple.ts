@@ -287,7 +287,7 @@ export const SIMPLE: LessonData = {
 			slug: 'brows',
 			title: 'Brows',
 			caption:
-				'On a standard head each [brow](brow) is one soft arch on the ridge above the eye. Mark three places by eye.\n\nThe standard start is above the inner corner of the eye, a little lower than the brow line. The standard peak is as high as the brow line, above the outer half of the eye.\n\nThe standard tail is as low as the start, a little further out than the outer corner. Join your marks with one soft line.',
+				'On a standard head each [brow](brow) is one soft arch on the bone above the eye. Mark three places by eye.\n\nThe standard start is above the inner corner of the eye, a little lower than the brow line. The standard peak is as high as the brow line, above the outer half of the eye.\n\nThe standard tail is as low as the start, a little further out than the outer corner. Join your marks with one soft line.',
 			onPaper:
 				'Mark the start, the peak and the tail over each eye, then join them with one [soft line](brow).',
 			show: {

@@ -3,10 +3,22 @@ import type { Shape } from '#lib/guides/head/shape.ts';
 import { EYE_LEVEL } from './ball.ts';
 import type { Eye } from './eyes.ts';
 import type { Levels } from './jaw.ts';
-import { clamp, dot, plus, size, soft, surfaceDistance, type Field } from './maths.ts';
+import { clamp, eased, mixed, shared, size, soft, surfaceDistance, type Field } from './maths.ts';
 
 // the heights of the two ends and the peak of a brow on a standard head
 export const STANDARD_BROW = { end: EYE_LEVEL / 4, peak: 0 };
+
+// shortcut: the bone has one size on every head, set by eye on a prototype, in R; measure it when a source gives numbers
+const BONE = {
+	out: { start: 0.026, tail: 0.012 },
+	// how far it runs out from the brow line and past both of its ends
+	above: 0.16,
+	below: 0.1,
+	past: 0.15,
+	// round to the side, this far in front of the ear-to-ear axis
+	side: { full: 0.75, none: 0.45 },
+	turn: 0.06
+};
 
 export type BrowLine = ReturnType<typeof browLineOf>;
 
@@ -32,7 +44,7 @@ export function browLineOf(shape: Shape, EYE: Eye, LEVELS: Levels) {
 		return peak + (end - peak) * ((x - BROW.peak[0]) / (endX - BROW.peak[0])) ** 2;
 	};
 	const browHeight = (x: number) => archOver(x, BROW_END, BROW_PEAK);
-	// how far the ridge reaches from its middle, at this part of its length
+	// how far the hair reaches from the brow line, at this part of its length
 	const browThick = (part: number) =>
 		BROW_THICK.start + part * (BROW_THICK.tail - BROW_THICK.start);
 	// The hollow and the lids stop at the brow: at its standard height until it is drawn, and from then on at the
@@ -40,46 +52,34 @@ export function browLineOf(shape: Shape, EYE: Eye, LEVELS: Levels) {
 	const standardBrow = (x: number) => archOver(x, STANDARD_BROW.end, STANDARD_BROW.peak);
 	const lowerBrow = (x: number) => Math.min(standardBrow(x), browHeight(x));
 
-	return { places: { BROW, browHeight, browThick }, standardBrow, lowerBrow };
-}
+	// how far the bone over the eye pushes the face out
+	const browBone = ([side, y, z]: Vec3) => {
+		if (z <= BONE.side.none) return 0;
+		const x = Math.abs(side);
+		const [start, tail] = [BROW.start[0], BROW.tail[0]];
+		const at = clamp(x, start, tail);
+		// the brow line stops at its ends, and the bone turns level softly there
+		const level = shared(soft(x, tail, BONE.turn), start, BONE.turn);
+		const over = y - browHeight(level);
+		const off = size((x - at) / BONE.past, over / (over > 0 ? BONE.above : BONE.below), 0);
+		if (off >= 1) return 0;
+		const out = mixed(BONE.out.start, BONE.out.tail, eased((at - start) / (tail - start)));
+		const round = eased((z - BONE.side.none) / (BONE.side.full - BONE.side.none));
+		return out * (1 - off * off) ** 2 * round;
+	};
 
-// round, because the mesh grid cannot follow a sharp edge
-const JOIN = 0.026;
-const BROW_PIECES = 6;
+	return { places: { BROW, browHeight, browThick }, standardBrow, lowerBrow, browBone };
+}
 
 export function browsOn(
 	lidsField: Field,
 	faceField: Field,
-	{ places: { BROW, browHeight, browThick } }: BrowLine
+	{ places: { BROW, browHeight } }: BrowLine
 ) {
-	const ridge = Array.from({ length: BROW_PIECES + 1 }, (_, i) => {
-		const t = i / BROW_PIECES;
-		const x = BROW.start[0] + t * (BROW.tail[0] - BROW.start[0]);
+	const onFace = (x: number): Vec3 => {
 		const y = browHeight(x);
-		const at: Vec3 = [x, y, surfaceDistance(faceField, [x, y, 0], [0, 0, 1])];
-		return { at, thick: browThick(t) };
-	});
-	const ridgeMiddle = ridge[BROW_PIECES / 2]!.at;
-	const ridgeReach = Math.max(
-		...ridge.map(({ at, thick }) => size(...plus(at, ridgeMiddle, -1)) + thick)
-	);
-
-	// the field of the lids form with a ridge along each brow
-	const browsField: Field = (p) => {
-		const base = lidsField(p);
-		const near: Vec3 = [Math.abs(p[0]), p[1], p[2]];
-		if (size(...plus(near, ridgeMiddle, -1)) - ridgeReach > base + JOIN) return base;
-		let least = Infinity;
-		for (let i = 0; i < BROW_PIECES; i++) {
-			const [a, b] = [ridge[i]!, ridge[i + 1]!];
-			const along = plus(b.at, a.at, -1);
-			const from = plus(near, a.at, -1);
-			const t = clamp(dot(from, along) / dot(along, along), 0, 1);
-			const thick = a.thick + t * (b.thick - a.thick);
-			least = Math.min(least, size(...plus(from, along, -t)) - thick);
-		}
-		return soft(base, least, JOIN);
+		return [x, y, surfaceDistance(faceField, [x, y, 0], [0, 0, 1])];
 	};
-
-	return { forms: { brows: browsField }, standsOut: [ridge[0]!.at, ridgeMiddle] };
+	const middle = mixed(BROW.start[0], BROW.tail[0], 0.5);
+	return { forms: { brows: lidsField }, standsOut: [onFace(BROW.start[0]), onFace(middle)] };
 }

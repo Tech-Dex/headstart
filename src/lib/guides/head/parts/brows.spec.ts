@@ -47,7 +47,7 @@ describe('brows', () => {
 		expect(reach.kind === 'straight' && reach.family).toBeFalsy();
 		expect(close(reach.points![0]!, point('wing'))).toBe(true);
 		expect(close(reach.points![1]!, point('brow-tail'))).toBe(true);
-		expect(distanceToPolyline(point('outer-mark'), reach.points!)).toBeLessThan(0.01);
+		expect(distanceToPolyline(point('outer-mark'), reach.points!)).toBeLessThan(0.012);
 		for (const id of ['wing', 'outer-mark']) expect(brows.show).toHaveProperty(id);
 		expect(point('brow-tail')[1]).toBeCloseTo(point('brow-start')[1], 6);
 	});

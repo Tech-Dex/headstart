@@ -36,7 +36,7 @@ export function eyesOn(
 	faceField: Field,
 	shape: Shape,
 	EYE: Eye,
-	{ places: { browHeight }, standardBrow, lowerBrow }: BrowLine
+	{ places: { browHeight }, standardBrow, lowerBrow, browBone }: BrowLine
 ) {
 	const HOLLOW_HALF = 0.375 * SLICE_OUT * (1 + shape.hollowSize);
 	// four marks on the edge of the hollow, seen straight from the front, and how far back it is cut
@@ -59,13 +59,13 @@ export function eyesOn(
 
 	// the skin of the face form with a hollow on each side
 	const hollowUnder =
-		(limit: Limit): Field =>
+		(limit: Limit, face: Field): Field =>
 		([side, y, z]) => {
 			const x = Math.abs(side);
 			const oval =
 				size((x - EYE.centre[0]) / HOLLOW_WIDE, (y - HOLLOW_MIDDLE) / HOLLOW_TALL, 0) - 1;
 			const cut = shared(oval * HOLLOW_TALL, HOLLOW.back - z, JOIN.hollow);
-			const head = faceField([x, y, z]);
+			const head = face([x, y, z]);
 			if (cut + head >= RIM) return head;
 			const hollow = shared(cut, y - limit(x), JOIN.hollow);
 			return shared(head, -hollow, RIM);
@@ -79,7 +79,7 @@ export function eyesOn(
 	};
 
 	// the field of the face form with an eyeball in a hollow on each side
-	const standardHollow = hollowUnder(standardBrow);
+	const standardHollow = hollowUnder(standardBrow, faceField);
 	const eyesField: Field = (p) => soft(standardHollow(p), eyeball(p), joinAt(p, JOIN.hollow));
 
 	const LID_THICK = EYE.radius / 4;
@@ -100,18 +100,19 @@ export function eyesOn(
 		down: (-EYE_LEVEL / 4) * (1 + shape.eyeOpening),
 		thick: LID_THICK
 	};
+	const TUCK = 0.02;
 	// at least the slope of the lid edges, so that the opening stays a distance
 	const LID_SLOPE = 2;
 
 	// the field of the eyes form with lids: a bigger ball round each eyeball, cut open from its middle outwards between the lid edges
-	const lidsUnder = (limit: Limit, tuck: number): Field => {
-		const hollowField = hollowUnder(limit);
+	const lidsUnder = (limit: Limit, face: Field): Field => {
+		const hollowField = hollowUnder(limit, face);
 		return (p) => {
 			const ball = eyeball(p);
 			const x = Math.abs(p[0]) - EYE.centre[0];
 			const y = p[1] - EYE.centre[1];
 			// the lids go in under the brow, this far above its middle
-			const shell = Math.max(ball - LID.thick, p[1] - limit(Math.abs(p[0])) - tuck);
+			const shell = Math.max(ball - LID.thick, p[1] - limit(Math.abs(p[0])) - TUCK);
 			// the same direction, on the eyeball
 			const onBall = EYE.radius / Math.max(ball + EYE.radius, EYE.radius / 2);
 			const bend = 1 - ((x * onBall) / EYE.radius) ** 2;
@@ -127,11 +128,9 @@ export function eyesOn(
 			return soft(hollowField(p), soft(ball, lid, thin), joinAt(p, wide));
 		};
 	};
-	const TUCK = 0.02;
 	// before the brow is drawn the top of the hollow stays at its mark
-	const lidsField = lidsUnder(standardBrow, TUCK);
-	// a thin brow covers less
-	const lidsUnderBrow = lidsUnder(lowerBrow, TUCK * Math.min(1, 1 + 2 * shape.browThickness));
+	const lidsField = lidsUnder(standardBrow, faceField);
+	const lidsUnderBrow = lidsUnder(lowerBrow, (p) => faceField(p) - browBone(p));
 
 	return {
 		places: { HOLLOW, hollowEdge, LID },

@@ -352,13 +352,16 @@ describe('a slider', () => {
 		records: /^(far-)?(upper|lower)-lid(-front|-height)?$/,
 		form: ([x, y]) => Math.abs(x) > 0.1 && y < 0 && y > -0.35,
 		// the soft join of the lids reaches the brow
-		onSkin: [[/^(far-)?brow$/, 0.001]]
+		onSkin: [[/^(far-)?brow$/, 0.0025]]
 	};
 	const HOLLOW_SIZE: Own = {
 		records: /^(far-)?hollow-(rim|depth|bottom|(in|out)-(mark|forward))$/,
 		form: ([, y]) => y < 0 && y > -0.45,
-		// the hollow runs out beside the bridge of the nose
-		onSkin: [[/^(far-)?bridge-curve$/, 0.006]]
+		// the hollow runs out beside the bridge of the nose and under the start of the brow
+		onSkin: [
+			[/^(far-)?bridge-curve$/, 0.006],
+			[/^(far-)?brow(-start(-forward)?)?$/, 0.001]
+		]
 	};
 	const EYE_SPACING: Own = {
 		records:
@@ -375,8 +378,8 @@ describe('a slider', () => {
 	const BROW_ARCH: Own = {
 		records: /^(far-)?brow(-peak(-forward)?)?$/,
 		form: BROW_HEIGHT.form,
-		// the end of the ridge turns with the arch
-		onSkin: [[/^(far-)?brow-(start|tail|start-forward|reach)$/, 0.002]]
+		// the bone at the ends turns with the arch
+		onSkin: [[/^(far-)?brow-(start|tail|start-forward|reach)$/, 0.0005]]
 	};
 	const NOSE_FORM: Own['form'] = ([x, y, z]) =>
 		Math.abs(x) < 0.4 && y < EYE_LEVEL && y > -0.8 && z > 0.85;
@@ -432,7 +435,7 @@ describe('a slider', () => {
 		form: MOUTH_FORM,
 		onSkin: [[/^(mouth-line|upper-lip-edge)$/, 0.0012]]
 	};
-	const OWN: Record<Exclude<keyof Shape, 'neckWidth' | 'adamsApple'>, Own> = {
+	const OWN: Record<Exclude<keyof Shape, 'neckWidth' | 'adamsApple' | 'browThickness'>, Own> = {
 		mouthWidth: MOUTH_WIDTH,
 		upperLip: UPPER_LIP,
 		lowerLip: LOWER_LIP,
@@ -443,7 +446,6 @@ describe('a slider', () => {
 		noseBridge: NOSE_BRIDGE,
 		browHeight: BROW_HEIGHT,
 		browArch: BROW_ARCH,
-		browThickness: BROW_HEIGHT,
 		eyeOpening: EYE_OPENING,
 		hollowSize: HOLLOW_SIZE,
 		eyeSpacing: EYE_SPACING,
@@ -486,15 +488,17 @@ describe('a slider', () => {
 		expect(changed.filter((name) => !CHEEKS.records.test(name))).toEqual([]);
 	});
 
-	it('leaves the head alone for the neck width and the Adam’s apple', () => {
+	it('leaves the head alone for the neck width and the Adam’s apple, and its lines for the thickness of the brow', () => {
 		const other = resolveHead({ ...NEUTRAL, neckWidth: 0.1, adamsApple: 1 });
 		expect(placesOf(other.records)).toEqual(before);
 		expect(headOf({ ...NEUTRAL, neckWidth: 0.1, adamsApple: 1 })).toBe(headOf(NEUTRAL));
+		for (const browThickness of [-0.5, 0.5])
+			expect(placesOf(resolveHead({ ...NEUTRAL, browThickness }).records)).toEqual(before);
 	});
 
 	it.each(
 		SHAPE_SETTINGS.flatMap(({ id, min, max }) =>
-			id === 'neckWidth'
+			id === 'neckWidth' || id === 'browThickness'
 				? []
 				: ([
 						[id as keyof typeof OWN, min],

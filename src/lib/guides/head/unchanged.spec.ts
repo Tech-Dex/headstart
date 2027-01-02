@@ -29,7 +29,10 @@ function digestsOf(shape: Shape) {
 	const forms = [
 		...new Set([free.form, ...lessons.flatMap(({ steps }) => steps.map(({ form }) => form))])
 	];
+	const early = forms.slice(0, forms.indexOf('brows'));
+	const centreLine = records.lines.filter(({ id }) => id === 'centre-line');
 	return {
+		beforeBrows: digest([early.map((form) => [form, PLACES.map(head.fieldOf(form))]), centreLine]),
 		forms: digest(forms.map((form) => [form, PLACES.map(head.fieldOf(form))])),
 		places: digest(head),
 		lines: digest([records.lines, records.points, records.numbers, free.show])
@@ -38,11 +41,36 @@ function digestsOf(shape: Shape) {
 
 // Taken from the head as it was before it had a neck. Update them only when the head itself is meant to change.
 const BEFORE: Record<string, ReturnType<typeof digestsOf>> = {
-	neutral: { forms: 'f781bb4a8df7e778', places: '1266f6a98d902f97', lines: 'ecbfc4f374aed1de' },
-	man: { forms: 'd33757c73beeccab', places: '7616c76c073ea54d', lines: '71d5d80fdd6e6983' },
-	woman: { forms: 'f24f8761f25a0f5b', places: 'de808baf62d287c3', lines: '4669598c52855217' },
-	low: { forms: '322eeb2185811d50', places: 'b88c53ae0126d930', lines: 'bc676cb5cb16f068' },
-	high: { forms: '3b699dac7a38867a', places: '95a0f22e70a746ab', lines: '868301666ab549c2' }
+	neutral: {
+		beforeBrows: '73435fdae3416d54',
+		forms: 'f781bb4a8df7e778',
+		places: '1266f6a98d902f97',
+		lines: 'ecbfc4f374aed1de'
+	},
+	man: {
+		beforeBrows: '0a85a593a8669e93',
+		forms: 'd33757c73beeccab',
+		places: '7616c76c073ea54d',
+		lines: '71d5d80fdd6e6983'
+	},
+	woman: {
+		beforeBrows: '2b6bd3aab6d0dbe6',
+		forms: 'f24f8761f25a0f5b',
+		places: 'de808baf62d287c3',
+		lines: '4669598c52855217'
+	},
+	low: {
+		beforeBrows: '66ef749ca7d79d3b',
+		forms: '322eeb2185811d50',
+		places: 'b88c53ae0126d930',
+		lines: 'bc676cb5cb16f068'
+	},
+	high: {
+		beforeBrows: 'c93197b602485897',
+		forms: '3b699dac7a38867a',
+		places: '95a0f22e70a746ab',
+		lines: '868301666ab549c2'
+	}
 };
 
 it.each([

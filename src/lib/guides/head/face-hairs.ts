@@ -39,7 +39,7 @@ export function browHairsOf(shape: Shape): LockOfHair[] {
 	const skin = head.fieldOf('ears-inside');
 	const next = seeded(3);
 	const [start, tail] = [ends.start[0], ends.tail[0]];
-	// the ridge is round at both ends, and the hairs go round with it
+	// the brow is round at both ends, and the hairs go round with it
 	const [from, to] = [start - 0.7 * browThick(0), tail + 0.7 * browThick(1)];
 	const roomAt = (x: number) => {
 		const beyond = Math.max(0, start - x, x - tail);

@@ -189,8 +189,18 @@ describe('lids form', () => {
 describe('brows form', () => {
 	const brows = fieldOf('brows');
 
-	it('adds a ridge over each eye and leaves the eye and the forehead as they were', () => {
-		for (const side of [1, -1]) expect(brows([side * 0.46875, 0, 0.8833])).toBeLessThan(-0.02);
+	it('adds a soft bone over each eye, most near the nose, and leaves the eye and the middle of the face', () => {
+		// a place on the face 0.05 above the brow, where no hollow cuts the bone
+		const out = (x: number, y: number) =>
+			surfaceDistance(brows, [x, y, 0], [0, 0, 1]) -
+			surfaceDistance(fieldOf('cheekbone'), [x, y, 0], [0, 0, 1]);
+		for (const side of [1, -1]) {
+			const [start, tail] = [out(side * 0.1875, 0.01), out(side * 0.6533, 0.01)];
+			expect(start).toBeGreaterThan(0.018);
+			expect(start).toBeLessThan(0.026);
+			expect(tail).toBeGreaterThan(0.008);
+			expect(tail).toBeLessThan(start - 0.004);
+		}
 		for (const p of [
 			[0.375, -0.1614, 0.9375],
 			[0, 0, 1],

@@ -96,6 +96,26 @@ export function browPoints(head: Head): Point[] {
 
 const BROW_CURVE = 24;
 
+// Seen from above, the smallest curve over these places that bends one way only. A low brow lies on the edge of the
+// hollow, so on the skin itself its line would bend in and out. It passes in front of the skin there, inside the hair.
+function bentOneWay(places: readonly Vec3[]): Vec3[] {
+	const slope = (a: Vec3, b: Vec3) => (b[2] - a[2]) / (b[0] - a[0]);
+	const touched: Vec3[] = [];
+	for (const place of places) {
+		while (
+			touched.length > 1 &&
+			slope(touched.at(-2)!, touched.at(-1)!) <= slope(touched.at(-1)!, place)
+		)
+			touched.pop();
+		touched.push(place);
+	}
+	return places.map(([x, y, z]) => {
+		const next = touched.findIndex(([at]) => at >= x);
+		const [a, b] = [touched[Math.max(0, next - 1)]!, touched[next]!];
+		return [x, y, a === b ? z : a[2] + slope(a, b) * (x - a[0])];
+	});
+}
+
 export function browLines(head: Head): Line[] {
 	const { BROW, browHeight, EYE, NOSE } = head;
 	const places = rulePlaces(head);
@@ -178,12 +198,14 @@ export function browLines(head: Head): Line[] {
 			colour: '--line-brows',
 			kind: 'curve',
 			get points() {
-				return Array.from({ length: BROW_CURVE + 1 }, (_, i) => {
-					const x = BROW.start[0] + (i / BROW_CURVE) * (BROW.tail[0] - BROW.start[0]);
-					return browPoint(head, [x, browHeight(x)]);
-				});
+				return bentOneWay(
+					Array.from({ length: BROW_CURVE + 1 }, (_, i) => {
+						const x = BROW.start[0] + (i / BROW_CURVE) * (BROW.tail[0] - BROW.start[0]);
+						return browPoint(head, [x, browHeight(x)]);
+					})
+				);
 			},
-			why: 'One soft line from the start through the peak to the tail, on the ridge above the eye. On a standard head it is an arch.'
+			why: 'One soft line from the start through the peak to the tail, on the bone above the eye. On a standard head it is an arch.'
 		})
 	];
 }

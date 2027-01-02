@@ -211,10 +211,10 @@ describe('cheekbone', () => {
 		expect(written).toEqual(['cheek-point']);
 	});
 
-	it('keeps the features where they were on the block head', () => {
+	it('keeps the features in their places', () => {
 		for (const [id, was, tolerance] of [
 			['wing', [0.1875, -0.66144, 0.99616], 0.002],
-			['brow-tail', [0.65331, -0.04036, 0.78563], 0.002],
+			['brow-tail', [0.65331, -0.04036, 0.77566], 0.002],
 			['mouth-end', [0.28377, -0.88192, 0.97881], 1e-4]
 		] as const)
 			for (const [i, x] of point(id).entries())
