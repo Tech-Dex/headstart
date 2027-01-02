@@ -3,7 +3,17 @@ import type { Shape } from '#lib/guides/head/shape.ts';
 import { EYE_LEVEL } from './ball.ts';
 import type { Eye } from './eyes.ts';
 import type { Levels } from './jaw.ts';
-import { clamp, dot, mixed, plus, size, soft, surfaceDistance, type Field } from './maths.ts';
+import {
+	clamp,
+	dot,
+	eased,
+	mixed,
+	plus,
+	size,
+	soft,
+	surfaceDistance,
+	type Field
+} from './maths.ts';
 
 // the heights of the two ends and the peak of a brow on a standard head
 export const STANDARD_BROW = { end: EYE_LEVEL / 4, peak: 0 };
@@ -42,7 +52,7 @@ export function browLineOf(shape: Shape, EYE: Eye, LEVELS: Levels) {
 
 	// PROTOTYPE: how far the skin stands out along the brow. B: a wide soft bone; C: a low pad as wide as the hair
 	const pushed = ([side, y, z]: Vec3) => {
-		if (z < 0.2 || shape.browForm < 2) return 0;
+		if (z < 0.45 || shape.browForm < 2) return 0;
 		const x = Math.abs(side);
 		const at = clamp(x, BROW.start[0], BROW.tail[0]);
 		const part = (at - BROW.start[0]) / (BROW.tail[0] - BROW.start[0]);
@@ -52,7 +62,8 @@ export function browLineOf(shape: Shape, EYE: Eye, LEVELS: Levels) {
 			? [mixed(0.026, 0.012, part), over > 0 ? 0.16 : 0.1]
 			: [mixed(0.014, 0.008, part) * (1 + shape.browThickness), 1.35 * browThick(part)];
 		const off = Math.min(1, size((x - at) / (bone ? 0.15 : wide), over / wide, 0));
-		return high * (1 - off * off) ** 2;
+		// runs out softly round the side, before the flat part by the ear
+		return high * (1 - off * off) ** 2 * eased((z - 0.45) / 0.3);
 	};
 
 	return { places: { BROW, browHeight, browThick }, standardBrow, lowerBrow, pushed };
