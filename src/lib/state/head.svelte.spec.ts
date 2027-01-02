@@ -1809,6 +1809,39 @@ describe('HeadSettings Reference image', () => {
 		});
 	});
 
+	describe('in the saved PNG', () => {
+		it('is there by default, and not without an image or at 0%', () => {
+			expect(new HeadSettings(memoryBackend()).imageInPng).toBe(false);
+			const settings = withImage();
+			expect([settings.includeImage, settings.imageInPng]).toEqual([true, true]);
+			settings.imageOpacity = 0;
+			expect([settings.includeImage, settings.imageInPng]).toEqual([true, false]);
+		});
+
+		it('is left out once the box is unticked, also after a reload and after Replace', () => {
+			const backend = memoryBackend();
+			const settings = withImage(backend);
+			settings.includeImage = false;
+			expect(settings.imageInPng).toBe(false);
+			expect(settings.imageShown).toBe(true);
+			settings.useImage({ ...image, url: 'blob:other' });
+			expect(settings.includeImage).toBe(false);
+			expect(new HeadSettings(backend).includeImage).toBe(false);
+		});
+
+		it('is there again with the next image after Remove', () => {
+			const settings = withImage();
+			settings.includeImage = false;
+			settings.removeImage();
+			settings.useImage(image);
+			expect(settings.imageInPng).toBe(true);
+		});
+
+		it('is there for a saved value that is not usable', () => {
+			expect(new HeadSettings(savedAs({ includeImage: 'no' })).includeImage).toBe(true);
+		});
+	});
+
 	const placeOf = ({ imagePlace, imageFlipped }: HeadSettings) => ({ ...imagePlace, imageFlipped });
 	const START = { right: 0, up: 0, size: 100, imageFlipped: false };
 

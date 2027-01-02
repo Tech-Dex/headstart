@@ -31,7 +31,9 @@
 	let { data }: PageProps = $props();
 
 	const settings = setHeadSettings(new HeadSettings(undefined, getImageStore()));
-	let stage = $state<{ savePng: (name: string) => Promise<void> }>();
+	let stage = $state<{ savePng: (name: string) => Promise<string | undefined> }>();
+	let saving = $state(false);
+	let failed = $state.raw<{ reason?: string }>();
 	let ready = $state(false);
 	let drawing = $state(false);
 	let neckReady = $state(false);
@@ -66,6 +68,7 @@
 	);
 	const hairBusy = $derived(settings.lookShown && !hairReady);
 	const neck = $derived(base.body as NeckForm | undefined);
+	const neckBusy = $derived(!!neck && !neckReady);
 	const withBody = $derived(!!neck || !!lesson?.withBody);
 
 	const gaze = $derived(
@@ -85,6 +88,20 @@
 		const url = settings.image?.url;
 		return () => url && URL.revokeObjectURL(url);
 	});
+
+	async function save() {
+		saving = true;
+		failed = undefined;
+		try {
+			const reason = await stage!.savePng(`${data.guide.id}.png`);
+			if (reason) failed = { reason };
+		} catch (error) {
+			console.error('save:', error);
+			failed = {};
+		} finally {
+			saving = false;
+		}
+	}
 
 	// the panel covers the Stage: the focus goes in with it and back to the button that opened it
 	const holdFocus: Attachment<HTMLElement> = (panel) => {
@@ -134,7 +151,9 @@
 			{gaze}
 			{highlight}
 			{top}
-			onsave={ready && !hairBusy ? () => stage?.savePng(`${data.guide.id}.png`) : undefined}
+			onsave={ready && !neckBusy && !hairBusy ? save : undefined}
+			{saving}
+			{failed}
 		/>
 	</div>
 
@@ -143,7 +162,7 @@
 			<section
 				class="stage"
 				aria-label="Stage"
-				aria-busy={!ready || drawing || (!!neck && !neckReady) || hairBusy}
+				aria-busy={!ready || drawing || neckBusy || hairBusy}
 				bind:clientWidth={width}
 				bind:clientHeight={height}
 			>

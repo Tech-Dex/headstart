@@ -128,6 +128,21 @@
 				Centre on the head
 			</Button>
 		</div>
+		<Field
+			label="Image in the PNG"
+			role="group"
+			changed={!settings.includeImage}
+			onreset={() => (settings.includeImage = true)}
+		>
+			<label class="check ui">
+				<input
+					type="checkbox"
+					checked={settings.includeImage}
+					onchange={(event) => (settings.includeImage = event.currentTarget.checked)}
+				/>
+				Include the image in Save PNG
+			</label>
+		</Field>
 	{/if}
 	<p class="small muted">The image stays in this browser. It is never uploaded.</p>
 </div>

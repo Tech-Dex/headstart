@@ -50,6 +50,7 @@ import { CONE_STROKE, type Cone } from './cone.ts';
 import { HAIR_COLOURS, paintOf, type Hairstyle, SKIN_TONES, type Look } from './look.ts';
 import { paintedSkin } from './painted-skin.ts';
 import { strandMaterial } from './strand-material.ts';
+import type { imageOnStage } from './reference-image.ts';
 import { figureVeil } from './figure-veil.ts';
 import { grow, slid } from './grow.ts';
 import { neckPoseOf, rebent, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
@@ -653,6 +654,14 @@ function createHair(token: (name: string) => string, onShown: () => void) {
 		}
 	};
 }
+
+// the Reference image as it lies under the figure, in pixels of the Stage
+type ImageUnder = {
+	picture: CanvasImageSource;
+	at: ReturnType<typeof imageOnStage>;
+	opacity: number;
+	flipped: boolean;
+};
 
 type Strokes = readonly (readonly [number[], Show])[];
 
@@ -2258,6 +2267,8 @@ export function createStage(
 		// the old form stays on the Stage until this one is ready
 		if (neck.form !== neckWanted) onNeck(false);
 		neck.want(neckWanted, wished?.shape ?? NEUTRAL, bend, wished?.rough ?? false);
+		// after a slider or a drag the full one is still on its way
+		if (neck.unfinished) onNeck(false);
 	}
 
 	function showNeck(form: NeckForm | undefined) {
@@ -2275,23 +2286,32 @@ export function createStage(
 		render();
 	}
 
-	function png(cone?: Cone) {
+	function png(cone?: Cone, image?: ImageUnder) {
 		takeNeck();
-		// shortcut: the picture is that of a page without an image, draw the image under the figure when the PNG must hold it
-		paintFigure(1);
-		render();
 		const sheet = document.createElement('canvas');
 		sheet.width = canvas.width;
 		sheet.height = canvas.height;
 		const ink = sheet.getContext('2d')!;
 		ink.fillStyle = token('--canvas-paper');
 		ink.fillRect(0, 0, sheet.width, sheet.height);
-		ink.drawImage(canvas, 0, 0);
-		if (strength < 1) {
-			paintFigure(strength);
+		const toStage = [sheet.width / size.width, sheet.height / size.height] as const;
+		ink.save();
+		ink.scale(...toStage);
+		if (image) drawImage(ink, image);
+		ink.restore();
+		// without the image the figure is solid, as on a page that has none
+		const madeSolid = !image && strength < 1;
+		if (madeSolid) paintFigure(1);
+		try {
 			render();
+			ink.drawImage(canvas, 0, 0);
+		} finally {
+			if (madeSolid) {
+				paintFigure(strength);
+				render();
+			}
 		}
-		ink.scale(sheet.width / size.width, sheet.height / size.height);
+		ink.scale(...toStage);
 		ink.textBaseline = 'middle';
 		if (cone) drawCone(ink, cone);
 		const origin = canvas.getBoundingClientRect();
@@ -2305,6 +2325,16 @@ export function createStage(
 			ink.fillText(el.textContent, box.left - origin.left, box.top - origin.top + box.height / 2);
 		}
 		return new Promise<Blob | null>((done) => sheet.toBlob(done));
+	}
+
+	function drawImage(ink: CanvasRenderingContext2D, { picture, at, opacity, flipped }: ImageUnder) {
+		ink.save();
+		ink.globalAlpha = opacity;
+		ink.imageSmoothingQuality = 'high';
+		ink.translate(at.left + at.width / 2, at.top + at.height / 2);
+		if (flipped) ink.scale(-1, 1);
+		ink.drawImage(picture, -at.width / 2, -at.height / 2, at.width, at.height);
+		ink.restore();
 	}
 
 	function drawCone(ink: CanvasRenderingContext2D, { middle, circles }: Cone) {
@@ -2338,6 +2368,9 @@ export function createStage(
 		setStrength,
 		play,
 		png,
+		get lost() {
+			return renderer.getContext().isContextLost();
+		},
 		resize(width: number, height: number) {
 			size = { width: Math.max(1, width), height: Math.max(1, height) };
 			renderer.setSize(size.width, size.height, false);

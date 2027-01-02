@@ -39,6 +39,7 @@
 	import RailCard from './RailCard.svelte';
 	import RangeField from './RangeField.svelte';
 	import ReferenceTab from './ReferenceTab.svelte';
+	import SaveMenu from './SaveMenu.svelte';
 	import Swatches from './Swatches.svelte';
 
 	let {
@@ -50,6 +51,8 @@
 		highlight,
 		top,
 		onsave,
+		saving,
+		failed,
 		forced,
 		settings = getHeadSettings()
 	}: {
@@ -62,7 +65,9 @@
 		gaze: Gaze;
 		highlight?: Highlight;
 		top: Snippet;
-		onsave?: () => void;
+		onsave?: () => Promise<void>;
+		saving?: boolean;
+		failed?: { reason?: string };
 		forced?: 'hover' | 'focus';
 		settings?: HeadSettings;
 	} = $props();
@@ -678,7 +683,7 @@
 		<Button disabled={!settings.canResetView} onclick={() => settings.resetView()}>
 			Reset view
 		</Button>
-		<Button disabled={!onsave} onclick={onsave}>Save PNG</Button>
+		<SaveMenu {onsave} {saving} {failed} {forced} />
 	</div>
 </aside>
 
@@ -795,6 +800,7 @@
 	}
 
 	.foot {
+		flex-wrap: wrap;
 		padding: var(--space-3) var(--space-4);
 		border-top: 1px solid var(--rule);
 	}
