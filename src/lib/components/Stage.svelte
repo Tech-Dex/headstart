@@ -259,35 +259,39 @@
 			reason: 'The graphics card stopped drawing. Reload the page and save again.'
 		};
 		if (!stage || stage.lost) return stopped;
-		// When the card stops, every canvas can be empty without an error, also after it draws again.
-		let lost = false;
+		// When the card stops, every canvas can be empty without an error, also after it draws again, and a PNG can
+		// be waited for without an end.
 		const saving = new AbortController();
-		canvas.addEventListener('webglcontextlost', () => (lost = true), { signal: saving.signal });
+		const stop = new Promise<'stopped'>((done) =>
+			canvas.addEventListener('webglcontextlost', () => done('stopped'), { signal: saving.signal })
+		);
 		try {
-			const file = await (as === 'png' ? pngFile(stage) : oraFile(stage, as));
-			// the page's own canvas knows of a loss before the event reaches this one
-			await new Promise((done) => setTimeout(done));
-			if (lost || stage.lost) return stopped;
-			if (!file) return { reason: 'The graphics card cannot draw a page this large.' };
+			const file = await Promise.race([stop, as === 'png' ? makePng(stage) : makeOra(stage, as)]);
+			if (file === 'stopped' || stage.lost) return stopped;
+			if (!file) {
+				// a card that stopped cannot draw the page either, and its event can come a little later
+				const late = await Promise.race([stop, new Promise((done) => setTimeout(done, 500))]);
+				if (late === 'stopped') return stopped;
+				return { reason: 'The graphics card cannot draw a page this large.' };
+			}
 			download(file, `${name}.${as === 'png' ? 'png' : 'ora'}`);
 			return undefined;
 		} catch (error) {
-			if (lost || stage.lost) return stopped;
+			if (stage.lost) return stopped;
 			throw error;
 		} finally {
 			saving.abort();
 		}
 	}
 
-	async function pngFile(stage: Stage3D) {
-		return stage.png(cone, settings.imageInPng ? await loadedImage() : undefined);
+	async function makePng({ png }: Stage3D) {
+		return png(cone, settings.imageInPng ? await loadedImage() : undefined);
 	}
 
-	async function oraFile(stage: Stage3D, page: PageName) {
+	async function makeOra({ drawPage }: Stage3D, page: PageName) {
 		// shortcut: a slider or a hairstyle changed while this loads can bring a rough neck or older hair into the file, wait for both again when that happens to a learner
 		const { oraOf } = await import('#lib/guides/head/save-ora.ts');
 		const image = await loadedImage();
-		const { drawPage } = stage;
 		return oraOf({
 			stage: size,
 			page,

@@ -74,7 +74,10 @@ if (SLOWS_WORKER) {
 	const slowThenRun = async (sessionId: string, type: string) => {
 		if (type === 'worker') await slowWorker();
 		const message = JSON.stringify({ id: 1, method: 'Runtime.runIfWaitingForDebugger' });
-		await cdp.send('Target.sendMessageToTarget', { sessionId, message });
+		// the worker of a PNG can be gone already
+		await cdp.send('Target.sendMessageToTarget', { sessionId, message }).catch((error: unknown) => {
+			if (!String(error).includes('No session with given id')) throw error;
+		});
 	};
 	cdp.on(
 		'Target.attachedToTarget',

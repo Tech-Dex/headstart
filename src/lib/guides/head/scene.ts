@@ -2373,8 +2373,7 @@ export function createStage(
 	// Drawn in main memory first: on a canvas of this size the dashes crashed the graphics process of Chromium on
 	// an Arc A380, and every canvas of the page was empty.
 	function layCone(ink: CanvasRenderingContext2D, cone: Cone, page: Size, window: Frame) {
-		const sheet = document.createElement('canvas');
-		[sheet.width, sheet.height] = [page.width, page.height];
+		const sheet = Object.assign(document.createElement('canvas'), page);
 		throughWindow(page, window, (own) => drawCone(own, cone))(
 			sheet.getContext('2d', { willReadFrequently: true })!
 		);
@@ -2510,7 +2509,8 @@ export function createStage(
 				render();
 			}
 		}
-		if (cone) layCone(ink, cone, sheet, { left: 0, top: 0, ...size });
+		const { width, height } = sheet;
+		if (cone) layCone(ink, cone, { width, height }, { left: 0, top: 0, ...size });
 		ink.scale(...toStage);
 		writeNames(ink, [...marks.map(({ el }) => el), ...tags, vanishingTag]);
 		return pngOf(sheet);
@@ -2565,7 +2565,10 @@ export function createStage(
 		png,
 		drawPage,
 		get lost() {
-			return renderer.getContext().isContextLost();
+			const gl = renderer.getContext();
+			// it asks the card, so a loss shows here before its event comes
+			gl.getError();
+			return gl.isContextLost();
 		},
 		resize(width: number, height: number) {
 			size = { width: Math.max(1, width), height: Math.max(1, height) };
