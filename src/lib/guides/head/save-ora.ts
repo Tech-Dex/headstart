@@ -2,7 +2,7 @@ import { drawnBox } from '#lib/ora/drawn-box.ts';
 import { onPage, PAGES, PPI, type Frame, type PageName, type Size } from '#lib/ora/page.ts';
 import { drawingTemplate, type GuideLayer } from '#lib/ora/skeleton.ts';
 import { oraFile, type Picture } from '#lib/ora/writer.ts';
-import type { DrawnLayer } from './scene.ts';
+import type { DrawnLayer, Take } from './scene.ts';
 import { drawImageUnder, type ImageUnder } from './image-under.ts';
 
 const MODEL_OPACITY = 0.4;
@@ -45,11 +45,7 @@ export async function oraOf({
 }: {
 	stage: Size;
 	page: PageName;
-	drawPage: (
-		page: Size,
-		window: Frame,
-		take: (layer: DrawnLayer, drawing: HTMLCanvasElement) => void
-	) => boolean;
+	drawPage: (page: Size, window: Frame, take: Take) => boolean;
 	figureStrength: number;
 	image?: ImageUnder;
 }) {
@@ -58,10 +54,10 @@ export async function oraOf({
 
 	// All are drawn before the first wait: the learner can turn the head or replace the image while the file is made.
 	const layers = new Map<DrawnLayer, HTMLCanvasElement>();
-	const fits = drawPage(page, window, (layer, drawing) => {
+	const fits = drawPage(page, window, (layer, paint) => {
 		const copy = canvasOf(page);
 		layers.set(layer, copy);
-		inkOn(copy).drawImage(drawing, 0, 0);
+		paint(inkOn(copy));
 	});
 	if (!fits) {
 		for (const layer of layers.values()) free(layer);

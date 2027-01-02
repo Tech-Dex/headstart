@@ -266,10 +266,11 @@
 		// shortcut: a slider or a hairstyle changed while this loads can bring a rough neck or older hair into the file, wait for both again when that happens to a learner
 		const { oraOf } = await import('#lib/guides/head/save-ora.ts');
 		const image = await loadedImage();
+		const { drawPage } = stage;
 		const ora = await oraOf({
 			stage: size,
 			page: as,
-			drawPage: stage.drawPage,
+			drawPage: (...page) => drawPage(...page, cone),
 			figureStrength: settings.figureStrength,
 			image
 		});
