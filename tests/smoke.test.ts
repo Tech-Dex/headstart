@@ -10,6 +10,7 @@ import { framed } from '#lib/guides/head/framing.ts';
 import { paperLines, placed, project, slideOf, type Shift } from '#lib/guides/head/projection.ts';
 import type { Vec3 } from '#lib/guides/lesson.ts';
 import { stepAt } from '#lib/guides/route.ts';
+import { readStack, readZip } from '#lib/ora/spec-read.ts';
 
 const pages = readdirSync('.svelte-kit/output/prerendered/pages', {
 	recursive: true,
@@ -3378,6 +3379,174 @@ test('the saved PNG has the Reference image as the Stage shows it, unless the bo
 	expect((await savedPng(page)).equals(withImage)).toBe(true);
 	await opacity.fill('0');
 	expect((await savedPng(page)).equals(alone)).toBe(true);
+});
+
+async function savedOra(page: Page, entry: 'ORA, A4 upright' | 'ORA, A4 wide') {
+	const waiting = page.waitForEvent('download', { timeout: 60_000 });
+	await saveButton(page).click();
+	await rail(page).getByRole('menuitem', { name: entry }).click();
+	const download = await waiting;
+	expect(download.suggestedFilename()).toBe('head.ora');
+	const entries = readZip(readFileSync(await download.path()));
+	expect(entries.filter(({ sound }) => !sound)).toEqual([]);
+	const dataOf = (name: unknown) => entries.find((each) => each.name === name)!.data;
+	const [image, , ...tags] = readStack(dataOf('stack.xml').toString());
+	const layer = (name: string) => {
+		const tag = tags.find((each) => each.name === name)!;
+		const png = dataOf(tag.src);
+		const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+		const { opacity, visibility } = tag;
+		return { opacity, visibility, x: Number(tag.x), y: Number(tag.y), width, height, png };
+	};
+	return { image: image!, names: tags.map(({ name }) => name), tags, layer };
+}
+
+test('an upright ORA file has the groups of the template, the Model, and the Reference image where the Stage shows it', async ({
+	page
+}) => {
+	test.setTimeout(90_000);
+	await page.goto('/head/');
+	await stageInk(page);
+	const loaded: string[] = [];
+	page.on('request', (request) => loaded.push(request.url()));
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	await rail(page).getByRole('button', { name: 'Strong' }).click();
+	await rail(page).getByRole('tab', { name: 'Reference' }).click();
+	await choose(page, TEST_IMAGE);
+	await expect(pictureBehind(page)).toBeVisible();
+	await rail(page).getByRole('slider', { name: 'Image size' }).fill('70');
+	await rail(page).getByRole('checkbox', { name: 'Flip the image' }).check();
+	await rail(page).getByRole('slider', { name: 'Image opacity' }).fill('60');
+	// the box is for the PNG only
+	await rail(page).getByRole('checkbox', { name: 'Include the image in Save PNG' }).uncheck();
+	await canvas.press('ArrowRight');
+	await canvas.blur();
+	const before = await canvas.screenshot();
+	const scripts = () => loaded.filter((url) => /\.js$/.test(url)).length;
+	const scriptsBefore = scripts();
+	const ora = await savedOra(page, 'ORA, A4 upright');
+	expect(scripts(), 'the ORA modules load with the first save').toBeGreaterThan(scriptsBefore);
+	expect((await canvas.screenshot()).equals(before)).toBe(true);
+
+	expect(ora.image).toMatchObject({ w: '2480', h: '3508', xres: '300', yres: '300' });
+	expect(ora.names).toEqual([
+		...['4 Sketch (use blue)', 'Clean sketch', 'Rough sketch'],
+		...['3 Line art (use black)', 'Lines'],
+		...['2 Color', 'Shadows', 'Flat color'],
+		...['5 Guides (hide when done)', 'Model', 'My guide lines'],
+		...['6 Reference', 'Paste references here', 'Reference image'],
+		'Background'
+	]);
+	expect(ora.tags.filter(({ selected }) => selected).map(({ name }) => name)).toEqual([
+		'Rough sketch'
+	]);
+	expect(ora.layer('Model')).toMatchObject({ opacity: '0.4', visibility: 'visible' });
+	expect(ora.layer('Model').width).toBeGreaterThan(1000);
+
+	const layer = ora.layer('Reference image');
+	expect(layer.opacity).toBe('0.6');
+	const stage = (await canvas.boundingBox())!;
+	const image = (await pictureBehind(page).boundingBox())!;
+	const scale = 2480 / Math.min(stage.width, stage.height);
+	const onPage = {
+		x: 2480 / 2 + (image.x - stage.x - stage.width / 2) * scale,
+		y: 3508 / 2 + (image.y - stage.y - stage.height / 2) * scale,
+		width: image.width * scale,
+		height: image.height * scale
+	};
+	for (const side of ['x', 'y', 'width', 'height'] as const)
+		expect(Math.abs(layer[side] - onPage[side]), side).toBeLessThan(3);
+	const corners = [
+		[0.04, 0.04],
+		[0.96, 0.04],
+		[0.04, 0.96],
+		[0.96, 0.96]
+	] as const;
+	const mirrored = corners.map(([across, down]) => [1 - across, down] as const);
+	expect(await coloursIn(page, layer.png, corners)).toEqual(
+		await coloursIn(page, readFileSync(TEST_IMAGE), mirrored)
+	);
+});
+
+test('an ORA file keeps the Reference image of the moment of the save when it is replaced meanwhile', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	await page.goto('/head/');
+	await stageInk(page);
+	await rail(page).getByRole('tab', { name: 'Reference' }).click();
+	await choose(page, TEST_IMAGE);
+	await expect(pictureBehind(page)).toBeVisible();
+	const places = [
+		[0.04, 0.04],
+		[0.96, 0.96]
+	] as const;
+	const first = await coloursIn(page, readFileSync(TEST_IMAGE), places);
+	// the file waits at its first PNG until the test goes on
+	await page.evaluate(() => {
+		// eslint-disable-next-line @typescript-eslint/unbound-method -- called on its own canvas below
+		const toBlob = HTMLCanvasElement.prototype.toBlob;
+		HTMLCanvasElement.prototype.toBlob = function (...args) {
+			HTMLCanvasElement.prototype.toBlob = toBlob;
+			Object.assign(window, { goOn: () => toBlob.apply(this, args) });
+		};
+	});
+	const saving = savedOra(page, 'ORA, A4 upright');
+	await page.waitForFunction(() => 'goOn' in window);
+	const old = await pictureBehind(page).getAttribute('src');
+	await choose(page, await plainImage(page, 300, 200));
+	await expect(pictureBehind(page)).not.toHaveAttribute('src', old!);
+	await page.evaluate(() => (window as unknown as { goOn: () => void }).goOn());
+	const layer = (await saving).layer('Reference image');
+	expect(await coloursIn(page, layer.png, places)).toEqual(first);
+});
+
+test('a wide ORA file has the grey Model with the Finished look on too, and no image at 0%', async ({
+	page
+}) => {
+	test.setTimeout(120_000);
+	await page.goto('/head/');
+	await stageInk(page);
+	await rail(page).getByRole('tab', { name: 'Reference' }).click();
+	await choose(page, TEST_IMAGE);
+	await rail(page).getByRole('slider', { name: 'Image opacity' }).fill('0');
+	await rail(page).getByRole('tab', { name: 'Layers' }).click();
+	const grey = await savedOra(page, 'ORA, A4 wide');
+	expect(grey.image).toMatchObject({ w: '3508', h: '2480' });
+	expect(grey.names).not.toContain('Reference image');
+
+	await rail(page).getByRole('checkbox', { name: 'Finished look' }).check();
+	await stageInk(page);
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	const before = await canvas.screenshot();
+	const dressed = await savedOra(page, 'ORA, A4 wide');
+	expect(dressed.layer('Model').png.equals(grey.layer('Model').png)).toBe(true);
+	expect((await canvas.screenshot()).equals(before)).toBe(true);
+});
+
+test('a graphics card that cannot draw the page fails the save in words, and the Stage stays', async ({
+	page
+}) => {
+	await page.addInitScript(() => {
+		const { prototype } = WebGL2RenderingContext;
+		const real = Object.getOwnPropertyDescriptor(prototype, 'drawingBufferWidth')!;
+		Object.defineProperty(prototype, 'drawingBufferWidth', {
+			get(this: WebGL2RenderingContext) {
+				return Math.min(2048, real.get!.call(this) as number);
+			}
+		});
+	});
+	await page.goto('/head/');
+	await stageInk(page);
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	const before = await canvas.screenshot();
+	await saveButton(page).click();
+	await rail(page).getByRole('menuitem', { name: 'ORA, A4 upright' }).click();
+	await expect(rail(page).getByRole('alert')).toHaveText(
+		'The file could not be saved. The graphics card cannot draw a page this large.'
+	);
+	await expect(saveButton(page)).toBeEnabled();
+	expect((await canvas.screenshot()).equals(before)).toBe(true);
 });
 
 test('a phone photo stands upright behind the head, and a Step has the image too', async ({

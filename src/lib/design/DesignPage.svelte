@@ -25,7 +25,7 @@
 	import RangeField from '#lib/components/RangeField.svelte';
 	import Stage from '#lib/components/Stage.svelte';
 	import SaveMenu from '#lib/components/SaveMenu.svelte';
-	import type { FailedSave } from '#lib/components/failed-save.ts';
+	import type { FailedSave } from '#lib/components/saving.ts';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import Swatches from '#lib/components/Swatches.svelte';
 	import TurnNote from '#lib/components/TurnNote.svelte';
@@ -1486,7 +1486,7 @@
 
 	/* room for the menu above its button */
 	.save-sample.open {
-		padding-top: var(--space-8);
+		padding-top: calc(2 * var(--space-8));
 	}
 
 	.card-sample {

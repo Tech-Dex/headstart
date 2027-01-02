@@ -13,7 +13,7 @@
 	import LessonStarts from '#lib/components/LessonStarts.svelte';
 	import LongLessonNote from '#lib/components/LongLessonNote.svelte';
 	import ProportionNote from '#lib/components/ProportionNote.svelte';
-	import type { FailedSave } from '#lib/components/failed-save.ts';
+	import type { FailedSave, SaveAs } from '#lib/components/saving.ts';
 	import Stage from '#lib/components/Stage.svelte';
 	import TurnNote from '#lib/components/TurnNote.svelte';
 	import { headOf } from '#lib/guides/head/field.ts';
@@ -32,7 +32,9 @@
 	let { data }: PageProps = $props();
 
 	const settings = setHeadSettings(new HeadSettings(undefined, getImageStore()));
-	let stage = $state<{ savePng: (name: string) => Promise<FailedSave | undefined> }>();
+	let stage = $state<{
+		save: (as: SaveAs, name: string) => Promise<FailedSave | undefined>;
+	}>();
 	let saving = $state(false);
 	let failed = $state.raw<FailedSave>();
 	let ready = $state(false);
@@ -90,11 +92,11 @@
 		return () => url && URL.revokeObjectURL(url);
 	});
 
-	async function save() {
+	async function save(as: SaveAs) {
 		saving = true;
 		failed = undefined;
 		try {
-			failed = await stage!.savePng(`${data.guide.id}.png`);
+			failed = await stage!.save(as, data.guide.id);
 		} catch (error) {
 			console.error('save:', error);
 			failed = {};

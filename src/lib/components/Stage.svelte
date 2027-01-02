@@ -2,7 +2,7 @@
 	// shortcut: head-only (head settings and head scene); split per guide when a second guide gets a Stage.
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
-	import type { FailedSave } from '#lib/components/failed-save.ts';
+	import type { FailedSave, SaveAs } from '#lib/components/saving.ts';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import type { Bend } from '#lib/guides/head/bend.ts';
 	import { CONE_STROKE, coneOf } from '#lib/guides/head/cone.ts';
@@ -11,6 +11,7 @@
 	import type { NeckForm } from '#lib/guides/head/form/neck-forms.ts';
 	import type { Field } from '#lib/guides/head/form/maths.ts';
 	import { framed } from '#lib/guides/head/framing.ts';
+	import type { ImageUnder } from '#lib/guides/head/image-under.ts';
 	import { imageOnStage } from '#lib/guides/head/reference-image.ts';
 	import { pick } from '#lib/guides/head/pick.ts';
 	import { besideSide, flatScale, readout, slideOf } from '#lib/guides/head/projection.ts';
@@ -238,23 +239,40 @@
 		if (forward && (view.fadeIn || view.drawIn.length > 0)) stage.play();
 	});
 
-	export async function savePng(name: string): Promise<FailedSave | undefined> {
+	// the Reference image under the figure, once the browser can draw it
+	async function loadedImage(): Promise<ImageUnder | undefined> {
+		await imageEl?.decode();
+		return (
+			imageEl &&
+			imageAt && {
+				picture: imageEl,
+				at: imageAt,
+				opacity: settings.imageOpacity / 100,
+				flipped: settings.imageFlipped
+			}
+		);
+	}
+
+	export async function save(as: SaveAs, name: string): Promise<FailedSave | undefined> {
 		if (!stage || stage.lost)
 			return { reason: 'The graphics card stopped drawing. Reload the page and save again.' };
-		if (settings.imageInPng) await imageEl?.decode();
-		const png = await stage.png(
-			cone,
-			settings.imageInPng && imageEl && imageAt
-				? {
-						picture: imageEl,
-						at: imageAt,
-						opacity: settings.imageOpacity / 100,
-						flipped: settings.imageFlipped
-					}
-				: undefined
-		);
-		if (!png) return {};
-		const url = URL.createObjectURL(png);
+		if (as === 'png') {
+			const image = settings.imageInPng ? await loadedImage() : undefined;
+			const png = await stage.png(cone, image);
+			if (!png) return {};
+			download(png, `${name}.png`);
+			return undefined;
+		}
+		// shortcut: a slider moved while this loads can bring a rough neck into the file, wait for the full one again when that happens to a learner
+		const { oraOf } = await import('#lib/guides/head/save-ora.ts');
+		const image = await loadedImage();
+		const ora = await oraOf({ stage: size, page: as, drawModel: stage.drawModel, image });
+		if (!ora) return { reason: 'The graphics card cannot draw a page this large.' };
+		download(ora, `${name}.ora`);
+	}
+
+	function download(file: Blob, name: string) {
+		const url = URL.createObjectURL(file);
 		Object.assign(document.createElement('a'), { href: url, download: name }).click();
 		setTimeout(() => URL.revokeObjectURL(url));
 	}
