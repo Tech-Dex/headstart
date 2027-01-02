@@ -3395,7 +3395,8 @@ async function savedOra(page: Page, entry: 'ORA, A4 upright' | 'ORA, A4 wide') {
 		const tag = tags.find((each) => each.name === name)!;
 		const png = dataOf(tag.src);
 		const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)];
-		return { ...tag, x: Number(tag.x), y: Number(tag.y), width, height, png };
+		const { opacity, visibility } = tag;
+		return { opacity, visibility, x: Number(tag.x), y: Number(tag.y), width, height, png };
 	};
 	return { image: image!, names: tags.map(({ name }) => name), tags, layer };
 }
