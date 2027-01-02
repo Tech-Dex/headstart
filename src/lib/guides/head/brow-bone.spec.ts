@@ -15,33 +15,44 @@ const SHAPES: (readonly [string, Shape])[] = [
 	)
 ];
 
-// the most degrees the skin turns in half a degree round the up-down axis, from the tail of the brow to the ear
-function fastestTurn(skin: Field) {
+const inDegrees = (radians: number) => (radians * 180) / Math.PI;
+
+// the most degrees the skin turns in half a degree round the up-down axis, from this angle to the ear
+function fastestTurn(skin: Field, from: number, y: number) {
 	let most = 0;
-	for (let y = -0.1; y < 0.201; y += 0.02) {
-		let last: Vec3 | undefined;
-		for (let turn = 44; turn <= 80; turn += 0.5) {
-			const way: Vec3 = [Math.sin((turn * Math.PI) / 180), 0, Math.cos((turn * Math.PI) / 180)];
-			const far = surfaceDistance(skin, [0, y, 0], way);
-			const out = normal(skin, [far * way[0], y, far * way[2]]);
-			if (last) most = Math.max(most, degrees(out, last));
-			last = out;
-		}
+	let last: Vec3 | undefined;
+	for (let turn = from; turn <= 80; turn += 0.5) {
+		const way: Vec3 = [Math.sin((turn * Math.PI) / 180), 0, Math.cos((turn * Math.PI) / 180)];
+		const far = surfaceDistance(skin, [0, y, 0], way);
+		const out = normal(skin, [far * way[0], y, far * way[2]]);
+		if (last) most = Math.max(most, degrees(out, last));
+		last = out;
 	}
 	return most;
 }
-// with room for the round rim of the largest hollow and of the one furthest out, 4.6°
-const MOST_TURN = 5;
+const HEIGHTS = Array.from({ length: 16 }, (_, i) => -0.1 + 0.02 * i);
+// from the tail of the brow, and lower down from beside the hollow, whose round rim turns by itself
+const MOST_TURN = { brow: 4, hollow: 5 };
+const BESIDE_HOLLOW = 44;
+function tooFast(shape: Shape, skin: Field) {
+	const [x, tail] = headOf(shape).BROW.tail;
+	const atTail = inDegrees(Math.atan2(x, surfaceDistance(skin, [x, tail, 0], [0, 0, 1])));
+	return HEIGHTS.flatMap((y) => {
+		const part = y > tail + 0.015 ? 'brow' : 'hollow';
+		const turn = fastestTurn(skin, part === 'brow' ? atTail : BESIDE_HOLLOW, y);
+		return turn < MOST_TURN[part] ? [] : [`${turn.toFixed(1)}° at height ${y.toFixed(2)}`];
+	});
+}
 
 describe('the bone over the eye', () => {
 	it.each(SHAPES)('runs out softly from the tail of the brow to the ear: %s', (_, shape) => {
-		expect(fastestTurn(headOf(shape).fieldOf('ears-inside'))).toBeLessThan(MOST_TURN);
+		expect(tooFast(shape, headOf(shape).fieldOf('ears-inside'))).toEqual([]);
 	});
 
 	it('would show a line by the ear if it stopped with a hard step', () => {
 		const skin = headOf(NEUTRAL).fieldOf('ears-inside');
 		const stepped: Field = (p) => skin(p) - (p[2] > 0.45 ? 0.006 : 0);
-		expect(fastestTurn(stepped)).toBeGreaterThan(2 * MOST_TURN);
+		expect(tooFast(NEUTRAL, stepped)).toHaveLength(HEIGHTS.length);
 	});
 
 	it.each(STARTING_POINTS.map(({ id, shape }) => [id, shape] as const))(
@@ -80,6 +91,21 @@ describe('the bone over the eye', () => {
 			expect(pushed({ ...NEUTRAL, ...change }, over + up)).toBeCloseTo(pushed(NEUTRAL, over), 2);
 		expect(pushed({ ...NEUTRAL, ...change }, 0.12)).toBeGreaterThan(pushed(NEUTRAL, 0.12) + 0.002);
 	});
+
+	it('goes out to the side with the eye', () => {
+		const pushed = (shape: Shape, x: number) => {
+			const field = headOf(shape).fieldOf;
+			const z = surfaceDistance(field('cheekbone'), [x, 0.08, 0], [0, 0, 1]);
+			return -field('brows')([x, 0.08, z]);
+		};
+		// 0.0375 R further out, towards the nose, where the bone runs out past the start
+		const out = 0.0375;
+		const wide = { ...NEUTRAL, eyeSpacing: 0.1 };
+		for (const x of [0.14, 0.17]) {
+			expect(pushed(wide, x + out)).toBeCloseTo(pushed(NEUTRAL, x), 3);
+			expect(pushed(wide, x)).toBeLessThan(pushed(NEUTRAL, x) - 0.001);
+		}
+	});
 });
 
 describe('the line of the brow', () => {
@@ -93,7 +119,7 @@ describe('the line of the brow', () => {
 			const inFront = z - surfaceDistance(skin, [x, y, 0], [0, 0, 1]);
 			expect(inFront, `${x}`).toBeGreaterThan(0);
 			const hair = mixed(0.02, 0.01, (x - start) / (tail - start));
-			expect(inFront, `${x}`).toBeLessThan(hair + LIFT);
+			expect(inFront, `${x}`).toBeLessThan(hair);
 			const [before, after] = [points[i - 1], points[i + 1]];
 			if (!before || !after) return;
 			const slopes = [(z - before[2]) / (x - before[0]), (after[2] - z) / (after[0] - x)];
