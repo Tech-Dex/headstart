@@ -2,6 +2,7 @@
 	// shortcut: head-only (head settings and head scene); split per guide when a second guide gets a Stage.
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
+	import type { FailedSave } from '#lib/components/failed-save.ts';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import type { Bend } from '#lib/guides/head/bend.ts';
 	import { CONE_STROKE, coneOf } from '#lib/guides/head/cone.ts';
@@ -76,6 +77,7 @@
 	let frame: HTMLDivElement;
 	let canvas: HTMLCanvasElement;
 	let labels: HTMLDivElement;
+	let imageEl = $state<HTMLImageElement>();
 	let stage = $state.raw<Stage3D>();
 	let size = $state.raw({ width: 1, height: 1 });
 	let drag = $state.raw<{
@@ -236,9 +238,22 @@
 		if (forward && (view.fadeIn || view.drawIn.length > 0)) stage.play();
 	});
 
-	export async function savePng(name: string) {
-		const png = await stage?.png(cone);
-		if (!png) return;
+	export async function savePng(name: string): Promise<FailedSave | undefined> {
+		if (!stage || stage.lost)
+			return { reason: 'The graphics card stopped drawing. Reload the page and save again.' };
+		if (settings.imageInPng) await imageEl?.decode();
+		const png = await stage.png(
+			cone,
+			settings.imageInPng && imageEl && imageAt
+				? {
+						picture: imageEl,
+						at: imageAt,
+						opacity: settings.imageOpacity / 100,
+						flipped: settings.imageFlipped
+					}
+				: undefined
+		);
+		if (!png) return {};
 		const url = URL.createObjectURL(png);
 		Object.assign(document.createElement('a'), { href: url, download: name }).click();
 		setTimeout(() => URL.revokeObjectURL(url));
@@ -350,6 +365,7 @@
 <div class="frame" bind:this={frame}>
 	{#if image && imageAt}
 		<img
+			bind:this={imageEl}
 			src={image.url}
 			alt="The file you chose, behind the head"
 			draggable="false"

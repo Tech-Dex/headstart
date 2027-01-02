@@ -125,6 +125,8 @@ type Values = SavedView & {
 	imageFlipped?: boolean;
 	imageOpacity?: number;
 	seeThrough?: number;
+	// false when Save PNG leaves the image out
+	includeImage?: boolean;
 	tab?: Tab;
 	part?: ShapePart;
 };
@@ -196,7 +198,11 @@ const inReach = (saved: Partial<Record<keyof Gaze, unknown>> | null | undefined)
 
 const CENTRED = { imageRight: undefined, imageUp: undefined };
 const IMAGE_AT_START = { ...CENTRED, imageSize: undefined, imageFlipped: undefined };
-const IMAGE_SLIDERS_AT_START = { imageOpacity: undefined, seeThrough: undefined };
+const IMAGE_CHOICES_AT_START = {
+	imageOpacity: undefined,
+	seeThrough: undefined,
+	includeImage: undefined
+};
 
 export class HeadSettings {
 	// a slider or a part of the figure is held, so a rough form will do
@@ -727,7 +733,7 @@ export class HeadSettings {
 		this.#save({
 			image: true,
 			...IMAGE_AT_START,
-			...(!this.#image && IMAGE_SLIDERS_AT_START)
+			...(!this.#image && IMAGE_CHOICES_AT_START)
 		});
 		this.#image = image;
 		this.drags = 'image';
@@ -775,7 +781,7 @@ export class HeadSettings {
 		this.#choice++;
 		this.#image = undefined;
 		this.#imageRefused = false;
-		this.#save({ image: undefined, ...IMAGE_AT_START, ...IMAGE_SLIDERS_AT_START });
+		this.#save({ image: undefined, ...IMAGE_AT_START, ...IMAGE_CHOICES_AT_START });
 		this.#settleDrags();
 		void this.#images.forget();
 	}
@@ -860,6 +866,18 @@ export class HeadSettings {
 
 	get imageShown() {
 		return !!this.#image && this.imageOpacity > 0;
+	}
+
+	get includeImage() {
+		return this.#saved.value.includeImage !== false;
+	}
+
+	set includeImage(includeImage: boolean) {
+		this.#save({ includeImage });
+	}
+
+	get imageInPng() {
+		return this.imageShown && this.includeImage;
 	}
 
 	// from 0, not to be seen, to 1, solid

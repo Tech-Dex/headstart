@@ -2360,9 +2360,12 @@ test('Box and Face chords each show a dot on the Layers tab and reset', async ({
 	await expect(tab).toHaveAccessibleName('Layers');
 });
 
+const saveButton = (page: Page) => rail(page).getByRole('button', { name: /^(Save|Saving…)$/ });
+
 async function savedPng(page: Page) {
 	const waiting = page.waitForEvent('download');
-	await rail(page).getByRole('button', { name: 'Save PNG' }).click();
+	await saveButton(page).click();
+	await rail(page).getByRole('menuitem', { name: 'PNG' }).click();
 	const download = await waiting;
 	expect(download.suggestedFilename()).toBe('head.png');
 	return readFileSync(await download.path());
@@ -2385,6 +2388,122 @@ test('Save PNG downloads the drawing', async ({ page }) => {
 	}, png);
 	expect(corner).toEqual([255, 255, 255, 255]);
 	expect(inked).toBeGreaterThan(0.05);
+});
+
+test('the Save menu works with the keyboard, says that it is saving, and says when a save failed', async ({
+	page
+}) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	const save = saveButton(page);
+	const entry = rail(page).getByRole('menuitem', { name: 'PNG' });
+	const alert = rail(page).getByRole('alert');
+	await save.press('Enter');
+	await expect(entry).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(entry).toHaveCount(0);
+	await expect(save).toBeFocused();
+
+	// the browser makes the PNG only when the test says so
+	await page.evaluate(() => {
+		// eslint-disable-next-line @typescript-eslint/unbound-method -- called on its own canvas below
+		const toBlob = HTMLCanvasElement.prototype.toBlob;
+		HTMLCanvasElement.prototype.toBlob = function (done, ...rest) {
+			Object.assign(window, {
+				finish: (works: boolean) => (works ? toBlob.call(this, done, ...rest) : done(null))
+			});
+		};
+	});
+	const finish = (works: boolean) =>
+		page.evaluate(
+			(works) => (window as unknown as { finish: (works: boolean) => void }).finish(works),
+			works
+		);
+	await save.press('Enter');
+	await entry.press('Enter');
+	await expect(save).toHaveText('Saving…');
+	await expect(save).toBeDisabled();
+	await finish(false);
+	await expect(alert).toHaveText('The file could not be saved.');
+	await expect(save).toBeEnabled();
+	await expect(save).toBeFocused();
+
+	const waiting = page.waitForEvent('download');
+	await save.press('Enter');
+	await entry.press('Enter');
+	await expect(alert).toHaveCount(0);
+	await finish(true);
+	await waiting;
+	await expect(save).toHaveAccessibleName('Save');
+
+	await page
+		.getByRole('region', { name: 'Stage' })
+		.locator('canvas')
+		.evaluate((el: HTMLCanvasElement) =>
+			el.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext()
+		);
+	await save.click();
+	await entry.click();
+	await expect(alert).toHaveText(
+		'The file could not be saved. The graphics card stopped drawing. Reload the page and save again.'
+	);
+	await expect(save).toBeEnabled();
+});
+
+test('Save waits for the neck and for the hair', async ({ page }) => {
+	await page.goto('/head/');
+	await stageInk(page);
+	await rail(page).getByRole('tab', { name: 'Layers' }).click();
+	for (const name of ['Neck and shoulders', 'Finished look']) {
+		await expect(saveButton(page)).toBeEnabled();
+		await rail(page).getByRole('checkbox', { name }).check();
+		await expect(saveButton(page)).toBeDisabled();
+		await stageInk(page);
+	}
+	await expect(saveButton(page)).toBeEnabled();
+});
+
+test('Save waits for the full neck of the pose after a key and after a short drag', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	await page.goto('/head/');
+	await stageInk(page);
+	await rail(page).getByRole('tab', { name: 'Layers' }).click();
+	await rail(page).getByRole('checkbox', { name: 'Neck and shoulders' }).check();
+	await stageInk(page);
+	await rail(page).getByRole('tab', { name: 'Pose' }).click();
+	const turn = rail(page).getByRole('slider', { name: 'Turn', exact: true });
+	// how many full necks were built when Save came back
+	const fullNecks = () =>
+		page.evaluate(() => performance.getEntriesByName('neck full', 'measure').length);
+	const backWithAFullNeck = async (change: () => Promise<void>) => {
+		const before = await fullNecks();
+		await change();
+		await expect(saveButton(page)).toBeDisabled();
+		await expect(saveButton(page)).toBeEnabled({ timeout: 15_000 });
+		expect(await fullNecks()).toBeGreaterThan(before);
+	};
+	await backWithAFullNeck(() => turn.press('ArrowRight'));
+	await turn.scrollIntoViewIfNeeded();
+	const box = (await turn.boundingBox())!;
+	await backWithAFullNeck(async () => {
+		await page.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2);
+		await page.mouse.up();
+	});
+});
+
+test('Save comes back when the neck cannot be built', async ({ page }) => {
+	await page.route(/neck\.worker/, (route) => route.abort());
+	await page.goto('/head/');
+	await stageInk(page);
+	await rail(page).getByRole('tab', { name: 'Layers' }).click();
+	const failed = page.waitForEvent('console', (message) => message.text().startsWith('neck:'));
+	await rail(page).getByRole('checkbox', { name: 'Neck and shoulders' }).check();
+	await failed;
+	await expect(saveButton(page)).toBeEnabled();
 });
 
 test('Save PNG saves the picture where the learner moved it', async ({ page }) => {
@@ -3121,7 +3240,6 @@ test('a Reference image lies behind a see-through head, stays through a bad file
 		if (!/^(blob|data):/.test(request.url())) sent.push(`${request.method()} ${request.url()}`);
 	});
 	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
-	const saved = await savedPng(page);
 	const tab = rail(page).getByRole('tab', { name: 'Reference' });
 	await tab.click();
 	const start = await canvas.screenshot();
@@ -3147,9 +3265,6 @@ test('a Reference image lies behind a see-through head, stays through a bad file
 	const mixed = await bluer('70');
 	expect(mixed).toBeGreaterThan(solid + 4);
 	expect(mixed).toBeLessThan(19);
-
-	expect((await savedPng(page)).equals(saved)).toBe(true);
-	await expect(pictureBehind(page)).toBeVisible();
 
 	const withImage = await canvas.screenshot();
 	await choose(page, { name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('no image') });
@@ -3177,6 +3292,92 @@ test('a Reference image lies behind a see-through head, stays through a bad file
 	await expect(rail(page).getByRole('button', { name: 'Choose image' })).toBeFocused();
 	expect((await canvas.screenshot()).equals(start)).toBe(true);
 	expect(sent).toEqual([]);
+});
+
+// the colours of a PNG at places from 0 to 1 across it and down it
+const coloursIn = (page: Page, png: Buffer, places: readonly (readonly [number, number])[]) =>
+	page.evaluate(
+		async ([data, places]) => {
+			const image = new Image();
+			image.src = `data:image/png;base64,${data}`;
+			await image.decode();
+			const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+			context.drawImage(image, 0, 0);
+			return places.map(([across, down]) => [
+				...context
+					.getImageData(Math.floor(across * image.width), Math.floor(down * image.height), 1, 1)
+					.data.slice(0, 3)
+			]);
+		},
+		[png.toString('base64'), places] as const
+	);
+
+test('the saved PNG has the Reference image as the Stage shows it, unless the box is unticked or the image is at 0%', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	await page.goto('/head/');
+	await stageInk(page);
+	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	const alone = await savedPng(page);
+	await rail(page).getByRole('tab', { name: 'Reference' }).click();
+	const box = rail(page).getByRole('checkbox', { name: 'Include the image in Save PNG' });
+	const opacity = rail(page).getByRole('slider', { name: 'Image opacity' });
+	await expect(box).toHaveCount(0);
+	await choose(page, TEST_IMAGE);
+	await expect(pictureBehind(page)).toBeVisible();
+	await expect(box).toBeChecked();
+
+	await rail(page).getByRole('slider', { name: 'Image size' }).fill('70');
+	await rail(page).getByRole('checkbox', { name: 'Flip the image' }).check();
+	await opacity.fill('60');
+	await canvas.press('ArrowRight');
+	// without the ring of the focus
+	await canvas.blur();
+	// the buttons over the Stage and their shadow are not in the PNG
+	const shown = () => canvas.screenshot({ style: 'div:has(> button) { visibility: hidden }' });
+	const before = await shown();
+	const withImage = await savedPng(page);
+	expect((await shown()).equals(before)).toBe(true);
+	const stage = (await canvas.boundingBox())!;
+	const image = (await pictureBehind(page).boundingBox())!;
+	// clear of lines and buttons: the four corners, the hole in the upper edge, and the face, where the image shows through the head
+	const places = [
+		[0.04, 0.04],
+		[0.96, 0.04],
+		[0.04, 0.96],
+		[0.96, 0.96],
+		[0.5, 0.03],
+		[0.3, 0.4],
+		[0.7, 0.45]
+	].map(
+		([across, down]) =>
+			[
+				(image.x - stage.x + across! * image.width) / stage.width,
+				(image.y - stage.y + down! * image.height) / stage.height
+			] as const
+	);
+	const [saved, seen] = [
+		await coloursIn(page, withImage, places),
+		await coloursIn(page, before, places)
+	];
+	for (const [i, colour] of saved.entries())
+		for (const [part, value] of colour.entries())
+			expect(Math.abs(value - seen[i]![part]!), `place ${i}`).toBeLessThan(8);
+	expect(new Set(saved.slice(0, 4).map(String)).size).toBe(4);
+
+	await box.uncheck();
+	expect((await savedPng(page)).equals(alone)).toBe(true);
+	expect((await shown()).equals(before)).toBe(true);
+	await page.reload();
+	await stageInk(page);
+	await expect(pictureBehind(page)).toBeVisible();
+	await expect(box).not.toBeChecked();
+	await rail(page).getByRole('button', { name: 'Reset Image in the PNG' }).click();
+	await expect(box).toBeChecked();
+	expect((await savedPng(page)).equals(withImage)).toBe(true);
+	await opacity.fill('0');
+	expect((await savedPng(page)).equals(alone)).toBe(true);
 });
 
 test('a phone photo stands upright behind the head, and a Step has the image too', async ({

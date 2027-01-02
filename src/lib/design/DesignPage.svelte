@@ -24,6 +24,8 @@
 	import RailCard from '#lib/components/RailCard.svelte';
 	import RangeField from '#lib/components/RangeField.svelte';
 	import Stage from '#lib/components/Stage.svelte';
+	import SaveMenu from '#lib/components/SaveMenu.svelte';
+	import type { FailedSave } from '#lib/components/failed-save.ts';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import Swatches from '#lib/components/Swatches.svelte';
 	import TurnNote from '#lib/components/TurnNote.svelte';
@@ -162,6 +164,7 @@
 		withImage(settings);
 		settings.imageOpacity = 60;
 		settings.seeThrough = 40;
+		settings.includeImage = false;
 		moveImage(settings);
 	};
 	const hiddenImage = (settings: HeadSettings) => {
@@ -229,6 +232,38 @@
 		settings.part = 'eyes';
 		settings.gaze = { right: -18, up: 12 };
 	};
+	const save = () => Promise.resolve();
+	// open beside the others: it takes no focus and nothing closes it
+	const keptOpen = {
+		open: true,
+		trapFocus: false,
+		onOpenAutoFocus: (event: Event) => event.preventDefault(),
+		interactOutsideBehavior: 'ignore',
+		escapeKeydownBehavior: 'ignore'
+	} as const;
+	type Saved = {
+		label: string;
+		forced?: 'hover' | 'focus';
+		onsave?: () => Promise<void>;
+		saving?: boolean;
+		failed?: FailedSave;
+		stays?: boolean;
+	};
+	const saves: Saved[] = [
+		{ label: 'Closed' },
+		{ label: 'Closed, hover', forced: 'hover' },
+		{ label: 'Closed, focus', forced: 'focus' },
+		{ label: 'Disabled until the Stage is ready', onsave: undefined },
+		{ label: 'Open', stays: true },
+		{ label: 'Open, entry hover', stays: true, forced: 'hover' },
+		{ label: 'Open, entry focus', stays: true, forced: 'focus' },
+		{ label: 'Busy', saving: true },
+		{ label: 'Failed', failed: {} },
+		{
+			label: 'Failed for a known reason',
+			failed: { reason: 'The graphics card stopped drawing. Reload the page and save again.' }
+		}
+	];
 	const asFound = demoSettings();
 	const changed = demoSettings(change);
 	const boxed = demoSettings(boxOn);
@@ -750,19 +785,19 @@
 		<p class="small muted">Default</p>
 		<div class="row">
 			<Button variant="primary">▶ Play the steps</Button>
-			<Button>Save PNG</Button>
+			<Button>Store view</Button>
 			<Button variant="quiet">Reset view</Button>
 			<Button variant="quiet" icon aria-label="Zoom in">+</Button>
 		</div>
 		<p class="small muted">Hover</p>
 		<div class="row">
 			<Button variant="primary" class="is-hover">▶ Play the steps</Button>
-			<Button class="is-hover">Save PNG</Button>
+			<Button class="is-hover">Store view</Button>
 			<Button variant="quiet" class="is-hover">Reset view</Button>
 		</div>
 		<p class="small muted">Focus</p>
 		<div class="row">
-			<Button class="is-focus">Save PNG</Button>
+			<Button class="is-focus">Store view</Button>
 			<Button variant="quiet" icon class="is-focus" aria-label="Zoom in">+</Button>
 		</div>
 		<p class="small muted">Pressed</p>
@@ -861,7 +896,7 @@
 						highlight={highlightOf(base, lit)}
 						{forced}
 						{settings}
-						onsave={loading ? undefined : () => {}}
+						onsave={loading ? undefined : save}
 					>
 						{#snippet top()}
 							{#if loading}
@@ -876,6 +911,18 @@
 						{/snippet}
 					</ControlPanel>
 				</div>
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet saveMenuStates()}
+	<div class="states">
+		{#each saves as { label, stays = false, ...rest } (label)}
+			<p class="small muted">{label}</p>
+			<div class={['save-sample', { open: stays }]}>
+				<Button>Reset view</Button>
+				<SaveMenu onsave={save} {...stays ? keptOpen : {}} {...rest} />
 			</div>
 		{/each}
 	</div>
@@ -1086,14 +1133,24 @@
 		{@render themes(swatchesStates)}
 		<h3 class="heading">ControlPanel</h3>
 		<p class="body muted">
-			The Rail. Lesson buttons on top, one tab open at a time, Reset view and Save PNG at the foot.
-			Only the tab body scrolls. A tab shows a dot when a setting in it is changed.
+			The Rail. Lesson buttons on top, one tab open at a time, Reset view and Save at the foot. Only
+			the tab body scrolls. A tab shows a dot when a setting in it is changed.
 			<span class="readout">
 				panel rule rule-strong ink on-ink sunk size-hit space-1 space-2 space-3 space-4 type-ui
 				type-ui-strong
 			</span>
 		</p>
 		{@render themes(panelStates)}
+		<h3 class="heading">SaveMenu</h3>
+		<p class="body muted">
+			At the foot of the Rail, one entry for each kind of file. Disabled until the Stage is ready.
+			While a file is made the button says so, and a save that failed says it above the buttons.
+			<span class="readout">
+				panel rule-strong sunk ink tint-alert shadow-float radius-md radius-sm space-1 space-2
+				type-ui-strong type-small
+			</span>
+		</p>
+		{@render themes(saveMenuStates)}
 		<h3 class="heading">LayerList</h3>
 		<p class="body muted">
 			The lines of this Step first and bold, the rest folded under All layers. The swatch carries
@@ -1410,6 +1467,26 @@
 		max-width: 100%;
 		height: calc(2 * var(--size-rail));
 		border: 1px solid var(--rule);
+	}
+
+	.save-sample {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		width: var(--size-rail);
+		max-width: 100%;
+		padding: var(--space-3) var(--space-4);
+		background: var(--panel);
+		border: 1px solid var(--rule);
+	}
+
+	.save-sample :global(button) {
+		flex: 1;
+	}
+
+	/* room for the menu above its button */
+	.save-sample.open {
+		padding-top: var(--space-8);
 	}
 
 	.card-sample {
