@@ -52,8 +52,8 @@ All amounts and colours are set by eye, on the prototype that the user accepted 
 
 `face-hairs.ts` makes both, with every hairstyle and with None.
 
-- **Brow hairs**: 70 on each brow, inside its ridge and its round ends, 0.004 R over the skin. Near the nose they stand up, further out they lie along the brow. They have the hair colour.
-- **Lashes**: 40 on the upper and 20 on the lower lid of each eye, rooted on the front edge of the lid that the Lessons draw (`onLid()` in `form/eyes.ts`), and longer towards the outer corner. They are very dark brown with every hair colour. Where the fold under a low brow covers the edge (Man has such a brow), the root stands at the end of the fold, up to 0.032 R from the edge.
+- **Brow hairs**: 70 on each brow, inside its reach and its round ends, 0.004 R over the skin. Near the nose they stand up, further out they lie along the brow. They have the hair colour.
+- **Lashes**: 40 on the upper and 20 on the lower lid of each eye, rooted on the front edge of the lid that the Lessons draw (`onLid()` in `form/eyes.ts`), and longer towards the outer corner. They are very dark brown with every hair colour. The edge is free on every Starting point, also under the low brow of Man. Where skin still covers it, the root stands at the end of that skin.
 
 ## What builds what
 
