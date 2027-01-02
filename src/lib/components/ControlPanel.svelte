@@ -40,6 +40,7 @@
 	import RangeField from './RangeField.svelte';
 	import ReferenceTab from './ReferenceTab.svelte';
 	import SaveMenu from './SaveMenu.svelte';
+	import type { FailedSave } from './failed-save.ts';
 	import Swatches from './Swatches.svelte';
 
 	let {
@@ -67,7 +68,7 @@
 		top: Snippet;
 		onsave?: () => Promise<void>;
 		saving?: boolean;
-		failed?: { reason?: string };
+		failed?: FailedSave;
 		forced?: 'hover' | 'focus';
 		settings?: HeadSettings;
 	} = $props();

@@ -2,19 +2,20 @@
 	import { tick } from 'svelte';
 	import { DropdownMenu } from 'bits-ui';
 	import Button from './Button.svelte';
+	import type { FailedSave } from './failed-save.ts';
 
 	let {
 		onsave,
 		saving = false,
 		failed,
-		open = $bindable(false),
+		open = false,
 		forced,
 		...menu
 	}: Omit<DropdownMenu.ContentProps, 'child' | 'children'> & {
 		// none while the Stage is not ready to be saved
 		onsave?: () => Promise<void>;
 		saving?: boolean;
-		failed?: { reason?: string };
+		failed?: FailedSave;
 		open?: boolean;
 		forced?: 'hover' | 'focus';
 	} = $props();
@@ -34,7 +35,7 @@
 {#if failed}
 	<p class="small failed" role="alert">The file could not be saved. {failed.reason}</p>
 {/if}
-<DropdownMenu.Root bind:open>
+<DropdownMenu.Root {open}>
 	<DropdownMenu.Trigger bind:ref={trigger} disabled={!onsave || saving}>
 		{#snippet child({ props })}
 			<Button class={forced && `is-${forced}`} {...props}>

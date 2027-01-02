@@ -25,6 +25,7 @@
 	import RangeField from '#lib/components/RangeField.svelte';
 	import Stage from '#lib/components/Stage.svelte';
 	import SaveMenu from '#lib/components/SaveMenu.svelte';
+	import type { FailedSave } from '#lib/components/failed-save.ts';
 	import StageToolbar from '#lib/components/StageToolbar.svelte';
 	import Swatches from '#lib/components/Swatches.svelte';
 	import TurnNote from '#lib/components/TurnNote.svelte';
@@ -245,7 +246,7 @@
 		forced?: 'hover' | 'focus';
 		onsave?: () => Promise<void>;
 		saving?: boolean;
-		failed?: { reason?: string };
+		failed?: FailedSave;
 		stays?: boolean;
 	};
 	const saves: Saved[] = [
@@ -784,19 +785,19 @@
 		<p class="small muted">Default</p>
 		<div class="row">
 			<Button variant="primary">▶ Play the steps</Button>
-			<Button>Save PNG</Button>
+			<Button>Store view</Button>
 			<Button variant="quiet">Reset view</Button>
 			<Button variant="quiet" icon aria-label="Zoom in">+</Button>
 		</div>
 		<p class="small muted">Hover</p>
 		<div class="row">
 			<Button variant="primary" class="is-hover">▶ Play the steps</Button>
-			<Button class="is-hover">Save PNG</Button>
+			<Button class="is-hover">Store view</Button>
 			<Button variant="quiet" class="is-hover">Reset view</Button>
 		</div>
 		<p class="small muted">Focus</p>
 		<div class="row">
-			<Button class="is-focus">Save PNG</Button>
+			<Button class="is-focus">Store view</Button>
 			<Button variant="quiet" icon class="is-focus" aria-label="Zoom in">+</Button>
 		</div>
 		<p class="small muted">Pressed</p>

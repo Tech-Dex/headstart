@@ -376,7 +376,11 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 		const started = new Worker(new URL('./neck.worker.ts', import.meta.url), { type: 'module' });
 		started.onerror = (event) => {
 			console.error(`neck: ${event.message}`);
+			// nothing comes for this order, so nobody waits for it; a newer one still does
+			if (asked && asked.form === ordered.form && orderKey(asked) === orderKey(ordered))
+				asked = undefined;
 			queue.failed();
+			onShown();
 		};
 		started.onmessage = ({ data }: MessageEvent<BuiltNeck>) => {
 			const from = start;
@@ -461,9 +465,12 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 		get form() {
 			return asked?.form;
 		},
-		// a full neck is on its way
-		get unfinished() {
-			return !!onStage?.rough && !asked?.rough;
+		// the one that was asked for is on the Stage, or none was; where a rough one will do, so does an older one
+		get done() {
+			if (!asked) return true;
+			if (!shown || !onStage || onStage.form !== asked.form) return false;
+			const built = { shape: onStage.shape, bend: onStage.follows.from };
+			return asked.rough || (!onStage.rough && orderKey(built) === orderKey(asked));
 		},
 		wear(skin: MeshLambertMaterial) {
 			neck.material = torso.material = skin;
@@ -729,11 +736,11 @@ export function createStage(
 		cancelAnimationFrame(neckFrame);
 		const news = neckFrame > 0 && neck.shown;
 		neckFrame = 0;
-		if (!news) return false;
-		followNeck();
-		if (!neck.unfinished) onNeck(true);
-		return true;
+		if (news) followNeck();
+		tellNeck();
+		return news;
 	}
+	const tellNeck = () => onNeck(!!neckWanted && neck.done);
 	head.add(form, hair.group, neck.group, lines, near, beside);
 	const homeOf = (line?: Pick<LineBase, 'facing' | 'beside'>) =>
 		line?.facing ? near : line?.beside ? beside : lines;
@@ -2264,11 +2271,8 @@ export function createStage(
 
 	function askNeck() {
 		if (!neckWanted) return;
-		// the old form stays on the Stage until this one is ready
-		if (neck.form !== neckWanted) onNeck(false);
 		neck.want(neckWanted, wished?.shape ?? NEUTRAL, bend, wished?.rough ?? false);
-		// after a slider or a drag the full one is still on its way
-		if (neck.unfinished) onNeck(false);
+		tellNeck();
 	}
 
 	function showNeck(form: NeckForm | undefined) {
@@ -2295,10 +2299,12 @@ export function createStage(
 		ink.fillStyle = token('--canvas-paper');
 		ink.fillRect(0, 0, sheet.width, sheet.height);
 		const toStage = [sheet.width / size.width, sheet.height / size.height] as const;
-		ink.save();
-		ink.scale(...toStage);
-		if (image) drawImage(ink, image);
-		ink.restore();
+		if (image) {
+			ink.save();
+			ink.scale(...toStage);
+			drawImage(ink, image);
+			ink.restore();
+		}
 		// without the image the figure is solid, as on a page that has none
 		const madeSolid = !image && strength < 1;
 		if (madeSolid) paintFigure(1);
@@ -2328,13 +2334,11 @@ export function createStage(
 	}
 
 	function drawImage(ink: CanvasRenderingContext2D, { picture, at, opacity, flipped }: ImageUnder) {
-		ink.save();
 		ink.globalAlpha = opacity;
 		ink.imageSmoothingQuality = 'high';
 		ink.translate(at.left + at.width / 2, at.top + at.height / 2);
 		if (flipped) ink.scale(-1, 1);
 		ink.drawImage(picture, -at.width / 2, -at.height / 2, at.width, at.height);
-		ink.restore();
 	}
 
 	function drawCone(ink: CanvasRenderingContext2D, { middle, circles }: Cone) {

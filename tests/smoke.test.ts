@@ -2463,6 +2463,49 @@ test('Save waits for the neck and for the hair', async ({ page }) => {
 	await expect(saveButton(page)).toBeEnabled();
 });
 
+test('Save waits for the full neck of the pose after a key and after a short drag', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	await page.goto('/head/');
+	await stageInk(page);
+	await rail(page).getByRole('tab', { name: 'Layers' }).click();
+	await rail(page).getByRole('checkbox', { name: 'Neck and shoulders' }).check();
+	await stageInk(page);
+	await rail(page).getByRole('tab', { name: 'Pose' }).click();
+	const turn = rail(page).getByRole('slider', { name: 'Turn', exact: true });
+	// how many full necks were built when Save came back
+	const fullNecks = () =>
+		page.evaluate(() => performance.getEntriesByName('neck full', 'measure').length);
+	const backWithAFullNeck = async (change: () => Promise<void>) => {
+		const before = await fullNecks();
+		await change();
+		await expect(saveButton(page)).toBeDisabled();
+		await expect(saveButton(page)).toBeEnabled({ timeout: 15_000 });
+		expect(await fullNecks()).toBeGreaterThan(before);
+	};
+	await backWithAFullNeck(() => turn.press('ArrowRight'));
+	await turn.scrollIntoViewIfNeeded();
+	const box = (await turn.boundingBox())!;
+	await backWithAFullNeck(async () => {
+		await page.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2);
+		await page.mouse.up();
+	});
+});
+
+test('Save comes back when the neck cannot be built', async ({ page }) => {
+	await page.route(/neck\.worker/, (route) => route.abort());
+	await page.goto('/head/');
+	await stageInk(page);
+	await rail(page).getByRole('tab', { name: 'Layers' }).click();
+	const failed = page.waitForEvent('console', (message) => message.text().startsWith('neck:'));
+	await rail(page).getByRole('checkbox', { name: 'Neck and shoulders' }).check();
+	await failed;
+	await expect(saveButton(page)).toBeEnabled();
+});
+
 test('Save PNG saves the picture where the learner moved it', async ({ page }) => {
 	await page.goto('/head/');
 	await stageInk(page);
