@@ -3320,6 +3320,141 @@ test('a Reference image and its settings stay after a reload, until it is replac
 	await expect(seeThrough).toHaveValue('70');
 });
 
+test('Move image moves and sizes the Reference image, Lock image holds it still, and all of it stays after a reload', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	await page.goto('/head/');
+	await stageInk(page);
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const canvas = stage.locator('canvas');
+	const controls = rail(page);
+	const moveView = stage.getByRole('button', { name: 'Move view' });
+	const size = controls.getByRole('slider', { name: 'Image size' });
+	const flip = controls.getByRole('checkbox', { name: 'Flip the image' });
+	const centre = controls.getByRole('button', { name: 'Centre on the head' });
+	const lock = controls.getByRole('button', { name: 'Lock image' });
+	const unlock = controls.getByRole('button', { name: 'Move image' });
+	// its middle from the corner of the Stage, because the narrow page scrolls
+	const imageAt = async () => {
+		const { x, y, width, height } = (await pictureBehind(page).boundingBox())!;
+		const from = (await canvas.boundingBox())!;
+		return { x: x - from.x + width / 2, y: y - from.y + height / 2, width, height };
+	};
+	const expectAt = async (at: Awaited<ReturnType<typeof imageAt>>) => {
+		const now = await imageAt();
+		for (const side of ['x', 'y', 'width', 'height'] as const)
+			expect(now[side], side).toBeCloseTo(at[side], 0);
+	};
+	const middle = async () => {
+		await stage.scrollIntoViewIfNeeded();
+		const box = (await canvas.boundingBox())!;
+		return [box.x + box.width / 2, box.y + box.height / 2] as const;
+	};
+	const drag = async (right: number, down: number, button: 'left' | 'middle' = 'left') => {
+		const [x, y] = await middle();
+		await page.mouse.move(x, y);
+		await page.mouse.down({ button });
+		await page.mouse.move(x + right, y + down, { steps: 4 });
+		await page.mouse.up({ button });
+	};
+
+	await controls.getByRole('tab', { name: 'Reference' }).click();
+	await choose(page, TEST_IMAGE);
+	await expect(lock).toBeVisible();
+	await expect(centre).toBeDisabled();
+	await expect(canvas).toHaveAccessibleName(
+		'Reference image: drag or use the arrow keys to move it'
+	);
+	await middle();
+	const start = await imageAt();
+	await drag(60, 25);
+	await expectAt({ ...start, x: start.x + 60, y: start.y + 25 });
+	await canvas.press('ArrowLeft');
+	await canvas.press('ArrowUp');
+	const moved = { ...start, x: start.x + 40, y: start.y + 5 };
+	await expectAt(moved);
+	await page.mouse.move(...(await middle()));
+	await page.mouse.wheel(0, 300);
+	await expect(size).toHaveAttribute('aria-valuetext', '74%');
+	const factor = Math.exp(-0.3);
+	const sized = { ...moved, width: start.width * factor, height: start.height * factor };
+	await expectAt(sized);
+	// the head did not turn or grow
+	await expect(controls.getByRole('button', { name: 'Reset view' })).toBeDisabled();
+
+	// the middle button still moves the view, the image with it
+	await drag(30, 0, 'middle');
+	await expectAt({ ...sized, x: sized.x + 30 });
+	await expect(lock).toBeVisible();
+	await stage.getByRole('button', { name: 'Centre', exact: true }).click();
+	await expectAt(sized);
+
+	await moveView.click();
+	await expect(unlock).toBeVisible();
+	await unlock.click();
+	await expect(moveView).toHaveAttribute('aria-pressed', 'false');
+
+	await middle();
+	// a small image blends its pixels a little
+	const expectColour = async (across: number, colour: number[]) => {
+		const seen = await colourAt(page, across, 0.05);
+		for (const [i, part] of seen.entries()) expect(Math.abs(part - colour[i]!)).toBeLessThan(30);
+	};
+	const [red, green] = [await colourAt(page, 0.05, 0.05), await colourAt(page, 0.95, 0.05)];
+	expect(Math.abs(red[0]! - green[0]!)).toBeGreaterThan(60);
+	await flip.check();
+	await expectAt(sized);
+	await expectColour(0.95, red);
+	await expectColour(0.05, green);
+
+	await lock.click();
+	await expect(canvas).toHaveAccessibleName('Head: drag or use the arrow keys to turn it');
+	await drag(50, 0);
+	await expectAt(sized);
+	await controls.getByRole('tab', { name: 'Pose' }).click();
+	await expect(controls.getByRole('slider', { name: 'Yaw' })).not.toHaveValue('35');
+	await controls.getByRole('tab', { name: 'Reference' }).click();
+
+	await unlock.click();
+	await page.reload();
+	await stageInk(page);
+	await expect(pictureBehind(page)).toBeVisible();
+	await expect(unlock).toBeVisible();
+	await middle();
+	await expectAt(sized);
+	await expect(flip).toBeChecked();
+	await expectColour(0.95, red);
+
+	await centre.press('Enter');
+	await expect(centre).toBeDisabled();
+	await expect(controls.getByRole('group', { name: 'Reference image' })).toBeFocused();
+	await expectAt({ ...sized, x: start.x, y: start.y });
+	await expect(flip).toBeChecked();
+	await controls.getByRole('button', { name: 'Reset Image size' }).click();
+	await expectAt(start);
+
+	await controls.getByRole('slider', { name: 'Image opacity' }).fill('0');
+	await expect(unlock).toBeDisabled();
+	await expect(unlock).toHaveAccessibleDescription(
+		'The image is at 0%. Raise Image opacity to use this.'
+	);
+});
+
+test('a click on a line lights it while Move image is on', async ({ page }) => {
+	await page.goto('/head/construction/ear-to-ear-axis/');
+	await stageInk(page);
+	await rail(page).getByRole('tab', { name: 'Reference' }).click();
+	await choose(page, TEST_IMAGE);
+	await expect(rail(page).getByRole('button', { name: 'Lock image' })).toBeVisible();
+	await page.getByRole('region', { name: 'Stage' }).scrollIntoViewIfNeeded();
+	const before = await pictureBehind(page).boundingBox();
+	await page.mouse.click(...(await onStage(page, [-0.6, 0, 0.5])));
+	const lit = rail(page).getByRole('region', { name: 'Highlighted line' });
+	await expect(lit.getByRole('heading')).toHaveText('Chord');
+	expect(await pictureBehind(page).boundingBox()).toEqual(before);
+});
+
 test('with the settings of an image but no file the tab has no image', async ({ page }) => {
 	await page.addInitScript(
 		([key, value]) => localStorage.setItem(key!, value!),

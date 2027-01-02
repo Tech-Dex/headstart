@@ -12,7 +12,7 @@
 	import { framed } from '#lib/guides/head/framing.ts';
 	import { imageOnStage } from '#lib/guides/head/reference-image.ts';
 	import { pick } from '#lib/guides/head/pick.ts';
-	import { besideSide, readout, slideOf } from '#lib/guides/head/projection.ts';
+	import { besideSide, flatScale, readout, slideOf } from '#lib/guides/head/projection.ts';
 	import type { Highlight } from '#lib/guides/highlight.ts';
 	import type { View } from '#lib/guides/lesson.ts';
 	import type { Stage3D } from '#lib/guides/head/scene.ts';
@@ -87,9 +87,12 @@
 		middle: boolean;
 	}>();
 	const movesView = $derived(settings.drags === 'view' || !!drag?.middle);
-	const locked = $derived(!movesView && !settings.canTurn);
+	const movesImage = $derived(settings.drags === 'image' && !movesView);
+	const turns = $derived(!movesView && !movesImage);
+	const locked = $derived(turns && !settings.canTurn);
 	const label = $derived.by(() => {
 		if (movesView) return 'Head: drag or use the arrow keys to move the picture';
+		if (movesImage) return 'Reference image: drag or use the arrow keys to move it';
 		if (locked)
 			return settings.bodyHeld
 				? 'Head and body: locked, untick Lock head or Lock body in the Pose tab to turn one'
@@ -153,7 +156,9 @@
 
 	const image = $derived(settings.imageShown ? settings.image : undefined);
 	const imageAt = $derived(
-		stage && image && imageOnStage(image, settings.camera, size, picture.zoom, picture.shift)
+		stage &&
+			image &&
+			imageOnStage(image, settings.imagePlace, settings.camera, size, picture.zoom, picture.shift)
 	);
 
 	$effect(() => {
@@ -244,11 +249,15 @@
 		if (!turn) return;
 		event.preventDefault();
 		focusOn(undefined, pinned);
-		if (movesView) movePicture(turn[0] * PIXELS_PER_KEY, -turn[1] * PIXELS_PER_KEY);
-		else settings.rotate(turn[0] * DEGREES_PER_KEY, turn[1] * DEGREES_PER_KEY);
+		if (turns) settings.rotate(turn[0] * DEGREES_PER_KEY, turn[1] * DEGREES_PER_KEY);
+		else moveOnStage(turn[0] * PIXELS_PER_KEY, -turn[1] * PIXELS_PER_KEY);
 	}
 
-	function movePicture(right: number, down: number) {
+	function moveOnStage(right: number, down: number) {
+		if (movesImage) {
+			const scale = flatScale(size, picture.zoom);
+			return settings.moveImage(right / scale, -down / scale);
+		}
 		settings.move(right / picture.pixelsPerShift, -down / picture.pixelsPerShift);
 	}
 
@@ -268,7 +277,9 @@
 		event.preventDefault();
 		const pixels =
 			event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : PIXELS_PER_LINE);
-		settings.zoomBy(Math.exp(-pixels * ZOOM_PER_PIXEL));
+		const factor = Math.exp(-pixels * ZOOM_PER_PIXEL);
+		if (movesImage) settings.sizeImageBy(factor);
+		else settings.zoomBy(factor);
 	}
 
 	function focusOn(hover: string | undefined, pin: string | undefined) {
@@ -327,7 +338,7 @@
 			focusOn(undefined, pinned);
 		}
 		drag = { ...drag, x: event.clientX, y: event.clientY, moving: true };
-		if (movesView) movePicture(right, down);
+		if (!turns) moveOnStage(right, down);
 		else {
 			// on every move, because another finger that lets go ends the hold for the whole page
 			settings.held = true;
@@ -347,6 +358,7 @@
 			style:width="{imageAt.width}px"
 			style:height="{imageAt.height}px"
 			style:opacity={settings.imageOpacity / 100}
+			class:flipped={settings.imageFlipped}
 		/>
 	{/if}
 	<canvas
@@ -356,7 +368,7 @@
 		onkeydown={key}
 		class:locked
 		class:hovered
-		class:held={movesView && drag?.moving}
+		class:held={!turns && drag?.moving}
 		onwheel={wheel}
 		onmousedown={(event) => {
 			// no scroll mark of the browser under the middle button
@@ -416,6 +428,10 @@
 	img {
 		position: absolute;
 		max-width: none;
+	}
+
+	.flipped {
+		scale: -1 1;
 	}
 
 	canvas {

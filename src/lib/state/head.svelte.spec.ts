@@ -1809,8 +1809,205 @@ describe('HeadSettings Reference image', () => {
 		});
 	});
 
+	const placeOf = ({ imagePlace, imageFlipped }: HeadSettings) => ({ ...imagePlace, imageFlipped });
+	const START = { right: 0, up: 0, size: 100, imageFlipped: false };
+
+	describe('place, size and flip', () => {
+		const moved = (backend = memoryBackend()) => {
+			const settings = withImage(backend);
+			settings.moveImage(0.5, -0.25);
+			settings.imageSize = 150;
+			settings.imageFlipped = true;
+			return settings;
+		};
+		const MOVED = { right: 0.5, up: -0.25, size: 150, imageFlipped: true };
+
+		it('starts on the middle of the ball at 100%, not flipped', () => {
+			const settings = withImage();
+			expect(placeOf(settings)).toEqual(START);
+			expect(settings.imageCentred).toBe(true);
+		});
+
+		it('is kept after a reload', async () => {
+			const [backend, images] = [memoryBackend(), new ImageStore()];
+			const settings = new HeadSettings(backend, images);
+			await settings.chooseImage(new File([], 'face'), () => Promise.resolve(image));
+			settings.moveImage(0.5, -0.25);
+			settings.imageSize = 150;
+			settings.imageFlipped = true;
+			const again = new HeadSettings(backend, images);
+			await again.restoreImage(() => Promise.resolve(image));
+			expect(placeOf(again)).toEqual(MOVED);
+		});
+
+		it('goes back to the start with another image, which keeps opacity and see-through', () => {
+			const settings = moved();
+			settings.imageOpacity = 60;
+			settings.seeThrough = 20;
+			settings.useImage({ ...image, url: 'blob:other' });
+			expect(placeOf(settings)).toEqual(START);
+			expect([settings.imageOpacity, settings.seeThrough]).toEqual([60, 20]);
+		});
+
+		it('goes back to the start when the image is removed', () => {
+			const backend = memoryBackend();
+			moved(backend).removeImage();
+			expect(placeOf(new HeadSettings(backend))).toEqual(START);
+		});
+
+		it('is centred without a change of size or flip', () => {
+			const settings = moved();
+			expect(settings.imageCentred).toBe(false);
+			settings.centreImage();
+			expect(settings.imageCentred).toBe(true);
+			expect(placeOf(settings)).toEqual({ ...MOVED, right: 0, up: 0 });
+		});
+
+		it('cannot be moved away from the ball, and comes back with the next move', () => {
+			const settings = withImage();
+			settings.moveImage(50, 0);
+			const { right } = settings.imagePlace;
+			expect(right).toBeGreaterThan(1);
+			expect(right).toBeLessThan(3);
+			settings.moveImage(-0.5, 0);
+			expect(settings.imagePlace.right).toBeCloseTo(right - 0.5);
+		});
+
+		it('is sized from 20% to 400%, also in small steps of the wheel', () => {
+			const settings = withImage();
+			settings.sizeImageBy(1.1);
+			expect(settings.imageSize).toBeCloseTo(110);
+			settings.sizeImageBy(100);
+			expect(settings.imageSize).toBe(400);
+			settings.sizeImageBy(0.001);
+			expect(settings.imageSize).toBe(20);
+			for (let step = 0; step < 100; step++) settings.sizeImageBy(1.001);
+			expect(settings.imageSize).toBeGreaterThan(21.9);
+		});
+
+		it('is the start for saved values that are not usable, and a size out of range is brought into it', () => {
+			const broken = { imageRight: 'far', imageUp: null, imageSize: '150', imageFlipped: 1 };
+			expect(placeOf(new HeadSettings(savedAs(broken)))).toEqual(START);
+			expect(new HeadSettings(savedAs({ imageSize: 900 })).imageSize).toBe(400);
+			expect(new HeadSettings(savedAs({ imageSize: 0 })).imageSize).toBe(20);
+		});
+	});
+
+	describe('Move image', () => {
+		const onReference = () => {
+			const settings = new HeadSettings(memoryBackend());
+			settings.tab = 'reference';
+			settings.useImage(image);
+			return settings;
+		};
+
+		it('is on after an image is chosen, and after it is replaced', () => {
+			const settings = onReference();
+			expect(settings.drags).toBe('image');
+			settings.drags = 'head';
+			settings.useImage({ ...image, url: 'blob:other' });
+			expect(settings.drags).toBe('image');
+		});
+
+		it('is one choice with Move view', () => {
+			const settings = onReference();
+			settings.drags = 'view';
+			expect(settings.drags).toBe('view');
+			settings.drags = 'image';
+			expect(settings.drags).toBe('image');
+		});
+
+		it('is off after a reload', async () => {
+			const [backend, images] = [memoryBackend(), new ImageStore()];
+			const settings = new HeadSettings(backend, images);
+			settings.tab = 'reference';
+			await settings.chooseImage(new File([], 'face'), () => Promise.resolve(image));
+			expect(settings.drags).toBe('image');
+			const again = new HeadSettings(backend, images);
+			await again.restoreImage(() => Promise.resolve(image));
+			expect(again.image).toEqual(image);
+			expect(again.drags).toBe('head');
+		});
+
+		it('is off after Remove', () => {
+			const settings = onReference();
+			settings.removeImage();
+			expect(settings.drags).toBe('head');
+		});
+
+		it('is off once the learner leaves the tab, also when they come back', () => {
+			const settings = onReference();
+			settings.tab = 'pose';
+			expect(settings.drags).toBe('head');
+			settings.tab = 'reference';
+			expect(settings.drags).toBe('head');
+		});
+
+		it('stays off when the file is read after the learner left the tab', () => {
+			const settings = new HeadSettings(memoryBackend());
+			settings.useImage(image);
+			expect(settings.drags).toBe('head');
+			settings.tab = 'reference';
+			expect(settings.drags).toBe('head');
+		});
+
+		it('is off at 0%, cannot be switched on there, and stays off when the image is back', () => {
+			const settings = onReference();
+			settings.imageOpacity = 0;
+			expect(settings.drags).toBe('head');
+			settings.drags = 'image';
+			expect(settings.drags).toBe('head');
+			settings.useImage({ ...image, url: 'blob:other' });
+			expect(settings.drags).toBe('head');
+			settings.imageOpacity = 50;
+			expect(settings.drags).toBe('head');
+		});
+
+		it('leaves Move view on when the learner opens another tab or hides the image', () => {
+			const settings = onReference();
+			settings.drags = 'view';
+			settings.imageOpacity = 0;
+			settings.tab = 'pose';
+			settings.removeImage();
+			expect(settings.drags).toBe('view');
+		});
+
+		it('is off when another window of the browser opens another tab of the Rail', () => {
+			const backend = memoryBackend();
+			const settings = new HeadSettings(backend);
+			settings.tab = 'reference';
+			settings.useImage(image);
+			const stop = $effect.root(() => {
+				$effect(() => void settings.drags);
+			});
+			flushSync();
+			new HeadSettings(backend).tab = 'pose';
+			backend.target.dispatchEvent(
+				Object.assign(new Event('storage'), { key: 'headstart:v2:head' })
+			);
+			expect(settings.tab).toBe('pose');
+			expect(settings.drags).toBe('head');
+			stop();
+		});
+
+		it('moves the image past both locks, and no part of the figure', () => {
+			const settings = onReference();
+			settings.bodyShown = true;
+			settings.headLocked = settings.bodyLocked = true;
+			const [view, bend] = [settings.view, settings.bend];
+			settings.moveImage(0.3, 0.2);
+			settings.sizeImageBy(1.5);
+			expect(settings.drags).toBe('image');
+			expect(placeOf(settings)).toEqual({ ...START, right: 0.3, up: 0.2, size: 150 });
+			expect([settings.view, settings.bend]).toEqual([view, bend]);
+		});
+	});
+
 	it('is left alone by every reset and stored position', () => {
 		const settings = withImage();
+		settings.moveImage(0.5, -0.25);
+		settings.imageSize = 150;
+		settings.imageFlipped = true;
 		settings.bodyShown = true;
 		settings.imageOpacity = 80;
 		settings.seeThrough = 30;
@@ -1824,7 +2021,9 @@ describe('HeadSettings Reference image', () => {
 		settings.startFrom('man');
 		settings.undoStart();
 		settings.resetSliders();
+		settings.centre();
 		expect(settings.image).toEqual(image);
+		expect(placeOf(settings)).toEqual({ right: 0.5, up: -0.25, size: 150, imageFlipped: true });
 		expect([settings.imageOpacity, settings.seeThrough]).toEqual([80, 30]);
 	});
 
