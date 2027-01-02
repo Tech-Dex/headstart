@@ -746,10 +746,10 @@ test('the Rail settings survive a reload and no Step changes them', async ({ pag
 });
 
 // how many pixels of the Stage clearly differ from this picture of it
-async function changedPixels(page: Page, before: Buffer) {
+async function changedPixels(page: Page, before: Buffer, clearly = 60) {
 	const now = await page.getByRole('region', { name: 'Stage' }).locator('canvas').screenshot();
 	return page.evaluate(
-		async (pictures) => {
+		async ([pictures, clearly]) => {
 			const [a, b] = await Promise.all(
 				pictures.map(async (data) => {
 					const image = new Image();
@@ -760,9 +760,9 @@ async function changedPixels(page: Page, before: Buffer) {
 					return context.getImageData(0, 0, image.width, image.height).data;
 				})
 			);
-			return a!.filter((value, i) => Math.abs(value - b![i]!) > 60).length;
+			return a!.filter((value, i) => Math.abs(value - b![i]!) > clearly).length;
 		},
-		[before, now].map((png) => png.toString('base64'))
+		[[before, now].map((png) => png.toString('base64')), clearly] as const
 	);
 }
 
@@ -3695,7 +3695,8 @@ test('a wide ORA file has the Finished look at the strength of the Stage over a 
 	await stageInk(page);
 	const seeThrough = await canvas.screenshot();
 	const full = await savedOra(page, 'ORA, A4 wide');
-	expect((await canvas.screenshot()).equals(seeThrough)).toBe(true);
+	// the browser blends the image and the canvas with a rounding of 1 that can change between two frames
+	expect(await changedPixels(page, seeThrough, 1)).toBe(0);
 	expect(guidesOf(full)).toEqual(['Finished look', 'Model', 'My guide lines']);
 	const [hairy, model] = [full.layer('Finished look'), full.layer('Model')];
 	expect(hairy.opacity, 'Head see-through starts at 70%').toBe('0.3');
