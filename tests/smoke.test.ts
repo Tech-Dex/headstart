@@ -3620,29 +3620,85 @@ test('an ORA file keeps the Reference image of the moment of the save when it is
 	expect(await coloursIn(page, layer.png, places)).toEqual(first);
 });
 
-test('a wide ORA file has the grey Model with the Finished look on too, and no image at 0%', async ({
+test('a wide ORA file has the Finished look at the strength of the Stage over a hidden grey Model, and no image at 0%', async ({
 	page
 }) => {
-	test.setTimeout(120_000);
+	test.setTimeout(150_000);
 	await page.goto('/head/');
 	await stageInk(page);
-	await rail(page).getByRole('tab', { name: 'Reference' }).click();
+	const controls = rail(page);
+	const tab = (name: string) => controls.getByRole('tab', { name }).click();
+	const opacity = controls.getByRole('slider', { name: 'Image opacity' });
+	await tab('Reference');
 	await choose(page, TEST_IMAGE);
-	await rail(page).getByRole('slider', { name: 'Image opacity' }).fill('0');
-	await rail(page).getByRole('tab', { name: 'Layers' }).click();
+	await opacity.fill('0');
+	await tab('Layers');
 	const grey = await savedOra(page, 'ORA, A4 wide');
 	expect(grey.image).toMatchObject({ w: '3508', h: '2480' });
 	expect(grey.names).not.toContain('Reference image');
+	expect(grey.names).not.toContain('Finished look');
+	expect(grey.layer('Model').visibility).toBe('visible');
 
-	await rail(page).getByRole('checkbox', { name: 'Finished look' }).check();
+	await controls.getByRole('checkbox', { name: 'Finished look' }).check();
 	await stageInk(page);
-	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
+	const stage = page.getByRole('region', { name: 'Stage' });
+	const canvas = stage.locator('canvas');
 	const before = await canvas.screenshot();
 	const dressed = await savedOra(page, 'ORA, A4 wide');
-	expect(grey.names).toContain('Construction');
-	for (const name of ['Construction', 'Hidden lines']) expect(dressed.names).not.toContain(name);
-	expect(dressed.layer('Model').png.equals(grey.layer('Model').png)).toBe(true);
 	expect((await canvas.screenshot()).equals(before)).toBe(true);
+	expect(grey.names).toContain('Construction');
+	const guidesOf = ({ names }: typeof dressed) =>
+		names.slice(names.indexOf('5 Guides (hide when done)') + 1, names.indexOf('6 Reference'));
+	expect(guidesOf(dressed)).toEqual(['Finished look', 'Model', 'My guide lines']);
+	expect(dressed.layer('Model')).toMatchObject({ opacity: '0.4', visibility: 'hidden' });
+	expect(dressed.layer('Model').png.equals(grey.layer('Model').png)).toBe(true);
+	const look = dressed.layer('Finished look');
+	expect(look).toMatchObject({ opacity: '1', visibility: 'visible' });
+	// without hair both are the same head, and only the lashes of the far eye stand out to the right
+	const bare = dressed.layer('Model');
+	for (const side of ['x', 'y', 'height'] as const)
+		expect(Math.abs(look[side] - bare[side]), side).toBeLessThan(3);
+	expect(look.width).toBeGreaterThanOrEqual(bare.width);
+	expect(look.width).toBeLessThan(1.05 * bare.width);
+
+	// forehead, cheek and chin have the colours of the Stage
+	const box = (await canvas.boundingBox())!;
+	const scale = 2480 / Math.min(box.width, box.height);
+	const spots: Vec3[] = [
+		[0, 0.4, 0.9],
+		[-0.3, -0.6, 0.75],
+		[0, -0.95, 0.9]
+	];
+	const inStage = await Promise.all(
+		spots.map(async (spot) => {
+			const [x, y] = await onStage(page, spot);
+			return [(x - box.x) / box.width, (y - box.y) / box.height] as const;
+		})
+	);
+	const inLayer = inStage.map(
+		([across, down]) =>
+			[
+				(3508 / 2 + (across - 0.5) * box.width * scale - look.x) / look.width,
+				(2480 / 2 + (down - 0.5) * box.height * scale - look.y) / look.height
+			] as const
+	);
+	const wanted = await coloursIn(page, await savedPng(page), inStage);
+	for (const [i, colour] of (await coloursIn(page, look.png, inLayer)).entries())
+		for (const [part, value] of colour.entries())
+			expect(Math.abs(value - wanted[i]![part]!), `spot ${i}`).toBeLessThan(12);
+
+	await controls.getByRole('combobox', { name: 'Hairstyle' }).selectOption('Long');
+	await controls.getByRole('checkbox', { name: 'Neck and shoulders' }).check();
+	await tab('Reference');
+	await opacity.fill('100');
+	await stageInk(page);
+	const full = await savedOra(page, 'ORA, A4 wide');
+	expect(guidesOf(full)).toEqual(['Finished look', 'Model', 'My guide lines']);
+	const [hairy, model] = [full.layer('Finished look'), full.layer('Model')];
+	expect(hairy.opacity, 'Head see-through starts at 70%').toBe('0.3');
+	expect(model).toMatchObject({ opacity: '0.4', visibility: 'hidden' });
+	expect(hairy.y, 'hair stands over the head').toBeLessThan(model.y);
+	expect(hairy.y + hairy.height, 'the torso is there').toBe(model.y + model.height);
 });
 
 test('a graphics card that cannot draw the page fails the save in words, and the Stage stays', async ({

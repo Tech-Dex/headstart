@@ -882,7 +882,7 @@ export class HeadSettings {
 
 	// from 0, not to be seen, to 1, solid
 	get figureStrength() {
-		return this.imageShown ? 1 - this.seeThrough / 100 : 1;
+		return this.imageShown ? (100 - this.seeThrough) / 100 : 1;
 	}
 
 	get box() {

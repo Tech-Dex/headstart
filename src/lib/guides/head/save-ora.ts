@@ -39,6 +39,7 @@ export async function oraOf({
 	stage,
 	page: name,
 	drawPage,
+	figureStrength,
 	image
 }: {
 	stage: Size;
@@ -48,6 +49,8 @@ export async function oraOf({
 		window: Frame,
 		take: (layer: DrawnLayer, drawing: HTMLCanvasElement) => void
 	) => boolean;
+	// how strong the figure is on the Stage
+	figureStrength: number;
 	image?: ImageUnder;
 }) {
 	const page = PAGES[name];
@@ -97,11 +100,18 @@ export async function oraOf({
 		return { png: await pngOf(cut), x, y, width, height };
 	}
 
+	const hasLook = layers.has('Finished look');
+	const stateOf = (layer: DrawnLayer): Omit<GuideLayer, 'name' | 'picture'> => {
+		if (layer === 'Finished look') return { opacity: figureStrength };
+		// under the Finished look it would darken the picture that the Stage shows
+		if (layer === 'Model') return { opacity: MODEL_OPACITY, always: true, hidden: hasLook };
+		return {};
+	};
 	const guideLayers: GuideLayer[] = [];
 	for (const [layerName, layer] of layers) {
-		const ofModel = layerName === 'Model' && { opacity: MODEL_OPACITY, always: true };
-		const picture = await pictureOf(layer, ofModel ? MODEL_OPACITY : 1);
-		guideLayers.push({ name: layerName, picture, ...ofModel });
+		const state = stateOf(layerName);
+		const picture = await pictureOf(layer, state.hidden ? 0 : (state.opacity ?? 1));
+		guideLayers.push({ name: layerName, picture, ...state });
 	}
 	const imagePicture = under && (await pictureOf(under, image.opacity));
 	together.globalAlpha = 1;

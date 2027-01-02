@@ -178,7 +178,8 @@ const AXIS_TAG = {
 };
 // the layers of a page that the Stage draws, top first
 const LINE_LAYERS = ['Construction', 'Hidden lines'] as const;
-export type DrawnLayer = (typeof LINE_LAYERS)[number] | 'Model';
+type FigureLayer = 'Finished look' | 'Model';
+export type DrawnLayer = (typeof LINE_LAYERS)[number] | FigureLayer;
 type Take = (layer: DrawnLayer, drawing: HTMLCanvasElement) => void;
 
 const isCarry = (id: string) => id.startsWith('carry-');
@@ -2312,7 +2313,11 @@ export function createStage(
 	function drawPage(page: Size, window: Frame, take: Take) {
 		if (!last) return false;
 		if (takeNeck()) render();
-		return drawLines(page, window, take) && drawModel(page, window, take);
+		return (
+			drawLines(page, window, take) &&
+			(!worn || drawFigure('Finished look', page, window, take)) &&
+			drawFigure('Model', page, window, take)
+		);
 	}
 
 	function pageEye(window: Frame) {
@@ -2322,18 +2327,23 @@ export function createStage(
 		return { by, eye: makeCamera(camera, size, zoom, by, reach, window) };
 	}
 
-	// the grey figure alone and solid
-	function drawModel(page: Size, window: Frame, take: Take) {
-		const others = [lines, near, beside, hair.group, neck.shading].filter(({ visible }) => visible);
+	// the figure alone and solid, as it is dressed or grey
+	function drawFigure(layer: FigureLayer, page: Size, window: Frame, take: Take) {
+		const grey = layer === 'Model';
+		const others = [lines, near, beside, neck.shading, ...(grey ? [hair.group] : [])].filter(
+			({ visible }) => visible
+		);
 		const [skin, wasFaded] = [form.material, faded];
 		try {
 			for (const other of others) other.visible = false;
-			form.material = plain;
-			neck.wear(plain);
+			if (grey) {
+				form.material = plain;
+				neck.wear(plain);
+			}
 			faded = 1;
 			paintFigure(1);
 			return pages.draw([[scene, pageEye(window).eye]], page, window, (drawing) =>
-				take('Model', drawing)
+				take(layer, drawing)
 			);
 		} finally {
 			for (const other of others) other.visible = true;
