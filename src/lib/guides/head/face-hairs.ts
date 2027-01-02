@@ -1,5 +1,5 @@
 import type { Vec3 } from '#lib/guides/lesson.ts';
-import { headOf } from './field.ts';
+import { headOf, type Head } from './field.ts';
 import { LIFT } from '#lib/guides/head/form/ball.ts';
 import { onLid } from '#lib/guides/head/form/eyes.ts';
 import {
@@ -26,12 +26,28 @@ const onBothSides = (hairs: readonly LockOfHair[]): LockOfHair[] => [
 
 const BROW = {
 	hairs: 70,
+	// PROTOTYPE, A to C
+	more: 130,
+	thin: 0.0042,
+	// how far the ends of the top hairs stand out from the skin
+	high: { start: 0.02, tail: 0.01 },
 	pieces: 3,
 	wide: 0.0055,
 	long: { start: 0.075, tail: 0.055 },
 	// how much of the thickness of the brow the hairs fill
 	fill: 0.9
 };
+
+// PROTOTYPE: how far the hair of the brow reaches down from its middle line: never nearer to the edge of the lid than this
+const CLEAR_OF_LID = 0.022;
+export function browDown({ EYE, LID, BROW: ends, browHeight, browThick }: Head, x: number) {
+	const at = clamp(x, ends.start[0], ends.tail[0]);
+	const thick = browThick((at - ends.start[0]) / (ends.tail[0] - ends.start[0]));
+	const grown = (EYE.radius + LID.thick) / EYE.radius;
+	const across = clamp((x - EYE.centre[0]) / (EYE.radius * grown), -1, 1);
+	const lid = EYE.centre[1] + grown * LID.up * (1 - across ** 2);
+	return clamp(browHeight(at) - lid - CLEAR_OF_LID, -0.3 * thick, thick);
+}
 
 export function browHairsOf(shape: Shape): LockOfHair[] {
 	const head = headOf(browsAndEyesOnly(shape));
@@ -46,9 +62,12 @@ export function browHairsOf(shape: Shape): LockOfHair[] {
 		const thick = browThick(clamp((x - start) / (tail - start), 0, 1));
 		return Math.sqrt(Math.max(0, thick ** 2 - beyond ** 2));
 	};
+	const proto = shape.browForm > 0;
+	const count = proto ? BROW.more : BROW.hairs;
 	return onBothSides(
-		Array.from({ length: BROW.hairs }, (_, i): LockOfHair => {
-			const part = (i + next()) / BROW.hairs;
+		Array.from({ length: count }, (_, i): LockOfHair => {
+			const part = (i + next()) / count;
+			const layer = next();
 			const long = mixed(BROW.long.start, BROW.long.tail, part);
 			const across = next() * 2 - 1;
 			// near the nose the hairs stand up, and further out they lie along the brow
@@ -59,16 +78,28 @@ export function browHairsOf(shape: Shape): LockOfHair[] {
 				const gone = (long * k) / BROW.pieces;
 				const at = Math.min(x + gone * along, to);
 				const thick = roomAt(at);
-				const over = clamp(across * thick + gone * up, -thick, thick) * BROW.fill;
+				const low = proto ? -Math.min(thick, browDown(head, at)) : -thick;
+				// the hairs that the lid leaves no room for move up, so the brow gets narrower and not thinner
+				const over = clamp(mixed(low, thick, (across + 1) / 2) + gone * up, low, thick) * BROW.fill;
 				const place: Vec3 = [at, browHeight(at) + over, 0];
 				const out = surfaceDistance(skin, place, [0, 0, 1]);
+				if (proto) {
+					// PROTOTYPE: the hairs are the volume: highest in the middle of the brow, lowest at its edges and roots
+					const dome = Math.sqrt(Math.max(0, 1 - (over / (thick || 1)) ** 2));
+					const high =
+						mixed(BROW.high.start, BROW.high.tail, part) *
+						(1 + shape.browThickness) *
+						(shape.browForm === 3 ? 0.5 : 1);
+					const on: Vec3 = [place[0], place[1], out];
+					return plus(on, normal(skin, on), 0.003 + high * layer * dome * eased((k + 0.6) / 2.2));
+				}
 				return [place[0], place[1], out + LIFT + 0.001 * k];
 			});
 			return {
 				points,
 				out: points.map((p) => normal(skin, p)),
 				tone: mixed(0.8, 1.1, next()),
-				wide: BROW.wide
+				wide: proto ? BROW.thin : BROW.wide
 			};
 		})
 	);
@@ -92,7 +123,10 @@ const UNDER_FOLD = unit([0, -1, 1]);
 
 export function lashesOf(shape: Shape): LockOfHair[] {
 	const head = headOf(browsAndEyesOnly(shape));
-	const { EYE, LID } = head;
+	const { EYE, LID, BROW: ends, browHeight } = head;
+	// PROTOTYPE: the lower edge of the hair
+	const underBrow = (x: number) =>
+		browHeight(clamp(x, ends.start[0], ends.tail[0])) - browDown(head, x);
 	const skin = head.fieldOf('ears-inside');
 	const next = seeded(5);
 	// a few times, because the skin is round there
@@ -115,12 +149,24 @@ export function lashesOf(shape: Shape): LockOfHair[] {
 			// they fan out to both corners
 			const way = unit([from[0] + 0.35 * across, from[1], from[2]]);
 			const size = mixed(...long, eased(part)) * mixed(0.85, 1.1, next());
-			const points: Vec3[] = [root];
-			for (let k = 1; k <= LASH.pieces; k++) {
-				const gone = k / LASH.pieces;
-				const turned = unit(plus(way, [0, Math.sign(rise), 0], curl * gone));
-				points.push(outOfSkin(plus(points[k - 1]!, turned, size / LASH.pieces), LASH.clear));
-			}
+			const grown = (curl: number, size: number) => {
+				const points: Vec3[] = [root];
+				for (let k = 1; k <= LASH.pieces; k++) {
+					const gone = k / LASH.pieces;
+					const turned = unit(plus(way, [0, Math.sign(rise), 0], curl * gone));
+					points.push(outOfSkin(plus(points[k - 1]!, turned, size / LASH.pieces), LASH.clear));
+				}
+				return points;
+			};
+			let points = grown(curl, size);
+			// PROTOTYPE: a lash curls up only as far as the hair of the brow leaves room
+			if (shape.browForm > 0 && rise > 0)
+				for (
+					let less = curl;
+					less > -0.6 && points.some(([x, y]) => y > underBrow(x) - 0.004);
+					less -= 0.1
+				)
+					points = grown(less, size * mixed(0.5, 1, (less + 0.6) / (curl + 0.6)));
 			// flat to the viewer, or they would show their edge
 			return { points, out: points.map((): Vec3 => [0, 0, 1]), tone: 1, wide: LASH.wide };
 		});

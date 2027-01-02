@@ -50,5 +50,11 @@ export const shapeNamed = (name: string): SettingValues =>
 		? NAMED_SHAPES[name]!
 		: {
 				...defaultValues(SHAPE_SETTINGS),
-				...Object.fromEntries(name.split(',').map(settingWithValue))
+				...Object.fromEntries(
+					name
+						.split(',')
+						.flatMap((each) =>
+							Object.entries(NAMED_SHAPES[each] ?? Object.fromEntries([settingWithValue(each)]))
+						)
+				) // PROTOTYPE: man,browForm=1
 			};

@@ -14,6 +14,7 @@
 	import LongLessonNote from '#lib/components/LongLessonNote.svelte';
 	import ProportionNote from '#lib/components/ProportionNote.svelte';
 	import type { FailedSave, SaveAs } from '#lib/components/saving.ts';
+	import PrototypeSwitcher from '#lib/components/PrototypeSwitcher.svelte';
 	import Stage from '#lib/components/Stage.svelte';
 	import TurnNote from '#lib/components/TurnNote.svelte';
 	import { headOf } from '#lib/guides/head/field.ts';
@@ -142,6 +143,8 @@
 		</ul>
 	</div>
 {/snippet}
+
+<PrototypeSwitcher {settings} />
 
 <main>
 	<div class="rail">

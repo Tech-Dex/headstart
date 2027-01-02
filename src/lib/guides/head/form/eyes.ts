@@ -36,7 +36,7 @@ export function eyesOn(
 	faceField: Field,
 	shape: Shape,
 	EYE: Eye,
-	{ places: { browHeight }, standardBrow, lowerBrow }: BrowLine
+	{ places: { browHeight }, standardBrow, lowerBrow, pushed }: BrowLine
 ) {
 	const HOLLOW_HALF = 0.375 * SLICE_OUT * (1 + shape.hollowSize);
 	// four marks on the edge of the hollow, seen straight from the front, and how far back it is cut
@@ -59,13 +59,13 @@ export function eyesOn(
 
 	// the skin of the face form with a hollow on each side
 	const hollowUnder =
-		(limit: Limit): Field =>
+		(limit: Limit, face = faceField): Field =>
 		([side, y, z]) => {
 			const x = Math.abs(side);
 			const oval =
 				size((x - EYE.centre[0]) / HOLLOW_WIDE, (y - HOLLOW_MIDDLE) / HOLLOW_TALL, 0) - 1;
 			const cut = shared(oval * HOLLOW_TALL, HOLLOW.back - z, JOIN.hollow);
-			const head = faceField([x, y, z]);
+			const head = face([x, y, z]);
 			if (cut + head >= RIM) return head;
 			const hollow = shared(cut, y - limit(x), JOIN.hollow);
 			return shared(head, -hollow, RIM);
@@ -104,8 +104,8 @@ export function eyesOn(
 	const LID_SLOPE = 2;
 
 	// the field of the eyes form with lids: a bigger ball round each eyeball, cut open from its middle outwards between the lid edges
-	const lidsUnder = (limit: Limit, tuck: number): Field => {
-		const hollowField = hollowUnder(limit);
+	const lidsUnder = (limit: Limit, tuck: number, face = faceField): Field => {
+		const hollowField = hollowUnder(limit, face);
 		return (p) => {
 			const ball = eyeball(p);
 			const x = Math.abs(p[0]) - EYE.centre[0];
@@ -131,7 +131,11 @@ export function eyesOn(
 	// before the brow is drawn the top of the hollow stays at its mark
 	const lidsField = lidsUnder(standardBrow, TUCK);
 	// a thin brow covers less
-	const lidsUnderBrow = lidsUnder(lowerBrow, TUCK * Math.min(1, 1 + 2 * shape.browThickness));
+	const lidsUnderBrow = lidsUnder(
+		lowerBrow,
+		TUCK * Math.min(1, 1 + 2 * shape.browThickness),
+		shape.browForm === 2 ? (p) => faceField(p) - pushed(p) : faceField
+	);
 
 	return {
 		places: { HOLLOW, hollowEdge, LID },

@@ -15,6 +15,8 @@ export const NEUTRAL = {
 	browHeight: 0,
 	browArch: 0,
 	browThickness: 0,
+	// PROTOTYPE: 0 today, 1 A, 2 B, 3 C
+	browForm: 0,
 	noseWidth: 0,
 	noseOut: 0,
 	noseTip: 0,
@@ -114,6 +116,15 @@ export const SHAPE_SETTINGS: readonly ShapeSetting[] = [
 	{ id: 'browHeight', part: 'eyes', label: 'Brow height', min: -0.5, max: 0.5, ...share },
 	{ id: 'browArch', part: 'eyes', label: 'Brow arch', min: -1, max: 1, ...share },
 	{ id: 'browThickness', part: 'eyes', label: 'Brow thickness', min: -0.5, max: 0.5, ...share },
+	{
+		id: 'browForm',
+		part: 'eyes',
+		label: 'PROTOTYPE brow form',
+		min: 0,
+		max: 3,
+		step: 1,
+		default: 0
+	},
 	{ id: 'noseWidth', part: 'nose', label: 'Nose width', min: -0.15, max: 0.15, ...share },
 	{ id: 'noseOut', part: 'nose', label: 'Nose stands out', min: -0.15, max: 0.15, ...share },
 	{
