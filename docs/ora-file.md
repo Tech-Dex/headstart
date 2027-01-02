@@ -66,4 +66,4 @@ PhotoCraft reads at most 1 GiB decoded. It counts 8 bytes for each pixel of ever
 
 ## In PhotoCraft
 
-The user opened an upright file with the neck and one without it on 2027-01-02: both open, and the user accepted them. The page stays A4 at 300 ppi (decided by the user the same day).
+The user opened an upright file with the neck and one without it on 2027-01-02: both open, and the user accepted them. The page stays A4 at 300 ppi (decided by the user the same day). A file with `Finished look` opens too, with `Model` hidden, and `Finished look` can be hidden alone (the user, 2027-01-02).
