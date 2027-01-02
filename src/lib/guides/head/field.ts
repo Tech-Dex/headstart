@@ -1,6 +1,6 @@
 import type { Vec3, View } from '#lib/guides/lesson.ts';
 import { ballForms } from '#lib/guides/head/form/ball.ts';
-import { browLineOf, browsOn } from '#lib/guides/head/form/brows.ts';
+import { browLineOf } from '#lib/guides/head/form/brows.ts';
 import { earsOn } from '#lib/guides/head/form/ears.ts';
 import { eyeOf, eyesOn } from '#lib/guides/head/form/eyes.ts';
 import { jawOf } from '#lib/guides/head/form/jaw.ts';
@@ -63,12 +63,11 @@ function buildHead(shape: Shape, neutralMouth?: number) {
 	const EYE = eyeOf(shape);
 	const browLine = browLineOf(shape, EYE, LEVELS);
 	const eyes = eyesOn(face, shape, EYE, browLine);
-	const brows = browsOn(eyes.lidsUnderBrow, face, browLine);
-	const nose = noseOn(brows.forms.brows, face, shape, LEVELS);
+	const nose = noseOn(eyes.forms.brows, face, shape, LEVELS);
 	const mouth = mouthOn(nose.forms['nose-shape'], face, shape, jaw, neutralMouth);
 	const ears = earsOn(mouth.forms.mouth, shape, LEVELS);
 
-	const parts: readonly Part[] = [jaw, softSide, eyes, brows, nose, mouth, ears];
+	const parts: readonly Part[] = [jaw, softSide, eyes, nose, mouth, ears];
 	const FIELDS: Readonly<Record<string, Field>> = Object.fromEntries(
 		[ballForms, ...parts.map(({ forms }) => forms)].flatMap((forms) => Object.entries(forms))
 	);

@@ -2,7 +2,7 @@ import type { Vec3 } from '#lib/guides/lesson.ts';
 import type { Shape } from '#lib/guides/head/shape.ts';
 import { BALL_RADIUS, EYE_LEVEL, SLICE_OUT } from './ball.ts';
 import type { BrowLine } from './brows.ts';
-import { clamp, plus, shared, size, soft, type Field } from './maths.ts';
+import { clamp, mixed, plus, shared, size, soft, surfaceDistance, type Field } from './maths.ts';
 
 // The mesh grid cannot follow a sharp edge, so the rim of the hollow and every join in it are round, this wide.
 // shortcut: a few tiny triangles still fold over at the front corners of the lids, too small to see at 3x zoom; give the mesher a finer grid there when learners can zoom in further
@@ -31,12 +31,12 @@ export function onLid({ centre, radius }: Eye, rise: number, out: number, across
 	return [centre[0] + grown * x, centre[1] + grown * y, centre[2] + grown * z];
 }
 
-// a hollow with an eyeball and lids on each side of the face
+// a hollow with an eyeball and lids on each side of the face, and the same under the bone of the brow
 export function eyesOn(
 	faceField: Field,
 	shape: Shape,
 	EYE: Eye,
-	{ places: { browHeight }, standardBrow, lowerBrow, browBone }: BrowLine
+	{ places: { BROW, browHeight }, standardBrow, lowerBrow, bonePush }: BrowLine
 ) {
 	const HOLLOW_HALF = 0.375 * SLICE_OUT * (1 + shape.hollowSize);
 	// four marks on the edge of the hollow, seen straight from the front, and how far back it is cut
@@ -130,12 +130,16 @@ export function eyesOn(
 	};
 	// before the brow is drawn the top of the hollow stays at its mark
 	const lidsField = lidsUnder(standardBrow, faceField);
-	const lidsUnderBrow = lidsUnder(lowerBrow, (p) => faceField(p) - browBone(p));
+	// the bone pushes the face out before the hollow is cut, so this form is made here and not on the lids
+	const browsField = lidsUnder(lowerBrow, (p) => faceField(p) - bonePush(p));
+	const onFace = (x: number): Vec3 => {
+		const y = browHeight(x);
+		return [x, y, surfaceDistance(faceField, [x, y, 0], [0, 0, 1])];
+	};
 
 	return {
 		places: { HOLLOW, hollowEdge, LID },
-		forms: { eyes: eyesField, lids: lidsField },
-		standsOut: [],
-		lidsUnderBrow
+		forms: { eyes: eyesField, lids: lidsField, brows: browsField },
+		standsOut: [BROW.start[0], mixed(BROW.start[0], BROW.tail[0], 0.5)].map(onFace)
 	};
 }

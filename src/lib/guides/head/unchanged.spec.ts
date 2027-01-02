@@ -31,13 +31,10 @@ function digestsOf(shape: Shape) {
 	];
 	const early = new Set(
 		lessons
-			.filter(({ steps }) => steps.some(({ slug }) => slug === 'brows'))
-			.flatMap(({ steps }) =>
-				steps.slice(
-					0,
-					steps.findIndex(({ slug }) => slug === 'brows')
-				)
-			)
+			.flatMap(({ steps }) => {
+				const brows = steps.findIndex(({ slug }) => slug === 'brows');
+				return steps.slice(0, Math.max(0, brows));
+			})
 			.map(({ form }) => form)
 	);
 	const centreLine = records.lines.filter(({ id }) => id === 'centre-line');
