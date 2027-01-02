@@ -266,7 +266,7 @@
 		// shortcut: a slider moved while this loads can bring a rough neck into the file, wait for the full one again when that happens to a learner
 		const { oraOf } = await import('#lib/guides/head/save-ora.ts');
 		const image = await loadedImage();
-		const ora = await oraOf({ stage: size, page: as, drawModel: stage.drawModel, image });
+		const ora = await oraOf({ stage: size, page: as, drawPage: stage.drawPage, image });
 		if (!ora) return { reason: 'The graphics card cannot draw a page this large.' };
 		download(ora, `${name}.ora`);
 	}

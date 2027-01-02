@@ -30,12 +30,15 @@ Top to bottom:
 | `4 Sketch (use blue)` | `Clean sketch` 60%, `Rough sketch` 40%, selected |
 | `3 Line art (use black)` | `Lines` |
 | `2 Color` | `Shadows`, `Flat color` |
-| `5 Guides (hide when done)` | the layers of the Guide, `My guide lines` 35% |
+| `5 Guides (hide when done)` | the layers of the Guide, on the head `Construction`, `Hidden lines` and `Model` 40%, then `My guide lines` 35% |
 | `6 Reference` | `Paste references here`, `Reference image` at its Image opacity |
 | none | `Background`, white |
 
 - The layers to draw on have the size of the page. The two empty helpers, `My guide lines` and `Paste references here`, are 1 x 1. All other layers are cut to what they hold.
 - An empty layer of the Guide is left out, unless it is always there, as `Model` is.
+- `Construction` has the lines, points, bands, tubes, planes, shades and marks that show in front, the outline, and all that the Stage draws over the figure: the Paper lines, and a point inside the head with its pale ring.
+- `Hidden lines` has what the figure covers, thinner and paler, as on the Stage. What shows pale through a tube is in `Construction`, because the tube there would cover the layer below.
+- Both show what the Stage shows, so the learner's Layers choices count, and with the Finished look on there are none. Three things differ: a Step that is still drawing in is complete, a kept line is bold but does not dim the others, and the boxes are left out.
 - `Model` is the grey figure, with the neck and the torso while they are on the Stage. It is drawn solid, and its layer has 40%, whatever Head see-through says. With the Finished look on it is the grey figure too.
 - `Reference image` is drawn from the file that the learner chose, not from the Stage. Its place and its flip are in the pixels. It is left out at 0% and where none of it is on the page.
 
@@ -51,7 +54,10 @@ PhotoCraft reads at most 1 GiB decoded. It counts 8 bytes for each pixel of ever
 
 ## Drawing
 
-- `Model` and the Reference image are drawn before the first wait, because the learner can turn the head or replace the image while the file is made. A layer that is drawn later must be safe against that.
+- The lines, `Model` and the Reference image are drawn before the first wait, because the learner can turn the head or replace the image while the file is made. A layer that is drawn later must be safe against that.
+- `drawPage()` in `scene.ts` draws the two line layers with the figure in the depth only. Each pale line goes to one of them by the stencil that the tubes leave, so no part is in both.
+- The page has the pixel ratio of its scale, so lines, points and dashes are as thick and as long against the head as on the Stage. The offset that keeps lines clear of the skin grows with it: with that of the Stage, the edges of bold lines showed teeth at this size.
+- A plane or a band of `Construction` lies over the pale lines of `Hidden lines`, where on the Stage it lies under them. The difference is hard to see.
 - Then the page waits for the PNG of one layer after another, so the browser can work in between. Each large canvas is freed as soon as its layer is cut out.
 - A browser makes a WebGL canvas smaller without a word when the card cannot hold it. `page-renderer.ts` compares the size it got with the size it asked for, and the save fails in words.
 
