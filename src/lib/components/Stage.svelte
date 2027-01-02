@@ -263,10 +263,16 @@
 			download(png, `${name}.png`);
 			return undefined;
 		}
-		// shortcut: a slider moved while this loads can bring a rough neck into the file, wait for the full one again when that happens to a learner
+		// shortcut: a slider or a hairstyle changed while this loads can bring a rough neck or older hair into the file, wait for both again when that happens to a learner
 		const { oraOf } = await import('#lib/guides/head/save-ora.ts');
 		const image = await loadedImage();
-		const ora = await oraOf({ stage: size, page: as, drawPage: stage.drawPage, image });
+		const ora = await oraOf({
+			stage: size,
+			page: as,
+			drawPage: stage.drawPage,
+			figureStrength: settings.figureStrength,
+			image
+		});
 		if (!ora) return { reason: 'The graphics card cannot draw a page this large.' };
 		download(ora, `${name}.ora`);
 	}

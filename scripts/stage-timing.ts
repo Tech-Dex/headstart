@@ -318,11 +318,8 @@ await page.getByRole('slider', { name: 'Head see-through' }).waitFor();
 const imageMoved = await dragStage();
 await page.getByRole('button', { name: 'Lock image' }).click();
 const imageDrags = [{ on: `neck and ${HAIRSTYLE}`, fps: await dragStage() }];
-await page.getByRole('tab', { name: 'Layers' }).click();
-await page.getByRole('combobox', { name: 'Hairstyle' }).selectOption('None');
-if (!options.look) await lookSwitch.uncheck();
-imageDrags.push({ on: 'neck', fps: await dragStage() });
 async function oraTime() {
+	await stage.and(page.locator('[aria-busy="false"]')).waitFor();
 	const from = Date.now();
 	const saved = page.waitForEvent('download', { timeout: 120_000 });
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -330,7 +327,11 @@ async function oraTime() {
 	await saved;
 	return Date.now() - from;
 }
-await stage.and(page.locator('[aria-busy="false"]')).waitFor();
+const hairyOraTimes = [await oraTime(), await oraTime()];
+await page.getByRole('tab', { name: 'Layers' }).click();
+await page.getByRole('combobox', { name: 'Hairstyle' }).selectOption('None');
+if (!options.look) await lookSwitch.uncheck();
+imageDrags.push({ on: 'neck', fps: await dragStage() });
 const oraTimes = [await oraTime(), await oraTime()];
 const neckSwitch = page.getByRole('checkbox', { name: 'Neck and shoulders' });
 await neckSwitch.uncheck();
@@ -419,6 +420,9 @@ for (const { slug, drag, made } of onSteps) {
 console.log(`image moved, neck and ${HAIRSTYLE}: ${imageMoved}`);
 for (const { on, fps } of imageDrags)
 	console.log(`drag, image behind a see-through figure, ${on}: ${fps}`);
+console.log(
+	`ORA file, A4 upright, neck, image and ${HAIRSTYLE}: first of the page ${hairyOraTimes[0]} ms, second ${hairyOraTimes[1]} ms`
+);
 console.log(
 	`ORA file, A4 upright, neck and image: first ${oraTimes[0]} ms, second ${oraTimes[1]} ms`
 );
