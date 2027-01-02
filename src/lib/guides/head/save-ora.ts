@@ -1,0 +1,125 @@
+import { drawnBox } from '#lib/ora/drawn-box.ts';
+import { onPage, PAGES, PPI, type Frame, type PageName, type Size } from '#lib/ora/page.ts';
+import { drawingTemplate } from '#lib/ora/skeleton.ts';
+import { oraFile, type Picture } from '#lib/ora/writer.ts';
+import { drawImageUnder, type ImageUnder } from './image-under.ts';
+
+const MODEL_OPACITY = 0.4;
+const THUMBNAIL = 256;
+
+const canvasOf = ({ width, height }: Size) =>
+	Object.assign(document.createElement('canvas'), { width, height });
+
+function inkOn(canvas: HTMLCanvasElement) {
+	const ink = canvas.getContext('2d');
+	if (!ink) throw new Error(`no canvas of ${canvas.width} x ${canvas.height}`);
+	return ink;
+}
+
+const free = (canvas: HTMLCanvasElement) => (canvas.width = canvas.height = 0);
+
+async function pngOf(canvas: HTMLCanvasElement) {
+	const png = await new Promise<Blob | null>((done) => canvas.toBlob(done));
+	free(canvas);
+	if (!png) throw new Error('the browser made no PNG');
+	return png;
+}
+
+function white(size: Size) {
+	const canvas = canvasOf(size);
+	const ink = inkOn(canvas);
+	ink.fillStyle = 'white';
+	ink.fillRect(0, 0, size.width, size.height);
+	return canvas;
+}
+
+// The ORA file of the picture on the Stage, or none when the graphics card cannot draw a page of this size.
+export async function oraOf({
+	stage,
+	page: name,
+	drawModel,
+	image
+}: {
+	stage: Size;
+	page: PageName;
+	drawModel: (page: Size, window: Frame, take: (drawing: HTMLCanvasElement) => void) => boolean;
+	image?: ImageUnder;
+}) {
+	const page = PAGES[name];
+	const { scale, window } = onPage(stage, page);
+
+	// The layers are drawn from the top one down. The Model comes before the first wait, so that it is the figure
+	// of the moment of the save, like the place of the image.
+	const model = canvasOf(page);
+	if (!drawModel(page, window, (drawing) => inkOn(model).drawImage(drawing, 0, 0)))
+		return undefined;
+	const merged = canvasOf(page);
+	const together = inkOn(merged);
+	together.globalCompositeOperation = 'destination-over';
+
+	async function pictureOf(
+		layer: HTMLCanvasElement,
+		opacity: number
+	): Promise<Picture | undefined> {
+		together.globalAlpha = opacity;
+		together.drawImage(layer, 0, 0);
+		const { data } = inkOn(layer).getImageData(0, 0, page.width, page.height);
+		const box = drawnBox(new Uint32Array(data.buffer), page.width);
+		if (!box) {
+			free(layer);
+			return undefined;
+		}
+		const { left: x, top: y, width, height } = box;
+		const cut = canvasOf(box);
+		inkOn(cut).drawImage(layer, -x, -y);
+		free(layer);
+		return { png: await pngOf(cut), x, y, width, height };
+	}
+
+	const modelPicture = await pictureOf(model, MODEL_OPACITY);
+	let imagePicture: Picture | undefined;
+	if (image) {
+		const layer = canvasOf(page);
+		const ink = inkOn(layer);
+		ink.scale(scale, scale);
+		ink.translate(-window.left, -window.top);
+		// its opacity is that of the layer
+		drawImageUnder(ink, { ...image, opacity: 1 });
+		imagePicture = await pictureOf(layer, image.opacity);
+	}
+	together.globalAlpha = 1;
+	together.fillStyle = 'white';
+	together.fillRect(0, 0, page.width, page.height);
+
+	const smaller = THUMBNAIL / Math.max(page.width, page.height);
+	const thumbnail = canvasOf({
+		width: Math.round(page.width * smaller),
+		height: Math.round(page.height * smaller)
+	});
+	const small = inkOn(thumbnail);
+	small.imageSmoothingQuality = 'high';
+	small.drawImage(merged, 0, 0, thumbnail.width, thumbnail.height);
+
+	const blanks = {
+		clear: await pngOf(canvasOf(page)),
+		dot: await pngOf(canvasOf({ width: 1, height: 1 })),
+		white: await pngOf(white(page))
+	};
+	return oraFile({
+		page,
+		ppi: PPI,
+		stack: drawingTemplate({
+			page,
+			blanks,
+			guides: [{ name: 'Model', picture: modelPicture, opacity: MODEL_OPACITY, always: true }],
+			reference: image &&
+				imagePicture && {
+					name: 'Reference image',
+					picture: imagePicture,
+					opacity: image.opacity
+				}
+		}),
+		merged: await pngOf(merged),
+		thumbnail: await pngOf(thumbnail)
+	});
+}

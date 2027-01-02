@@ -322,6 +322,16 @@ await page.getByRole('tab', { name: 'Layers' }).click();
 await page.getByRole('combobox', { name: 'Hairstyle' }).selectOption('None');
 if (!options.look) await lookSwitch.uncheck();
 imageDrags.push({ on: 'neck', fps: await dragStage() });
+async function oraTime() {
+	const from = Date.now();
+	const saved = page.waitForEvent('download', { timeout: 120_000 });
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'ORA, A4 upright' }).click();
+	await saved;
+	return Date.now() - from;
+}
+await stage.and(page.locator('[aria-busy="false"]')).waitFor();
+const oraTimes = [await oraTime(), await oraTime()];
 const neckSwitch = page.getByRole('checkbox', { name: 'Neck and shoulders' });
 await neckSwitch.uncheck();
 imageDrags.push({ on: 'head alone', fps: await dragStage() });
@@ -409,6 +419,9 @@ for (const { slug, drag, made } of onSteps) {
 console.log(`image moved, neck and ${HAIRSTYLE}: ${imageMoved}`);
 for (const { on, fps } of imageDrags)
 	console.log(`drag, image behind a see-through figure, ${on}: ${fps}`);
+console.log(
+	`ORA file, A4 upright, neck and image: first ${oraTimes[0]} ms, second ${oraTimes[1]} ms`
+);
 console.log(`drag, eyes on the viewer: ${gazeDrag}, ${built} forms or lines built`);
 
 console.log(`${sliderName}, rough mesh: ${spread('rough ', whileHeld)}`);

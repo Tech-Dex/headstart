@@ -2,7 +2,7 @@
 	import { tick } from 'svelte';
 	import { DropdownMenu } from 'bits-ui';
 	import Button from './Button.svelte';
-	import type { FailedSave } from './failed-save.ts';
+	import type { FailedSave, SaveAs } from './failed-save.ts';
 
 	let {
 		onsave,
@@ -13,7 +13,7 @@
 		...menu
 	}: Omit<DropdownMenu.ContentProps, 'child' | 'children'> & {
 		// none while the Stage is not ready to be saved
-		onsave?: () => Promise<void>;
+		onsave?: (as: SaveAs) => Promise<void>;
 		saving?: boolean;
 		failed?: FailedSave;
 		open?: boolean;
@@ -23,8 +23,14 @@
 	let trigger = $state<HTMLElement | null>(null);
 	let list = $state<HTMLElement | null>(null);
 
-	async function save() {
-		await onsave?.();
+	const ENTRIES: { as: SaveAs; name: string }[] = [
+		{ as: 'png', name: 'PNG' },
+		{ as: 'upright', name: 'ORA, A4 upright' },
+		{ as: 'wide', name: 'ORA, A4 wide' }
+	];
+
+	async function save(as: SaveAs) {
+		await onsave?.(as);
 		await tick();
 		// the menu could not give the focus back to a disabled button; after a quick save it is still closing
 		const at = document.activeElement;
@@ -55,11 +61,13 @@
 		{#snippet child({ wrapperProps, props })}
 			<div {...wrapperProps}>
 				<div {...props} class="menu">
-					<DropdownMenu.Item disabled={!onsave} onSelect={save}>
-						{#snippet child({ props })}
-							<div {...props} class={['entry', forced && `is-${forced}`]}>PNG</div>
-						{/snippet}
-					</DropdownMenu.Item>
+					{#each ENTRIES as { as, name }, i (as)}
+						<DropdownMenu.Item disabled={!onsave} onSelect={() => save(as)}>
+							{#snippet child({ props })}
+								<div {...props} class={['entry', i === 0 && forced && `is-${forced}`]}>{name}</div>
+							{/snippet}
+						</DropdownMenu.Item>
+					{/each}
 				</div>
 			</div>
 		{/snippet}

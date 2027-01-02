@@ -28,6 +28,7 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import type { Highlight } from '#lib/guides/highlight.ts';
+import type { Frame } from '#lib/ora/page.ts';
 import {
 	carrierOf,
 	drawnPoints,
@@ -50,7 +51,8 @@ import { CONE_STROKE, type Cone } from './cone.ts';
 import { HAIR_COLOURS, paintOf, type Hairstyle, SKIN_TONES, type Look } from './look.ts';
 import { paintedSkin } from './painted-skin.ts';
 import { strandMaterial } from './strand-material.ts';
-import type { imageOnStage } from './reference-image.ts';
+import { drawImageUnder, type ImageUnder } from './image-under.ts';
+import { pageRenderer } from './page-renderer.ts';
 import { figureVeil } from './figure-veil.ts';
 import { grow, slid } from './grow.ts';
 import { neckPoseOf, rebent, type Straightened } from '#lib/guides/head/form/neck-bend.ts';
@@ -231,13 +233,16 @@ const pairsOf = (points: readonly Vec3[]) =>
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
-// shows the drawing this many pixels to the right and down
+const wholeStage = (size: StageSize): Frame => ({ left: 0, top: 0, ...size });
+
+// shows the drawing this many pixels to the right and down, through a window on the Stage that can be larger than it
 function slide(
 	camera: OrthographicCamera | PerspectiveCamera,
-	{ width, height }: StageSize,
-	[right, down]: ScreenPoint
+	size: StageSize,
+	[right, down]: ScreenPoint,
+	{ left, top, width, height } = wholeStage(size)
 ) {
-	camera.setViewOffset(width, height, -right, -down, width, height);
+	camera.setViewOffset(size.width, size.height, left - right, top - down, width, height);
 }
 
 // how far from the middle of the ball the form reaches: the head with its lines, or down to the cut of the torso
@@ -262,14 +267,15 @@ export function makeCamera(
 	size: StageSize,
 	zoom: number,
 	by: ScreenPoint,
-	reach = REACH.head
+	reach = REACH.head,
+	window = wholeStage(size)
 ) {
 	if (camera.kind === 'orthographic') {
 		const scale = flatScale(size, zoom);
 		const [x, y] = [size.width / 2 / scale, size.height / 2 / scale];
 		const flat = new OrthographicCamera(-x, x, y, -y, 0.1, 20);
 		flat.position.set(0, 0, 10);
-		slide(flat, size, by);
+		slide(flat, size, by, window);
 		return flat;
 	}
 	const distance = eyeDistance(camera.fov, size);
@@ -281,7 +287,7 @@ export function makeCamera(
 	);
 	lens.position.set(0, 0, distance);
 	lens.zoom = zoom * ROOM;
-	slide(lens, size, by);
+	slide(lens, size, by, window);
 	return lens;
 }
 
@@ -333,7 +339,8 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 		depthWrite: false
 	});
 	const shades = [neck, torso].map(({ geometry }) => new Mesh(geometry, shade));
-	group.add(neck, torso, ...shades);
+	const shading = new Group().add(...shades);
+	group.add(neck, torso, shading);
 	function placeShades() {
 		for (const [i, part] of [neck, torso].entries()) {
 			shades[i]!.geometry = part.geometry;
@@ -456,6 +463,7 @@ function createNeck(material: MeshLambertMaterial, shadeColour: string, onShown:
 
 	return {
 		group,
+		shading,
 		get geometries() {
 			return torso.visible ? [neck.geometry, torso.geometry] : [neck.geometry];
 		},
@@ -661,14 +669,6 @@ function createHair(token: (name: string) => string, onShown: () => void) {
 		}
 	};
 }
-
-// the Reference image as it lies under the figure, in pixels of the Stage
-type ImageUnder = {
-	picture: CanvasImageSource;
-	at: ReturnType<typeof imageOnStage>;
-	opacity: number;
-	flipped: boolean;
-};
 
 type Strokes = readonly (readonly [number[], Show])[];
 
@@ -2290,6 +2290,32 @@ export function createStage(
 		render();
 	}
 
+	const pages = pageRenderer();
+	// the grey figure alone and solid, through a window on the Stage; false when the graphics card cannot draw the page
+	function drawModel(page: StageSize, window: Frame, take: (drawing: HTMLCanvasElement) => void) {
+		if (!last) return false;
+		if (takeNeck()) render();
+		const [, , camera, zoom, shift] = last;
+		const by = slideOf(shift, camera, size, zoom);
+		const reach = neck.group.visible ? REACH.figure : REACH.head;
+		const others = [lines, near, beside, hair.group, neck.shading].filter(({ visible }) => visible);
+		const [skin, wasFaded] = [form.material, faded];
+		try {
+			for (const other of others) other.visible = false;
+			form.material = plain;
+			neck.wear(plain);
+			faded = 1;
+			paintFigure(1);
+			return pages.draw(scene, makeCamera(camera, size, zoom, by, reach, window), page, take);
+		} finally {
+			for (const other of others) other.visible = true;
+			form.material = skin;
+			if (worn) neck.wear(painted!.body);
+			faded = wasFaded;
+			paintFigure(strength);
+		}
+	}
+
 	function png(cone?: Cone, image?: ImageUnder) {
 		takeNeck();
 		const sheet = document.createElement('canvas');
@@ -2302,7 +2328,7 @@ export function createStage(
 		if (image) {
 			ink.save();
 			ink.scale(...toStage);
-			drawImage(ink, image);
+			drawImageUnder(ink, image);
 			ink.restore();
 		}
 		// without the image the figure is solid, as on a page that has none
@@ -2331,14 +2357,6 @@ export function createStage(
 			ink.fillText(el.textContent, box.left - origin.left, box.top - origin.top + box.height / 2);
 		}
 		return new Promise<Blob | null>((done) => sheet.toBlob(done));
-	}
-
-	function drawImage(ink: CanvasRenderingContext2D, { picture, at, opacity, flipped }: ImageUnder) {
-		ink.globalAlpha = opacity;
-		ink.imageSmoothingQuality = 'high';
-		ink.translate(at.left + at.width / 2, at.top + at.height / 2);
-		if (flipped) ink.scale(-1, 1);
-		ink.drawImage(picture, -at.width / 2, -at.height / 2, at.width, at.height);
 	}
 
 	function drawCone(ink: CanvasRenderingContext2D, { middle, circles }: Cone) {
@@ -2372,6 +2390,7 @@ export function createStage(
 		setStrength,
 		play,
 		png,
+		drawModel,
 		get lost() {
 			return renderer.getContext().isContextLost();
 		},
@@ -2395,6 +2414,7 @@ export function createStage(
 			queue.clear();
 			plain.dispose();
 			figure.dispose();
+			pages.dispose();
 			painted?.dispose();
 			hair.dispose();
 			for (const part of [dashes, vanishing]) {
