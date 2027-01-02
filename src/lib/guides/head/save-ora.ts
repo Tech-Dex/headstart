@@ -48,7 +48,7 @@ export async function oraOf({
 	drawPage: (
 		page: Size,
 		window: Frame,
-		take: (layer: DrawnLayer, drawing: HTMLCanvasElement) => void
+		take: (layer: DrawnLayer, paint: (ink: CanvasRenderingContext2D) => void) => void
 	) => boolean;
 	figureStrength: number;
 	image?: ImageUnder;
@@ -58,10 +58,10 @@ export async function oraOf({
 
 	// All are drawn before the first wait: the learner can turn the head or replace the image while the file is made.
 	const layers = new Map<DrawnLayer, HTMLCanvasElement>();
-	const fits = drawPage(page, window, (layer, drawing) => {
+	const fits = drawPage(page, window, (layer, paint) => {
 		const copy = canvasOf(page);
 		layers.set(layer, copy);
-		inkOn(copy).drawImage(drawing, 0, 0);
+		paint(inkOn(copy));
 	});
 	if (!fits) {
 		for (const layer of layers.values()) free(layer);

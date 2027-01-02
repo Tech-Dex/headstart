@@ -3401,16 +3401,22 @@ async function savedOra(page: Page, entry: 'ORA, A4 upright' | 'ORA, A4 wide') {
 	return { image: image!, names: tags.map(({ name }) => name), tags, layer };
 }
 
-test('an upright ORA file has the groups of the template, the Model, and the Reference image where the Stage shows it', async ({
+test('an upright ORA file of a Step has every group and layer of the template, and the Reference image where the Stage shows it', async ({
 	page
 }) => {
-	test.setTimeout(90_000);
-	await page.goto('/head/');
+	test.setTimeout(150_000);
+	await page.goto('/head/construction/centre-line/');
 	await stageInk(page);
+	await expect(page.getByRole('button', { name: 'Replay' })).toBeEnabled();
+	await rail(page).getByRole('tab', { name: 'Layers' }).click();
+	await rail(page).getByRole('checkbox', { name: 'Box round the head' }).check();
+	await rail(page).getByRole('tab', { name: 'Pose' }).click();
 	const loaded: string[] = [];
 	page.on('request', (request) => loaded.push(request.url()));
 	const canvas = page.getByRole('region', { name: 'Stage' }).locator('canvas');
 	await rail(page).getByRole('button', { name: 'Strong' }).click();
+	// with the Box in the same layer it once crashed the graphics card
+	await rail(page).getByRole('checkbox', { name: 'Cone of vision' }).check();
 	await rail(page).getByRole('tab', { name: 'Reference' }).click();
 	await choose(page, TEST_IMAGE);
 	await expect(pictureBehind(page)).toBeVisible();
@@ -3433,7 +3439,8 @@ test('an upright ORA file has the groups of the template, the Model, and the Ref
 		...['4 Sketch (use blue)', 'Clean sketch', 'Rough sketch'],
 		...['3 Line art (use black)', 'Lines'],
 		...['2 Color', 'Shadows', 'Flat color'],
-		...['5 Guides (hide when done)', 'Construction', 'Hidden lines', 'Model', 'My guide lines'],
+		...['5 Guides (hide when done)', 'Perspective', 'Labels', 'Construction', 'Hidden lines'],
+		...['Model', 'My guide lines'],
 		...['6 Reference', 'Paste references here', 'Reference image'],
 		'Background'
 	]);
@@ -3509,8 +3516,8 @@ test('an upright ORA file of a Step has its lines in Construction and what the h
 	const ora = await savedOra(page, 'ORA, A4 upright');
 	expect((await canvas.screenshot()).equals(before)).toBe(true);
 	const guides = ora.names.indexOf('5 Guides (hide when done)');
-	expect(ora.names.slice(guides + 1, guides + 5)).toEqual([
-		...['Construction', 'Hidden lines'],
+	expect(ora.names.slice(guides + 1, guides + 6), 'no Perspective without a box').toEqual([
+		...['Labels', 'Construction', 'Hidden lines'],
 		...['Model', 'My guide lines']
 	]);
 
@@ -3544,7 +3551,7 @@ test('an upright ORA file of a Step has its lines in Construction and what the h
 	expect(hiddenBack!.strength).toBeLessThan(200);
 });
 
-test('the lines of an ORA file are complete during the draw-in, without the Box, and a kept line does not dim the others', async ({
+test('the lines and names of an ORA file are complete during the draw-in, the Box is in Perspective alone, and a kept line does not dim the others', async ({
 	page
 }) => {
 	test.setTimeout(150_000);
@@ -3552,18 +3559,19 @@ test('the lines of an ORA file are complete during the draw-in, without the Box,
 	await stageInk(page);
 	const stage = page.getByRole('region', { name: 'Stage' });
 	const canvas = stage.locator('canvas');
-	const LINES = ['Construction', 'Hidden lines'] as const;
+	const LINES = ['Labels', 'Construction', 'Hidden lines'] as const;
 	const plain = await savedOra(page, 'ORA, A4 upright');
 	const sameAs = (ora: typeof plain) =>
 		LINES.map((name) => ora.layer(name).png.equals(plain.layer(name).png));
 
 	await stage.getByRole('button', { name: 'Replay' }).click();
-	expect(sameAs(await savedOra(page, 'ORA, A4 upright'))).toEqual([true, true]);
+	expect(sameAs(await savedOra(page, 'ORA, A4 upright'))).toEqual([true, true, true]);
 
 	await rail(page).getByRole('tab', { name: 'Layers' }).click();
 	const box = rail(page).getByRole('checkbox', { name: 'Box round the head' });
 	await box.check();
-	expect(sameAs(await savedOra(page, 'ORA, A4 upright'))).toEqual([true, true]);
+	const boxed = await savedOra(page, 'ORA, A4 upright');
+	expect(sameAs(boxed)).toEqual([true, true, true]);
 	await box.uncheck();
 
 	const { width, height } = (await canvas.boundingBox())!;
@@ -3572,6 +3580,22 @@ test('the lines of an ORA file are complete during the draw-in, without the Box,
 		const [x, y] = project(at, DEFAULT_POSE, { kind: 'orthographic' }, { width, height }, 1);
 		return [2480 / 2 + (x - width / 2) * scale, 3508 / 2 + (y - height / 2) * scale];
 	};
+	// the upper front edge of the Box, an upright back edge, which the ball covers, and a place on the ball between them
+	const edges: Vec3[] = [
+		[0.5, 1, 1],
+		[1, 0.1, -1],
+		[-0.33, 0.6, 0.73]
+	];
+	const [front, back, between] = await inkAround(
+		page,
+		boxed.layer('Perspective'),
+		edges.map(onPage)
+	);
+	expect(front!.strength).toBeGreaterThan(200);
+	expect(back!.strength, 'pale behind the head, as on the Stage').toBeGreaterThan(80);
+	expect(back!.strength).toBeLessThan(200);
+	expect(between!.strength, 'neither the head nor its lines').toBe(0);
+
 	const [brow, centre]: Vec3[] = [
 		[-0.259, 0, 0.966],
 		[0, -0.5, Math.sqrt(0.75)]
@@ -3580,11 +3604,100 @@ test('the lines of an ORA file are complete during the draw-in, without the Box,
 	await canvas.scrollIntoViewIfNeeded();
 	await page.mouse.click(...(await onStage(page, brow!)));
 	const kept = await savedOra(page, 'ORA, A4 upright');
+	expect(kept.layer('Labels').png.equals(plain.layer('Labels').png)).toBe(true);
 	const [browBefore, centreBefore] = await inkAround(page, plain.layer('Construction'), places);
 	const [browKept, centreKept] = await inkAround(page, kept.layer('Construction'), places);
 	expect(centreKept).toEqual(centreBefore);
 	expect(centreKept!.strength).toBeGreaterThan(200);
 	expect(browKept!.tall).toBeGreaterThan(browBefore!.tall);
+});
+
+// which part of each box on the page has strong ink in a layer
+const inkOfBoxes = (
+	page: Page,
+	{ png, x, y }: OraLayer,
+	boxes: readonly Record<'left' | 'top' | 'right' | 'bottom', number>[]
+) =>
+	page.evaluate(
+		async ([data, boxes]) => {
+			const image = new Image();
+			image.src = `data:image/png;base64,${data}`;
+			await image.decode();
+			const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+			context.drawImage(image, 0, 0);
+			return boxes.map(([left, top, width, height]) => {
+				const { data } = context.getImageData(left!, top!, width!, height!);
+				return data.filter((value, i) => i % 4 === 3 && value > 128).length / (data.length / 4);
+			});
+		},
+		[
+			png.toString('base64'),
+			boxes.map(({ left, top, right, bottom }) =>
+				[left - x, top - y, right - left, bottom - top].map(Math.round)
+			)
+		] as const
+	);
+
+// where a place on the page of the site lies on a page of the ORA file
+async function toOra(page: Page, [width, height]: readonly [number, number]) {
+	const stage = (await page
+		.getByRole('region', { name: 'Stage' })
+		.locator('canvas')
+		.boundingBox())!;
+	const scale = Math.min(width, height) / Math.min(stage.width, stage.height);
+	return ([x, y]: readonly [number, number]) =>
+		[
+			width / 2 + (x - stage.x - stage.width / 2) * scale,
+			height / 2 + (y - stage.y - stage.height / 2) * scale
+		] as const;
+}
+
+test('the names of an ORA file stand in Labels where the Stage has them, and the vanishing point of a kept line is in Perspective', async ({
+	page
+}) => {
+	test.setTimeout(150_000);
+	await page.goto('/head/construction/ear-to-ear-axis/');
+	await stageInk(page);
+	const stage = page.getByRole('region', { name: 'Stage' });
+	await expect(stage.getByRole('button', { name: 'Replay' })).toBeEnabled();
+	const placeOf = async (name: Locator, size: readonly [number, number]) => {
+		const onPage = await toOra(page, size);
+		const { x, y, width, height } = (await name.boundingBox())!;
+		const [[left, top], [right, bottom]] = [onPage([x, y]), onPage([x + width, y + height])];
+		return { left, top, right, bottom };
+	};
+	const names = await stage.locator('[data-mark]:visible').all();
+	expect(names.length).toBeGreaterThan(2);
+	const places = await Promise.all(names.map((name) => placeOf(name, [2480, 3508])));
+	const ora = await savedOra(page, 'ORA, A4 upright');
+	const layer = ora.layer('Labels');
+	const most = (side: 'left' | 'top' | 'right' | 'bottom', end: 'min' | 'max') =>
+		Math[end](...places.map((place) => place[side]));
+	const slack = 12;
+	expect(layer.x).toBeGreaterThan(Math.max(0, most('left', 'min')) - slack);
+	expect(layer.y).toBeGreaterThan(most('top', 'min') - slack);
+	expect(layer.x + layer.width).toBeLessThan(Math.min(2480, most('right', 'max')) + slack);
+	expect(layer.y + layer.height).toBeLessThan(most('bottom', 'max') + slack);
+	const inked = await inkOfBoxes(page, layer, places);
+	for (const [i, { left, right }] of places.entries())
+		if (left > 0 && right < 2480) expect(inked[i], `name ${i}`).toBeGreaterThan(0.03);
+
+	await rail(page).getByRole('button', { name: 'Strong' }).click();
+	await rail(page).getByRole('slider', { name: 'Zoom' }).fill('0.6');
+	await stage.scrollIntoViewIfNeeded();
+	await page.mouse.click(...(await onStage(page, [-0.6, 0, 0.5], 50, 0.6)));
+	const point = stage.getByText('vanishing point', { exact: true });
+	await expect(point).toBeVisible();
+	const wide = [3508, 2480] as const;
+	const pointAt = await placeOf(point, wide);
+	const kept = await savedOra(page, 'ORA, A4 wide');
+	const perspective = kept.layer('Perspective');
+	expect((await inkOfBoxes(page, perspective, [pointAt]))[0]).toBeGreaterThan(0.03);
+	expect(perspective.width, 'the dashes that run to it').toBeGreaterThan(
+		1.5 * (pointAt.right - pointAt.left)
+	);
+	const [inLabels] = await inkOfBoxes(page, kept.layer('Labels'), [pointAt]);
+	expect(inLabels, 'its name is not there too').toBe(0);
 });
 
 test('an ORA file keeps the Reference image of the moment of the save when it is replaced meanwhile', async ({
@@ -3690,6 +3803,9 @@ test('a wide ORA file has the Finished look at the strength of the Stage over a 
 
 	await controls.getByRole('combobox', { name: 'Hairstyle' }).selectOption('Long');
 	await controls.getByRole('checkbox', { name: 'Neck and shoulders' }).check();
+	await tab('Pose');
+	await controls.getByRole('button', { name: 'Strong' }).click();
+	await controls.getByRole('checkbox', { name: 'Cone of vision' }).check();
 	await tab('Reference');
 	await opacity.fill('100');
 	await stageInk(page);
@@ -3697,7 +3813,17 @@ test('a wide ORA file has the Finished look at the strength of the Stage over a 
 	const full = await savedOra(page, 'ORA, A4 wide');
 	// the browser blends the image and the canvas with a rounding of 1 that can change between two frames
 	expect(await changedPixels(page, seeThrough, 1)).toBe(0);
-	expect(guidesOf(full)).toEqual(['Finished look', 'Model', 'My guide lines']);
+	expect(guidesOf(full)).toEqual(['Perspective', 'Finished look', 'Model', 'My guide lines']);
+	const cone = stage.getByRole('group', { name: 'Cone of vision' });
+	const onWide = await toOra(page, [3508, 2480]);
+	const circle = (await cone.locator('circle').first().boundingBox())!;
+	const name = (await cone.getByText('60°').boundingBox())!;
+	const drawn = await inkAround(page, full.layer('Perspective'), [
+		onWide([circle.x + circle.width, circle.y + circle.height / 2]),
+		onWide([name.x + name.width / 2, name.y + name.height / 2]),
+		onWide([circle.x + circle.width / 2, circle.y + circle.height / 2])
+	]);
+	expect(drawn.map(({ strength }) => strength > 200)).toEqual([true, true, false]);
 	const [hairy, model] = [full.layer('Finished look'), full.layer('Model')];
 	expect(hairy.opacity, 'Head see-through starts at 70%').toBe('0.3');
 	expect(model).toMatchObject({ opacity: '0.4', visibility: 'hidden' });

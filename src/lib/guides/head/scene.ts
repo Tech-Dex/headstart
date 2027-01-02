@@ -1,4 +1,5 @@
 import {
+	AlwaysStencilFunc,
 	AmbientLight,
 	Box2,
 	BufferAttribute,
@@ -176,11 +177,13 @@ const AXIS_TAG = {
 	major: { text: 'major (long)', translate: RIGHT_ABOVE },
 	minor: { text: 'minor (short)', translate: LEFT_ABOVE }
 };
-// the layers of a page that the Stage draws, top first
-const LINE_LAYERS = ['Construction', 'Hidden lines'] as const;
+// the layers of a page that the Stage draws
+type LineLayer = 'Perspective' | 'Construction' | 'Hidden lines';
 type FigureLayer = 'Finished look' | 'Model';
-export type DrawnLayer = (typeof LINE_LAYERS)[number] | FigureLayer;
-type Take = (layer: DrawnLayer, drawing: HTMLCanvasElement) => void;
+export type DrawnLayer = LineLayer | 'Labels' | FigureLayer;
+type Paint = (ink: CanvasRenderingContext2D) => void;
+// gets the layers from the top one down; a layer must be painted before the next one comes
+type Take = (layer: DrawnLayer, paint: Paint) => void;
 
 const isCarry = (id: string) => id.startsWith('carry-');
 const MIN_TAGGED_PX = 8;
@@ -2310,12 +2313,12 @@ export function createStage(
 
 	const pages = pageRenderer();
 	// The layers of a page, through a window on the Stage. All are drawn at once, so they show the same moment. False when the graphics card cannot draw the page.
-	function drawPage(page: Size, window: Frame, take: Take) {
+	function drawPage(page: Size, window: Frame, take: Take, cone?: Cone) {
 		if (!last) return false;
 		if (takeNeck()) render();
 		// shortcut: a save just after a change of Step, before its form is there, has no Finished look, as the Stage has none; wait for the form when that happens to a learner
 		return (
-			drawLines(page, window, take) &&
+			drawLines(page, window, take, cone) &&
 			(!worn || drawFigure('Finished look', page, window, take)) &&
 			drawFigure('Model', page, window, take)
 		);
@@ -2344,7 +2347,7 @@ export function createStage(
 			faded = 1;
 			paintFigure(1);
 			return pages.draw([[scene, pageEye(window).eye]], page, window, (drawing) =>
-				take(layer, drawing)
+				take(layer, (ink) => ink.drawImage(drawing, 0, 0))
 			);
 		} finally {
 			for (const other of others) other.visible = true;
@@ -2355,11 +2358,39 @@ export function createStage(
 		}
 	}
 
-	// All lines of the Stage but the boxes, complete and none of them dimmed. The figure only covers them.
+	// paints in pixels of the Stage
+	const throughWindow =
+		(page: Size, window: Frame, paint: Paint): Paint =>
+		(ink) => {
+			const scale = page.width / window.width;
+			ink.save();
+			ink.scale(scale, scale);
+			ink.translate(-window.left, -window.top);
+			paint(ink);
+			ink.restore();
+		};
+
+	// Drawn in main memory first: on a canvas of this size the dashes crash the graphics card of some computers, and
+	// then every layer of the file is empty.
+	function layCone(ink: CanvasRenderingContext2D, cone: Cone, page: Size, window: Frame) {
+		const sheet = Object.assign(document.createElement('canvas'), page);
+		throughWindow(page, window, (own) => drawCone(own, cone))(
+			sheet.getContext('2d', { willReadFrequently: true })!
+		);
+		ink.drawImage(sheet, 0, 0);
+		sheet.width = sheet.height = 0;
+	}
+
+	// All lines and names of the Stage, complete and none of them dimmed. The figure only covers them.
 	// shortcut: a save just after a change of Step or pose can have the lines on the form or neck before it, wait for both when that happens to a learner
 	// shortcut: planes and bands lie over the pale lines here and under them on the Stage, give them a layer of their own when it shows
-	function drawLines(page: Size, window: Frame, take: Take) {
-		if (!drawn || drawn.lines.length + drawn.points.length === 0) return true;
+	// shortcut: the degrees of the cone stand where they do on the Stage, so the edge of a narrow page can cut them off; give them a place of their own on the page when a learner misses them
+	function drawLines(page: Size, window: Frame, take: Take, cone?: Cone) {
+		const coneOn = cone && ((ink: CanvasRenderingContext2D) => layCone(ink, cone, page, window));
+		if (!drawn || drawn.lines.length + drawn.points.length === 0) {
+			if (coneOn) take('Perspective', coneOn);
+			return true;
+		}
 		// An offset of 1 keeps a line clear of the skin for one pixel. On a page, half of the widest line sinks in less
 		// than that, and its edge would show teeth.
 		const halfWidest = ((WIDTH.bold / 2) * page.width) / window.width;
@@ -2367,7 +2398,6 @@ export function createStage(
 			drawn.lines.filter(({ box, bodyBox }) => box ?? bodyBox).map(({ id }) => id)
 		);
 		const materials = new Map<Material, Partial<Material>>();
-		let boxes: Object3D[] = [];
 		try {
 			dims = false;
 			setHighlight(highlight);
@@ -2375,10 +2405,13 @@ export function createStage(
 			fade(1);
 			render();
 			paintFigure(1);
-			boxes = [lines, near, beside]
-				.flatMap(({ children }) => children)
-				.filter(({ visible, userData }) => visible && edges.has(userData.of as string));
-			for (const edge of boxes) edge.visible = false;
+			const ofBoxes = new Set<Material>();
+			for (const child of [lines, near, beside].flatMap(({ children }) => children))
+				if (edges.has(child.userData.of as string))
+					child.traverse((part) => {
+						const { material } = part as Mesh;
+						if (material) ofBoxes.add(material as Material);
+					});
 			scene.traverse((part) => {
 				const material = (part as Mesh).material as Material | undefined;
 				if (!material || materials.has(material)) return;
@@ -2396,38 +2429,51 @@ export function createStage(
 						stencilRef: 1,
 						stencilZPass: ReplaceStencilOp
 					});
-				if (material.depthFunc === GreaterDepth)
-					Object.assign(material, { stencilWrite: true, stencilFunc: EqualStencilFunc });
+				if (material.depthFunc === GreaterDepth) material.stencilWrite = true;
 			});
 			const { by, eye } = pageEye(window);
 			slide(flat, size, by, window);
-			for (const layer of LINE_LAYERS) {
+			const draw = (
+				layer: LineLayer,
+				over: readonly (readonly [Scene, OrthographicCamera])[],
+				then?: Paint
+			) => {
+				const inPerspective = layer === 'Perspective';
 				const behind = layer === 'Hidden lines';
 				for (const [material, { depthWrite }] of materials) {
 					const isPale = material.depthFunc === GreaterDepth;
-					// what shows pale through a tube stays with it, because the tube would cover the layer below
-					if (isPale) material.stencilRef = behind ? 0 : 1;
-					material.colorWrite = isPale || (!behind && material !== plain);
+					const isHere = ofBoxes.has(material) === inPerspective;
+					if (isPale) {
+						material.stencilFunc = inPerspective ? AlwaysStencilFunc : EqualStencilFunc;
+						// what shows pale through a tube stays with it, because the tube would cover the layer below
+						material.stencilRef = behind ? 0 : 1;
+					}
+					material.colorWrite = isHere && (isPale || (!behind && material !== plain));
 					material.depthWrite =
-						!!depthWrite && (!behind || material instanceof MeshLambertMaterial);
+						!!depthWrite && (material instanceof MeshLambertMaterial || (isHere && !behind));
 				}
-				const fits = pages.draw(
-					behind
-						? [[scene, eye]]
-						: [
-								[scene, eye],
-								[paper, flat]
-							],
-					page,
-					window,
-					(drawing) => take(layer, drawing)
+				return pages.draw([[scene, eye], ...over], page, window, (drawing) =>
+					take(layer, (ink) => {
+						ink.drawImage(drawing, 0, 0);
+						then?.(ink);
+					})
 				);
+			};
+			const written = (names: readonly HTMLElement[]) =>
+				throughWindow(page, window, (ink) => writeNames(ink, names));
+			const dashed = overlay.visible;
+			if (ofBoxes.size > 0 || dashed) {
+				const fits = draw('Perspective', dashed ? [[overlay, flat]] : [], (ink) => {
+					coneOn?.(ink);
+					written([vanishingTag])(ink);
+				});
 				if (!fits) return false;
-			}
-			return true;
+			} else if (coneOn) take('Perspective', coneOn);
+			const names = [...marks.map(({ el }) => el), ...tags];
+			if (names.some(({ hidden }) => !hidden)) take('Labels', written(names));
+			return draw('Construction', [[paper, flat]]) && draw('Hidden lines', []);
 		} finally {
 			for (const [material, was] of materials) Object.assign(material, was);
-			for (const edge of boxes) edge.visible = true;
 			dims = true;
 			setHighlight(highlight);
 			revealPlayed();
@@ -2464,10 +2510,16 @@ export function createStage(
 			}
 		}
 		ink.scale(...toStage);
-		ink.textBaseline = 'middle';
 		if (cone) drawCone(ink, cone);
+		writeNames(ink, [...marks.map(({ el }) => el), ...tags, vanishingTag]);
+		return new Promise<Blob | null>((done) => sheet.toBlob(done));
+	}
+
+	// where the Stage shows them now
+	function writeNames(ink: CanvasRenderingContext2D, names: readonly HTMLElement[]) {
 		const origin = canvas.getBoundingClientRect();
-		for (const el of [...marks.map((mark) => mark.el), ...tags, vanishingTag]) {
+		ink.textBaseline = 'middle';
+		for (const el of names) {
 			if (el.hidden) continue;
 			const box = el.getBoundingClientRect();
 			const style = getComputedStyle(el);
@@ -2476,7 +2528,6 @@ export function createStage(
 			ink.globalAlpha = Number(style.opacity);
 			ink.fillText(el.textContent, box.left - origin.left, box.top - origin.top + box.height / 2);
 		}
-		return new Promise<Blob | null>((done) => sheet.toBlob(done));
 	}
 
 	function drawCone(ink: CanvasRenderingContext2D, { middle, circles }: Cone) {
@@ -2494,6 +2545,7 @@ export function createStage(
 		ink.lineWidth = parseFloat(token('--space-2'));
 		ink.font = token('--type-label');
 		ink.textAlign = 'center';
+		ink.textBaseline = 'middle';
 		for (const { angle, name } of circles) {
 			if (!name) continue;
 			ink.strokeText(`${angle}°`, ...name);

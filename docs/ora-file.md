@@ -30,15 +30,17 @@ Top to bottom:
 | `4 Sketch (use blue)` | `Clean sketch` 60%, `Rough sketch` 40%, selected |
 | `3 Line art (use black)` | `Lines` |
 | `2 Color` | `Shadows`, `Flat color` |
-| `5 Guides (hide when done)` | the layers of the Guide, on the head `Construction`, `Hidden lines`, `Finished look` and `Model` 40%, then `My guide lines` 35% |
+| `5 Guides (hide when done)` | the layers of the Guide, on the head `Perspective`, `Labels`, `Construction`, `Hidden lines`, `Finished look` and `Model` 40%, then `My guide lines` 35% |
 | `6 Reference` | `Paste references here`, `Reference image` at its Image opacity |
 | none | `Background`, white |
 
 - The layers to draw on have the size of the page. The two empty helpers, `My guide lines` and `Paste references here`, are 1 x 1. All other layers are cut to what they hold.
 - An empty layer of the Guide is left out, unless it is always there, as `Model` is.
+- `Perspective` has the boxes round the head, the neck and the torso, the dashes of a kept line with its vanishing point and the name of that point, and the Cone of vision with its degrees. What the figure or a tube covers of a box is here too, pale as on the Stage. The Cone is the only thing of it that stays with the Finished look.
+- `Labels` has all other names that the Stage shows, at the same place and as large against the head. The two exceptions are not names of the drawing: the reading at the foot of the Stage and the buttons are in no layer.
 - `Construction` has the lines, points, bands, tubes, planes, shades and marks that show in front, the outline, and all that the Stage draws over the figure: the Paper lines, and a point inside the head with its pale ring.
 - `Hidden lines` has what the figure covers, thinner and paler, as on the Stage. What shows pale through a tube is in `Construction`, because the tube there would cover the layer below.
-- Both show what the Stage shows, so the learner's Layers choices count, and with the Finished look on there are none. Three things differ: a Step that is still drawing in is complete, a kept line is bold but does not dim the others, and the boxes are left out.
+- These four show what the Stage shows, so the learner's Layers choices count, and with the Finished look on there are no lines and no names. Two things differ: a Step that is still drawing in is complete, and a kept line is bold but does not dim the others.
 - `Model` is the grey figure, with the neck and the torso while they are on the Stage. It is drawn solid, and its layer has 40%, whatever Head see-through says. With the Finished look on it is the grey figure too, but hidden, so the file opens looking like the Stage. `mergedimage.png` and the thumbnail leave it out then.
 - `Finished look` is there only while the look is on. It has the whole dressed figure: skin, eyes, hair, brow hairs and lashes, with the neck and the torso while they are on the Stage. It is drawn solid, and the opacity of the layer is the strength of the figure on the Stage, 30% over an image at the start. So the learner can make it stronger in the drawing program.
 - `Reference image` is drawn from the file that the learner chose, not from the Stage. Its place and its flip are in the pixels. It is left out at 0% and where none of it is on the page.
@@ -55,10 +57,12 @@ PhotoCraft reads at most 1 GiB decoded. It counts 8 bytes for each pixel of ever
 
 ## Drawing
 
-- The lines, `Finished look`, `Model` and the Reference image are drawn before the first wait, because the learner can turn the head or replace the image while the file is made. A layer that is drawn later must be safe against that.
-- `drawPage()` in `scene.ts` draws the two line layers with the figure in the depth only. Each pale line goes to one of them by the stencil that the tubes leave, so no part is in both.
+- All layers are drawn before the first wait, because the learner can turn the head or replace the image while the file is made. A layer that is drawn later must be safe against that.
+- `drawPage()` in `scene.ts` gives the layers from the top one down. It draws the boxes and the two line layers with the figure in the depth only, and writes the names and the Cone over them in 2D, with the same functions as Save PNG. Each pale line goes to one of them by the stencil that the tubes leave, so no part is in both.
 - The page has the pixel ratio of its scale, so lines, points and dashes are as thick and as long against the head as on the Stage. The offset that keeps lines clear of the skin grows with it: with that of the Stage, the edges of bold lines showed teeth at this size.
 - A plane or a band of `Construction` lies over the pale lines of `Hidden lines`, where on the Stage it lies under them. A line that runs on behind a dot shows faintly over the dot on the Stage, and not in the file. Both are hard to see.
+- **Never draw the Cone straight on a canvas of page size.** On the Arc A380 of the server with Mesa, a path of many pieces there, such as the dashes, crashes the graphics process of Chromium. Every canvas of the page is then empty, and the save ended without a word with a file that had only an empty `Model`. `willReadFrequently` on the canvas of the layer did not help once a WebGL picture was drawn on it. So `layCone()` draws the Cone on a canvas of its own in main memory and lays that on the layer.
+- The names and the degrees of the Cone stand where they do on the Stage, so the edge of a page that is narrower than the Stage can cut them off.
 - Then the page waits for the PNG of one layer after another, so the browser can work in between. Each large canvas is freed as soon as its layer is cut out.
 - A browser makes a WebGL canvas smaller without a word when the card cannot hold it. `page-renderer.ts` compares the size it got with the size it asked for, and the save fails in words.
 - The soft edges of hair and skin have no pale or dark rim over white, dark blue, red and an image, because the canvas and the PNG keep the colour of a half covered pixel apart from its strength.
