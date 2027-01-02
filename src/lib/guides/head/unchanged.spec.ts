@@ -56,31 +56,31 @@ const BEFORE: Record<string, ReturnType<typeof digestsOf>> = {
 		beforeBrows: '36ae677d09c3399c',
 		forms: 'e419d661578505e4',
 		places: '1266f6a98d902f97',
-		lines: 'a59f045090021bf3'
+		lines: '680bd5be5386d6c8'
 	},
 	man: {
 		beforeBrows: '67c8feb44551e437',
 		forms: 'a9c51581e64306d9',
 		places: '7616c76c073ea54d',
-		lines: '3000e0c89ff58380'
+		lines: '8b9c220ef37f9b8a'
 	},
 	woman: {
 		beforeBrows: 'fed707cf3464646a',
 		forms: 'b0ec02333eb9aa7f',
 		places: 'de808baf62d287c3',
-		lines: '88a3a5d16032df99'
+		lines: '19cf3fef94d3d1a4'
 	},
 	low: {
 		beforeBrows: 'adc5a4ad9ef693e4',
 		forms: 'cc3fa0cdbeee5264',
 		places: 'b88c53ae0126d930',
-		lines: '49c6a166f507bfa7'
+		lines: 'cdeead1e483e243e'
 	},
 	high: {
 		beforeBrows: 'de88e815eeae62ab',
 		forms: '85950c90a91b2643',
 		places: '95a0f22e70a746ab',
-		lines: '479d68ec317a6ac7'
+		lines: 'a3390ea168837b60'
 	}
 };
 

@@ -68,7 +68,7 @@ export function browPoints(head: Head): Point[] {
 			at: peak,
 			why: 'Above the middle between the pupil and the outer corner of the eye. Its standard place is as high as the brow line.',
 			labelAt: 'above',
-			labelClear: 2,
+			labelClear: 2.5,
 			lines: ['brow-peak-up', 'brow-peak-forward'],
 			sideLines: ['brow']
 		},
